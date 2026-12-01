@@ -3,8 +3,8 @@
 파일 하나로 동작하는 개인 대시보드 + AI 허브입니다. `index.html`만 있으면 되고, 빌드 과정·외부 라이브러리가 없습니다.
 클라우드 동기화를 켜면 폰과 태블릿이 같은 내용을 봅니다.
 
-- 앱: https://engleshope-glitch.github.io/secretary/
-- 저장소: https://github.com/engleshope-glitch/secretary
+- 앱: https://engleshope-glitch.github.io/secretray/
+- 저장소: https://github.com/engleshope-glitch/secretray
 - 실행: `index.html`을 폰(갤럭시)이나 태블릿 브라우저(크롬·삼성 인터넷)로 열기
 - 홈 화면 추가: 주소를 연 뒤 크롬 `⋮ → 홈 화면에 추가` (PWA 매니페스트 + 아이콘 포함, 전체 화면으로 열림)
 
