@@ -229,6 +229,8 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
 .ai-copy:active{transform:scale(.98)}
 .ai-open{flex:none;height:36px;padding:0 13px;border-radius:11px;border:1px solid var(--line);color:var(--text);font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 .ai-open.is-off{color:var(--muted);border-style:dashed}
+.ai-open.app{color:var(--accent);border-color:transparent;background:var(--accent-soft)}
+button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
 .ai-add{border:1.5px dashed var(--line);border-radius:var(--radius);background:transparent;color:var(--muted);font-size:13.5px;font-weight:800;padding:20px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:96px;text-align:center}
 .ai-add span{font-size:11px;font-weight:700;opacity:.85}
 .ai-add .plus{font-size:18px;line-height:1.2;opacity:1}
@@ -521,7 +523,7 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
         <div class="pack-preview" id="packPreview" hidden></div>
       </form>
       <div class="ai-grid" id="aiGrid"></div>
-      <p class="foot-note">카드의 <b>프롬프트 복사</b>를 누르고 <b>열기</b>로 AI 사이트를 열어 붙여넣으면 됩니다. 역할·말투·링크는 카드의 ✎에서 바꿀 수 있어요.</p>
+      <p class="foot-note">카드의 <b>프롬프트 복사</b>를 누르고 <b>열기</b>로 AI 사이트를 열어 붙여넣으면 됩니다. 피클 카드는 <b>앱 열기</b>를 누르면 프롬프트를 복사하면서 피클 앱(pickle://)을 부릅니다. 역할·말투·주소는 카드의 ✎에서 바꿀 수 있어요.</p>
     </div>
   </section>
 
@@ -537,7 +539,7 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.1</span>
+      <span class="page-sub">v1.2</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -610,7 +612,7 @@ function sDefaultAIPrompts(){
 function sDefaultAI(){
   var p = sDefaultAIPrompts();
   return [
-    { id: 'ai_pickle',  name: '피클',     role: '생활 · 일정 · 재무 총괄', url: '',                            emoji: '🥒', color: 'indigo',  prompt: p.pickle },
+    { id: 'ai_pickle',  name: '피클',     role: '생활 · 일정 · 재무 총괄', url: 'pickle://',                   emoji: '🥒', color: 'indigo',  prompt: p.pickle },
     { id: 'ai_gemini',  name: '제미나이', role: '바이브코딩 · 구글',        url: 'https://gemini.google.com/app', emoji: '✨', color: 'blue',    prompt: p.gemini },
     { id: 'ai_chatgpt', name: '챗GPT',    role: '아이디어 · 문서',          url: 'https://chatgpt.com/',          emoji: '💬', color: 'emerald', prompt: p.chatgpt },
     { id: 'ai_claude',  name: '클로드',   role: '긴 글 · 코드 리뷰',        url: 'https://claude.ai/new',         emoji: '🧠', color: 'amber',   prompt: p.claude }
@@ -744,6 +746,15 @@ function sIsHttpUrl(u){
   return typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u);
 }
 
+/* 앱 딥링크: 피클 앱을 여는 pickle:// 만 허용한다.
+   허용 목록(http·https·pickle) 방식이라 javascript:, data:, vbscript:, file:, intent: 등은 모두 막힌다. */
+function sIsAppUrl(u){
+  return typeof u === 'string' && /^pickle:\/\/[^\s"'<>]*$/i.test(u);
+}
+function sIsSafeUrl(u){ return sIsHttpUrl(u) || sIsAppUrl(u); }
+function sUrlKind(u){ return sIsAppUrl(u) ? 'app' : (sIsHttpUrl(u) ? 'web' : ''); }
+function sUrlLabel(u){ return sIsAppUrl(u) ? '피클 앱' : sHost(u); }
+
 function sHost(u){
   var m = /^https?:\/\/([^\/?#]+)/i.exec(u || '');
   if (!m) return '';
@@ -753,6 +764,7 @@ function sHost(u){
 /* ------------------------------ 정규화 ------------------------------ */
 function sNormalizeTheme(t){ return (t === 'light' || t === 'dark') ? t : 'auto'; }
 function sNormalizeUrl(u){ u = sClean(u, 300); return sIsHttpUrl(u) ? u : ''; }
+function sNormalizeAIUrl(u){ u = sClean(u, 300); return sIsSafeUrl(u) ? u : ''; }
 function sNormalizeColor(c){ return SECRETARY.AI_COLORS.indexOf(c) >= 0 ? c : ''; }
 
 function sIsTime(v){ return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
@@ -818,11 +830,15 @@ function sNormalizeData(raw){
     if (!a || typeof a !== 'object' || Array.isArray(a)) continue;
     var name = sClean(a.name, 40);
     if (!name) continue;
+    var aiId = takeId(a.id, 'ai');
+    var aiUrl = sNormalizeAIUrl(a.url);
+    /* 기본 피클 카드는 앱 딥링크가 기본값 — 예전에 저장된 빈 주소도 pickle:// 로 살린다. */
+    if (!aiUrl && aiId === 'ai_pickle') aiUrl = 'pickle://';
     out.ai.push({
-      id: takeId(a.id, 'ai'),
+      id: aiId,
       name: name,
       role: sClean(a.role, 80),
-      url: sNormalizeUrl(a.url),
+      url: aiUrl,
       emoji: sClean(a.emoji, 8) || '🤖',
       color: sNormalizeColor(a.color) || SECRETARY.AI_COLORS[out.ai.length % SECRETARY.AI_COLORS.length],
       prompt: sClean(a.prompt, 4000)
@@ -1032,7 +1048,7 @@ function sAddAI(data, fields){
     id: sUid('ai'),
     name: name,
     role: sClean(f.role, 80),
-    url: sNormalizeUrl(f.url),
+    url: sNormalizeAIUrl(f.url),
     emoji: sClean(f.emoji, 8) || '🤖',
     color: sNormalizeColor(f.color) || SECRETARY.AI_COLORS[list.length % SECRETARY.AI_COLORS.length],
     prompt: sClean(f.prompt, 4000) || sStarterPrompt(name)
@@ -1050,7 +1066,7 @@ function sUpdateAI(data, id, fields){
   if (!name) return null;
   a.name = name;
   if (f.role !== undefined) a.role = sClean(f.role, 80);
-  if (f.url !== undefined) a.url = sNormalizeUrl(f.url);
+  if (f.url !== undefined) a.url = sNormalizeAIUrl(f.url);
   if (f.emoji !== undefined) a.emoji = sClean(f.emoji, 8) || '🤖';
   if (f.color !== undefined) a.color = sNormalizeColor(f.color) || a.color;
   if (f.prompt !== undefined) a.prompt = sClean(f.prompt, 4000);
@@ -1713,11 +1729,13 @@ function sRenderHomeAI(data){
     html += '<div class="aim">' +
       '<div class="aim-top">' +
         '<span class="aim-ico c-' + sEsc(a.color) + '">' + sEsc(a.emoji) + '</span>' +
-        '<span class="aim-m"><span class="aim-n">' + sEsc(a.name) + '</span><span class="aim-r">' + sEsc(a.role || sHost(a.url) || '') + '</span></span>' +
+        '<span class="aim-m"><span class="aim-n">' + sEsc(a.name) + '</span><span class="aim-r">' + sEsc(a.role || sUrlLabel(a.url) || '') + '</span></span>' +
       '</div>' +
       '<div class="aim-acts">' +
         '<button type="button" class="aim-b" data-action="ai-copy" data-id="' + sEsc(a.id) + '">복사</button>' +
-        (a.url ? '<a class="aim-b go" href="' + sEsc(a.url) + '" target="_blank" rel="noopener">열기</a>' : '<span class="aim-b is-off">앱에서</span>') +
+        (sIsAppUrl(a.url)
+          ? '<button type="button" class="aim-b go" data-action="ai-open-app" data-id="' + sEsc(a.id) + '">앱 열기</button>'
+          : (a.url ? '<a class="aim-b go" href="' + sEsc(a.url) + '" target="_blank" rel="noopener">열기</a>' : '<span class="aim-b is-off">앱에서</span>')) +
       '</div>' +
     '</div>';
   }
@@ -1780,7 +1798,9 @@ function sRenderAIGrid(data){
       '<p class="ai-snip">' + sEsc(sSnippet(a)) + '</p>' +
       '<div class="ai-acts">' +
         '<button type="button" class="ai-copy" data-action="ai-copy" data-id="' + sEsc(a.id) + '">프롬프트 복사</button>' +
-        (a.url ? '<a class="ai-open" href="' + sEsc(a.url) + '" target="_blank" rel="noopener">열기 ↗</a>' : '<span class="ai-open is-off">앱에서 대화</span>') +
+        (sIsAppUrl(a.url)
+          ? '<button type="button" class="ai-open app" data-action="ai-open-app" data-id="' + sEsc(a.id) + '">앱 열기</button>'
+          : (a.url ? '<a class="ai-open" href="' + sEsc(a.url) + '" target="_blank" rel="noopener">열기 ↗</a>' : '<span class="ai-open is-off">앱에서 대화</span>')) +
       '</div>' +
     '</article>';
   }
@@ -1838,6 +1858,10 @@ var SecretaryCore = {
   esc: sEsc,
   clean: sClean,
   isHttpUrl: sIsHttpUrl,
+  isAppUrl: sIsAppUrl,
+  isSafeUrl: sIsSafeUrl,
+  urlKind: sUrlKind,
+  urlLabel: sUrlLabel,
   host: sHost,
 
   emptyData: sEmptyData,
@@ -2248,6 +2272,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'ai-edit': openAISheet(id); break;
       case 'ai-del': deleteWithUndo('ai', id); break;
       case 'ai-copy': copyAI(id); break;
+      case 'ai-open-app': openAIApp(id); break;
 
       case 'sc-add': openScSheet(null); break;
       case 'sc-edit': openScSheet(id); break;
@@ -2525,6 +2550,33 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
+  /* =============================== 앱 딥링크 =============================== */
+  var APP_OPEN_TOAST = '프롬프트를 복사했어요. 피클 앱이 열리지 않으면 직접 전환해 붙여넣어 주세요.';
+  var APP_COPY_FAIL_TOAST = '복사가 막혔어요. 미리보기를 길게 눌러 복사한 뒤 피클 앱으로 전환해 붙여넣어 주세요.';
+
+  function openAppUrl(url){
+    if (!url) return false;
+    try {
+      if (window.location){ window.location.href = url; return true; }
+    } catch (e) {}
+    try { if (window.open){ window.open(url, '_self'); return true; } } catch (e) {}
+    return false;
+  }
+
+  function openAIApp(id){
+    var ai = C.findItem(state.data, 'ai', id);
+    if (!ai || !ai.url) return;
+    var input = byId('packInput');
+    var text = C.promptForCopy(ai, input ? input.value : '', {
+      length: state.packLen, table: state.packTable, today: C.formatDateKo(new Date())
+    });
+    var url = ai.url;
+    copyText(text).then(function(ok){
+      toast(ok ? APP_OPEN_TOAST : APP_COPY_FAIL_TOAST);
+      openAppUrl(url);
+    });
+  }
+
   /* =============================== 프롬프트 포장기 =============================== */
   function updatePackPreview(){
     var input = byId('packInput');
@@ -2556,7 +2608,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       return;
     }
     var url = ai.url;
+    var app = C.isAppUrl(url);
     copyText(r.text).then(function(ok){
+      if (app && open){
+        toast(ok ? APP_OPEN_TOAST : APP_COPY_FAIL_TOAST);
+        openAppUrl(url);
+        return;
+      }
       toast(ok ? ai.name + ' 프롬프트를 복사했어요' : '복사가 막혔어요. 미리보기를 길게 눌러 복사해 주세요');
       if (open && url){ try { window.open(url, '_blank', 'noopener'); } catch (e) {} }
     });
@@ -2690,7 +2748,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<div class="field"><label for="aiEmoji">아이콘</label><input class="input" id="aiEmoji" maxlength="8" value="' + C.esc(a.emoji) + '" style="text-align:center"></div>' +
         '</div>' +
         '<div class="field"><label for="aiRole">역할</label><input class="input" id="aiRole" maxlength="80" value="' + C.esc(a.role) + '" placeholder="예: 바이브코딩 · 구글"></div>' +
-        '<div class="field"><label for="aiUrl">웹 주소</label><input class="input" id="aiUrl" type="url" maxlength="300" value="' + C.esc(a.url) + '" placeholder="https://gemini.google.com/app"></div>' +
+        '<div class="field"><label for="aiUrl">주소 (웹·앱)</label><input class="input" id="aiUrl" type="text" inputmode="url" maxlength="300" value="' + C.esc(a.url) + '" placeholder="https://gemini.google.com/app 또는 pickle://">' +
+          '<div class="hint">피클 카드는 <b>pickle://</b> 로 두면 카드의 <b>앱 열기</b>로 피클 앱을 부릅니다.</div></div>' +
         '<div class="field"><label>색</label><div class="swatch-row">' + swatches + '</div></div>' +
         '<div class="field"><label for="aiPrompt">프롬프트 템플릿</label>' +
           '<textarea class="input" id="aiPrompt" rows="7" maxlength="4000" placeholder="역할을 설명하고 {{input}} 자리에 요청이 들어가게 써 주세요">' + C.esc(starter) + '</textarea>' +
@@ -2722,8 +2781,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       color: color ? color.value : '',
       prompt: prompt ? prompt.value : ''
     };
-    if (fields.url && !C.isHttpUrl(fields.url.trim())){
-      toast('웹 주소는 https:// 로 시작하는 주소를 넣어 주세요');
+    if (fields.url && !C.isSafeUrl(fields.url.trim())){
+      toast('주소는 https:// 또는 pickle:// 로 시작해야 해요');
       if (url) url.focus();
       return;
     }
