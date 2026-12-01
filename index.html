@@ -537,7 +537,7 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">초안 v1.0</span>
+      <span class="page-sub">v1.1</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -563,7 +563,7 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
           <button class="btn" type="button" data-action="import">불러오기</button>
         </div>
         <div class="btn-row"><button class="btn btn-danger-ghost" type="button" data-action="reset">모두 지우고 처음으로</button></div>
-        <p class="card-note" id="storeWarn">이 브라우저에만 저장됩니다. 폰과 태블릿을 함께 쓰려면 JSON으로 옮기거나, 나중에 동기화를 붙이면 됩니다.</p>
+        <p class="card-note" id="storeWarn">이 브라우저에만 저장됩니다. 폰과 태블릿을 함께 쓰려면 위의 클라우드 동기화를 켜거나 JSON으로 옮겨 주세요.</p>
       </section>
       <section class="card">
         <div class="card-h"><h2>이 앱</h2></div>
@@ -2102,6 +2102,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       return;
     }
     syncBusyUi = true;
+    rememberSyncEmail(email);
     renderSync();
     sync.signIn(email, pw, function(err, info){
       syncBusyUi = false;
@@ -2449,7 +2450,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (warn){
       warn.textContent = mode === 'memory'
         ? '지금은 저장 공간을 쓸 수 없어 새로고침하면 내용이 사라집니다. 시크릿 모드라면 일반 창에서 열어 주세요.'
-        : '이 브라우저에만 저장됩니다. 폰과 태블릿을 함께 쓰려면 JSON으로 옮기거나, 나중에 동기화를 붙이면 됩니다.';
+        : '이 브라우저에만 저장됩니다. 폰과 태블릿을 함께 쓰려면 위의 클라우드 동기화를 켜거나 JSON으로 옮겨 주세요.';
     }
   }
 
