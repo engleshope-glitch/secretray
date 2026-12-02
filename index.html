@@ -25,6 +25,9 @@ html{-webkit-text-size-adjust:100%}
   --text:#101828; --muted:#6b7280; --line:#e6e9ef;
   --accent:#4f46e5; --accent-2:#6366f1; --accent-soft:#eef0ff; --accent-solid:#4f46e5;
   --pos:#0f9d76; --neg:#e5473f;
+  /* v1.9: 기념일 분류 — 업무(인디고)·개인(초록)과 구분되는 로즈/코랄
+     글자색은 흰 카드·연한 배지 위에서 4.5:1 이상이 나오는 짙은 로즈(#be123c)를 쓴다 */
+  --anniv:#be123c; --anniv-solid:#e11d48; --anniv-soft:rgba(225,29,72,.10);
   --warn-bg:#fff4d6; --warn-fg:#a16207;
   --nav-bg:rgba(255,255,255,.92);
   --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.06);
@@ -40,6 +43,7 @@ html[data-theme="dark"]{
   --text:#e7edf5; --muted:#94a3b8; --line:#1e2836;
   --accent:#8b93f8; --accent-2:#7c83f0; --accent-soft:#1d2140; --accent-solid:#4338ca;
   --pos:#34d399; --neg:#f87171;
+  --anniv:#fb7185; --anniv-solid:#e11d48; --anniv-soft:rgba(251,113,133,.16);
   --warn-bg:#3a2c07; --warn-fg:#fbbf24;
   --nav-bg:rgba(18,26,37,.92);
   --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 28px rgba(0,0,0,.35);
@@ -165,16 +169,24 @@ html[data-theme="dark"] .row.selrow.is-sel{background:#171c33}
 .selck{width:23px;height:23px;border-radius:8px;border:1.7px solid var(--line);background:var(--card);flex:none;display:grid;place-items:center;font-size:12px;font-weight:900;color:transparent;margin-top:0;line-height:1}
 .selck.on{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
 .bulk-bar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:45;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(16,24,40,.14);padding:10px 14px;animation:slideup .18s cubic-bezier(.22,.9,.3,1)}
-.bulk-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:9px}
+.bulk-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .bulk-info{font-size:11.5px;font-weight:800;color:var(--muted);line-height:1.35;min-width:0}
 .bulk-info b{color:var(--text);font-variant-numeric:tabular-nums;font-size:13px}
 .bulk-acts{display:flex;gap:6px;margin-left:auto;flex:none}
-.bulk-acts .btn{height:40px;padding:0 12px;font-size:12.5px;flex:none;border-radius:12px;white-space:nowrap}
+.bulk-acts .btn{height:40px;padding:0 11px;font-size:12.5px;flex:none;border-radius:12px;white-space:nowrap}
+.bulk-acts .btn-work{background:var(--accent-solid);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.22)}
 .bulk-acts .btn-personal{background:var(--pos);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(15,157,118,.22)}
 html[data-theme="dark"] .bulk-acts .btn-personal{color:#06281c}
-body.sel-on .app-main{padding-bottom:calc(152px + env(safe-area-inset-bottom))}
-body.sel-on #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
-@media (max-width:360px){.bulk-acts .btn{padding:0 10px;font-size:12px}.bulk-info{font-size:11px}}
+.bulk-acts .btn-anniv{background:var(--anniv-solid);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(225,29,72,.22)}
+body.sel-on .app-main{padding-bottom:calc(164px + env(safe-area-inset-bottom))}
+body.sel-on #toast{bottom:calc(162px + env(safe-area-inset-bottom))}
+/* 폰 폭에서는 안내 문구를 한 줄 차지하게 두고 버튼 3개를 나란히 */
+@media (max-width:560px){
+  .bulk-inner{gap:8px}
+  .bulk-info{flex:1 0 100%;font-size:11px}
+  .bulk-acts{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+  .bulk-acts .btn{width:100%;padding:0 6px;font-size:12px}
+}
 /* 넓은 화면은 탭바가 위쪽으로 가므로 액션 바를 화면 아래에 붙인다 */
 @media (min-width:820px){
   .bulk-bar{bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
@@ -193,6 +205,8 @@ body.sel-on #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .k-work{background:var(--accent-soft);color:var(--accent)}
 .k-personal{background:rgba(15,157,118,.12);color:var(--pos)}
 html[data-theme="dark"] .k-personal{background:rgba(52,211,153,.14);color:var(--pos)}
+/* v1.9: 기념일 배지 — 라이트/다크 모두 본문 대비 4.5:1 이상 */
+.k-anniv{background:var(--anniv-soft);color:var(--anniv)}
 .seg-row{display:flex;margin:-1px 0 10px}
 .seg-row .seg{flex:none}
 .block-lbl .bks{font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
@@ -231,12 +245,16 @@ html[data-theme="dark"] .cal-cell.is-sel{background:#1d2140}
 .cal-chip .cn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-chip .ct{display:none;flex:0 0 auto;font-weight:700;font-size:9px;opacity:.85;font-variant-numeric:tabular-nums}
 .cal-chip.k-personal{background:var(--pos);color:#fff}
+/* 다크 모드의 배지 규칙(html[data-theme="dark"] .k-personal)이 달력 칩까지 덮지 않게
+   칩 규칙을 한 단계 더 구체적으로 둔다 — 칩은 항상 진한 바탕 + 흰/검 글자 */
+html[data-theme="dark"] .cal-chip.k-personal{background:var(--pos);color:#06281c}
+.cal-chip.k-anniv{background:var(--anniv-solid);color:#fff}
 .cal-chip.c-l{border-top-left-radius:0;border-bottom-left-radius:0;left:calc(100% / 7 * var(--c0));width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-r{border-top-right-radius:0;border-bottom-right-radius:0;width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-l.c-r{width:calc(100% / 7 * var(--cn))}
 .cal-chip.c-out{opacity:.5}
 .cal-cell .cal-more{position:absolute;left:0;right:0;bottom:0;height:9px;line-height:9px;text-align:center;font-size:8.5px;font-weight:800;color:var(--muted);letter-spacing:0}
-/* 달력 탭 3단 전환: 전체(같이보기) | 업무 | 개인 */
+/* 달력 탭 전환: 전체(같이보기) | 업무 | 개인 | 기념일 (v1.9) */
 .seg.cal-seg{width:100%;max-width:520px;gap:4px;padding:4px;border-radius:14px;margin:0 0 12px}
 .seg.cal-seg button{height:47px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   padding:0 2px;border-radius:11px;font-size:14px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
@@ -248,6 +266,15 @@ html[data-theme="dark"] .cal-cell.is-sel{background:#1d2140}
 html[data-theme="dark"] .seg.cal-seg button[data-evfilter="work"].on{background:var(--accent-solid);color:#fff}
 html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on{background:var(--pos);color:#06281c}
 html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on small{color:rgba(6,40,28,.7)}
+.seg.cal-seg button[data-evfilter="anniversary"].on{background:var(--anniv-solid);color:#fff;box-shadow:0 3px 10px rgba(225,29,72,.32)}
+.seg.cal-seg button[data-evfilter="anniversary"].on small{color:rgba(255,255,255,.85)}
+html[data-theme="dark"] .seg.cal-seg button[data-evfilter="anniversary"].on{background:var(--anniv-solid);color:#fff}
+/* 4칸(전체·업무·개인·기념일)이 360px 에서도 한 줄에 들어가도록 글자·여백을 줄인다 */
+@media (max-width:400px){
+  .seg.cal-seg{gap:3px;padding:3px}
+  .seg.cal-seg button{font-size:12.5px;padding:0 1px;letter-spacing:-.04em}
+  .seg.cal-seg button small{font-size:9px}
+}
 @media (max-width:360px){.cal-chip{font-size:8.5px;padding:0 3px;gap:0}.cal-cell .cal-more{font-size:8px}}
 .cal-dayhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 2px;padding-top:11px;border-top:1px solid var(--line)}
 .cal-dayhead .t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -271,7 +298,7 @@ html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on small{c
 .block-lbl .cnt{font-weight:800;color:var(--accent);margin-left:3px}
 .more-note{font-size:11px;color:var(--muted);font-weight:700;padding:8px 0 0;text-align:center}
 details.past{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
-details.past summary{font-size:11.5px;font-weight:800;color:var(--muted);cursor:pointer;list-style:none;display:flex;align-items:center;gap:5px}
+details.past summary{font-size:11.5px;font-weight:800;color:var(--muted);cursor:pointer;list-style:none;display:flex;align-items:center;gap:5px;user-select:none}
 details.past summary::-webkit-details-marker{display:none}
 details.past summary::before{content:'▸';font-size:10px;transition:transform .15s}
 details.past[open] summary::before{transform:rotate(90deg)}
@@ -317,6 +344,23 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
 .seg.sm{border-radius:10px;padding:2px}
 .seg.sm button{height:28px;font-size:12px;padding:0 9px}
 .page-head .seg{flex:none}
+/* v1.9: 일정 분류 필터 4종(전체·업무·개인·기념일) — 고른 칸은 그 분류 색으로 */
+#eventFilterSeg,#homeEventFilterSeg{width:100%;min-width:0}
+#eventFilterSeg button,#homeEventFilterSeg button{min-width:0;padding:0 6px;font-size:12px;letter-spacing:-.03em}
+.seg button.on[data-evfilter="work"]{color:var(--accent)}
+.seg button.on[data-evfilter="personal"]{color:var(--pos)}
+.seg button.on[data-evfilter="anniversary"]{color:var(--anniv)}
+/* 일정 추가/수정 시트의 구분 버튼도 고른 분류 색으로 */
+#evKindSeg button.on[data-ekind="work"]{color:var(--accent)}
+#evKindSeg button.on[data-ekind="personal"]{color:var(--pos)}
+#evKindSeg button.on[data-ekind="anniversary"]{color:var(--anniv)}
+#evKindSeg button[data-ekind="anniversary"]{min-width:0}
+html[data-theme="dark"] .seg button.on[data-evfilter="work"]{color:#aab1fb}
+html[data-theme="dark"] .seg button.on[data-evfilter="personal"]{color:var(--pos)}
+html[data-theme="dark"] .seg button.on[data-evfilter="anniversary"]{color:var(--anniv)}
+@media (max-width:400px){
+  #eventFilterSeg button,#homeEventFilterSeg button{padding:0 4px;font-size:11.5px}
+}
 
 /* chips */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -609,7 +653,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
       <section class="card">
         <div id="eventList"></div>
       </section>
-      <p class="foot-note">일정을 <b>업무</b>·<b>개인</b>으로 나눠 두면 위의 <b>전체 / 업무 / 개인</b>으로 골라 볼 수 있어요. 일정을 누르면 고치거나 지울 수 있고, <b>선택</b>을 누르면 여러 일정을 한 번에 골라 분류를 바꿀 수 있습니다.</p>
+      <p class="foot-note">일정을 <b>업무</b>·<b>개인</b>·<b>기념일</b>로 나눠 두면 위의 <b>전체 / 업무 / 개인 / 기념일</b>로 골라 볼 수 있어요. 일정을 누르면 고치거나 지울 수 있고, <b>선택</b>을 누르면 여러 일정을 한 번에 골라 분류를 바꿀 수 있습니다.</p>
     </div>
   </section>
 
@@ -630,6 +674,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
         <div class="cal-legend">
           <span><i style="background:var(--accent-solid)"></i>업무</span>
           <span><i style="background:var(--pos)"></i>개인</span>
+          <span><i style="background:var(--anniv-solid)"></i>기념일</span>
           <span style="margin-left:auto">여러 날 일정은 이어진 막대로 보여요</span>
         </div>
       </section>
@@ -710,7 +755,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.8</span>
+      <span class="page-sub">v1.9</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -770,6 +815,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
+  APP_VERSION: 'v1.9',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   LIMITS: { events: 3000, todos: 1000, ai: 100, shortcuts: 200 }
@@ -976,13 +1022,29 @@ function sNormalizeUrl(u){ u = sClean(u, 300); return sIsHttpUrl(u) ? u : ''; }
 function sNormalizeAIUrl(u){ u = sClean(u, 300); return sIsSafeUrl(u) ? u : ''; }
 function sNormalizeColor(c){ return SECRETARY.AI_COLORS.indexOf(c) >= 0 ? c : ''; }
 
-/* 일정 분류: 업무(work) / 개인(personal).
+/* 일정 분류: 업무(work) / 개인(personal) / 기념일(anniversary) — v1.9 에서 기념일을 더했다.
    예전에 저장된 일정에는 이 값이 없으므로 업무로 본다(할 일과 같은 규칙).
    kind 는 events 배열 안의 필드라서 Supabase secretary_state 의 컬럼 구조(data jsonb)에는
    아무 영향이 없다 — 새 컬럼을 만들지 않고 저장·동기화된다. */
-function sNormalizeEventKind(k){ return k === 'personal' ? 'personal' : 'work'; }
-function sEventKindLabel(k){ return sNormalizeEventKind(k) === 'personal' ? '개인' : '업무'; }
-function sNormalizeEventFilter(f){ return (f === 'work' || f === 'personal') ? f : 'all'; }
+var SECRETARY_EVENT_KINDS = ['work', 'personal', 'anniversary'];
+function sNormalizeEventKind(k){ return (k === 'personal' || k === 'anniversary') ? k : 'work'; }
+function sEventKindLabel(k){
+  var v = sNormalizeEventKind(k);
+  return v === 'personal' ? '개인' : (v === 'anniversary' ? '기념일' : '업무');
+}
+/* 행 배지·달력 칩에 붙는 CSS 클래스 */
+function sEventKindClass(k){
+  var v = sNormalizeEventKind(k);
+  return v === 'personal' ? 'k-personal' : (v === 'anniversary' ? 'k-anniv' : 'k-work');
+}
+/* 같은 날 여러 일정을 놓을 때의 순서: 업무 → 개인 → 기념일 */
+function sEventKindRank(k){
+  var v = sNormalizeEventKind(k);
+  return v === 'work' ? 0 : (v === 'personal' ? 1 : 2);
+}
+function sNormalizeEventFilter(f){ return (f === 'work' || f === 'personal' || f === 'anniversary') ? f : 'all'; }
+/* 할 일은 업무/개인만 둔다(기념일은 일정 분류) */
+function sNormalizeTodoKind(k){ return k === 'personal' ? 'personal' : 'work'; }
 
 function sIsTime(v){ return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
 
@@ -1037,6 +1099,24 @@ function sNormalizeData(raw){
   out.meta.createdAt = sIsoOr(meta.createdAt, out.meta.createdAt);
   out.meta.updatedAt = sIsoOr(meta.updatedAt, out.meta.updatedAt);
   out.meta.welcomeDismissed = meta.welcomeDismissed === true;
+  /* v1.9: 영역(도메인)별 마지막 수정 시각. 없으면 넣지 않는다(예전 저장분 그대로 두기). */
+  var dm = (meta.domains && typeof meta.domains === 'object' && !Array.isArray(meta.domains)) ? meta.domains : null;
+  if (dm){
+    var kept = {}, any = false;
+    for (var dk in SECRETARY_DOMAINS){
+      if (!Object.prototype.hasOwnProperty.call(SECRETARY_DOMAINS, dk)) continue;
+      var dv = sIsoOr(dm[dk], '');
+      if (dv){ kept[dk] = dv; any = true; }
+    }
+    if (any) out.meta.domains = kept;
+  }
+
+  /* v1.9: 메모 영역 — 일정수첩은 그리지 않지만, 앞으로 분리될 메모 앱이 적은 내용을
+     이 앱에서 저장·동기화할 때 지우지 않도록 그대로 보존한다. */
+  if (raw.notes !== undefined){
+    var notes = sCloneDomainValue(raw.notes);
+    if (notes !== undefined) out.notes = notes;
+  }
 
   var st = (raw.settings && typeof raw.settings === 'object') ? raw.settings : {};
   out.settings.theme = sNormalizeTheme(st.theme);
@@ -1087,7 +1167,7 @@ function sNormalizeData(raw){
     out.todos.push({
       id: takeId(t.id, 'td'),
       text: text,
-      kind: t.kind === 'personal' ? 'personal' : 'work',
+      kind: sNormalizeTodoKind(t.kind),
       pinned: t.pinned === true,
       done: t.done === true,
       createdAt: sIsoOr(t.createdAt, sNowIso())
@@ -1181,11 +1261,11 @@ function sFilterEvents(data, filter){
 }
 
 function sEventCounts(data){
-  var c = { all: 0, work: 0, personal: 0 };
+  var c = { all: 0, work: 0, personal: 0, anniversary: 0 };
   var list = sList(data, 'events');
   for (var i = 0; i < list.length; i++){
     c.all += 1;
-    if (sNormalizeEventKind(list[i].kind) === 'personal') c.personal += 1; else c.work += 1;
+    c[sNormalizeEventKind(list[i].kind)] += 1;
   }
   return c;
 }
@@ -1300,11 +1380,11 @@ function sRecurringBadge(e, index){
 /* 일정 탭 세그먼트 숫자 — 목록과 같은 묶음 기준(시리즈는 1건)으로 센다.
    달력 탭은 회차를 모두 그리므로 이 함수가 아니라 sEventCounts 를 쓴다. */
 function sEventCountsGrouped(data, todayKey){
-  var c = { all: 0, work: 0, personal: 0 };
+  var c = { all: 0, work: 0, personal: 0, anniversary: 0 };
   var list = sGroupRecurringEvents(sSortEvents(sList(data, 'events')), todayKey || sDateKey(new Date()));
   for (var i = 0; i < list.length; i++){
     c.all += 1;
-    if (sNormalizeEventKind(list[i].kind) === 'personal') c.personal += 1; else c.work += 1;
+    c[sNormalizeEventKind(list[i].kind)] += 1;
   }
   return c;
 }
@@ -1366,6 +1446,7 @@ function sAddEvent(data, fields){
   };
   sList(data, 'events').push(item);
   sTouch(data);
+  sTouchDomain(data, 'events');
   return item;
 }
 
@@ -1389,6 +1470,7 @@ function sUpdateEvent(data, id, fields){
   e.endDate = next.endDate;
   e.memo = next.memo; e.important = next.important; e.done = next.done;
   sTouch(data);
+  sTouchDomain(data, 'events');
   return e;
 }
 
@@ -1397,6 +1479,7 @@ function sToggleEventDone(data, id){
   if (!e) return null;
   e.done = !e.done;
   sTouch(data);
+  sTouchDomain(data, 'events');
   return e;
 }
 
@@ -1405,6 +1488,7 @@ function sToggleEventStar(data, id){
   if (!e) return null;
   e.important = !e.important;
   sTouch(data);
+  sTouchDomain(data, 'events');
   return e;
 }
 
@@ -1415,13 +1499,14 @@ function sAddTodo(data, fields){
   var item = {
     id: sUid('td'),
     text: text,
-    kind: f.kind === 'personal' ? 'personal' : 'work',
+    kind: sNormalizeTodoKind(f.kind),
     pinned: f.pinned === true,
     done: false,
     createdAt: sNowIso()
   };
   sList(data, 'todos').push(item);
   sTouch(data);
+  sTouchDomain(data, 'todos');
   return item;
 }
 
@@ -1432,10 +1517,11 @@ function sUpdateTodo(data, id, fields){
   var text = f.text === undefined ? t.text : sClean(f.text, 200);
   if (!text) return null;
   t.text = text;
-  if (f.kind !== undefined) t.kind = f.kind === 'personal' ? 'personal' : 'work';
+  if (f.kind !== undefined) t.kind = sNormalizeTodoKind(f.kind);
   if (f.pinned !== undefined) t.pinned = f.pinned === true;
   if (f.done !== undefined) t.done = f.done === true;
   sTouch(data);
+  sTouchDomain(data, 'todos');
   return t;
 }
 
@@ -1444,6 +1530,7 @@ function sToggleTodoDone(data, id){
   if (!t) return null;
   t.done = !t.done;
   sTouch(data);
+  sTouchDomain(data, 'todos');
   return t;
 }
 
@@ -1452,6 +1539,7 @@ function sToggleTodoPin(data, id){
   if (!t) return null;
   t.pinned = !t.pinned;
   sTouch(data);
+  sTouchDomain(data, 'todos');
   return t;
 }
 
@@ -1471,6 +1559,7 @@ function sAddAI(data, fields){
   };
   list.push(item);
   sTouch(data);
+  sTouchDomain(data, 'ai');
   return item;
 }
 
@@ -1487,6 +1576,7 @@ function sUpdateAI(data, id, fields){
   if (f.color !== undefined) a.color = sNormalizeColor(f.color) || a.color;
   if (f.prompt !== undefined) a.prompt = sClean(f.prompt, 4000);
   sTouch(data);
+  sTouchDomain(data, 'ai');
   return a;
 }
 
@@ -1498,6 +1588,7 @@ function sAddShortcut(data, fields){
   var item = { id: sUid('sc'), name: name, url: url, emoji: sClean(f.emoji, 8) || '🔗' };
   sList(data, 'shortcuts').push(item);
   sTouch(data);
+  sTouchDomain(data, 'shortcuts');
   return item;
 }
 
@@ -1512,6 +1603,7 @@ function sUpdateShortcut(data, id, fields){
   s.url = url;
   if (f.emoji !== undefined) s.emoji = sClean(f.emoji, 8) || '🔗';
   sTouch(data);
+  sTouchDomain(data, 'shortcuts');
   return s;
 }
 
@@ -1521,6 +1613,7 @@ function sRemove(data, kind, id){
     if (list[i] && list[i].id === id){
       var item = list.splice(i, 1)[0];
       sTouch(data);
+      sTouchKind(data, kind);
       return item;
     }
   }
@@ -1546,6 +1639,7 @@ function sInsertAt(data, kind, item, index){
   var i = (typeof index === 'number' && index >= 0 && index <= list.length) ? index : list.length;
   list.splice(i, 0, item);
   sTouch(data);
+  sTouchKind(data, kind);
   return item;
 }
 
@@ -1676,6 +1770,198 @@ function sCreateStore(opts){
       return true;
     }
   };
+}
+
+/* ==================== v1.9: 데이터 영역(도메인) 경계 ====================
+   일정수첩은 앞으로 메모 · 일정관리 · 할일관리 세 앱으로 나뉜다. 그때 각 앱이
+   자기 영역만 고쳐 클라우드에 올려도 다른 영역을 덮어쓰지 않도록, 저장 문서 안에서
+   영역을 이름으로 구분하고 영역별 마지막 수정 시각(meta.domains)을 함께 둔다.
+
+   - 저장 키(jinhyun.secretary.v1) · secretary_state(data jsonb) · 백업 JSON 모양은
+     v1.8 과 같다. 영역 표시는 더하기만 한 필드라 예전 파일·예전 앱과 섞여도 읽힌다.
+   - meta.domains 가 없는 예전 저장분은 문서의 meta.updatedAt 을 그 영역의 시각으로 본다
+     (예전과 같은 동작).
+   - 'notes' 는 앞으로 분리될 메모 앱의 자리다. 이 앱은 그리지 않지만, 들어 있으면
+     저장·동기화할 때 그대로 보존한다.
+   ===================================================================== */
+var SECRETARY_DOMAINS = {
+  events:    { label: '일정',     fields: ['events'] },
+  todos:     { label: '할 일',    fields: ['todos'] },
+  notes:     { label: '메모',     fields: ['notes'] },
+  ai:        { label: 'AI 허브',  fields: ['ai'] },
+  shortcuts: { label: '바로가기', fields: ['shortcuts'] },
+  settings:  { label: '설정',     fields: ['settings'] }
+};
+
+function sDomainKeys(){
+  return ['events', 'todos', 'notes', 'ai', 'shortcuts', 'settings'];
+}
+function sDomainFields(key){
+  var d = SECRETARY_DOMAINS[key];
+  return d ? d.fields.slice() : [];
+}
+/* 영역 값을 저장 가능한 사본으로 — 함수·순환·너무 큰 값은 버린다 */
+function sCloneDomainValue(v){
+  if (v === null || typeof v !== 'object') return undefined;
+  var text;
+  try { text = JSON.stringify(v); } catch (e) { return undefined; }
+  if (!text || text.length > 200000) return undefined;
+  try { return JSON.parse(text); } catch (e) { return undefined; }
+}
+
+function sDomainStamps(data, create){
+  if (!data || typeof data !== 'object') return create ? {} : null;
+  if (!data.meta || typeof data.meta !== 'object'){
+    if (!create) return null;
+    data.meta = {};
+  }
+  var st = data.meta.domains;
+  if (!st || typeof st !== 'object' || Array.isArray(st)){
+    if (!create) return null;
+    st = data.meta.domains = {};
+  }
+  return st;
+}
+function sHasDomainStamps(data){
+  var st = sDomainStamps(data, false);
+  if (!st) return false;
+  for (var k in st){ if (Object.prototype.hasOwnProperty.call(st, k)) return true; }
+  return false;
+}
+/* 그 영역에 실제로 적힌 수정 시각 — 없으면 ''(문서 시각으로 대신하지 않는다) */
+function sDomainOwnStamp(data, key){
+  var st = sDomainStamps(data, false);
+  return (st && typeof st[key] === 'string') ? st[key] : '';
+}
+/* 그 영역의 마지막 수정 시각 — 없으면 문서 시각(예전 저장분과 같은 기준) */
+function sDomainStamp(data, key){
+  var own = sDomainOwnStamp(data, key);
+  if (own) return own;
+  return (data && data.meta && data.meta.updatedAt) ? String(data.meta.updatedAt) : '';
+}
+/* 그 영역을 고쳤다고 표시한다 — 다른 영역의 시각은 건드리지 않는다 */
+function sTouchDomain(data, key){
+  if (!data || typeof data !== 'object') return data;
+  if (!sDomainFields(key).length) return data;
+  var stamps = sDomainStamps(data, true);
+  var iso = sNowIso();
+  stamps[key] = iso;
+  if (data.meta) data.meta.updatedAt = iso;
+  return data;
+}
+function sTouchKind(data, kind){
+  return sTouchDomain(data, SECRETARY_DOMAINS[kind] ? kind : 'settings');
+}
+
+function sHasDomainData(data, key){
+  var fields = sDomainFields(key), i;
+  for (i = 0; i < fields.length; i++){
+    var v = data ? data[fields[i]] : undefined;
+    if (v === undefined || v === null) continue;
+    if (Array.isArray(v) && !v.length) continue;
+    return true;
+  }
+  return false;
+}
+function sCopyDomain(target, source, key){
+  var fields = sDomainFields(key), i, name;
+  for (i = 0; i < fields.length; i++){
+    name = fields[i];
+    if (!source || source[name] === undefined || source[name] === null) continue;
+    if (name === 'settings'){
+      target.settings = { theme: sNormalizeTheme(source.settings.theme), google: sNormalizeGcal(source.settings.google) };
+      continue;
+    }
+    var copy = sCloneDomainValue(source[name]);
+    if (copy !== undefined) target[name] = copy;
+  }
+  return target;
+}
+
+/* 문서 하나에서 고른 영역만 떼어 낸다 — 나중에 분리되는 앱이 자기 몫만 읽고 쓴다 */
+function sDomainPayload(data, keys){
+  var src = sNormalizeData(data);
+  var want = Array.isArray(keys) ? keys : (keys ? [keys] : sDomainKeys());
+  var out = sEmptyData();
+  var stamps = {};
+  for (var i = 0; i < want.length; i++){
+    var key = want[i];
+    if (!SECRETARY_DOMAINS[key]) continue;
+    sCopyDomain(out, src, key);
+    var st = sDomainStamp(src, key);
+    if (st) stamps[key] = st;
+  }
+  if (Object.keys(stamps).length){ out.meta.domains = stamps; out.meta.updatedAt = src.meta.updatedAt; }
+  return out;
+}
+
+/* 두 문서를 영역 단위로 합친다.
+   - 영역마다 그 영역에 적힌 마지막 수정 시각이 더 새로운 쪽을 남긴다.
+   - 한쪽에만 그 영역 표시가 있으면 있는 쪽을 따른다(표시가 없는 쪽은 그 영역을 아직 안 고쳤다는 뜻).
+   - 시각이 같거나 양쪽 모두 없으면 opts.tie 쪽을 따른다(기본은 원격).
+   - 어느 쪽이든 영역 표시가 하나도 없으면(예전 저장분끼리) 원격 문서를 그대로 받는다.
+   - 설정 영역의 구글 클라이언트 ID 는 비어 있는 쪽이 다른 쪽 값을 덮지 않는다(v1.7 규칙 유지). */
+function sMergeStates(localRaw, remoteRaw, opts){
+  opts = opts || {};
+  var local = sNormalizeData(localRaw);
+  var remote = sNormalizeData(remoteRaw);
+  var tie = opts.tie === 'local' ? 'local' : 'remote';
+  var report = { mode: 'remote', domains: {}, localWon: [] };
+  if (opts.report && typeof opts.report === 'object'){
+    report = opts.report;
+    report.domains = report.domains || {};
+    report.localWon = report.localWon || [];
+  }
+
+  var out, keys = sDomainKeys(), stamps = {}, i, key;
+  if (opts.pristineLocal === true || (!sHasDomainStamps(local) && !sHasDomainStamps(remote))){
+    out = remote;
+    for (i = 0; i < keys.length; i++){
+      key = keys[i];
+      report.domains[key] = 'remote';
+      var rs0 = sDomainStamp(remote, key) || sDomainStamp(local, key);
+      if (rs0) stamps[key] = rs0;
+    }
+  } else {
+    out = remote;
+    for (i = 0; i < keys.length; i++){
+      key = keys[i];
+      var ls = sDomainOwnStamp(local, key), rs = sDomainOwnStamp(remote, key);
+      var take;
+      if (ls && rs) take = (ls > rs) ? 'local' : (ls === rs ? tie : 'remote');
+      else if (ls) take = 'local';
+      else if (rs) take = 'remote';        /* 이 기기가 아직 표시하지 않은 영역은 원격(v1.9 기기)의 기록을 따른다 */
+      else take = tie;
+      /* 이 기기에는 그 영역 내용이 아예 없으면(예: 아직 메모 앱을 안 씀) 원격을 둔다 */
+      if (take === 'local' && !sHasDomainData(local, key)) take = 'remote';
+      report.domains[key] = take;
+      if (take === 'local'){ sCopyDomain(out, local, key); report.localWon.push(key); stamps[key] = ls || sDomainStamp(local, key); }
+      else stamps[key] = rs || sDomainStamp(remote, key);
+    }
+  }
+  out.meta.createdAt = local.meta.createdAt && local.meta.createdAt < out.meta.createdAt ? local.meta.createdAt : out.meta.createdAt;
+  out.meta.updatedAt = sDomainDocStamp(local, remote, stamps);
+  if (Object.keys(stamps).length) out.meta.domains = stamps;
+  /* 설정 영역의 공유 값(구글 클라이언트 ID)은 비어 있으면 살린다 */
+  if (!out.settings.google.clientId){
+    var keep = sGcalCleanClientId(local.settings.google.clientId);
+    if (keep) out.settings.google.clientId = keep;
+  }
+  report.mode = report.localWon.length ? 'mixed' : 'remote';
+  report.merged = out;
+  return out;
+}
+/* 합친 문서의 대표 수정 시각 = 두 문서 시각 중 뒤의 것 */
+function sDomainDocStamp(a, b, stamps){
+  var ta = (a && a.meta && a.meta.updatedAt) ? String(a.meta.updatedAt) : '';
+  var tb = (b && b.meta && b.meta.updatedAt) ? String(b.meta.updatedAt) : '';
+  var t = ta > tb ? ta : tb;
+  if (stamps){
+    for (var k in stamps){
+      if (Object.prototype.hasOwnProperty.call(stamps, k) && stamps[k] > t) t = stamps[k];
+    }
+  }
+  return t || sNowIso();
 }
 
 /* ==================== 클라우드 동기화 (Supabase REST) ====================
@@ -2238,7 +2524,8 @@ function sGcalParseRemote(r){
   var kind = 'work', secretaryId = '';
   var priv = (r.extendedProperties && r.extendedProperties.private) ? r.extendedProperties.private : null;
   if (priv && typeof priv === 'object'){
-    if (priv.kind === 'personal') kind = 'personal';
+    /* v1.9: 업무·개인·기념일을 그대로 복원한다(모르는 값은 업무) */
+    if (typeof priv.kind === 'string' && priv.kind) kind = sNormalizeEventKind(priv.kind);
     secretaryId = sClean(priv.secretaryId, 60);
   }
   /* 끝 날짜 -> 일정수첩의 endDate(포함). 구글 end 는 exclusive 다. */
@@ -2601,7 +2888,7 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts){
         '<div class="row-top">' +
           '<span class="dday t-' + tone + '">' + sEsc(badge) + '</span>' +
           (e.important ? '<span class="star-on">★</span>' : '') +
-          '<span class="kind ' + (kind === 'personal' ? 'k-personal' : 'k-work') + '">' + sEventKindLabel(kind) + '</span>' +
+          '<span class="kind ' + sEventKindClass(kind) + '">' + sEventKindLabel(kind) + '</span>' +
           '<span class="row-title">' + sEsc(e.title) + '</span>' +
         '</div>' +
         ((subText || repBadge) ? '<div class="row-sub">' + repBadge + (subText ? sEsc(subText) : '') + '</div>' : '') +
@@ -2614,7 +2901,7 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts){
       '<div class="row-top">' +
         '<span class="dday t-' + tone + '">' + sEsc(badge) + '</span>' +
         (e.important ? '<span class="star-on">★</span>' : '') +
-        '<span class="kind ' + (kind === 'personal' ? 'k-personal' : 'k-work') + '">' + sEventKindLabel(kind) + '</span>' +
+        '<span class="kind ' + sEventKindClass(kind) + '">' + sEventKindLabel(kind) + '</span>' +
         '<span class="row-title">' + sEsc(e.title) + '</span>' +
       '</div>' +
       ((subText || repBadge) ? '<div class="row-sub">' + repBadge + (subText ? sEsc(subText) : '') + '</div>' : '') +
@@ -2638,19 +2925,20 @@ function sTodoRow(t){
 
 function sKindCountsHtml(list, filter){
   if (sNormalizeEventFilter(filter) !== 'all') return '';
-  var w = 0, p = 0;
-  for (var i = 0; i < list.length; i++){
-    if (sNormalizeEventKind(list[i].kind) === 'personal') p += 1; else w += 1;
-  }
-  if (!w && !p) return '';
+  var c = { work: 0, personal: 0, anniversary: 0 };
+  for (var i = 0; i < list.length; i++) c[sNormalizeEventKind(list[i].kind)] += 1;
+  if (!c.work && !c.personal && !c.anniversary) return '';
   var parts = [];
-  if (w) parts.push('업무 ' + w);
-  if (p) parts.push('개인 ' + p);
+  if (c.work) parts.push('업무 ' + c.work);
+  if (c.personal) parts.push('개인 ' + c.personal);
+  if (c.anniversary) parts.push('기념일 ' + c.anniversary);
   return ' <span class="bks">' + parts.join(' · ') + '</span>';
 }
 
-function sRenderHomeEvents(data, todayKey, filter){
+function sRenderHomeEvents(data, todayKey, filter, opts){
   var f = sNormalizeEventFilter(filter);
+  /* v1.9: 사용자가 '지난 일정'을 펼쳤는지 — 다시 그려도 그 상태로 그린다 */
+  var pastOpen = !!(opts && opts.pastOpen);
   var b = sEventBuckets(data, todayKey, f);
   var idx = sSeriesIndex(data);
   if (!b.today.length && !b.upcoming.length && !b.past.length){
@@ -2673,7 +2961,7 @@ function sRenderHomeEvents(data, todayKey, filter){
     if (b.upcoming.length > show.length) html += '<div class="more-note">' + (b.upcoming.length - show.length) + '개 더 있어요</div>';
   }
   if (b.past.length){
-    html += '<details class="past"><summary>지난 일정 ' + b.past.length + '개</summary><ul class="rows">';
+    html += '<details class="past"' + (pastOpen ? ' open' : '') + ' data-past-scope="home"><summary>지난 일정 ' + b.past.length + '개</summary><ul class="rows">';
     for (var k = 0; k < b.past.length; k++) html += sEventRow(b.past[k], todayKey, false, idx);
     html += '</ul></details>';
   }
@@ -2698,6 +2986,7 @@ function sRenderEventRowsByDate(list, todayKey, seriesIndex, opts){
 
 function sRenderEventList(data, todayKey, filter, opts){
   var f = sNormalizeEventFilter(filter);
+  var pastOpen = !!(opts && opts.pastOpen);
   var b = sEventBuckets(data, todayKey, f);
   var idx = sSeriesIndex(data);
   if (!sList(data, 'events').length){
@@ -2711,7 +3000,7 @@ function sRenderEventList(data, todayKey, filter, opts){
   if (up.length) html += sRenderEventRowsByDate(up, todayKey, idx, opts);
   else html += '<div class="more-note" style="padding-top:2px">오늘·앞으로 일정이 없어요</div>';
   if (b.past.length){
-    html += '<details class="past"><summary>지난 일정 ' + b.past.length + '개</summary>' + sRenderEventRowsByDate(b.past, todayKey, idx, opts) + '</details>';
+    html += '<details class="past"' + (pastOpen ? ' open' : '') + ' data-past-scope="events"><summary>지난 일정 ' + b.past.length + '개</summary>' + sRenderEventRowsByDate(b.past, todayKey, idx, opts) + '</details>';
   }
   return html;
 }
@@ -2853,7 +3142,7 @@ function sCalendarItemOrder(a, b){
   var at = a.ev.time || '', bt = b.ev.time || '';
   if (at !== bt) return at < bt ? -1 : 1;
   var ak = sNormalizeEventKind(a.ev.kind), bk = sNormalizeEventKind(b.ev.kind);
-  if (ak !== bk) return ak === 'work' ? -1 : 1;
+  if (ak !== bk) return sEventKindRank(ak) - sEventKindRank(bk);
   if (a.ev.title === b.ev.title) return String(a.ev.id) < String(b.ev.id) ? -1 : 1;
   return a.ev.title < b.ev.title ? -1 : 1;
 }
@@ -2945,7 +3234,7 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
     for (var b = 0; b < wk.bars.length; b++){
       var bar = wk.bars[b];
       var ev = bar.ev;
-      var chipCls = 'cal-chip' + (sNormalizeEventKind(ev.kind) === 'personal' ? ' k-personal' : '') +
+      var chipCls = 'cal-chip ' + sEventKindClass(ev.kind) +
         (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '');
       var label = sEsc(ev.title);
       html += '<div class="' + chipCls + '" style="--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) +
@@ -2972,14 +3261,16 @@ function sRenderDayEvents(data, dateKey, todayKey, filter){
   return html;
 }
 
-/* 달력 아래 할 일 목록 — 달력과 같은 분류 필터를 따른다 */
+/* 달력 아래 할 일 목록 — 달력과 같은 분류 필터를 따른다
+   (할 일은 업무/개인만 있으므로 '기념일'을 고르면 할 일은 거르지 않고 그대로 보여 준다) */
 function sRenderCalendarTodos(data, filter){
   var f = sNormalizeEventFilter(filter);
-  var list = sFilterTodos(data, f).filter(function(t){ return !t.done; });
+  var tf = (f === 'work' || f === 'personal') ? f : 'all';
+  var list = sFilterTodos(data, tf).filter(function(t){ return !t.done; });
   if (!list.length){
     return sEmptyBlock('\u2705',
-      f === 'all' ? '남은 할 일이 없어요' : sEventKindLabel(f) + ' 할 일이 없어요',
-      f === 'all' ? '할 일 탭에서 적어 두면 여기서도 바로 체크할 수 있어요.' : '「전체」로 바꾸면 다른 할 일도 볼 수 있어요.',
+      tf === 'all' ? '남은 할 일이 없어요' : sEventKindLabel(tf) + ' 할 일이 없어요',
+      tf === 'all' ? '할 일 탭에서 적어 두면 여기서도 바로 체크할 수 있어요.' : '「전체」로 바꾸면 다른 할 일도 볼 수 있어요.',
       'go-todos', '할 일 적기');
   }
   var show = list.slice(0, 8);
@@ -3051,6 +3342,7 @@ function sRenderPackChips(data, selectedId){
 var SecretaryCore = {
   APP_ID: SECRETARY.APP_ID,
   VERSION: SECRETARY.VERSION,
+  APP_VERSION: SECRETARY.APP_VERSION,
   STORAGE_KEY: SECRETARY.STORAGE_KEY,
   AI_COLORS: SECRETARY.AI_COLORS,
   LIMITS: SECRETARY.LIMITS,
@@ -3101,7 +3393,11 @@ var SecretaryCore = {
   eventsOnDate: sEventsOnDate,
   normalizeEventKind: sNormalizeEventKind,
   eventKindLabel: sEventKindLabel,
+  eventKindClass: sEventKindClass,
+  eventKindRank: sEventKindRank,
+  eventKinds: SECRETARY_EVENT_KINDS.slice(),
   normalizeEventFilter: sNormalizeEventFilter,
+  normalizeTodoKind: sNormalizeTodoKind,
   monthKey: sMonthKey,
   todoCounts: sTodoCounts,
   filterTodos: sFilterTodos,
@@ -3130,6 +3426,16 @@ var SecretaryCore = {
   serialize: sSerialize,
   parseBackup: sParseBackup,
   createStore: sCreateStore,
+
+  /* v1.9: 영역(도메인) 경계 — 메모·일정관리·할일관리 앱 분리에 대비 */
+  DOMAINS: SECRETARY_DOMAINS,
+  domainKeys: sDomainKeys,
+  domainStamp: sDomainStamp,
+  domainOwnStamp: sDomainOwnStamp,
+  touchDomain: sTouchDomain,
+  domainPayload: sDomainPayload,
+  hasDomainStamps: sHasDomainStamps,
+  mergeStates: sMergeStates,
 
   syncConfig: SYNC,
   userInputCount: sUserInputCount,
@@ -3219,7 +3525,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     remoteClientId: '',  /* v1.7: 클라우드에서 본 Google OAuth 클라이언트 ID */
     selMode: false,      /* v1.8: 일정 탭 일괄 선택 모드 */
     selIds: {},          /* v1.8: 선택된 대표 일정 id (시리즈는 실행할 때 확장) */
-    pastOpen: false      /* v1.8: 일정 목록의 '지난 일정' 펼침 상태 */
+    pastOpenHome: false,   /* v1.9: 홈 '지난 일정' 펼침 상태 */
+    pastOpenEvents: false  /* v1.9: 일정 탭 '지난 일정' 펼침 상태 */
   };
   var lastUndo = null;
   var toastTimer = null;
@@ -3227,6 +3534,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   var syncBusyUi = false;
   var syncErrorAt = 0;
   var SYNC_EMAIL_KEY = 'jinhyun.secretary.sync.email.v1';
+  var mergeHoldPush = false;  /* v1.9: 병합에서 이 기기 영역이 더 새로워 남았다 → 올리기 필요 */
 
   /* =============================== 시작 =============================== */
   function init(){
@@ -3255,8 +3563,19 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       onRemoteApplied: onRemoteApplied,
       onError: onSyncError,
       /* v1.7: 클라이언트 ID 는 공개 식별자라 계정에 함께 저장하고,
-         빈 값이 다른 기기의 유효한 값을 덮어쓰지 않도록 병합한다. */
-      mergeRemote: function(local, remote){ return C.mergeGcalShared(local, remote); },
+         빈 값이 다른 기기의 유효한 값을 덮어쓰지 않도록 병합한다.
+         v1.9: 영역(일정·할 일·메모·AI·바로가기·설정) 단위로 합치므로,
+         다른 기기·앱이 자기 영역만 바꿔 올렸을 때 이 기기의 다른 영역을 덮지 않는다. */
+      mergeRemote: function(local, remote){
+        var rep = {};
+        var merged = C.mergeStates(local, remote, {
+          tie: 'remote',
+          pristineLocal: C.looksDefault(local),
+          report: rep
+        });
+        if (rep && rep.localWon && rep.localWon.length) mergeHoldPush = true;
+        return merged;
+      },
       onRemoteSeen: function(remoteData){ rememberRemoteClientId(remoteData); },
       beforePush: function(data){ if (C.fillGcalSharedClientId(data, state.remoteClientId)) persistLocal(true); }
     });
@@ -3333,6 +3652,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     persistLocal(true);
     applyTheme();
     renderAll();
+    /* 병합에서 이 기기의 영역이 더 새로워 남았으면 그 내용을 클라우드에도 올려 양쪽을 맞춘다 */
+    if (mergeHoldPush){
+      mergeHoldPush = false;
+      try { setTimeout(function(){ if (sync) sync.touch(); }, 0); } catch (e) {}
+    }
   }
 
   function onSyncError(info){
@@ -3978,6 +4302,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var st = gcalSettings();
     if (!st.connected || !st.clientId || !id) return;
     if (st.dirty.indexOf(id) < 0) st.dirty.push(id);
+    C.touchDomain(state.data, 'settings');
     persist(true);
     gcalScheduleSync(1500);
   }
@@ -3986,6 +4311,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var st = gcalSettings();
     if (!st.connected || !gid) return;
     if (st.pendingDeletes.indexOf(gid) < 0) st.pendingDeletes.push(gid);
+    C.touchDomain(state.data, 'settings');
     persist(true);
     gcalScheduleSync(1500);
   }
@@ -4019,6 +4345,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
     var st = gcalSettings();
     st.clientId = typed;
+    C.touchDomain(state.data, 'settings');
     persist(true);
     if (input && input.blur) input.blur();
     renderGcal();
@@ -4061,6 +4388,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         st2.connected = true;
         st2.connectedAt = C.nowIso();
         st2.lastError = '';
+        C.touchDomain(state.data, 'settings');
         persist(true);
         gcalSetStatus('synced', '');
         renderAll();
@@ -4090,6 +4418,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         var s2 = gcalSettings();
         s2.connected = false;
         s2.lastError = '';
+        C.touchDomain(state.data, 'settings');
         persist(true);
         gcalSetStatus('off', '');
         renderAll();
@@ -4259,10 +4588,18 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (window.addEventListener){
       try { window.addEventListener('focus', function(){ gcalAutoSync(20000); }); } catch (e) {}
     }
+    /* v1.9: '지난 일정' 펼침 상태 — 홈과 일정 탭을 따로 기억한다.
+       목록을 다시 그려도(체크·선택·일괄 변경·수정·삭제·동기화) 이 상태로 다시 그린다. */
     document.addEventListener('toggle', function(ev){
       var t = ev.target;
-      if (t && t.tagName && String(t.tagName).toLowerCase() === 'details' &&
-          t.parentNode && t.parentNode.id === 'eventList') state.pastOpen = !!t.open;
+      if (!t || !t.tagName || String(t.tagName).toLowerCase() !== 'details') return;
+      if (!t.classList || !t.classList.contains('past')) return;
+      var scope = t.getAttribute('data-past-scope');
+      var open = !!t.open;
+      if (scope === 'home') state.pastOpenHome = open;
+      else if (scope === 'events') state.pastOpenEvents = open;
+      else if (t.parentNode && t.parentNode.id === 'homeEvents') state.pastOpenHome = open;
+      else if (t.parentNode && t.parentNode.id === 'eventList') state.pastOpenEvents = open;
     }, true);
     document.addEventListener('visibilitychange', onVisible);
     var file = byId('importFile');
@@ -4551,7 +4888,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
 
     renderEventFilter();
-    setHTML('homeEvents', C.renderHomeEvents(state.data, today, state.eventFilter));
+    setHTML('homeEvents', C.renderHomeEvents(state.data, today, state.eventFilter, { pastOpen: state.pastOpenHome }));
     setHTML('homeTodos', C.renderHomeTodos(state.data));
     setHTML('homeAI', C.renderHomeAI(state.data));
     setHTML('homeShortcuts', C.renderHomeShortcuts(state.data));
@@ -4565,10 +4902,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     function b(v, label){
       return '<button type="button" data-evfilter="' + v + '"' + (filter === v ? ' class="on"' : '') + '>' + label + (withCounts ? ' ' + c[v] : '') + '</button>';
     }
-    return b('all', '전체') + b('work', '업무') + b('personal', '개인');
+    return b('all', '전체') + b('work', '업무') + b('personal', '개인') + b('anniversary', '기념일');
   }
 
-  /* 달력 탭 전용: 전체(같이보기) | 업무 | 개인 — 크게, 고른 쪽은 색으로 확실히 */
+  /* 달력 탭 전용: 전체(같이보기) | 업무 | 개인 | 기념일 — 크게, 고른 쪽은 색으로 확실히 */
   function calFilterHtml(filter){
     var c = C.eventCounts(state.data);
     function b(v, label, sub){
@@ -4578,7 +4915,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
     return b('all', '전체', '같이보기') +
       b('work', '업무', c.work + '건') +
-      b('personal', '개인', c.personal + '건');
+      b('personal', '개인', c.personal + '건') +
+      b('anniversary', '기념일', c.anniversary + '건');
   }
 
   function renderEventFilter(){
@@ -4605,9 +4943,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var today = C.dateKey(new Date());
     if (state.selMode) pruneSelection();
     renderEventFilter();
-    var opts = state.selMode ? { select: true, selected: state.selIds } : null;
+    var opts = state.selMode ? { select: true, selected: state.selIds } : {};
+    opts.pastOpen = state.pastOpenEvents;
     setHTML('eventList', C.renderEventList(state.data, today, state.eventFilter, opts));
-    if (state.pastOpen) setEventListPastOpen(true);
     renderSelectionBar();
   }
 
@@ -4627,14 +4965,6 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (C.findItem(state.data, 'events', list[i])) keep[list[i]] = 1;
     }
     state.selIds = keep;
-  }
-
-  /* 다시 그려도 '지난 일정' 펼침 상태를 잃지 않게 한다 */
-  function setEventListPastOpen(open){
-    try {
-      var d = document.querySelector('#eventList details.past');
-      if (d) d.open = !!open;
-    } catch (e) {}
   }
 
   function setSelectMode(on){
@@ -4722,16 +5052,23 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
             (total > ids.length ? '<br>반복 포함 <b>' + total + '</b>개 변경' : '') +
           '</span>' +
           '<span class="bulk-acts">' +
-            '<button type="button" class="btn btn-primary" data-action="bulk-kind" data-bulk-kind="work">업무로 변경</button>' +
+            '<button type="button" class="btn btn-work" data-action="bulk-kind" data-bulk-kind="work">업무로 변경</button>' +
             '<button type="button" class="btn btn-personal" data-action="bulk-kind" data-bulk-kind="personal">개인으로 변경</button>' +
+            '<button type="button" class="btn btn-anniv" data-action="bulk-kind" data-bulk-kind="anniversary">기념일로 변경</button>' +
           '</span></div>';
       }
     }
   }
 
-  /* '업무로' / '개인으로' — 받침에 맞춘 조사 */
-  function kindRo(kind){ return C.normalizeEventKind(kind) === 'personal' ? '개인으로' : '업무로'; }
-  function kindIs(kind){ return C.normalizeEventKind(kind) === 'personal' ? '개인이에요' : '업무예요'; }
+  /* '업무로' / '개인으로' / '기념일로' — 받침에 맞춘 조사 */
+  function kindRo(kind){
+    var v = C.normalizeEventKind(kind);
+    return v === 'personal' ? '개인으로' : (v === 'anniversary' ? '기념일로' : '업무로');
+  }
+  function kindIs(kind){
+    var v = C.normalizeEventKind(kind);
+    return v === 'personal' ? '개인이에요' : (v === 'anniversary' ? '기념일이에요' : '업무예요');
+  }
 
   /* 선택한 일정의 분류를 한 번에 바꾼다.
      - 대표 회차를 골랐으면 같은 반복 시리즈의 모든 회차도 함께 바꾼다
@@ -5070,9 +5407,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* =============================== 일정 =============================== */
-  /* 새 일정의 기본 구분: 달력 탭에서 업무/개인을 고른 상태면 그 구분으로 시작한다 */
+  /* 새 일정의 기본 구분: 지금 보고 있는 필터(업무/개인/기념일)를 따른다.
+     '전체'면 마지막으로 고른 구분으로 시작한다(처음이면 업무). */
   function defaultEventKind(){
-    if (state.tab === 'calendar' && state.eventFilter !== 'all') return C.normalizeEventKind(state.eventFilter);
+    var f = C.normalizeEventFilter(state.eventFilter);
+    if (f !== 'all') return f;
     return C.normalizeEventKind(state.eventKind);
   }
 
@@ -5090,9 +5429,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<input type="hidden" id="evKind" data-kind-input value="' + C.esc(dKind) + '">' +
         '<div class="field"><label for="evTitle">제목</label>' +
           '<input class="input" id="evTitle" maxlength="120" value="' + C.esc(d.title) + '" placeholder="예: 사수성당 증축 현장 방문" required></div>' +
-        '<div class="field"><div class="lbl">구분</div><div class="seg sm" style="align-self:flex-start">' +
+        '<div class="field"><div class="lbl">구분</div><div class="seg sm" id="evKindSeg" style="width:100%">' +
           '<button type="button" data-ekind="work"' + (dKind === 'work' ? ' class="on"' : '') + '>업무</button>' +
           '<button type="button" data-ekind="personal"' + (dKind === 'personal' ? ' class="on"' : '') + '>개인</button>' +
+          '<button type="button" data-ekind="anniversary"' + (dKind === 'anniversary' ? ' class="on"' : '') + '>기념일</button>' +
         '</div></div>' +
         '<div class="form-grid">' +
           '<div class="field"><label for="evDate">시작 날짜</label><input class="input" type="date" id="evDate" value="' + C.esc(d.date) + '"></div>' +
@@ -5140,7 +5480,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     persist();
     gcalMarkDirty(item.id);
     renderAll();
-    toast((item.kind === 'personal' ? '개인' : '업무') + ' 일정으로 ' + (id ? '저장했어요' : '추가했어요'));
+    toast(C.eventKindLabel(item.kind) + ' 일정으로 ' + (id ? '저장했어요' : '추가했어요'));
   }
 
   /* =============================== 할 일 =============================== */
@@ -5357,6 +5697,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function setTheme(pref){
     state.data.settings.theme = (pref === 'light' || pref === 'dark') ? pref : 'auto';
+    C.touchDomain(state.data, 'settings');
     persist(true);
     applyTheme();
     renderSettings();
