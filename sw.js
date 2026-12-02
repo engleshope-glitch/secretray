@@ -6,15 +6,15 @@
  *  - 같은 출처는 network-first: 새 배포를 항상 먼저 받아오고, 오프라인일 때만 캐시를 쓴다.
  *  - 새 버전은 skipWaiting() + clients.claim() 으로 바로 활성화된다.
  */
-var CACHE = 'secretary-shell-v1';
+var CACHE = 'secretary-shell-v2';
 var PRECACHE = [
   './',
   './index.html',
-  './manifest.webmanifest',
-  './icon.svg',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-180.png'
+  './manifest.webmanifest?v=2',
+  './icon.svg?v=2',
+  './icon-192.png?v=2',
+  './icon-512.png?v=2',
+  './icon-180.png?v=2'
 ];
 
 self.addEventListener('install', function (event) {
