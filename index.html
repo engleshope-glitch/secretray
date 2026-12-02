@@ -10,11 +10,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="일정수첩">
-<link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=2">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
-<meta name="description" content="김진현님 전용 일정수첩 — 오늘의 브리핑, 일정, 할 일, AI 허브, 바로가기를 한 화면에">
-<title>일정수첩 · 김진현님</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="description" content="일정수첩 — 오늘의 브리핑, 일정, 할 일, AI 허브, 바로가기를 한 화면에">
+<title>일정수첩</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -28,6 +28,11 @@ html{-webkit-text-size-adjust:100%}
   /* v1.9: 기념일 분류 — 업무(인디고)·개인(초록)과 구분되는 로즈/코랄
      글자색은 흰 카드·연한 배지 위에서 4.5:1 이상이 나오는 짙은 로즈(#be123c)를 쓴다 */
   --anniv:#be123c; --anniv-solid:#e11d48; --anniv-soft:rgba(225,29,72,.10);
+  /* v1.13: 달력 칩·막대 색 — 배경과 글자를 한 쌍으로 두어 테마별 대비를 한 곳에서 맞춘다 */
+  --chip-work:#4f46e5; --chip-work-fg:#ffffff;
+  --chip-personal:#0f9d76; --chip-personal-fg:#ffffff;
+  --chip-anniv:#e11d48; --chip-anniv-fg:#ffffff;
+  --chip-rim:0 0 0 0 rgba(255,255,255,0);
   --warn-bg:#fff4d6; --warn-fg:#a16207;
   --nav-bg:rgba(255,255,255,.92);
   --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.06);
@@ -44,6 +49,13 @@ html[data-theme="dark"]{
   --accent:#8b93f8; --accent-2:#7c83f0; --accent-soft:#1d2140; --accent-solid:#4338ca;
   --pos:#34d399; --neg:#f87171;
   --anniv:#fb7185; --anniv-solid:#e11d48; --anniv-soft:rgba(251,113,133,.16);
+  /* v1.13: 다크 모드 달력 칩 — 어두운 카드 위에서도 막대 윤곽과 글자가 또렷하게.
+     업무 #5b54d6 / 흰 글자 5.7:1 · 카드 대비 3.1:1, 개인 #34d399 / 진초록 글자 8.2:1,
+     기념일 #e11d48 / 흰 글자 4.7:1 (아래 검증 스크립트가 실제 계산값으로 확인한다) */
+  --chip-work:#5b54d6; --chip-work-fg:#ffffff;
+  --chip-personal:#34d399; --chip-personal-fg:#06281c;
+  --chip-anniv:#e11d48; --chip-anniv-fg:#ffffff;
+  --chip-rim:inset 0 0 0 1px rgba(255,255,255,.16);
   --warn-bg:#3a2c07; --warn-fg:#fbbf24;
   --nav-bg:rgba(18,26,37,.92);
   --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 28px rgba(0,0,0,.35);
@@ -226,7 +238,7 @@ html[data-theme="dark"] .k-personal{background:rgba(52,211,153,.14);color:var(--
 .cal-grid{display:block}
 /* 주(week) 한 줄 = 7칸 + 그 위에 얹히는 일정 막대(.cal-bars). 막대는 칸을 가로질러 이어진다. */
 .cal-week-row{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;--hdr:30px;--lh:15px;--lanes:1;
-  height:calc(var(--hdr) + var(--lanes) * var(--lh) + 9px);margin-bottom:2px}
+  height:calc(var(--hdr) + var(--lanes) * var(--lh) + 13px);margin-bottom:2px}
 .cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;
   padding:1px 0 0;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--text);min-width:0;overflow:hidden}
 .cal-cell .cal-d{font-size:12.5px;font-weight:800;line-height:1;letter-spacing:-.02em;display:grid;place-items:center;width:23px;height:23px;border-radius:50%}
@@ -240,16 +252,27 @@ html[data-theme="dark"] .cal-cell.is-sel{background:#1d2140}
 .cal-bars{position:absolute;inset:0;pointer-events:none}
 .cal-chip{position:absolute;top:calc(var(--hdr) + var(--lane) * var(--lh));height:calc(var(--lh) - 3px);
   left:calc(100% / 7 * var(--c0) + 2px);width:calc(100% / 7 * var(--cn) - 4px);box-sizing:border-box;
-  display:flex;align-items:center;gap:3px;padding:0 4px;border-radius:5px;
-  background:var(--accent-solid);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:-.03em;line-height:1;
-  overflow:hidden;white-space:nowrap}
-.cal-chip .cn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cal-chip .ct{display:none;flex:0 0 auto;font-weight:700;font-size:9px;opacity:.85;font-variant-numeric:tabular-nums}
-.cal-chip.k-personal{background:var(--pos);color:#fff}
-/* 다크 모드의 배지 규칙(html[data-theme="dark"] .k-personal)이 달력 칩까지 덮지 않게
-   칩 규칙을 한 단계 더 구체적으로 둔다 — 칩은 항상 진한 바탕 + 흰/검 글자 */
-html[data-theme="dark"] .cal-chip.k-personal{background:var(--pos);color:#06281c}
-.cal-chip.k-anniv{background:var(--anniv-solid);color:#fff}
+  display:flex;align-items:center;justify-content:flex-start;gap:3px;padding:0 4px;border-radius:5px;
+  background:var(--chip-work);color:var(--chip-work-fg);font-size:9.5px;font-weight:800;letter-spacing:-.03em;line-height:1.15;
+  box-shadow:var(--chip-rim);overflow:hidden;white-space:nowrap}
+.cal-chip .cn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;line-height:1.15}
+.cal-chip .ct{display:none;flex:0 0 auto;font-weight:700;font-size:9px;line-height:1.15;opacity:.85;font-variant-numeric:tabular-nums}
+/* v1.13: 여러 날에 걸친 막대는 주 경계 안의 막대 전체 너비를 기준으로 글자를 가로·세로 가운데에 둔다 */
+.cal-chip.multi{justify-content:center;text-align:center}
+.cal-chip.multi .cn{flex:0 1 auto;text-align:center}
+/* v1.13: 바로 아래 줄이 비어 있는 칩(data-room)은 1줄 말줄임 대신 최대 2줄로 접어 전체 제목을 보여 준다.
+   일정이 많아 아래 줄까지 찬 칸은 그대로 1줄 + 말줄임이라 줄 높이가 흔들리지 않는다. */
+.cal-chip[data-room="1"]{height:auto;min-height:calc(var(--lh) - 3px);max-height:calc(var(--lh) * 2 - 1px);white-space:normal}
+.cal-chip[data-room="1"] .cn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;text-overflow:clip}
+/* v1.13: 칩 색은 --chip-* 토큰이 테마별로 정한다(다크 모드 값은 위 :root 의 dark 블록) */
+.cal-chip.k-personal{background:var(--chip-personal);color:var(--chip-personal-fg)}
+.cal-chip.k-anniv{background:var(--chip-anniv);color:var(--chip-anniv-fg)}
+/* 다크 모드의 분류 배지 규칙(html[data-theme="dark"] .k-personal)이 달력 칩까지 덮지 않게
+   칩 규칙을 한 단계 더 구체적으로 둔다 — 칩은 항상 --chip-* 토큰의 바탕 + 그에 맞는 글자 */
+html[data-theme="dark"] .cal-chip.k-work{background:var(--chip-work);color:var(--chip-work-fg)}
+html[data-theme="dark"] .cal-chip.k-personal{background:var(--chip-personal);color:var(--chip-personal-fg)}
+html[data-theme="dark"] .cal-chip.k-anniv{background:var(--chip-anniv);color:var(--chip-anniv-fg)}
 .cal-chip.c-l{border-top-left-radius:0;border-bottom-left-radius:0;left:calc(100% / 7 * var(--c0));width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-r{border-top-right-radius:0;border-bottom-right-radius:0;width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-l.c-r{width:calc(100% / 7 * var(--cn))}
@@ -628,10 +651,10 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <div class="logo" style="overflow:hidden;padding:0;background:transparent;"><img src="icon-192.png?v=2" alt="일정수첩" style="width:100%;height:100%;display:block;border-radius:inherit;"></div>
+      <div class="logo">일</div>
       <div class="brand-m">
         <div class="brand-t">일정수첩</div>
-        <div class="brand-s">김진현님 전용 · 대동건축</div>
+        <div class="brand-s">일정 · 할 일 · 메모</div>
       </div>
     </div>
     <div class="top-actions">
@@ -686,7 +709,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
 <main class="app-main">
   <section class="view active" data-view="home">
     <div class="hero">
-      <div class="eyebrow">김진현님 전용 일정수첩</div>
+      <div class="eyebrow">오늘의 일정수첩</div>
       <h1 class="hero-greet" id="homeGreeting">좋은 하루입니다</h1>
       <div class="hero-date"><span id="homeDate"></span><span class="sep">·</span><span id="homeClock" class="num"></span></div>
       <div class="hero-stats">
@@ -695,8 +718,8 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
       </div>
       <div class="hero-next" id="homeNext" hidden><span class="hx"></span></div>
       <div class="hero-actions">
-        <a class="hero-btn" href="https://search.naver.com/search.naver?query=%EB%8C%80%EA%B5%AC%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">🌤 대구 날씨</a>
-        <a class="hero-btn" href="https://search.naver.com/search.naver?query=%EB%8C%80%EA%B5%AC%20%EB%AF%B8%EC%84%B8%EB%A8%BC%EC%A7%80" target="_blank" rel="noopener">😷 미세먼지</a>
+        <a class="hero-btn" href="https://search.naver.com/search.naver?query=%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">🌤 날씨</a>
+        <a class="hero-btn" href="https://search.naver.com/search.naver?query=%EB%AF%B8%EC%84%B8%EB%A8%BC%EC%A7%80" target="_blank" rel="noopener">😷 미세먼지</a>
         <button class="hero-btn" type="button" data-action="event-add">＋ 일정</button>
       </div>
     </div>
@@ -865,13 +888,13 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
       <button class="mini-btn" type="button" data-action="sc-add">＋ 추가</button>
     </div>
     <div class="sc-grid" id="scGrid"></div>
-    <p class="foot-note">가계부처럼 내가 만든 웹앱이나 자주 쓰는 사이트를 모아 둘 수 있어요. 주소(https://…)만 있으면 됩니다.</p>
+    <p class="foot-note">내가 만든 웹앱이나 자주 쓰는 사이트를 모아 둘 수 있어요. 주소(https://…)만 있으면 됩니다.</p>
   </section>
 
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.12</span>
+      <span class="page-sub">v1.13</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -907,7 +930,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">가계부</span><span class="v"><a href="https://engleshope-glitch.github.io/ledger/" target="_blank" rel="noopener">열기 ↗</a></span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.13</span></div>
       </section>
     </div>
   </section>
@@ -931,7 +954,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.12',
+  APP_VERSION: 'v1.13',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다. */
@@ -942,7 +965,7 @@ var SECRETARY = {
 /* ------------------------------ 기본값 ------------------------------ */
 function sDefaultAIPrompts(){
   return {
-    pickle: '너는 김진현님(대동건축 금속판넬 외장공사 과장)의 하루를 총괄하는 AI 비서 \'피클\'이야.\n아래 요청을 읽고 ① 결론 ② 실행 순서 ③ 필요한 확인 사항 순서로 정리해 줘.\n돈이 나가거나 사람에게 연락해야 하는 일은 그 사실을 맨 앞에 짚어 줘.\n\n[요청]\n{{input}}',
+    pickle: '너는 나의 하루를 총괄하는 AI 비서 \'피클\'이야.\n아래 요청을 읽고 ① 결론 ② 실행 순서 ③ 필요한 확인 사항 순서로 정리해 줘.\n돈이 나가거나 사람에게 연락해야 하는 일은 그 사실을 맨 앞에 짚어 줘.\n\n[요청]\n{{input}}',
     gemini: '너는 나의 바이브코딩 파트너야. 내가 말한 걸 바로 실행되는 코드·설정으로 만들어 줘.\n가능하면 구글 캘린더·시트·드라이브로 이어지는 방법도 함께 알려 줘.\n초보자도 붙여넣어 쓸 수 있게 파일 하나로 끝나는 형태를 우선해 줘.\n\n[요청]\n{{input}}',
     chatgpt: '너는 아이디어와 문서 작성을 돕는 파트너야.\n좋은 안 3가지와 추천 1가지를 먼저 보여 주고, 고른 안으로 바로 쓸 수 있는 문장을 만들어 줘.\n현장·회사 업무면 담당자에게 보낼 말투로, 개인 일이면 편한 말투로 써 줘.\n\n[요청]\n{{input}}',
     claude: '너는 긴 글과 코드 리뷰를 맡는 파트너야.\n내 초안에서 빠진 점·애매한 점·위험한 점을 먼저 짚고, 고친 버전을 통째로 보여 줘.\n코드라면 왜 그렇게 고쳤는지 한 줄씩 설명해 줘.\n\n[요청]\n{{input}}'
@@ -2555,9 +2578,9 @@ function sAuthSessionFrom(data, prev){
 function sAuthErrorText(status, message){
   var m = String(message || '').toLowerCase();
   if (status === 429 || m.indexOf('rate limit') >= 0) return '메일 발송 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.';
-  if (m.indexOf('invalid login') >= 0 || m.indexOf('invalid credentials') >= 0) return '이메일 또는 비밀번호가 맞지 않아요. 가계부에서 쓰던 계정으로 로그인해 주세요.';
+  if (m.indexOf('invalid login') >= 0 || m.indexOf('invalid credentials') >= 0) return '이메일 또는 비밀번호가 맞지 않아요. 전에 쓰던 계정으로 로그인해 주세요.';
   if (m.indexOf('email not confirmed') >= 0) return '아직 이메일 인증이 안 됐어요. 메일함의 인증 링크를 먼저 눌러 주세요.';
-  if (m.indexOf('signups not allowed') >= 0 || m.indexOf('signup is disabled') >= 0) return '새 가입은 받지 않아요. 가계부에서 만든 계정으로 로그인해 주세요.';
+  if (m.indexOf('signups not allowed') >= 0 || m.indexOf('signup is disabled') >= 0) return '새 가입은 받지 않아요. 전에 만든 계정으로 로그인해 주세요.';
   if (m.indexOf('invalid email') >= 0 || m.indexOf('unable to validate email') >= 0) return '이메일 주소를 다시 확인해 주세요.';
   if (m.indexOf('at least 6') >= 0) return '비밀번호는 6자 이상이어야 해요.';
   return '';
@@ -3854,10 +3877,21 @@ function sCalendarLayout(data, monthKey, filter, opts){
       for (var c2 = it.c0; c2 <= it.c1; c2++) lanes[lane][c2] = 1;
       var outside = true;
       for (var c3 = it.c0; c3 <= it.c1; c3++){ if (!weekCells[c3].out) outside = false; }
-      bars.push({ ev: it.ev, c0: it.c0, c1: it.c1, lane: lane, contL: it.contL, contR: it.contR, outside: outside });
+      bars.push({ ev: it.ev, c0: it.c0, c1: it.c1, lane: lane, contL: it.contL, contR: it.contR, outside: outside, room: true });
     }
     var used = 0;
     for (var L2 = 0; L2 < lanes.length; L2++){ if (lanes[L2]) used = L2 + 1; }
+    /* v1.13: 모든 칩을 놓은 뒤에 판단한다 — 바로 아래 줄이 이 칸들에서 비어 있으면
+       세로 여유가 있으므로 2줄까지 펴도 아래 줄을 덮지 않는다. 일정이 많아 아래 줄까지
+       찬 칸은 1줄 + 말줄임으로 남는다. */
+    for (var bi = 0; bi < bars.length; bi++){
+      var br = bars[bi], free = true;
+      for (var c4 = br.c0; c4 <= br.c1; c4++){
+        /* 아래 줄에 일정이 있거나 그 칸이 이미 「+N」으로 넘친 날은 여유가 없다 */
+        if ((lanes[br.lane + 1] && lanes[br.lane + 1][c4]) || overflow[c4]){ free = false; break; }
+      }
+      br.room = free;
+    }
     weeks.push({ cells: weekCells, bars: bars, counts: counts, overflow: overflow, lanes: Math.max(used, 1) });
   }
   return weeks;
@@ -3893,9 +3927,10 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
       var bar = wk.bars[b];
       var ev = bar.ev;
       var chipCls = 'cal-chip ' + sEventKindClass(ev.kind) +
-        (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '');
+        (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '') +
+        ((bar.c1 > bar.c0 || bar.contL || bar.contR) ? ' multi' : '');
       var label = sEsc(ev.title);
-      html += '<div class="' + chipCls + '" style="--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) +
+      html += '<div class="' + chipCls + '"' + (bar.room ? ' data-room="1"' : '') + ' style="--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) +
         ';--lane:' + bar.lane + '" title="' + label + '">' +
         (sIsTime(ev.time) ? '<span class="ct">' + sEsc(ev.time) + '</span>' : '') +
         '<span class="cn">' + label + '</span>' +
@@ -4411,7 +4446,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
     if (!syncLogged()){
       body.innerHTML =
-        '<p class="sync-note">같은 계정으로 로그인한 폰·태블릿끼리 일정과 할 일을 자동으로 맞춥니다. <b>가계부에서 만든 이메일·비밀번호</b>를 그대로 쓰면 되고, 새 가입은 받지 않아요.</p>' +
+        '<p class="sync-note">같은 계정으로 로그인한 폰·태블릿끼리 일정과 할 일을 자동으로 맞춥니다. <b>전에 만든 이메일·비밀번호</b>를 그대로 쓰면 되고, 새 가입은 받지 않아요.</p>' +
         '<form id="syncForm" autocomplete="on">' +
           '<div class="field"><label for="syncEmail">이메일</label>' +
             '<input class="input" id="syncEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="' + C.esc(lastSyncEmail()) + '"></div>' +
@@ -6149,7 +6184,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var now = new Date();
     setText('homeDate', C.formatDateKo(now));
     setText('homeClock', two(now.getHours()) + ':' + two(now.getMinutes()));
-    setText('homeGreeting', C.greeting(now.getHours()) + ', 진현님');
+    setText('homeGreeting', C.greeting(now.getHours()));
     if (C.dateKey(now) !== state.lastToday) renderAll();
   }
 
@@ -6159,7 +6194,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     state.lastToday = today;
     setText('homeDate', C.formatDateKo(now));
     setText('homeClock', two(now.getHours()) + ':' + two(now.getMinutes()));
-    setText('homeGreeting', C.greeting(now.getHours()) + ', 진현님');
+    setText('homeGreeting', C.greeting(now.getHours()));
 
     var b = C.eventBuckets(state.data, today);
     var c = C.todoCounts(state.data);
@@ -7261,10 +7296,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<form id="scForm" autocomplete="off">' +
         '<div class="form-grid">' +
-          '<div class="field"><label for="scName">이름</label><input class="input" id="scName" maxlength="40" value="' + C.esc(s.name) + '" placeholder="예: 가계부" required></div>' +
+          '<div class="field"><label for="scName">이름</label><input class="input" id="scName" maxlength="40" value="' + C.esc(s.name) + '" placeholder="예: 회사 홈페이지" required></div>' +
           '<div class="field"><label for="scEmoji">아이콘</label><input class="input" id="scEmoji" maxlength="8" value="' + C.esc(s.emoji) + '" style="text-align:center"></div>' +
         '</div>' +
-        '<div class="field"><label for="scUrl">주소</label><input class="input" id="scUrl" type="url" maxlength="300" value="' + C.esc(s.url) + '" placeholder="https://engleshope-glitch.github.io/ledger/" required></div>' +
+        '<div class="field"><label for="scUrl">주소</label><input class="input" id="scUrl" type="url" maxlength="300" value="' + C.esc(s.url) + '" placeholder="https://example.com" required></div>' +
         '<div class="btn-row"><button class="btn btn-primary" type="submit">' + (sc ? '저장' : '추가') + '</button>' +
           (sc ? '<button class="btn btn-danger-ghost" type="button" data-action="sc-del" data-id="' + C.esc(sc.id) + '">삭제</button>' : '') +
         '</div>' +
@@ -7402,7 +7437,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function openReset(){
     openConfirm({
       title: '모두 지우고 처음으로',
-      desc: '일정·할 일·메모·AI·바로가기와 저장된 내용이 모두 지워지고, 기본 AI 4개와 가계부 바로가기만 남습니다. 구글 캘린더 연결도 함께 해제됩니다(구글의 일정은 지우지 않습니다). 되돌릴 수 없어요.',
+      desc: '일정·할 일·메모·AI·바로가기와 저장된 내용이 모두 지워지고, 기본 AI 4개와 기본 바로가기 2개만 남습니다. 구글 캘린더 연결도 함께 해제됩니다(구글의 일정은 지우지 않습니다). 되돌릴 수 없어요.',
       confirmLabel: '모두 지우기',
       danger: true,
       onConfirm: function(){
