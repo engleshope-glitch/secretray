@@ -97,6 +97,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .stack{display:flex;flex-direction:column;gap:13px}
 .dash{display:flex;flex-direction:column;gap:13px}
+.dash-col{display:flex;flex-direction:column;gap:13px;min-width:0}
 .span2{grid-column:1 / -1}
 .page-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 11px}
 .page-head h1{font-size:20px;font-weight:800;letter-spacing:-.03em}
@@ -494,6 +495,20 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 /* 한글은 단어 중간에서 줄바꿈하지 않는다 */
 #toast > span{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
 
+/* ---------- v1.12: 반복 일정 설정 ---------- */
+#evRepeatOpts:empty{display:none}
+.rep-days{display:flex;gap:5px;flex-wrap:wrap}
+.rep-day{flex:1;min-width:34px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:800;color:var(--muted)}
+.rep-day.on{background:var(--accent-solid);border-color:transparent;color:#fff;box-shadow:0 3px 10px rgba(79,70,229,.22)}
+#evRepeatPreview{margin-top:-2px}
+/* ---------- v1.12: 못 올린 일정(오류) ---------- */
+.gcal-fail{margin:10px 0 2px;padding:11px 12px;border:1px solid var(--anniv-line, rgba(225,29,72,.3));background:var(--anniv-bg, rgba(225,29,72,.06));border-radius:12px}
+.gcal-fail-h{font-size:12px;font-weight:800;color:var(--anniv);margin-bottom:6px}
+.gcal-fail-list{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:7px}
+.gcal-fail-list li{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gcal-fail-list .gf-t{font-size:12.5px;font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcal-fail-list .gf-m{font-size:11.5px;font-weight:600;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+.gcal-fail .sync-note{margin:2px 0}
 /* ---------- tablet / desktop ---------- */
 @media (min-width:820px){
   .tabbar{position:static;max-width:1080px;margin:0 auto;padding:2px 14px 0;gap:7px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;flex-wrap:wrap;justify-content:center}
@@ -512,8 +527,13 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   .sc-grid{grid-template-columns:1fr 1fr 1fr}
 }
 @media (min-width:760px){
-  .dash{display:grid;grid-template-columns:1fr 1fr;gap:13px;align-items:start}
+  /* v1.12: 2열 홈 — 왼쪽은 일정, 오른쪽은 할 일 + 📝 메모.
+     두 열을 따로 쌓아 오른쪽 열의 빈 공간을 메모가 채우고, AI 허브·바로가기는 아래 전체 폭. */
+  .dash{display:grid;grid-template-columns:1fr 1fr;gap:13px;align-items:stretch}
   .dash > .span2{grid-column:1 / -1}
+  /* 두 열의 마지막 카드가 남는 높이를 채워, 어느 쪽 내용이 짧아도 하단 끝선이 나란히 맞는다.
+     1열(모바일)에서는 이 규칙이 적용되지 않아 아래에 빈 여백이 생기지 않는다. */
+  .dash-col > .card:last-child{flex:1 1 auto}
   .ai-grid{grid-template-columns:1fr 1fr}
   .hero-stats{max-width:420px}
 }
@@ -681,19 +701,23 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
       </div>
     </div>
     <div class="dash">
-      <section class="card">
-        <div class="card-h"><h2>오늘 · D-Day</h2><button class="mini-btn" type="button" data-action="event-add">＋ 추가</button></div>
-        <div class="seg-row"><div class="seg sm" id="homeEventFilterSeg"></div></div>
-        <div id="homeEvents"></div>
-      </section>
-      <section class="card">
-        <div class="card-h"><h2>할 일</h2><button class="mini-btn" type="button" data-action="go-todos">전체 보기</button></div>
-        <div id="homeTodos"></div>
-      </section>
-      <section class="card span2">
-        <div class="card-h"><h2>📝 메모</h2><span class="sub" id="homeMemoSub"></span><button class="mini-btn" type="button" data-action="go-memos">전체 보기</button></div>
-        <div id="homeMemos"></div>
-      </section>
+      <div class="dash-col">
+        <section class="card">
+          <div class="card-h"><h2>오늘 · D-Day</h2><button class="mini-btn" type="button" data-action="event-add">＋ 추가</button></div>
+          <div class="seg-row"><div class="seg sm" id="homeEventFilterSeg"></div></div>
+          <div id="homeEvents"></div>
+        </section>
+      </div>
+      <div class="dash-col">
+        <section class="card">
+          <div class="card-h"><h2>할 일</h2><button class="mini-btn" type="button" data-action="go-todos">전체 보기</button></div>
+          <div id="homeTodos"></div>
+        </section>
+        <section class="card">
+          <div class="card-h"><h2>📝 메모</h2><span class="sub" id="homeMemoSub"></span><button class="mini-btn" type="button" data-action="go-memos">전체 보기</button></div>
+          <div id="homeMemos"></div>
+        </section>
+      </div>
       <section class="card span2">
         <div class="card-h"><h2>AI 허브</h2><button class="mini-btn" type="button" data-action="go-ai">열기</button></div>
         <div class="ai-mini" id="homeAI"></div>
@@ -847,7 +871,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.11</span>
+      <span class="page-sub">v1.12</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -907,7 +931,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.11',
+  APP_VERSION: 'v1.12',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다. */
@@ -1196,6 +1220,269 @@ function sSetEventRecurring(e, rid){
   return e;
 }
 
+/* ---------- v1.12: 직접 만든 반복 일정 (Google Calendar RRULE 호환) ----------
+   rrule 이 있는 일정이 시리즈의 머리(대표)다. 화면에 그리는 회차는 localSeries 로 표시해
+   구글에 따로 올리지 않고, 머리만 recurrence 와 함께 POST/PATCH 한다. */
+var SECRETARY_REPEAT = { MAX: 180, HORIZON_DAYS: 730 };
+
+var S_DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+var S_DAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+var S_REPEAT_FREQ = { daily: 'DAILY', weekly: 'WEEKLY', biweekly: 'WEEKLY', monthly: 'MONTHLY', yearly: 'YEARLY' };
+var S_FREQ_REPEAT = { DAILY: 'daily', WEEKLY: 'weekly', MONTHLY: 'monthly', YEARLY: 'yearly' };
+var S_REPEAT_LABEL = { none: '반복 안 함', daily: '매일', weekly: '매주', biweekly: '격주 (2주마다)', monthly: '매월', yearly: '매년' };
+
+/* 저장·전송에 쓸 수 있는 RRULE 만 통과시킨다('RRULE:' 접두사는 떼고 보관) */
+function sCleanRrule(v){
+  var s = sClean(v, 300).replace(/^RRULE:/i, '').replace(/\s+/g, '');
+  if (!s) return '';
+  if (!/^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;[A-Z]+=[^;]+)*$/.test(s)) return '';
+  return s;
+}
+
+/* 시리즈 키 — rrule 이 있는 머리는 자기 id, 회차는 구글 recurringEventId/로컬 머리 id */
+function sSeriesKeyOf(e){
+  if (!e) return '';
+  if (e.rrule) return String(e.id || '');
+  return sEventRecurringId(e);
+}
+
+function sSeriesMembers(data, key){
+  var k = String(key || ''), out = [], list = sList(data, 'events');
+  if (!k) return out;
+  for (var i = 0; i < list.length; i++){
+    if (sSeriesKeyOf(list[i]) === k) out.push(list[i]);
+  }
+  return sSortEvents(out);
+}
+
+function sSeriesMasterOf(data, key){
+  var e = sFind(data, 'events', String(key || ''));
+  return (e && e.rrule) ? e : null;
+}
+
+/* RRULE 문자열 → 화면 설정 */
+function sRruleParse(str){
+  var out = { mode: 'none', interval: 1, byday: [], until: '', count: 0 };
+  var s = sCleanRrule(str);
+  if (!s) return out;
+  var map = {}, parts = s.split(';');
+  for (var i = 0; i < parts.length; i++){
+    var eq = parts[i].indexOf('=');
+    if (eq > 0) map[parts[i].slice(0, eq)] = parts[i].slice(eq + 1);
+  }
+  var freq = map.FREQ || '';
+  var interval = parseInt(map.INTERVAL || '1', 10) || 1;
+  out.interval = interval;
+  out.mode = (freq === 'WEEKLY' && interval === 2) ? 'biweekly' : (S_FREQ_REPEAT[freq] || 'none');
+  if (map.BYDAY){
+    var ds = map.BYDAY.split(',');
+    for (var j = 0; j < ds.length; j++){
+      var idx = S_DAY_CODES.indexOf(String(ds[j]).toUpperCase());
+      if (idx >= 0 && out.byday.indexOf(idx) < 0) out.byday.push(idx);
+    }
+  }
+  if (map.UNTIL && /^\d{8}/.test(map.UNTIL)){
+    out.until = map.UNTIL.slice(0, 4) + '-' + map.UNTIL.slice(4, 6) + '-' + map.UNTIL.slice(6, 8);
+  }
+  var n = parseInt(map.COUNT || '0', 10);
+  if (n > 0) out.count = n;
+  return out;
+}
+
+/* 종료 날짜를 그날 23:59:59(UTC)로 — 시간 일정은 UNTIL 이 UTC 일시여야 한다 */
+function sRruleUntilUtc(dateKey){
+  var d = sParseDateKey(dateKey);
+  if (!d) return '';
+  var end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 0);
+  return end.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+/* 반복 설정 → RRULE (시간 일정은 UNTIL 을 UTC 일시로, 종일 일정은 날짜로) */
+function sRruleBuild(mode, opts, startKey, time){
+  var freq = S_REPEAT_FREQ[mode];
+  var d = sParseDateKey(startKey);
+  if (!freq || !d) return '';
+  var o = opts || {};
+  var parts = ['FREQ=' + freq];
+  if (mode === 'biweekly') parts.push('INTERVAL=2');
+  if (freq === 'WEEKLY'){
+    var days = (o.weekdays && o.weekdays.length) ? o.weekdays.slice() : [d.getDay()];
+    days.sort(function(a, b){ return a - b; });
+    var codes = [];
+    for (var i = 0; i < days.length; i++) codes.push(S_DAY_CODES[days[i]]);
+    parts.push('BYDAY=' + codes.join(','));
+  }
+  if (freq === 'MONTHLY') parts.push('BYMONTHDAY=' + d.getDate());
+  if (o.endMode === 'count'){
+    var n = Math.floor(Number(o.count));
+    if (n >= 2) parts.push('COUNT=' + Math.min(n, 200));
+  } else if (o.endMode === 'until' && sParseDateKey(o.until)){
+    parts.push('UNTIL=' + (sIsTime(time) ? sRruleUntilUtc(o.until) : o.until.replace(/-/g, '')));
+  }
+  return parts.join(';');
+}
+
+/* 구글 기본 WKST(월요일) 기준 주 시작 — 격주 계산이 구글과 같아지도록 */
+function sWeekStartKey(key){
+  var d = sParseDateKey(key);
+  if (!d) return '';
+  var back = (d.getDay() + 6) % 7;   /* 월=0 */
+  return sDateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back));
+}
+
+/* RRULE 회차 날짜 목록 — 시작일 포함. COUNT·UNTIL 을 지키고 최대 maxN 개. */
+function sRruleDates(startKey, parsed, toKey, maxN){
+  var start = sParseDateKey(startKey);
+  if (!start || !parsed || parsed.mode === 'none') return [];
+  var limit = sParseDateKey(toKey) || new Date(start.getFullYear() + 2, start.getMonth(), start.getDate());
+  var cap = Math.min(Math.max(1, maxN || SECRETARY_REPEAT.MAX), 400);
+  var countEnd = parsed.count > 0 ? parsed.count : 0;
+  var until = sParseDateKey(parsed.until);
+  var out = [];
+  function stop(){ return (countEnd && out.length >= countEnd) || out.length >= cap; }
+  var i, d;
+  if (parsed.mode === 'daily'){
+    var stepD = Math.max(1, parsed.interval);
+    for (i = 0; !stop(); i++){
+      d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i * stepD);
+      if (d > limit) break;
+      if (until && d > until) break;
+      out.push(sDateKey(d));
+    }
+    return out;
+  }
+  if (parsed.mode === 'weekly' || parsed.mode === 'biweekly'){
+    var days = (parsed.byday && parsed.byday.length) ? parsed.byday : [start.getDay()];
+    var interval = parsed.mode === 'biweekly' ? 2 : Math.max(1, parsed.interval);
+    var firstWeek = sWeekStartKey(startKey);
+    for (i = 0; !stop(); i++){
+      d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      if (d > limit) break;
+      if (until && d > until) break;
+      var week = Math.round((sDayDiff(firstWeek, sWeekStartKey(sDateKey(d))) || 0) / 7);
+      if (week % interval !== 0) continue;
+      if (days.indexOf(d.getDay()) < 0) continue;
+      out.push(sDateKey(d));
+    }
+    return out;
+  }
+  if (parsed.mode === 'monthly' || parsed.mode === 'yearly'){
+    var stepM = Math.max(1, parsed.interval);
+    for (i = 0; !stop(); i++){
+      var addM = parsed.mode === 'monthly' ? i * stepM : i * 12 * stepM;
+      d = new Date(start.getFullYear(), start.getMonth() + addM, start.getDate());
+      if (d.getDate() !== start.getDate()) continue;   /* 31일·윤년 2/29 처럼 없는 날은 건너뛴다 */
+      if (d > limit) break;
+      if (until && d > until) break;
+      out.push(sDateKey(d));
+    }
+    return out;
+  }
+  return out;
+}
+
+/* 배지에 쓸 짧은 주기 설명 — 우리가 만든 시리즈는 RRULE 에서 바로 읽는다 */
+function sRruleSummary(rrule, startKey){
+  var p = sRruleParse(rrule);
+  if (p.mode === 'none') return '';
+  var dayTxt = '';
+  if (p.byday && p.byday.length){
+    var names = [];
+    for (var i = 0; i < p.byday.length; i++) names.push(S_DAY_KO[p.byday[i]]);
+    dayTxt = ' ' + names.join('·');
+  }
+  var d = sParseDateKey(startKey);
+  if (p.mode === 'daily') return '매일';
+  if (p.mode === 'weekly') return '매주' + dayTxt;
+  if (p.mode === 'biweekly') return '격주' + dayTxt;
+  if (p.mode === 'monthly') return d ? ('매월 ' + d.getDate() + '일') : '매월';
+  if (p.mode === 'yearly') return d ? ('매년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일') : '매년';
+  return '';
+}
+
+/* 시리즈 회차(로컬) — 머리 일정은 그대로 두고 2회차부터 만든다 */
+function sRemoveSeriesOccurrences(data, masterId){
+  var list = sList(data, 'events'), keep = [], n = 0;
+  for (var i = 0; i < list.length; i++){
+    var e = list[i];
+    if (e && e.localSeries === true && String(e.recurring || '') === String(masterId || '')){ n += 1; continue; }
+    keep.push(e);
+  }
+  if (n) data.events = keep;
+  return n;
+}
+
+function sSeriesOccurrence(data, master, dateKey, spanDays){
+  return sAddEvent(data, {
+    title: master.title,
+    date: dateKey,
+    time: master.time,
+    endDate: spanDays > 1 ? sGcalAddDay(dateKey, spanDays - 1) : '',
+    kind: master.kind,
+    memo: master.memo,
+    important: master.important === true
+  });
+}
+
+/* 시리즈를 지금 설정으로 다시 펼친다(머리 저장 뒤 호출) */
+function sGenerateSeries(data, master){
+  if (!data || !master || !master.rrule) return 0;
+  sRemoveSeriesOccurrences(data, master.id);
+  var parsed = sRruleParse(master.rrule);
+  if (parsed.mode === 'none') return 0;
+  var far = sGcalAddDay(sDateKey(new Date()), 365);
+  var fromStart = sGcalAddDay(master.date, SECRETARY_REPEAT.HORIZON_DAYS);
+  var toKey = (fromStart > far) ? fromStart : far;
+  var dates = sRruleDates(master.date, parsed, toKey, SECRETARY_REPEAT.MAX);
+  var span = sEventSpanDays(master);
+  var made = 0;
+  for (var i = 1; i < dates.length; i++){
+    if (sList(data, 'events').length >= SECRETARY.LIMITS.events) break;
+    var item = sSeriesOccurrence(data, master, dates[i], span);
+    if (!item) continue;
+    item.recurring = master.id;
+    item.googleRecurringId = master.id;
+    item.localSeries = true;
+    made += 1;
+  }
+  return made;
+}
+
+/* 앱을 열 때 지나간 회차를 채운다 — 저장된 회차는 그대로 두고 빠진 날짜만 덧붙인다 */
+function sTopUpSeries(data){
+  var list = sList(data, 'events');
+  var masters = [];
+  for (var i = 0; i < list.length; i++){ if (list[i] && list[i].rrule) masters.push(list[i]); }
+  var made = 0;
+  for (var m = 0; m < masters.length; m++){
+    var master = masters[m];
+    var parsed = sRruleParse(master.rrule);
+    if (parsed.mode === 'none') continue;
+    var far = sGcalAddDay(sDateKey(new Date()), 365);
+    var fromStart = sGcalAddDay(master.date, SECRETARY_REPEAT.HORIZON_DAYS);
+    var toKey = (fromStart > far) ? fromStart : far;
+    var dates = sRruleDates(master.date, parsed, toKey, SECRETARY_REPEAT.MAX);
+    var have = {};
+    for (var j = 0; j < list.length; j++){
+      var e = list[j];
+      if (e && e.localSeries === true && String(e.recurring || '') === String(master.id)) have[e.date] = 1;
+    }
+    var span = sEventSpanDays(master);
+    for (var k = 1; k < dates.length; k++){
+      if (have[dates[k]]) continue;
+      if (sList(data, 'events').length >= SECRETARY.LIMITS.events) break;
+      var item = sSeriesOccurrence(data, master, dates[k], span);
+      if (!item) continue;
+      item.recurring = master.id;
+      item.googleRecurringId = master.id;
+      item.localSeries = true;
+      have[dates[k]] = 1;
+      made += 1;
+    }
+  }
+  return made;
+}
+
 function sNormalizeData(raw){
   var out = sEmptyData();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -1259,7 +1546,13 @@ function sNormalizeData(raw){
       createdAt: sIsoOr(e.createdAt, sNowIso()),
       googleEventId: sClean(e.googleEventId, 200),
       googleUpdated: sIsoOr(e.googleUpdated, ''),
-      googleSig: sClean(e.googleSig, 600)
+      googleSig: sClean(e.googleSig, 600),
+      /* v1.12: 직접 만든 반복 일정 — Google RRULE 문자열과 그 회차 표시 */
+      rrule: sCleanRrule(e.rrule),
+      localSeries: e.localSeries === true,
+      googleRruleSig: sClean(e.googleRruleSig, 300),
+      /* v1.12: 구글이 PATCH 를 거절하는 일정(birthday·workingLocation·focusTime 등) 표시 */
+      gcalEventType: sClean(e.gcalEventType, 30)
     });
   }
 
@@ -1412,7 +1705,7 @@ function sSeriesIndex(data){
   var idx = {}, list = sList(data, 'events'), i;
   for (i = 0; i < list.length; i++){
     var e = list[i];
-    var rid = sEventRecurringId(e);
+    var rid = sSeriesKeyOf(e);
     if (!rid) continue;
     if (!idx[rid]) idx[rid] = { id: rid, list: [] };
     idx[rid].list.push(e);
@@ -1422,7 +1715,11 @@ function sSeriesIndex(data){
     var inst = sSortEvents(idx[k].list);
     idx[k].list = inst;
     idx[k].count = inst.length;
-    idx[k].period = sSeriesPeriod(inst);
+    idx[k].master = null;
+    for (var mm = 0; mm < inst.length; mm++){
+      if (inst[mm] && inst[mm].rrule){ idx[k].master = inst[mm]; break; }
+    }
+    idx[k].period = (idx[k].master && sRruleSummary(idx[k].master.rrule, idx[k].master.date)) || sSeriesPeriod(inst);
   }
   return idx;
 }
@@ -1481,7 +1778,7 @@ function sGroupRecurringEvents(list, todayKey){
   var groups = {}, order = [], out = [], i, e, rid;
   for (i = 0; i < list.length; i++){
     e = list[i];
-    rid = sEventRecurringId(e);
+    rid = sSeriesKeyOf(e);
     if (!rid){ out.push(e); continue; }
     if (!groups[rid]){ groups[rid] = []; order.push(rid); }
     groups[rid].push(e);
@@ -1496,7 +1793,7 @@ function sGroupRecurringEvents(list, todayKey){
 
 /* 행에 붙는 '🔁 반복 · 매주 토 · 12회' 배지 */
 function sRecurringBadge(e, index){
-  var rid = sEventRecurringId(e);
+  var rid = sSeriesKeyOf(e);
   if (!rid) return '';
   var info = index ? index[rid] : null;
   var parts = ['🔁 반복'];
@@ -2734,6 +3031,9 @@ function sGcalBody(e){
     body.start = { date: e.date };
     body.end = { date: sGcalAddDay(endKey, 1) };
   }
+  /* v1.12: 직접 만든 반복 일정은 Google RRULE 로 올린다(회차는 올리지 않는다) */
+  var rrule = e.localSeries ? '' : sCleanRrule(e.rrule);
+  if (rrule) body.recurrence = ['RRULE:' + rrule];
   return body;
 }
 
@@ -2788,7 +3088,9 @@ function sGcalParseRemote(r){
     date: date, time: time, endDate: endDate, allDay: allDay, kind: kind,
     secretaryId: secretaryId,
     updated: sIsoOr(r.updated, ''),
-    recurring: sClean(r.recurringEventId, 200)
+    recurring: sClean(r.recurringEventId, 200),
+    /* v1.12: birthday·workingLocation·focusTime 등은 구글이 수정(PATCH)을 거절한다 */
+    eventType: sClean(r.eventType, 30)
   };
 }
 
@@ -2836,6 +3138,8 @@ function sGcalPlan(data, rows, opts){
   var plan = {
     deletes: [], creates: [], updates: [], links: [], pushes: [], kept: [],
     fills: [],    /* v1.6: 내용이 같아도 비어 있거나 어긋난 endDate·googleRecurringId 보완 */
+    ignored: [],  /* v1.12: 구글이 수정을 거절하는 읽기전용 일정 — PATCH 대상에서 뺀다 */
+    types: [],    /* v1.12: 구글 eventType(birthday 등)을 로컬 일정에 새긴다 */
     window: win, remoteCount: all.length
   };
   var claimed = {};
@@ -2848,15 +3152,32 @@ function sGcalPlan(data, rows, opts){
     }
   }
 
+  /* v1.12: 우리가 만든 시리즈의 구글 회차 — 화면에는 로컬 회차를 그대로 쓰고 사본을 만들지 않는다 */
+  var ourSeriesByGid = {};
+  for (var q = 0; q < list.length; q++){
+    var me = list[q];
+    if (me && me.rrule && me.googleEventId) ourSeriesByGid[String(me.googleEventId)] = me.id;
+  }
+
   for (var k = 0; k < list.length; k++){
     var ev = list[k];
     if (!ev) continue;
+    /* 직접 만든 반복 회차는 머리와 함께 처리한다 */
+    if (ev.localSeries === true) continue;
     var gid = ev.googleEventId || '';
     if (gid){
       var r = byId[gid];
       if (r){
         claimed[gid] = 1;
-        var localChanged = String(sEventSig(ev)) !== String(ev.googleSig || '');
+        var rType = (r.eventType && r.eventType !== 'default') ? r.eventType : '';
+        if (String(ev.gcalEventType || '') !== rType) plan.types.push({ id: ev.id, eventType: rType });
+        /* v1.12: 구글이 고치지 못하게 하는 일정은 PATCH 하지 않고 대기열에서도 뺀다 */
+        if (rType){
+          plan.ignored.push({ id: ev.id, eventType: rType });
+          continue;
+        }
+        var localChanged = String(sEventSig(ev)) !== String(ev.googleSig || '') ||
+          String(ev.rrule || '') !== String(ev.googleRruleSig || '');
         var remoteChanged = String(r.updated || '') !== String(ev.googleUpdated || '');
         var localEnd0 = sNormalizeEndDate(ev.date, ev.endDate) || '';
         var remoteEnd0 = sNormalizeEndDate(r.date, r.endDate) || '';
@@ -2876,6 +3197,10 @@ function sGcalPlan(data, rows, opts){
             plan.fills.push({ id: ev.id, recurring: r.recurring || '', endDate: remoteEnd0 });
           }
         }
+      } else if (ev.rrule){
+        /* v1.12: 직접 만든 반복 일정의 머리는 singleEvents 목록에 없다.
+           로컬에서 고쳤으면(대기열에 있으면) PATCH 로 시리즈를 올린다. */
+        if (dirty[ev.id]) plan.pushes.push({ id: ev.id, method: 'PATCH', gid: gid });
       } else if (ev.googleUpdated && ev.date >= win.from && ev.date <= win.to){
         /* 이번에 받아온 범위 안인데 구글에 없다 → 구글에서 지운 일정 */
         plan.deletes.push(ev.id);
@@ -2905,6 +3230,8 @@ function sGcalPlan(data, rows, opts){
   for (var m = 0; m < all.length; m++){
     var rem = all[m];
     if (claimed[rem.id]) continue;
+    /* 우리가 만든 시리즈의 구글 회차는 로컬 회차가 이미 화면에 있다 */
+    if (rem.recurring && ourSeriesByGid[rem.recurring]) continue;
     /* 회차(recurring)는 secretaryId 가 겹쳐도 각각 따로 만든다.
        (구글에서 반복 일정으로 바뀐 경우 원래 일정은 apply 단계에서 첫 회차로 이어 붙인다) */
     if (!rem.recurring && rem.secretaryId && sFind(data, 'events', rem.secretaryId)) continue;
@@ -2928,7 +3255,7 @@ function sSeededRecurringHost(data, remote){
 
 /* 계획 중 원격 → 로컬 반영분을 데이터에 적용 */
 function sGcalApplyPlan(data, plan){
-  var out = { deleted: 0, linked: 0, updated: 0, created: 0, filled: 0 };
+  var out = { deleted: 0, linked: 0, updated: 0, created: 0, filled: 0, ignored: 0 };
   if (!data || !plan) return out;
   var i;
   for (i = 0; i < plan.deletes.length; i++){
@@ -2955,6 +3282,7 @@ function sGcalApplyPlan(data, plan){
     sSetEventRecurring(ev, r.recurring || '');
     ev.googleEventId = r.id;
     ev.googleUpdated = r.updated || '';
+    ev.gcalEventType = (r.eventType && r.eventType !== 'default') ? r.eventType : '';
     ev.googleSig = sEventSig(ev);
     out.updated += 1;
   }
@@ -2969,6 +3297,7 @@ function sGcalApplyPlan(data, plan){
       sSetEventRecurring(seeded, c.recurring);
       seeded.googleEventId = c.id;
       seeded.googleUpdated = c.updated || '';
+      seeded.gcalEventType = (c.eventType && c.eventType !== 'default') ? c.eventType : '';
       seeded.googleSig = sEventSig(seeded);
       out.linked += 1;
       continue;
@@ -2978,8 +3307,22 @@ function sGcalApplyPlan(data, plan){
     sSetEventRecurring(item, c.recurring || '');
     item.googleEventId = c.id;
     item.googleUpdated = c.updated || '';
+    /* v1.12: 구글의 생일·근무 위치 같은 읽기전용 일정 표시 */
+    item.gcalEventType = (c.eventType && c.eventType !== 'default') ? c.eventType : '';
     item.googleSig = sEventSig(item);
     out.created += 1;
+  }
+  for (i = 0; i < (plan.types || []).length; i++){
+    var tp = plan.types[i];
+    var te = sFind(data, 'events', tp.id);
+    if (te) te.gcalEventType = tp.eventType || '';
+  }
+  for (i = 0; i < (plan.ignored || []).length; i++){
+    var ig = plan.ignored[i];
+    var ie = sFind(data, 'events', ig.id);
+    if (!ie) continue;
+    if (ie.gcalEventType !== ig.eventType) ie.gcalEventType = ig.eventType;
+    out.ignored += 1;
   }
   for (i = 0; i < plan.fills.length; i++){
     var fx = plan.fills[i];
@@ -3013,6 +3356,8 @@ function sGcalMarkPushed(ev, remote){
   /* 회차를 PATCH 하면 구글 응답에 부모 시리즈 id 가 함께 온다 */
   if (remote && typeof remote.recurringEventId === 'string') sSetEventRecurring(ev, remote.recurringEventId);
   ev.googleSig = sEventSig(ev);
+  /* v1.12: 반복 설정을 마지막으로 올린 값으로 새긴다 */
+  ev.googleRruleSig = ev.rrule || '';
   return ev;
 }
 
@@ -3067,7 +3412,8 @@ function sGcalUnlinkedList(data){
   var list = sList(data, 'events');
   var out = [];
   for (var i = 0; i < list.length; i++){
-    if (list[i] && !list[i].googleEventId) out.push(list[i]);
+    /* v1.12: 직접 만든 반복 회차는 머리와 함께 올라가므로 따로 세지 않는다 */
+    if (list[i] && !list[i].googleEventId && list[i].localSeries !== true) out.push(list[i]);
   }
   return out;
 }
@@ -3077,7 +3423,7 @@ function sGcalUnlinkedCount(data){
   var list = sList(data, 'events');
   var n = 0;
   for (var i = 0; i < list.length; i++){
-    if (list[i] && !list[i].googleEventId) n += 1;
+    if (list[i] && !list[i].googleEventId && list[i].localSeries !== true) n += 1;
   }
   return n;
 }
@@ -3258,7 +3604,7 @@ function sExpandSeriesIds(data, ids){
   for (i = 0; i < (ids || []).length; i++) want[String(ids[i])] = 1;
   for (i = 0; i < list.length; i++){
     if (!want[String(list[i].id)]) continue;
-    var rid = sEventRecurringId(list[i]);
+    var rid = sSeriesKeyOf(list[i]);
     if (rid) rids[rid] = 1;
   }
   var out = [], seen = {};
@@ -3267,7 +3613,7 @@ function sExpandSeriesIds(data, ids){
     if (!e || seen[e.id]) continue;
     var keep = !!want[String(e.id)];
     if (!keep){
-      var r = sEventRecurringId(e);
+      var r = sSeriesKeyOf(e);
       if (r && rids[r]) keep = true;
     }
     if (keep){ seen[e.id] = 1; out.push(e); }
@@ -3788,6 +4134,19 @@ var SecretaryCore = {
   gcalUnlinkedList: sGcalUnlinkedList,
   gcalCoreKey: sGcalCoreKey,
   gcalDuplicateGroups: sGcalDuplicateGroups,
+  /* v1.12: 직접 만든 반복 일정 */
+  repeat: SECRETARY_REPEAT,
+  repeatLabel: S_REPEAT_LABEL,
+  dayNames: S_DAY_KO,
+  seriesKeyOf: sSeriesKeyOf,
+  seriesMembers: sSeriesMembers,
+  seriesMasterOf: sSeriesMasterOf,
+  rruleParse: sRruleParse,
+  rruleBuild: sRruleBuild,
+  rruleDates: sRruleDates,
+  generateSeries: sGenerateSeries,
+  topUpSeries: sTopUpSeries,
+  removeSeriesOccurrences: sRemoveSeriesOccurrences,
   gcalDedupePlan: sGcalDedupePlan,
   mergeGcalShared: sMergeGcalShared,
   fillGcalSharedClientId: sFillGcalSharedClientId,
@@ -3883,6 +4242,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
     if (!state.data.settings || !state.data.settings.theme) state.data.settings = { theme: 'auto' };
     C.ensureSettings(state.data);
+    /* v1.12: 직접 만든 반복 일정의 지난 회차를 채운다(있을 때만 저장) */
+    if (C.topUpSeries(state.data)) persistLocal(true);
     state.packAI = state.data.ai.length ? state.data.ai[0].id : '';
     state.lastToday = C.dateKey(new Date());
     state.calMonth = C.monthKey(new Date());
@@ -4404,6 +4765,32 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     return '구글 캘린더 동기화에 실패했어요';
   }
 
+  /* v1.12: 구글이 준 구체적인 오류 사유(error.message) — 화면에 그대로 보여 준다 */
+  function gcalErrDetail(res){
+    var d = res && res.data;
+    if (!d || typeof d !== 'object') return '';
+    var e = (d.error && typeof d.error === 'object') ? d.error : d;
+    var msg = (typeof e.message === 'string') ? e.message : '';
+    var reason = gcalErrReason(res);
+    if (msg && reason && msg !== reason) return msg + ' (' + reason + ')';
+    return msg || reason || '';
+  }
+
+  function gcalPushMessage(res){
+    var base = gcalErrText(res);
+    var detail = gcalErrDetail(res);
+    return detail ? base + ' · ' + detail : base;
+  }
+
+  /* 4xx 중 다시 보내도 결과가 같은 오류 — 큐에 남겨 두면 '올릴 N' 이 영원히 남는다 */
+  function gcalPushPermanent(res){
+    if (!res || res.offline || res.auth) return false;
+    var st = Number(res.status) || 0;
+    if (st === 429 || st === 408 || st === 401) return false;
+    if (st === 403) return !/rateLimit|userRateLimit|quotaExceeded/i.test(gcalErrReason(res));
+    return st === 400 || st === 404 || st === 405 || st === 409 || st === 410 || st === 422;
+  }
+
   /* 대량 업로드 진행 바 (v1.7) */
   function gcalProgressHtml(){
     var p = gcal.progress;
@@ -4470,9 +4857,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       '<div class="kv"><span class="k">마지막 동기화</span><span class="v num">' + C.esc(st.lastSyncAt ? fmtSaved(st.lastSyncAt) : '-') + '</span></div>' +
       '<div class="kv"><span class="k">기다리는 변경</span><span class="v">' + (dirtyN || delN ? '올릴 ' + dirtyN + ' · 지울 ' + delN : '없음') + '</span></div>' +
       '<div class="kv"><span class="k">일정수첩</span><span class="v num">' + totalN + '개 · 구글 연결 ' + Math.max(0, totalN - unlinked) + '개</span></div>' +
-      (gcal.message ? '<p class="sync-note">' + C.esc(gcal.message) + '</p>' : '') +
-      (gcal.failed.length && !gcal.message ?
-        '<p class="sync-note is-err">' + C.esc('일정 ' + gcal.failed.length + '개를 아직 올리지 못했어요 — ' + ((gcal.failed[0] && gcal.failed[0].message) || '구글과 통신하지 못했어요')) + '</p>' : '') +
+      (gcal.message ? '<p class="sync-note is-err">' + C.esc(gcal.message) + '</p>' : '') +
+      gcalFailedHtml() +
       (gcal.status === 'need-auth' || (!srv.has && srv.checked)
         ? '<div class="btn-row"><button class="btn btn-primary" type="button" data-action="gcal-connect">구글 캘린더 다시 연결</button></div>'
         : '') +
@@ -4481,6 +4867,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<button class="btn btn-danger-ghost" type="button" data-action="gcal-disconnect">연결 해제</button>' +
       '</div>' +
       (gcal.failed.length ? '<div class="btn-row"><button class="btn" type="button" data-action="gcal-retry-failed">못 올린 일정 ' + gcal.failed.length + '개 다시 올리기</button></div>' : '') +
+      (gcal.failed.length ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-skip-failed">대기열에서 비우기(건너뛰기)</button></div>' : '') +
+      (gcalReadOnlyCount() ? '<p class="sync-note">구글에서 만든 생일·근무 위치 같은 읽기전용 일정 ' + gcalReadOnlyCount() + '개는 구글 쪽에서만 고칠 수 있어 올리지 않습니다.</p>' : '') +
       (dups.length ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-dedupe">같은 내용으로 겹친 일정 ' + dups.length + '묶음 정리</button></div>' : '') +
       (unlinked && !gcal.busy ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-push-all">일정수첩에만 있는 일정 ' + unlinked + '개 올리기</button></div>' : '') +
       '<p class="sync-note">일정을 추가·수정·삭제하면 잠시 뒤 구글에 반영하고, 앱으로 돌아올 때 구글의 변경을 받아옵니다. 종일 일정은 그날 하루로, 시간 일정은 1시간 길이로 올라갑니다.</p>' +
@@ -4699,6 +5087,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function gcalPushOne(push, cb){
     var ev = C.findItem(state.data, 'events', push.id);
     if (!ev){ cb(null); return; }
+    /* v1.12: 반복 회차·구글 읽기전용 일정은 올리지 않는다 */
+    if (ev.localSeries === true || ev.gcalEventType){ cb(null); return; }
     var body = C.gcalBody(ev);
     var gid = push.gid || ev.googleEventId || '';
     function create(){
@@ -4794,7 +5184,25 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       var push = pushes[i++];
       gcalPushOneRetry(push, function(res){
         if (res){
-          failed.push({ id: push.id, status: res.status || 0, message: gcalErrText(res), auth: !!(res.auth || res.status === 401) });
+          var fev = C.findItem(state.data, 'events', push.id);
+          var failItem = {
+            id: push.id,
+            title: fev ? fev.title : '',
+            status: res.status || 0,
+            message: gcalPushMessage(res),
+            detail: gcalErrDetail(res),
+            permanent: gcalPushPermanent(res),
+            auth: !!(res.auth || res.status === 401)
+          };
+          failed.push(failItem);
+          /* v1.12: 다시 보내도 안 되는 오류는 대기열에서 빼 '올릴 N' 이 영원히 남지 않게 한다.
+             실패 목록에는 남겨 화면에 제목·사유와 '대기열에서 비우기'를 보여 준다. */
+          if (failItem.permanent){
+            var stp = gcalSettings();
+            var ip = stp.dirty.indexOf(push.id);
+            if (ip >= 0) stp.dirty.splice(ip, 1);
+            persistLocal(true);
+          }
           if (res.auth || res.status === 401 || res.code === 'no-client-id') aborted = true;
         } else {
           okN += 1;
@@ -4823,6 +5231,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!st.clientId && !(st.serverToken && syncLogged())){ cb({ code: 'no-client-id' }); return; }
     if (!st.connected){ cb({ code: 'not-connected' }); return; }
     if (gcal.busy){ cb({ code: 'busy' }); return; }
+    /* v1.12: 이미 사라졌거나, 회차이거나, 구글이 고칠 수 없는 일정은 대기열에서 먼저 뺀다 */
+    if (gcalPruneDirty()) persistLocal(true);
     gcal.busy = true;
     gcalSetStatus('syncing', '');
 
@@ -4831,10 +5241,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       var s2 = gcalSettings();
       if (err){
         var failedN = (err.failed && err.failed.length) || 0;
+        var f0 = (err.failed && err.failed[0]) || null;
         var msg = failedN
-          ? (failedN + '개를 올리지 못했어요 — ' + ((err.failed[0] && err.failed[0].message) || '구글과 통신하지 못했어요') +
+          ? ('「' + ((f0 && f0.title) || '일정') + '」 ' + failedN + '개를 올리지 못했어요 — ' +
+             ((f0 && f0.message) || '구글과 통신하지 못했어요') +
              (err.remaining ? ' (남은 ' + err.remaining + '개는 그대로 보관했습니다)' : '') +
-             '. 잠시 뒤 다시 시도해 주세요')
+             (f0 && f0.permanent ? '. 다시 시도해도 안 되는 오류라 대기열에서 뺐어요' : '. 잠시 뒤 다시 시도해 주세요'))
           : gcalErrText(err);
         s2.lastError = msg;
         persistLocal(true);
@@ -4857,6 +5269,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         if (errFetch){ finish(errFetch); return; }
         var plan = C.gcalPlan(state.data, rows, { today: C.dateKey(new Date()), matchByContent: !!opts.content });
         var applied = C.gcalApplyPlan(state.data, plan);
+        /* 읽기전용(birthday 등)이라 올리지 않은 일정은 대기열에서도 지운다 */
+        if (plan.ignored && plan.ignored.length){
+          var ist = gcalSettings();
+          for (var ii = 0; ii < plan.ignored.length; ii++){
+            var ix = ist.dirty.indexOf(plan.ignored[ii].id);
+            if (ix >= 0) ist.dirty.splice(ix, 1);
+          }
+        }
         gcalPushList(plan.pushes, function(errPush){
           if (errPush){ persist(true); finish(errPush); return; }
           var s3 = gcalSettings();
@@ -4902,18 +5322,53 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     gcalRunSync(function(){});
   }
 
+  /* v1.12: 대기열에 남아 있으면 안 되는 항목 정리 — 사라진 일정·반복 회차·읽기전용 일정 */
+  function gcalPruneDirty(){
+    var st = gcalSettings(), keep = [], changed = false, roGid = {};
+    var list = C.sList(state.data, 'events');
+    for (var r = 0; r < list.length; r++){
+      if (list[r] && list[r].gcalEventType && list[r].googleEventId) roGid[list[r].googleEventId] = 1;
+    }
+    for (var i = 0; i < st.dirty.length; i++){
+      var id = st.dirty[i];
+      var ev = C.findItem(state.data, 'events', id);
+      if (!ev || ev.localSeries === true || ev.gcalEventType){ changed = true; continue; }
+      keep.push(id);
+    }
+    if (changed) st.dirty = keep;
+    if (Object.keys(roGid).length){
+      var pd = [];
+      for (var j = 0; j < st.pendingDeletes.length; j++){
+        if (roGid[st.pendingDeletes[j]]){ changed = true; continue; }
+        pd.push(st.pendingDeletes[j]);
+      }
+      st.pendingDeletes = pd;
+    }
+    return changed;
+  }
+
   function gcalMarkDirty(id){
     var st = gcalSettings();
-    if (!st.connected || !st.clientId || !id) return;
+    if (!st.connected || !id) return;
+    var it = C.findItem(state.data, 'events', id);
+    /* 반복 회차는 머리(시리즈)만 올린다 */
+    if (it && it.localSeries === true && it.recurring){
+      id = it.recurring;
+      it = C.findItem(state.data, 'events', id);
+    }
+    /* 구글이 PATCH 를 거절하는 일정은 처음부터 큐에 넣지 않는다 */
+    if (it && it.gcalEventType) return;
     if (st.dirty.indexOf(id) < 0) st.dirty.push(id);
     C.touchDomain(state.data, 'settings');
     persist(true);
     gcalScheduleSync(1500);
   }
 
-  function gcalMarkDelete(gid){
+  function gcalMarkDelete(gid, ev){
     var st = gcalSettings();
     if (!st.connected || !gid) return;
+    /* v1.12: 구글의 생일·근무 위치 같은 읽기전용 일정은 구글 쪽에서 지우지 않는다 */
+    if (ev && ev.gcalEventType) return;
     if (st.pendingDeletes.indexOf(gid) < 0) st.pendingDeletes.push(gid);
     C.touchDomain(state.data, 'settings');
     persist(true);
@@ -5167,9 +5622,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   /* v1.7: 일정수첩에만 있는 일정을 한 번에 올린다.
      v1.6 은 C.sList 가 내보내지지 않아 이 함수가 첫 줄에서 예외로 죽었고,
      화면에는 아무 안내도 없이 아무 일도 일어나지 않았다(112건 미반영의 원인). */
+  function gcalCanPush(settings){
+    var st = settings || gcalSettings();
+    return !!(st.connected && (st.clientId || (st.serverToken && syncLogged())));
+  }
+
   function gcalPushAllLocal(){
     var st = gcalSettings();
-    if (!st.connected || !st.clientId){ toast('먼저 구글 캘린더를 연결해 주세요'); return; }
+    if (!gcalCanPush()){ toast('먼저 구글 캘린더를 연결해 주세요'); return; }
     if (gcal.busy){ toast('지금 동기화 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
     var list = C.gcalUnlinkedList(state.data);
     if (!list.length){ toast('구글에 올릴 일정이 없어요'); return; }
@@ -5241,7 +5701,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!targets.length){ toast('구글에 올릴 일정이 없어요'); return; }
     if (gcal.busy){ toast('지금 동기화 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
     var st = gcalSettings();
-    if (!st.connected || !st.clientId){ toast('먼저 구글 캘린더를 연결해 주세요'); return; }
+    if (!gcalCanPush(st)){ toast('먼저 구글 캘린더를 연결해 주세요'); return; }
+    /* gcalSettings() 는 정규화된 새 객체를 돌려주므로, 검사 뒤 최신 객체를 다시 잡는다 */
+    st = gcalSettings();
     if (gcal.status === 'need-auth') gcal.status = 'synced';   /* 직접 누르면 다시 시도한다 */
     for (var j = 0; j < targets.length; j++){
       if (st.dirty.indexOf(targets[j]) < 0) st.dirty.push(targets[j]);
@@ -5269,13 +5731,66 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   /* 못 올린 일정만 다시 올린다 */
   function gcalRetryFailed(){
-    var ids = [];
+    var ids = [], skipped = 0;
     for (var i = 0; i < gcal.failed.length; i++){
-      if (C.findItem(state.data, 'events', gcal.failed[i].id)) ids.push(gcal.failed[i].id);
+      var it = gcal.failed[i];
+      var ev = C.findItem(state.data, 'events', it.id);
+      if (!ev) continue;
+      if (ev.localSeries === true || ev.gcalEventType){ skipped += 1; continue; }
+      ids.push(it.id);
     }
-    if (!ids.length){ gcal.failed = []; renderGcal(); toast('다시 올릴 일정이 없어요'); return; }
+    if (!ids.length){
+      gcal.failed = [];
+      renderGcal();
+      toast(skipped ? '읽기전용 일정은 구글에서 직접 고쳐 주세요. 대기열에서 비웠어요' : '다시 올릴 일정이 없어요');
+      return;
+    }
     gcal.failed = [];
     gcalBulkUpload(ids);
+  }
+
+  /* v1.12: 고착된 항목을 사용자가 직접 대기열에서 비운다(일정 자체는 그대로 둔다) */
+  function gcalSkipFailed(){
+    var st = gcalSettings(), n = 0, hadAuth = false;
+    for (var a = 0; a < gcal.failed.length; a++){ if (gcal.failed[a] && gcal.failed[a].auth) hadAuth = true; }
+    for (var i = 0; i < gcal.failed.length; i++){
+      var id = gcal.failed[i].id;
+      var idx = st.dirty.indexOf(id);
+      if (idx >= 0){ st.dirty.splice(idx, 1); n += 1; }
+    }
+    var had = gcal.failed.length;
+    gcal.failed = [];
+    gcal.lastPush = null;
+    C.touchDomain(state.data, 'settings');
+    persistLocal(true);
+    if (gcal.status === 'error' && !hadAuth && !gcalSettings().dirty.length) gcalSetStatus('synced', '');
+    else renderGcal();
+    toast(had ? '대기열에서 ' + had + '개를 비웠어요. 일정은 이 기기에 그대로 있어요' : '비울 항목이 없어요');
+  }
+
+  /* 구글이 수정을 거절하는 읽기전용 일정 수 */
+  function gcalReadOnlyCount(){
+    var list = C.sList(state.data, 'events'), n = 0;
+    for (var i = 0; i < list.length; i++){
+      if (list[i] && list[i].googleEventId && list[i].gcalEventType) n += 1;
+    }
+    return n;
+  }
+
+  function gcalFailedHtml(){
+    var f = gcal.failed || [];
+    if (!f.length) return '';
+    var html = '<div class="gcal-fail"><div class="gcal-fail-h">못 올린 일정 <b>' + f.length + '</b>개</div><ul class="gcal-fail-list">';
+    for (var i = 0; i < f.length && i < 6; i++){
+      var it = f[i] || {};
+      html += '<li><span class="gf-t">' + C.esc(it.title || '(제목 없음)') + '</span>' +
+        '<span class="gf-m">' + C.esc(it.message || '구글과 통신하지 못했어요') +
+        (it.permanent ? ' · 다시 시도해도 안 되는 오류' : '') + '</span></li>';
+    }
+    html += '</ul>';
+    if (f.length > 6) html += '<p class="sync-note">' + (f.length - 6) + '개 더 있어요</p>';
+    html += '<p class="sync-note">일정은 일정수첩에 그대로 남아 있고, 구글에는 올라가지 않은 상태예요.</p></div>';
+    return html;
   }
 
   /* =============================== 이벤트 =============================== */
@@ -5373,6 +5888,21 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       }
       return;
     }
+    var ewd = t.closest('[data-ewd]');
+    if (ewd){
+      var onWd = ewd.getAttribute('aria-pressed') === 'true';
+      var wdIdx = parseInt(ewd.getAttribute('data-ewd'), 10);
+      var wdDate = byId('evDate');
+      if (onWd && wdDate && wdIdx === weekdayOfValue(wdDate.value)){
+        toast('시작 날짜의 요일(' + S_DAY_KO[wdIdx] + ')은 반복 요일에서 뺄 수 없어요');
+        return;
+      }
+      ewd.setAttribute('aria-pressed', onWd ? 'false' : 'true');
+      if (onWd) ewd.classList.remove('on'); else ewd.classList.add('on');
+      var prev = byId('evRepeatPreview');
+      if (prev) prev.textContent = repeatPreviewText(readRepeatDom().mode, evRepeatState);
+      return;
+    }
     var ekind = t.closest('[data-ekind]');
     if (ekind){
       setEditKind(ekind.getAttribute('data-ekind'), ekind);
@@ -5429,7 +5959,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'event-star':
         if (C.toggleEventStar(state.data, id)){ persist(); renderAll(); }
         break;
-      case 'event-del': deleteWithUndo('events', id); break;
+      case 'event-del': deleteEventAction(id); break;
       case 'event-select-toggle': setSelectMode(!state.selMode); break;
       case 'event-select': toggleSelect(id); break;
       case 'event-select-all': selectAllVisible(); break;
@@ -5469,6 +5999,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'gcal-sync': gcalSyncNowAction(); break;
       case 'gcal-push-all': gcalPushAllLocal(); break;
       case 'gcal-retry-failed': gcalRetryFailed(); break;
+      case 'gcal-skip-failed': gcalSkipFailed(); break;
       case 'gcal-dedupe': gcalDedupe(); break;
       case 'export': exportJSON(); break;
       case 'import': var f = byId('importFile'); if (f) f.click(); break;
@@ -5500,6 +6031,41 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function onInput(ev){
     var t = ev.target;
     if (!t || !t.id) return;
+    if (t.id === 'evRepeat'){
+      readRepeatDom();
+      evRepeatState.mode = t.value;
+      if ((t.value === 'weekly' || t.value === 'biweekly') && (!evRepeatState.weekdays || !evRepeatState.weekdays.length)){
+        var dt = byId('evDate');
+        evRepeatState.weekdays = [weekdayOfValue(dt ? dt.value : '')];
+      }
+      renderEventRepeatOpts();
+      return;
+    }
+    if (t.id === 'evRepeatEnd'){
+      readRepeatDom();
+      evRepeatState.end = t.value;
+      renderEventRepeatOpts();
+      return;
+    }
+    if (t.id === 'evDate'){
+      readRepeatDom();
+      var dateMode = (byId('evRepeat') || {}).value || 'none';
+      if ((dateMode === 'weekly' || dateMode === 'biweekly') && byId('evRepeatOpts')){
+        var wdNew = weekdayOfValue(t.value);
+        if (evRepeatState.weekdays.indexOf(wdNew) < 0){
+          evRepeatState.weekdays.push(wdNew);
+          renderEventRepeatOpts();
+        }
+      }
+      var prevD = byId('evRepeatPreview');
+      if (prevD) prevD.textContent = repeatPreviewText(readRepeatDom().mode, evRepeatState);
+      return;
+    }
+    if (t.id === 'evRepeatUntil' || t.id === 'evRepeatCount'){
+      var prevE = byId('evRepeatPreview');
+      if (prevE) prevE.textContent = repeatPreviewText(readRepeatDom().mode, evRepeatState);
+      return;
+    }
     if (t.id === 'packInput'){ updatePackPreview(); return; }
     if (t.id === 'packLen'){ state.packLen = t.value || 'normal'; updatePackPreview(); return; }
     if (t.id === 'packTable'){ state.packTable = !!t.checked; updatePackPreview(); }
@@ -5836,7 +6402,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!before.length){ toast('바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요'); return; }
 
     var st = gcalSettings();
-    var gcalOn = !!(st.connected && st.clientId);
+    var gcalOn = !!(st.connected && (st.clientId || (st.serverToken && syncLogged())));
     if (gcalOn){
       for (i = 0; i < dirtyIds.length; i++){
         if (st.dirty.indexOf(dirtyIds[i]) < 0) st.dirty.push(dirtyIds[i]);
@@ -6230,18 +6796,179 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     return C.normalizeEventKind(state.eventKind);
   }
 
+  /* ---------- v1.12: 반복 설정 UI ---------- */
+  var evRepeatState = { mode: 'none', weekdays: [], end: 'never', until: '', count: '', locked: false };
+
+  function weekdayOfValue(key){
+    var d = C.parseDateKey(key);
+    return d ? d.getDay() : new Date().getDay();
+  }
+
+  function repeatSelectHtml(mode){
+    var order = ['none', 'daily', 'weekly', 'biweekly', 'monthly', 'yearly'];
+    var h = '';
+    for (var i = 0; i < order.length; i++){
+      h += '<option value="' + order[i] + '"' + (mode === order[i] ? ' selected' : '') + '>' + S_REPEAT_LABEL[order[i]] + '</option>';
+    }
+    return h;
+  }
+
+  /* 일정 → 반복 설정. 직접 만든 시리즈는 rrule 을 그대로 읽고,
+     구글에서 가져온 시리즈는 주기만 짐작해 보여 주되 바꾸지 못하게 잠근다. */
+  function evRepeatFromEvent(ev, startKey){
+    var out = { mode: 'none', weekdays: [], end: 'never', until: '', count: '', locked: false };
+    if (!ev) return out;
+    if (ev.rrule){
+      var p = C.rruleParse(ev.rrule);
+      out.mode = p.mode;
+      out.weekdays = p.byday.slice();
+      out.end = p.count ? 'count' : (p.until ? 'until' : 'never');
+      out.until = p.until;
+      out.count = p.count ? String(p.count) : '';
+      return out;
+    }
+    var key = C.seriesKeyOf(ev);
+    if (key){
+      var idx = C.seriesIndex(state.data)[key] || null;
+      var period = (idx && idx.period) || '';
+      out.mode = period.indexOf('격주') === 0 ? 'biweekly'
+        : period.indexOf('매일') === 0 ? 'daily'
+        : period.indexOf('매주') === 0 ? 'weekly'
+        : period.indexOf('매월') === 0 ? 'monthly'
+        : period.indexOf('매년') === 0 ? 'yearly' : 'weekly';
+      out.period = period;
+      out.locked = true;
+    }
+    return out;
+  }
+
+  function renderEventRepeatOpts(){
+    var wrap = byId('evRepeatOpts');
+    var sel = byId('evRepeat');
+    if (!wrap || !sel || sel.disabled) return;
+    var mode = sel.value;
+    if (mode === 'none'){ wrap.innerHTML = ''; return; }
+    var st = evRepeatState || {};
+    var html = '';
+    if (mode === 'weekly' || mode === 'biweekly'){
+      var dateEl = byId('evDate');
+      var defDay = weekdayOfValue(dateEl ? dateEl.value : '');
+      var days = (st.weekdays && st.weekdays.length) ? st.weekdays.slice() : [defDay];
+      /* 시작 날짜의 요일은 첫 회차라 반복 요일에서 뺄 수 없다 */
+      if (days.indexOf(defDay) < 0) days.push(defDay);
+      st.weekdays = days;
+      html += '<div class="field"><div class="lbl">반복 요일</div><div class="rep-days" role="group" aria-label="반복 요일">';
+      for (var i = 0; i < 7; i++){
+        var on = days.indexOf(i) >= 0;
+        html += '<button type="button" class="rep-day' + (on ? ' on' : '') + '" data-ewd="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + S_DAY_KO[i] + '</button>';
+      }
+      html += '</div></div>';
+    }
+    html += '<div class="field"><label for="evRepeatEnd">반복 끝</label>' +
+      '<select class="input" id="evRepeatEnd">' +
+        '<option value="never"' + (st.end !== 'until' && st.end !== 'count' ? ' selected' : '') + '>계속 반복</option>' +
+        '<option value="until"' + (st.end === 'until' ? ' selected' : '') + '>종료 날짜</option>' +
+        '<option value="count"' + (st.end === 'count' ? ' selected' : '') + '>횟수</option>' +
+      '</select></div>';
+    html += '<div class="form-grid rep-end" id="evRepeatUntilWrap"' + (st.end === 'until' ? '' : ' hidden') + '>' +
+      '<div class="field"><label for="evRepeatUntil">종료 날짜</label>' +
+        '<input class="input" type="date" id="evRepeatUntil" value="' + C.esc(st.until || '') + '"></div></div>';
+    html += '<div class="form-grid rep-end" id="evRepeatCountWrap"' + (st.end === 'count' ? '' : ' hidden') + '>' +
+      '<div class="field"><label for="evRepeatCount">횟수</label>' +
+        '<input class="input" type="number" id="evRepeatCount" min="2" max="100" step="1" value="' + C.esc(st.count || '') + '" placeholder="예: 12"></div></div>';
+    html += '<p class="hint" id="evRepeatPreview">' + C.esc(repeatPreviewText(mode, st)) + '</p>';
+    wrap.innerHTML = html;
+  }
+
+  function shortDayOnly(key){
+    return String(C.formatShortDay(key)).replace(/\s*\(.*$/, '');
+  }
+
+  /* 현재 설정으로 몇 회가 만들어지는지 미리 보여 준다 */
+  function repeatPreviewText(mode, st){
+    var dateEl = byId('evDate');
+    var startKey = dateEl ? dateEl.value : '';
+    var weekdays = st.weekdays || [];
+    var until = st.end === 'until' ? (st.until || '') : '';
+    var count = st.end === 'count' ? (parseInt(st.count, 10) || 0) : 0;
+    if (!C.parseDateKey(startKey)) return '시작 날짜를 고르면 반복 회차를 미리 계산해 보여 드려요.';
+    var rrule = C.rruleBuild(mode, { weekdays: weekdays, endMode: st.end, until: until, count: count }, startKey, '');
+    if (!rrule) return '반복 설정을 확인해 주세요.';
+    var toKey = C.dateKey(new Date(Date.now() + 365 * 86400000));
+    var dates = C.rruleDates(startKey, C.rruleParse(rrule), toKey, 24);
+    if (!dates.length) return '반복 회차가 없어요. 설정을 확인해 주세요.';
+    var first = C.formatShortDay(dates[0]);
+    var last = shortDayOnly(dates[dates.length - 1]);
+    if (st.end === 'count'){
+      var wantN = parseInt(st.count, 10) || 0;
+      if (wantN > dates.length) return '첫 회차 ' + first + ' · 모두 ' + wantN + '회';
+      return '첫 회차 ' + first + ' · 모두 ' + dates.length + '회 (마지막 ' + last + ')';
+    }
+    if (st.end === 'until' && C.parseDateKey(until)){
+      return '첫 회차 ' + first + ' · 마지막 ' + last + ' (종료 ' + until.replace(/-/g, '.') + '까지)';
+    }
+    if (dates.length >= 24) return '첫 회차 ' + first + ' · 계속 반복 (1년 뒤까지 24회+ 표시)';
+    return '첫 회차 ' + first + ' · ' + dates.length + '회 (' + last + '까지)';
+  }
+
+  function readRepeatDom(){
+    var st = evRepeatState || (evRepeatState = { mode: 'none', weekdays: [], end: 'never', until: '', count: '', locked: false });
+    var sel = byId('evRepeat');
+    if (sel && !sel.disabled) st.mode = sel.value;
+    var btns = document.querySelectorAll('#evRepeatOpts [data-ewd]');
+    if (btns.length){
+      var days = [];
+      for (var i = 0; i < btns.length; i++){
+        if (btns[i].getAttribute('aria-pressed') === 'true') days.push(parseInt(btns[i].getAttribute('data-ewd'), 10));
+      }
+      st.weekdays = days;
+    }
+    var end = byId('evRepeatEnd');
+    if (end) st.end = end.value;
+    var until = byId('evRepeatUntil');
+    if (until) st.until = until.value;
+    var cnt = byId('evRepeatCount');
+    if (cnt) st.count = cnt.value;
+    return st;
+  }
+
+  function readRepeatForm(){
+    var sel = byId('evRepeat');
+    if (!sel || sel.disabled) return { mode: 'none', locked: true };
+    var mode = sel.value;
+    if (mode === 'none') return { mode: 'none' };
+    var st = readRepeatDom();
+    var days = (st.weekdays || []).slice();
+    return {
+      mode: mode,
+      weekdays: days,
+      endMode: st.end || 'never',
+      until: st.until || '',
+      count: parseInt(st.count, 10) || 0
+    };
+  }
+
   function openEventSheet(id, presetDate){
-    var ev = id ? C.findItem(state.data, 'events', id) : null;
-    if (id && !ev) return;
-    state.editing = { kind: 'event', id: id || null };
+    var clicked = id ? C.findItem(state.data, 'events', id) : null;
+    if (id && !clicked) return;
+    /* v1.12: 반복 시리즈의 회차를 눌러도 시리즈 머리(전체)를 연다 */
+    var seriesKey = clicked ? C.seriesKeyOf(clicked) : '';
+    var master = seriesKey ? C.seriesMasterOf(state.data, seriesKey) : null;
+    var ev = master || clicked;
+    var repeat = evRepeatFromEvent(ev, ev ? ev.date : '');
+    state.editing = { kind: 'event', id: ev ? ev.id : null, repeatLocked: !!repeat.locked };
+    evRepeatState = repeat;
     var preset = (typeof presetDate === 'string' && C.parseDateKey(presetDate)) ? presetDate : C.dateKey(new Date());
     var d = ev || { date: preset, time: '', endDate: '', title: '', memo: '', important: false, kind: defaultEventKind() };
     var dKind = C.normalizeEventKind(d.kind);
     openSheet(
-      '<div class="sheet-head"><h2>' + (ev ? '일정 수정' : '일정 추가') + '</h2>' +
+      '<div class="sheet-head"><h2>' + (ev ? (ev.rrule ? '반복 일정 수정' : '일정 수정') : '일정 추가') + '</h2>' +
         '<button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<form id="eventForm" autocomplete="off">' +
         '<input type="hidden" id="evKind" data-kind-input value="' + C.esc(dKind) + '">' +
+        (clicked && master && clicked.id !== master.id
+          ? '<p class="sheet-note">🔁 이 일정은 반복 시리즈의 한 회차예요. 여기서 저장하면 시리즈 전체(첫 회차 ' + C.esc(C.formatShortDay(master.date)) + ')에 적용됩니다.</p>'
+          : '') +
         '<div class="field"><label for="evTitle">제목</label>' +
           '<input class="input" id="evTitle" maxlength="120" value="' + C.esc(d.title) + '" placeholder="예: 사수성당 증축 현장 방문" required></div>' +
         '<div class="field"><div class="lbl">구분</div><div class="seg sm" id="evKindSeg" style="width:100%">' +
@@ -6256,6 +6983,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<div class="field"><label for="evEndDate">끝 날짜 (여러 날 일정)</label>' +
           '<input class="input" type="date" id="evEndDate" value="' + C.esc(d.endDate || '') + '">' +
           '<div class="hint">하루 일정이면 비워 두세요. 끝 날짜를 넣으면 달력에 이어지는 막대로 보입니다.</div></div>' +
+        '<div class="field"><label for="evRepeat">반복</label>' +
+          '<select class="input" id="evRepeat"' + (repeat.locked ? ' disabled' : '') + '>' + repeatSelectHtml(repeat.mode) + '</select>' +
+          (repeat.locked
+            ? '<div class="hint">🔁 구글 캘린더에서 반복 중인 일정이에요' + (repeat.period ? ' (' + C.esc(repeat.period) + ')' : '') + '. 반복 주기는 구글 캘린더에서 바꿔 주세요. 제목·날짜를 고치면 이 회차 하나만 바뀝니다.</div>'
+            : '<div class="hint">시작 날짜를 기준으로 반복 회차를 만들고, 구글 캘린더에도 같은 RRULE 로 올립니다.</div>') +
+        '</div>' +
+        (repeat.locked ? '' : '<div id="evRepeatOpts"></div>') +
         '<div class="field"><label for="evMemo">메모 (선택)</label>' +
           '<textarea class="input" id="evMemo" rows="2" maxlength="300" placeholder="견적 마감, 준공서류 등">' + C.esc(d.memo) + '</textarea></div>' +
         '<label class="chkline" style="margin-top:12px"><input type="checkbox" id="evImp"' + (d.important ? ' checked' : '') + '> <span>중요 표시 (★)</span></label>' +
@@ -6265,6 +6999,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '</div>' +
       '</form>'
     );
+    renderEventRepeatOpts();
   }
 
   function saveEventForm(){
@@ -6282,9 +7017,45 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!fields.title.trim()){ toast('제목을 적어 주세요'); if (title) title.focus(); return; }
     if (!C.parseDateKey(fields.date)){ toast('날짜를 골라 주세요'); if (date) date.focus(); return; }
     if (fields.endDate && fields.endDate < fields.date){ toast('끝 날짜는 시작 날짜와 같거나 뒤로 골라 주세요'); if (end) end.focus(); return; }
+
+    var locked = !!(state.editing && state.editing.repeatLocked);
+    var rep = readRepeatForm();
+    if (!locked && rep.mode !== 'none'){
+      if (rep.endMode === 'until'){
+        if (!C.parseDateKey(rep.until)){ toast('반복을 끝낼 날짜를 골라 주세요'); var u = byId('evRepeatUntil'); if (u) u.focus(); return; }
+        if (rep.until < fields.date){ toast('반복 종료 날짜는 시작 날짜와 같거나 뒤로 골라 주세요'); return; }
+      }
+      if (rep.endMode === 'count' && !(rep.count >= 2)){ toast('반복 횟수는 2회 이상으로 적어 주세요'); var cEl = byId('evRepeatCount'); if (cEl) cEl.focus(); return; }
+      if (rep.mode === 'weekly' || rep.mode === 'biweekly'){
+        if (!rep.weekdays.length){ toast('반복할 요일을 하나 이상 골라 주세요'); return; }
+        var startWd = weekdayOfValue(fields.date);
+        if (rep.weekdays.indexOf(startWd) < 0){
+          toast('반복 요일에는 시작 날짜의 요일(' + S_DAY_KO[startWd] + ')이 들어가야 해요');
+          return;
+        }
+      }
+    }
+
     var id = state.editing && state.editing.id;
     var item = id ? C.updateEvent(state.data, id, fields) : C.addEvent(state.data, fields);
     if (!item){ toast('저장하지 못했어요. 내용을 확인해 주세요'); return; }
+
+    /* v1.12: 반복 설정 저장 — RRULE 을 새기고 회차를 다시 펼친다 */
+    var seriesN = 0;
+    if (!locked){
+      var rrule = (rep.mode === 'none') ? '' : C.rruleBuild(rep.mode, rep, item.date, item.time);
+      if (rrule){
+        if (String(item.rrule || '') !== rrule) item.googleRruleSig = '';
+        item.rrule = rrule;
+        C.generateSeries(state.data, item);
+      } else if (item.rrule || item.localSeries){
+        item.rrule = '';
+        C.removeSeriesOccurrences(state.data, item.id);
+        item.googleRruleSig = '';
+      }
+      if (item.rrule) seriesN = C.seriesMembers(state.data, item.id).length;
+    }
+
     closeSheet();
     state.eventKind = item.kind;
     if (state.eventFilter !== 'all' && state.eventFilter !== item.kind) state.eventFilter = item.kind;
@@ -6295,7 +7066,54 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     persist();
     gcalMarkDirty(item.id);
     renderAll();
-    toast(C.eventKindLabel(item.kind) + ' 일정으로 ' + (id ? '저장했어요' : '추가했어요'));
+    toast(C.eventKindLabel(item.kind) + ' 일정으로 ' + (id ? '저장했어요' : '추가했어요') +
+      (seriesN > 1 ? ' · 🔁 반복 ' + seriesN + '회' : ''));
+  }
+
+  /* v1.12: 반복 일정은 회차 하나가 아니라 시리즈 전체를 지운다(되돌리기 포함) */
+  function deleteEventAction(id){
+    var ev = C.findItem(state.data, 'events', id);
+    if (!ev){ return; }
+    var key = C.seriesKeyOf(ev);
+    var members = key ? C.seriesMembers(state.data, key) : [ev];
+    if (!key || members.length <= 1){ deleteWithUndo('events', id); return; }
+    var master = C.seriesMasterOf(state.data, key) || ev;
+    openConfirm({
+      title: '반복 일정 지우기',
+      desc: '「' + ev.title + '」 · ' + members.length + '회 반복되는 일정입니다. 이 시리즈 전체를 지울까요? 일정수첩과 구글 캘린더에서 함께 사라집니다.',
+      confirmLabel: '전체 ' + members.length + '회 지우기',
+      danger: true,
+      onConfirm: function(){
+        var removed = [];
+        for (var i = 0; i < members.length; i++){
+          var idx = C.indexOf(state.data, 'events', members[i].id);
+          var item = C.removeItem(state.data, 'events', members[i].id);
+          if (item) removed.push({ item: item, index: idx });
+        }
+        if (!removed.length) return;
+        persist();
+        var gid = master.rrule ? (master.googleEventId || '') : (key || master.googleEventId || '');
+        if (gid) gcalMarkDelete(gid, master);
+        renderAll();
+        toast('반복 일정 ' + removed.length + '회를 지웠어요', '되돌리기', function(){
+          for (var j = removed.length - 1; j >= 0; j--){
+            C.insertItemAt(state.data, 'events', removed[j].item, removed[j].index);
+          }
+          if (gid){
+            var pst = gcalSettings();
+            var pi = pst.pendingDeletes.indexOf(gid);
+            if (pi >= 0) pst.pendingDeletes.splice(pi, 1);
+            if (pst.connected){
+              if (pst.dirty.indexOf(master.id) < 0) pst.dirty.push(master.id);
+              gcalScheduleSync(2500);
+            }
+          }
+          persist();
+          renderAll();
+          toast('반복 일정을 되살렸어요');
+        });
+      }
+    });
   }
 
   /* =============================== 할 일 =============================== */
@@ -6484,7 +7302,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!item) return;
     closeSheet();
     persist();
-    if (kind === 'events') gcalMarkDelete(item.googleEventId || '');
+    if (kind === 'events') gcalMarkDelete(item.googleEventId || '', item);
     renderAll();
     lastUndo = { kind: kind, item: item, index: index };
     toast(noun ? noun + '를 지웠어요' : '삭제했어요', '되돌리기', function(){
