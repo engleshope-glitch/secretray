@@ -147,6 +147,40 @@ html[data-theme="dark"] .row-sub .rep-badge{background:rgba(139,147,248,.16)}
 .ibtn.on{color:#e11d48;background:rgba(225,29,72,.09)}
 .ibtn.del{font-size:13px;color:var(--muted);opacity:.75}
 .ibtn:active{transform:scale(.94)}
+/* ---------- v1.8: 일정 일괄 선택 ---------- */
+.head-acts{display:flex;align-items:center;gap:6px;flex:none}
+.mini-btn.on{background:var(--accent-solid);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(79,70,229,.22)}
+.sel-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:-2px 0 12px;padding:8px 11px;border-radius:12px;background:var(--accent-soft);border:1px solid rgba(79,70,229,.22);font-size:12px;font-weight:800;color:var(--accent)}
+html[data-theme="dark"] .sel-bar{background:#171c33;border-color:#2a3158;color:#aab1fb}
+.sel-bar .sel-n b{font-variant-numeric:tabular-nums;font-size:13px}
+.sel-bar .sel-exp{font-size:11px;font-weight:700;color:var(--muted)}
+html[data-theme="dark"] .sel-bar .sel-exp{color:#8f9bb3}
+.sel-bar .sel-acts{margin-left:auto;display:flex;gap:6px;flex:none}
+.sel-bar .sel-acts button{height:28px;padding:0 9px;border-radius:8px;background:var(--card);color:var(--accent);font-size:11.5px;font-weight:800;border:1px solid var(--line);white-space:nowrap}
+.sel-bar .sel-acts button:active{transform:scale(.97)}
+.row.selrow{padding:10px 2px;cursor:pointer;border-radius:12px}
+.row.selrow.is-sel{background:var(--accent-soft)}
+html[data-theme="dark"] .row.selrow.is-sel{background:#171c33}
+.row.selrow .row-main{cursor:pointer}
+.selck{width:23px;height:23px;border-radius:8px;border:1.7px solid var(--line);background:var(--card);flex:none;display:grid;place-items:center;font-size:12px;font-weight:900;color:transparent;margin-top:0;line-height:1}
+.selck.on{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
+.bulk-bar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:45;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(16,24,40,.14);padding:10px 14px;animation:slideup .18s cubic-bezier(.22,.9,.3,1)}
+.bulk-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:9px}
+.bulk-info{font-size:11.5px;font-weight:800;color:var(--muted);line-height:1.35;min-width:0}
+.bulk-info b{color:var(--text);font-variant-numeric:tabular-nums;font-size:13px}
+.bulk-acts{display:flex;gap:6px;margin-left:auto;flex:none}
+.bulk-acts .btn{height:40px;padding:0 12px;font-size:12.5px;flex:none;border-radius:12px;white-space:nowrap}
+.bulk-acts .btn-personal{background:var(--pos);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(15,157,118,.22)}
+html[data-theme="dark"] .bulk-acts .btn-personal{color:#06281c}
+body.sel-on .app-main{padding-bottom:calc(152px + env(safe-area-inset-bottom))}
+body.sel-on #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+@media (max-width:360px){.bulk-acts .btn{padding:0 10px;font-size:12px}.bulk-info{font-size:11px}}
+/* 넓은 화면은 탭바가 위쪽으로 가므로 액션 바를 화면 아래에 붙인다 */
+@media (min-width:820px){
+  .bulk-bar{bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  body.sel-on .app-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  body.sel-on #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
 .dday{flex:none;display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:-.01em;background:var(--card-2);color:var(--muted);white-space:nowrap}
 .dday.t-today{background:var(--accent-solid);color:#fff}
 .dday.t-soon{background:var(--accent-soft);color:var(--accent)}
@@ -406,9 +440,11 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 .img-pick input{width:64px;text-align:center;padding:0 6px;font-size:18px}
 
 /* ---------- toast ---------- */
-#toast{position:fixed;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));transform:translate(-50%,14px);background:#101828;color:#fff;font-size:13px;font-weight:700;padding:11px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.22s;z-index:80;max-width:calc(100vw - 36px);text-align:center;display:flex;align-items:center;gap:10px}
+#toast{position:fixed;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));width:max-content;transform:translate(-50%,14px);background:#101828;color:#fff;font-size:13px;font-weight:700;padding:11px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.22s;z-index:80;max-width:calc(100vw - 36px);text-align:center;display:flex;align-items:center;gap:10px}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast .toast-b{flex:none;color:#a5b4fc;font-size:12.5px;font-weight:800;padding:2px 4px;text-decoration:underline;text-underline-offset:2px}
+/* 한글은 단어 중간에서 줄바꿈하지 않는다 */
+#toast > span{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
 
 /* ---------- tablet / desktop ---------- */
 @media (min-width:820px){
@@ -562,14 +598,18 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   <section class="view" data-view="events">
     <div class="page-head">
       <h1>일정</h1>
-      <button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>
+      <div class="head-acts">
+        <button class="mini-btn" type="button" id="eventSelToggle" data-action="event-select-toggle" aria-pressed="false">선택</button>
+        <button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>
+      </div>
     </div>
     <div class="seg" id="eventFilterSeg" style="margin:0 0 12px"></div>
+    <div id="eventSelBar" class="sel-bar" hidden></div>
     <div class="stack">
       <section class="card">
         <div id="eventList"></div>
       </section>
-      <p class="foot-note">일정을 <b>업무</b>·<b>개인</b>으로 나눠 두면 위의 <b>전체 / 업무 / 개인</b>으로 골라 볼 수 있어요. 일정을 누르면 고치거나 지울 수 있습니다.</p>
+      <p class="foot-note">일정을 <b>업무</b>·<b>개인</b>으로 나눠 두면 위의 <b>전체 / 업무 / 개인</b>으로 골라 볼 수 있어요. 일정을 누르면 고치거나 지울 수 있고, <b>선택</b>을 누르면 여러 일정을 한 번에 골라 분류를 바꿀 수 있습니다.</p>
     </div>
   </section>
 
@@ -670,7 +710,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.7</span>
+      <span class="page-sub">v1.8</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -713,6 +753,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 </main>
 
 <div id="modalRoot"></div>
+<div id="bulkBar" class="bulk-bar" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
@@ -2530,7 +2571,7 @@ function sEmptyBlock(icon, title, desc, action, label){
     '</div>';
 }
 
-function sEventRow(e, todayKey, hideDate, seriesIndex){
+function sEventRow(e, todayKey, hideDate, seriesIndex, opts){
   var d = sDday(e.date, todayKey);
   var isToday = e.date === todayKey;
   var early = sEventRange(e);
@@ -2550,6 +2591,23 @@ function sEventRow(e, todayKey, hideDate, seriesIndex){
   if (e.memo) sub.push(e.memo);
   var subText = sub.join(' · ');
   var repBadge = sRecurringBadge(e, seriesIndex);
+  /* v1.8: 선택 모드 — 행 전체가 선택 토글이 되고 수정·중요·삭제 버튼은 감춘다 */
+  if (opts && opts.select){
+    var picked = !!(opts.selected && opts.selected[e.id]);
+    return '<li class="row selrow' + (picked ? ' is-sel' : '') + (e.done ? ' is-done' : '') + '" data-id="' + sEsc(e.id) + '">' +
+      '<button type="button" class="selck' + (picked ? ' on' : '') + '" role="checkbox" aria-checked="' + (picked ? 'true' : 'false') + '"' +
+        ' data-action="event-select" data-id="' + sEsc(e.id) + '" aria-label="' + sEsc(e.title) + ' 선택">✓</button>' +
+      '<div class="row-main" data-action="event-select" data-id="' + sEsc(e.id) + '">' +
+        '<div class="row-top">' +
+          '<span class="dday t-' + tone + '">' + sEsc(badge) + '</span>' +
+          (e.important ? '<span class="star-on">★</span>' : '') +
+          '<span class="kind ' + (kind === 'personal' ? 'k-personal' : 'k-work') + '">' + sEventKindLabel(kind) + '</span>' +
+          '<span class="row-title">' + sEsc(e.title) + '</span>' +
+        '</div>' +
+        ((subText || repBadge) ? '<div class="row-sub">' + repBadge + (subText ? sEsc(subText) : '') + '</div>' : '') +
+      '</div>' +
+    '</li>';
+  }
   return '<li class="row' + (e.done ? ' is-done' : '') + '" data-id="' + sEsc(e.id) + '">' +
     '<button type="button" class="ck' + (e.done ? ' on' : '') + '" data-action="event-toggle" data-id="' + sEsc(e.id) + '" aria-label="일정 완료 표시">✓</button>' +
     '<div class="row-main" data-action="event-edit" data-id="' + sEsc(e.id) + '">' +
@@ -2623,7 +2681,7 @@ function sRenderHomeEvents(data, todayKey, filter){
 }
 
 /* 날짜별로 묶은 일정 목록 (일정 탭·달력 탭) */
-function sRenderEventRowsByDate(list, todayKey, seriesIndex){
+function sRenderEventRowsByDate(list, todayKey, seriesIndex, opts){
   var html = '', cur = '';
   for (var i = 0; i < list.length; i++){
     var e = list[i];
@@ -2632,13 +2690,13 @@ function sRenderEventRowsByDate(list, todayKey, seriesIndex){
       cur = e.date;
       html += '<div class="block-lbl">' + (e.date === todayKey ? '오늘' : sEsc(sFormatShortDay(e.date))) + '</div><ul class="rows">';
     }
-    html += sEventRow(e, todayKey, true, seriesIndex);
+    html += sEventRow(e, todayKey, true, seriesIndex, opts);
   }
   if (cur) html += '</ul>';
   return html;
 }
 
-function sRenderEventList(data, todayKey, filter){
+function sRenderEventList(data, todayKey, filter, opts){
   var f = sNormalizeEventFilter(filter);
   var b = sEventBuckets(data, todayKey, f);
   var idx = sSeriesIndex(data);
@@ -2650,12 +2708,61 @@ function sRenderEventList(data, todayKey, filter){
   }
   var html = '';
   var up = b.today.concat(b.upcoming);
-  if (up.length) html += sRenderEventRowsByDate(up, todayKey, idx);
+  if (up.length) html += sRenderEventRowsByDate(up, todayKey, idx, opts);
   else html += '<div class="more-note" style="padding-top:2px">오늘·앞으로 일정이 없어요</div>';
   if (b.past.length){
-    html += '<details class="past"><summary>지난 일정 ' + b.past.length + '개</summary>' + sRenderEventRowsByDate(b.past, todayKey, idx) + '</details>';
+    html += '<details class="past"><summary>지난 일정 ' + b.past.length + '개</summary>' + sRenderEventRowsByDate(b.past, todayKey, idx, opts) + '</details>';
   }
   return html;
+}
+
+/* ---------- 일괄 선택 · 분류 변경 도우미 (v1.8) ---------- */
+
+/* 일정 탭에 지금 그려지는 목록(반복은 대표 회차 1건)의 id — '전체 선택'의 대상 */
+function sVisibleEventIds(data, todayKey, filter){
+  var today = todayKey || sDateKey(new Date());
+  var b = sEventBuckets(data, today, sNormalizeEventFilter(filter));
+  var rows = b.today.concat(b.upcoming, b.past);
+  var ids = [];
+  for (var i = 0; i < rows.length; i++) ids.push(rows[i].id);
+  return ids;
+}
+
+/* 고른 일정이 속한 반복 시리즈(googleRecurringId/recurring)의 모든 회차를 함께 돌려준다.
+   대표 회차를 골라도 시리즈 전체가 대상이 되도록 하기 위한 것. */
+function sExpandSeriesIds(data, ids){
+  var want = {}, rids = {}, i, list = sList(data, 'events');
+  for (i = 0; i < (ids || []).length; i++) want[String(ids[i])] = 1;
+  for (i = 0; i < list.length; i++){
+    if (!want[String(list[i].id)]) continue;
+    var rid = sEventRecurringId(list[i]);
+    if (rid) rids[rid] = 1;
+  }
+  var out = [], seen = {};
+  for (i = 0; i < list.length; i++){
+    var e = list[i];
+    if (!e || seen[e.id]) continue;
+    var keep = !!want[String(e.id)];
+    if (!keep){
+      var r = sEventRecurringId(e);
+      if (r && rids[r]) keep = true;
+    }
+    if (keep){ seen[e.id] = 1; out.push(e); }
+  }
+  return out;
+}
+
+/* 일괄 분류 변경 계획 — 대상(시리즈 포함) · 실제로 바뀔 것 · 이미 같은 분류인 것.
+   이미 목표 분류인 일정은 바뀔 목록에 넣지 않는다(불필요한 구글 PATCH 를 보내지 않는다). */
+function sBulkKindPlan(data, ids, kind){
+  var want = sNormalizeEventKind(kind);
+  var targets = sExpandSeriesIds(data, ids);
+  var changed = [], unchanged = 0;
+  for (var i = 0; i < targets.length; i++){
+    if (sNormalizeEventKind(targets[i].kind) === want) unchanged += 1;
+    else changed.push(targets[i].id);
+  }
+  return { kind: want, selected: (ids || []).length, targets: targets.length, changedIds: changed, unchanged: unchanged };
 }
 
 function sRenderHomeTodos(data){
@@ -2986,6 +3093,9 @@ var SecretaryCore = {
   seriesPick: sSeriesPick,
   groupRecurring: sGroupRecurringEvents,
   recurringBadge: sRecurringBadge,
+  visibleEventIds: sVisibleEventIds,
+  expandSeriesIds: sExpandSeriesIds,
+  bulkKindPlan: sBulkKindPlan,
   eventCounts: sEventCounts,
   filterEvents: sFilterEvents,
   eventsOnDate: sEventsOnDate,
@@ -3106,7 +3216,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     confirmFn: null,
     lastToday: '',
     saveMode: 'local',
-    remoteClientId: ''   /* v1.7: 클라우드에서 본 Google OAuth 클라이언트 ID */
+    remoteClientId: '',  /* v1.7: 클라우드에서 본 Google OAuth 클라이언트 ID */
+    selMode: false,      /* v1.8: 일정 탭 일괄 선택 모드 */
+    selIds: {},          /* v1.8: 선택된 대표 일정 id (시리즈는 실행할 때 확장) */
+    pastOpen: false      /* v1.8: 일정 목록의 '지난 일정' 펼침 상태 */
   };
   var lastUndo = null;
   var toastTimer = null;
@@ -3835,6 +3948,20 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }, typeof ms === 'number' ? ms : 1500);
   }
 
+  /* 지금 동기화 중이면 끝날 때까지 조금씩 기다렸다가 한 번 돌린다.
+     (분류를 바꾼 직후 되돌리기처럼, 앞선 동기화가 도는 중에 걸린 변경을 잃지 않게) */
+  function gcalRunWhenIdle(cb, tries){
+    cb = cb || function(){};
+    if (gcal.busy){
+      if ((tries || 0) > 0){
+        setTimeout(function(){ gcalRunWhenIdle(cb, tries - 1); }, 1500);
+      }
+      return;
+    }
+    gcal.lastAutoAt = Date.now();
+    gcalRunSync(cb);
+  }
+
   function gcalAutoSync(minGap){
     var st = gcalSettings();
     if (!st.connected || !st.clientId) return;
@@ -4132,6 +4259,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (window.addEventListener){
       try { window.addEventListener('focus', function(){ gcalAutoSync(20000); }); } catch (e) {}
     }
+    document.addEventListener('toggle', function(ev){
+      var t = ev.target;
+      if (t && t.tagName && String(t.tagName).toLowerCase() === 'details' &&
+          t.parentNode && t.parentNode.id === 'eventList') state.pastOpen = !!t.open;
+    }, true);
     document.addEventListener('visibilitychange', onVisible);
     var file = byId('importFile');
     if (file) file.addEventListener('change', onFileChosen);
@@ -4237,6 +4369,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         if (C.toggleEventStar(state.data, id)){ persist(); renderAll(); }
         break;
       case 'event-del': deleteWithUndo('events', id); break;
+      case 'event-select-toggle': setSelectMode(!state.selMode); break;
+      case 'event-select': toggleSelect(id); break;
+      case 'event-select-all': selectAllVisible(); break;
+      case 'event-select-none': clearSelection(); break;
+      case 'bulk-kind': bulkChangeKind(el.getAttribute('data-bulk-kind')); break;
 
       case 'todo-edit': openTodoSheet(id); break;
       case 'todo-toggle':
@@ -4306,7 +4443,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   function onKey(ev){
-    if (ev.key === 'Escape'){ closeSheet(); return; }
+    if (ev.key === 'Escape'){
+      var root = byId('modalRoot');
+      if ((!root || !root.children.length) && state.selMode){ setSelectMode(false); return; }
+      closeSheet();
+      return;
+    }
     var t = ev.target;
     if (t && t.getAttribute && (ev.key === 'Enter' || ev.key === ' ')){
       var action = t.getAttribute('data-action');
@@ -4337,6 +4479,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   /* =============================== 화면 =============================== */
   function setTab(tab){
+    if (tab !== 'events' && state.selMode){
+      /* 다른 탭으로 가면 선택 모드를 접는다 */
+      state.selMode = false;
+      state.selIds = {};
+      renderEvents();
+    }
     state.tab = tab;
     $$('.view').forEach(function(v){
       if (v.classList) v.classList.toggle('active', v.getAttribute('data-view') === tab);
@@ -4442,6 +4590,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function setEventFilter(f){
     state.eventFilter = C.normalizeEventFilter(f);
+    /* 선택 중에 필터를 바꾸면 화면에 남는 일정만 선택에 남긴다(보이는 목록과 건수를 맞춘다) */
+    if (state.selMode){
+      var keep = {}, vis = C.visibleEventIds(state.data, C.dateKey(new Date()), state.eventFilter);
+      for (var i = 0; i < vis.length; i++) keep[vis[i]] = 1;
+      state.selIds = keep;
+    }
     renderHome();
     renderEvents();
     renderCalendar();
@@ -4449,8 +4603,221 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function renderEvents(){
     var today = C.dateKey(new Date());
+    if (state.selMode) pruneSelection();
     renderEventFilter();
-    setHTML('eventList', C.renderEventList(state.data, today, state.eventFilter));
+    var opts = state.selMode ? { select: true, selected: state.selIds } : null;
+    setHTML('eventList', C.renderEventList(state.data, today, state.eventFilter, opts));
+    if (state.pastOpen) setEventListPastOpen(true);
+    renderSelectionBar();
+  }
+
+  /* ---------- v1.8: 일정 일괄 선택 ---------- */
+  function selList(){
+    var out = [];
+    for (var id in state.selIds){
+      if (Object.prototype.hasOwnProperty.call(state.selIds, id) && state.selIds[id]) out.push(id);
+    }
+    return out;
+  }
+
+  /* 지워졌거나 동기화로 사라진 일정은 선택에서 뺀다 */
+  function pruneSelection(){
+    var keep = {}, list = selList();
+    for (var i = 0; i < list.length; i++){
+      if (C.findItem(state.data, 'events', list[i])) keep[list[i]] = 1;
+    }
+    state.selIds = keep;
+  }
+
+  /* 다시 그려도 '지난 일정' 펼침 상태를 잃지 않게 한다 */
+  function setEventListPastOpen(open){
+    try {
+      var d = document.querySelector('#eventList details.past');
+      if (d) d.open = !!open;
+    } catch (e) {}
+  }
+
+  function setSelectMode(on){
+    state.selMode = !!on;
+    if (!state.selMode) state.selIds = {};
+    renderEvents();
+  }
+
+  function toggleSelect(id){
+    if (!id) return;
+    if (state.selIds[id]) delete state.selIds[id];
+    else state.selIds[id] = 1;
+    markSelectionRow(id, !!state.selIds[id]);
+    renderSelectionBar();
+  }
+
+  /* 한 행만 골랐을 때는 목록을 다시 그리지 않고 그 행만 바꾼다(스크롤·펼침 유지) */
+  function markSelectionRow(id, picked){
+    var li = null;
+    try { li = document.querySelector('#eventList li[data-id="' + id + '"]'); } catch (e) { li = null; }
+    if (!li) return;
+    if (li.classList) li.classList.toggle('is-sel', picked);
+    var box = li.querySelector('.selck');
+    if (box){
+      if (box.classList) box.classList.toggle('on', picked);
+      box.setAttribute('aria-checked', picked ? 'true' : 'false');
+    }
+  }
+
+  function selectAllVisible(){
+    var ids = C.visibleEventIds(state.data, C.dateKey(new Date()), state.eventFilter);
+    if (!ids.length){ toast('선택할 일정이 없어요'); return; }
+    var next = {};
+    for (var i = 0; i < ids.length; i++) next[ids[i]] = 1;
+    state.selIds = next;
+    renderEvents();
+  }
+
+  function clearSelection(){
+    state.selIds = {};
+    renderEvents();
+  }
+
+  /* 선택 머리줄·하단 액션 바 */
+  function renderSelectionBar(){
+    var on = !!state.selMode;
+    var ids = selList();
+    var total = on ? C.expandSeriesIds(state.data, ids).length : 0;
+
+    var toggle = byId('eventSelToggle');
+    if (toggle){
+      var hasEvents = !!(state.data && state.data.events && state.data.events.length);
+      toggle.hidden = !hasEvents && !on;
+      toggle.textContent = on ? '완료' : '선택';
+      if (toggle.classList) toggle.classList.toggle('on', on);
+      toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (document.body && document.body.classList) document.body.classList.toggle('sel-on', on);
+
+    var bar = byId('eventSelBar');
+    if (bar){
+      if (!on){
+        bar.hidden = true;
+        bar.innerHTML = '';
+      } else {
+        bar.hidden = false;
+        bar.innerHTML = '<span class="sel-n">선택 <b>' + ids.length + '</b>개' +
+            (total > ids.length ? ' · 반복 포함 ' + total + '개' : '') + '</span>' +
+          '<span class="sel-acts">' +
+            '<button type="button" data-action="event-select-all">전체 선택</button>' +
+            '<button type="button" data-action="event-select-none">선택 해제</button>' +
+          '</span>';
+      }
+    }
+
+    var bulk = byId('bulkBar');
+    if (bulk){
+      if (!on || !ids.length){
+        bulk.hidden = true;
+        bulk.innerHTML = '';
+      } else {
+        bulk.hidden = false;
+        bulk.innerHTML = '<div class="bulk-inner">' +
+          '<span class="bulk-info">선택 <b>' + ids.length + '</b>개' +
+            (total > ids.length ? '<br>반복 포함 <b>' + total + '</b>개 변경' : '') +
+          '</span>' +
+          '<span class="bulk-acts">' +
+            '<button type="button" class="btn btn-primary" data-action="bulk-kind" data-bulk-kind="work">업무로 변경</button>' +
+            '<button type="button" class="btn btn-personal" data-action="bulk-kind" data-bulk-kind="personal">개인으로 변경</button>' +
+          '</span></div>';
+      }
+    }
+  }
+
+  /* '업무로' / '개인으로' — 받침에 맞춘 조사 */
+  function kindRo(kind){ return C.normalizeEventKind(kind) === 'personal' ? '개인으로' : '업무로'; }
+  function kindIs(kind){ return C.normalizeEventKind(kind) === 'personal' ? '개인이에요' : '업무예요'; }
+
+  /* 선택한 일정의 분류를 한 번에 바꾼다.
+     - 대표 회차를 골랐으면 같은 반복 시리즈의 모든 회차도 함께 바꾼다
+     - 이미 목표 분류인 일정은 건드리지 않는다(구글 PATCH 도 보내지 않는다)
+     - 구글과 연결된 일정만 dirty(=PATCH 큐)에 넣고, 업로드 큐의 간격·429/403 백오프를 그대로 쓴다
+     - 로컬 저장 + Supabase 동기화는 persist() 가 맡는다 */
+  function bulkChangeKind(kind){
+    var want = C.normalizeEventKind(kind);
+    var ids = selList();
+    if (!ids.length){ toast('먼저 바꿀 일정을 선택해 주세요'); return; }
+    var plan = C.bulkKindPlan(state.data, ids, want);
+    var label = kindRo(want);
+    if (!plan.changedIds.length){
+      toast('선택한 일정이 이미 모두 ' + kindIs(want));
+      return;
+    }
+    var picked = {};
+    for (var s = 0; s < ids.length; s++) picked[ids[s]] = 1;
+
+    var before = [], dirtyIds = [], seriesN = 0, i;
+    for (i = 0; i < plan.changedIds.length; i++){
+      var id = plan.changedIds[i];
+      var ev = C.findItem(state.data, 'events', id);
+      if (!ev) continue;
+      var prev = C.normalizeEventKind(ev.kind);
+      if (!C.updateEvent(state.data, id, { kind: want })) continue;
+      before.push({ id: id, kind: prev });
+      if (!picked[id]) seriesN += 1;
+      if (ev.googleEventId) dirtyIds.push(id);
+    }
+    if (!before.length){ toast('바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요'); return; }
+
+    var st = gcalSettings();
+    var gcalOn = !!(st.connected && st.clientId);
+    if (gcalOn){
+      for (i = 0; i < dirtyIds.length; i++){
+        if (st.dirty.indexOf(dirtyIds[i]) < 0) st.dirty.push(dirtyIds[i]);
+      }
+    }
+    persist();
+    setSelectMode(false);
+    renderAll();
+
+    var base = '일정 ' + before.length + '개를 ' + label + ' 바꿨어요';
+    var seriesNote = seriesN > 0 ? ' · 반복 ' + seriesN + '회 포함' : '';
+    var undone = false;
+
+    var undo = function(){
+      if (undone) return;
+      undone = true;
+      var gs = gcalSettings();
+      var again = [];
+      for (var j = 0; j < before.length; j++){
+        var e2 = C.findItem(state.data, 'events', before[j].id);
+        if (!e2) continue;
+        if (!C.updateEvent(state.data, before[j].id, { kind: before[j].kind })) continue;
+        if (e2.googleEventId && gs.connected && gs.clientId){
+          if (gs.dirty.indexOf(before[j].id) < 0) gs.dirty.push(before[j].id);
+          again.push(before[j].id);
+        }
+      }
+      persist();
+      renderAll();
+      toast('일정 ' + before.length + '개의 분류를 되돌렸어요');
+      if (again.length) gcalRunWhenIdle(null, 24);
+    };
+
+    if (!gcalOn || !dirtyIds.length){
+      toast(base + seriesNote, '되돌리기', undo);
+      return;
+    }
+    /* 구글에 함께 반영 — 이미 동기화 중이면 끝난 뒤 자동 동기화가 이어서 보낸다 */
+    if (gcal.busy){
+      gcalRunWhenIdle(null, 24);
+      toast(base + ' · 구글 잠시 뒤 반영', '되돌리기', undo);
+      return;
+    }
+    toast(base + ' · 구글 반영 중', '되돌리기', undo);
+    gcal.lastAutoAt = Date.now();
+    gcalRunSync(function(err){
+      if (undone) return;
+      var pushed = gcal.lastPush || { ok: 0, failed: 0 };
+      if (!err) toast(base + ' · 구글에도 반영', '되돌리기', undo);
+      else if (pushed.failed) toast(base + ' · ' + pushed.failed + '개는 아직 못 보냈어요', '되돌리기', undo);
+      else toast(base + ' · 구글은 잠시 뒤 다시 시도', '되돌리기', undo);
+    });
   }
 
   /* 폰(390)은 3줄, 넓은 화면은 4줄까지 제목을 보여 준다 */
