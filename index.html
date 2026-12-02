@@ -528,56 +528,49 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   .hstat .v{font-size:19px}
   .card{padding:13px}
 }
-/* ---------- v1.10: 포스트잇 메모 ---------- */
-/* 색 토큰: 바탕(--mb) · 글자(--mf) · 진한 테두리(--me). 라이트·다크 모두 4.5:1 이상 */
-.memo.c-yellow,.mcolor.c-yellow{--mb:#fdf1a8;--mf:#4a3900;--me:#e3c93f}
-.memo.c-sky,.mcolor.c-sky{--mb:#d2e7ff;--mf:#0a2c50;--me:#6ea9e6}
-.memo.c-mint,.mcolor.c-mint{--mb:#d2f2dd;--mf:#083f2b;--me:#63c795}
-.memo.c-pink,.mcolor.c-pink{--mb:#ffdbe7;--mf:#5b0e2c;--me:#ee8fae}
-.memo.c-lavender,.mcolor.c-lavender{--mb:#e6dfff;--mf:#291a63;--me:#a996ee}
-html[data-theme="dark"] .memo.c-yellow,html[data-theme="dark"] .mcolor.c-yellow{--mb:#d6c46a;--mf:#332a00;--me:#a08a2a}
-html[data-theme="dark"] .memo.c-sky,html[data-theme="dark"] .mcolor.c-sky{--mb:#a7c4e0;--mf:#04223c;--me:#3f7bb8}
-html[data-theme="dark"] .memo.c-mint,html[data-theme="dark"] .mcolor.c-mint{--mb:#a6d2b6;--mf:#03301c;--me:#2f8f60}
-html[data-theme="dark"] .memo.c-pink,html[data-theme="dark"] .mcolor.c-pink{--mb:#ddb3c4;--mf:#3f0820;--me:#bd5f80}
-html[data-theme="dark"] .memo.c-lavender,html[data-theme="dark"] .mcolor.c-lavender{--mb:#bcb2dd;--mf:#1d1348;--me:#7762c4}
-
-.memo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
-@media (min-width:600px){.memo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
-@media (min-width:980px){.memo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.memo{position:relative;display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;min-height:118px;padding:15px 13px 11px;
-  border-radius:5px 16px 7px 16px;background:var(--mb);color:var(--mf);text-align:left;
-  border:1px solid rgba(16,24,40,.06);
-  box-shadow:0 1px 0 rgba(16,24,40,.05),0 7px 16px rgba(16,24,40,.10);
-  transform:rotate(-.4deg);transition:transform .16s ease,box-shadow .16s ease}
-.memo:nth-child(2n){transform:rotate(.4deg)}
-.memo:nth-child(3n){transform:rotate(-.1deg)}
-.memo:hover{transform:rotate(0) translateY(-1px);box-shadow:0 2px 0 rgba(16,24,40,.05),0 12px 24px rgba(16,24,40,.14)}
-.memo:active{transform:scale(.985)}
-/* 테이프 + 접힌 모서리 — 종이 느낌만 내고 내용에는 영향 없음 */
-.memo::before{content:'';position:absolute;left:50%;top:-4px;width:42px;height:10px;margin-left:-21px;border-radius:0 0 6px 6px;background:rgba(255,255,255,.5);box-shadow:0 1px 2px rgba(16,24,40,.07);pointer-events:none;z-index:0}
-html[data-theme="dark"] .memo::before{background:rgba(255,255,255,.26)}
-.memo::after{content:'';position:absolute;right:0;bottom:0;width:16px;height:16px;border-radius:0 0 7px 0;background:linear-gradient(225deg,rgba(16,24,40,.13) 0 50%,transparent 50%);pointer-events:none}
-.memo.is-pin{box-shadow:0 1px 0 rgba(16,24,40,.06),0 10px 22px rgba(16,24,40,.16);padding-right:25px}
-.memo-pin{position:absolute;top:6px;right:7px;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(16,24,40,.2))}
-.memo-t{position:relative;z-index:1;flex:1;min-height:0;font-size:14px;font-weight:700;line-height:1.5;letter-spacing:-.01em;
-  white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.memo-f{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;font-size:10px;font-weight:800;letter-spacing:-.01em}
-.memo-k{padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.45)}
-html[data-theme="dark"] .memo-k{background:rgba(255,255,255,.34)}
-.memo-d{opacity:.8}
-.memo-sm{min-height:96px;padding:13px 11px 9px;border-radius:4px 13px 6px 13px}
-.memo-sm .memo-t{font-size:12.5px;-webkit-line-clamp:3}
-.memo-grid-home{gap:9px}
-@media (min-width:560px){.memo-grid-home{grid-template-columns:repeat(4,minmax(0,1fr))}}
-
-/* 색 선택 알갱이 (빠른 입력·수정 시트 공통) */
-.mcolors{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.mcolor{width:30px;height:30px;flex:none;border-radius:10px;background:var(--mb);border:1px solid rgba(16,24,40,.14);position:relative;transition:transform .12s ease,box-shadow .12s ease}
-.mcolor:active{transform:scale(.94)}
-.mcolor.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
-html[data-theme="dark"] .mcolor.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
-.mcolor.on::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:900;color:var(--mf);line-height:1}
+/* ---------- v1.11: 메모 — 담백한 기록 목록 ----------
+   포스트잇 장식(파스텔 바탕·기울기·테이프·접힌 모서리)을 걷어내고,
+   할 일 목록과 같은 결의 한 줄짜리 기록으로 보여 준다.
+   메모마다 본문 · 업무/개인 배지 · 기록 날짜(12.02) · 📌 · 삭제만 남긴다. */
+.gcal-id{margin:0 0 6px}
+.gcal-id summary{font-size:11.5px;font-weight:800;color:var(--muted);cursor:pointer;padding:2px 0 6px}
+.gcal-id[open] summary{color:var(--accent)}
+.memo-panel{padding:4px 14px}
+.memo-list{list-style:none;margin:0;padding:0}
+.memo-row{display:flex;align-items:flex-start;gap:4px;padding:11px 0;border-top:1px solid var(--line)}
+.memo-row:first-child{border-top:0;padding-top:3px}
+.memo-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:1px 0;background:none;border:0;
+  text-align:left;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
+.memo-main:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.memo-t{font-size:14px;font-weight:600;line-height:1.5;letter-spacing:-.01em;color:var(--text);
+  white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.memo-row.is-pin .memo-t{font-weight:700}
+.memo-meta{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--muted)}
+.memo-k{padding:1px 7px;border-radius:999px;background:var(--card-2);line-height:1.55}
+.memo-k.is-work{color:var(--accent)}
+.memo-k.is-personal{color:var(--pos)}
+html[data-theme="dark"] .memo-k.is-work{color:#aab1fb}
+.memo-d{font-variant-numeric:tabular-nums}
+.memo-acts{display:flex;align-items:center;gap:1px;flex:none;margin-top:-3px}
+.memo-ib{width:30px;height:30px;flex:none;display:grid;place-items:center;border:0;border-radius:9px;
+  background:none;color:var(--muted);font-size:13px;line-height:1;opacity:.32;cursor:pointer;transition:opacity .12s ease,color .12s ease,background .12s ease}
+.memo-ib svg{display:block}
+.memo-ib.is-on{opacity:1;color:var(--accent)}
+.memo-ib:hover{opacity:.85}
+.memo-ib.is-on:hover{opacity:1}
+.memo-ib:active{transform:scale(.94)}
+.memo-x{font-size:12px}
+.memo-x:hover{color:var(--neg);background:var(--card-2)}
+.memo-pinfix{flex:none;display:grid;place-items:center;width:18px;margin-top:2px;color:var(--accent);opacity:.9}
+.memo-list-home .memo-row{padding:7px 0}
+.memo-list-home .memo-t{font-size:13px;-webkit-line-clamp:1;font-weight:600}
+.memo-list-home .memo-k{font-size:10px;padding:0 6px}
+.memo-list-home .memo-d{font-size:10.5px}
+.memo-add{padding:13px}
+.memo-add .add-row .btn{padding:0 16px}
+.memo-add .add-opts{margin-top:9px}
+.memo-foot{font-size:11.5px;color:var(--muted);line-height:1.6;margin:2px 2px 0}
 #memoFilterSeg{width:100%;max-width:520px;margin:0}
 #memoFilterSeg button{min-width:0;padding:0 6px}
 #memoFilterSeg button.on[data-mfilter="work"]{color:var(--accent)}
@@ -587,8 +580,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
 #memoKindSeg button.on[data-mkind="personal"]{color:var(--pos)}
 #memoEditForm .seg button.on[data-ekind="work"]{color:var(--accent)}
 #memoEditForm .seg button.on[data-ekind="personal"]{color:var(--pos)}
-.memo-add{padding:13px}
-.memo-add .add-row .btn{padding:0 16px}
+.memo-sheet-meta{font-size:11.5px;color:var(--muted);font-weight:700;margin:-2px 0 10px}
 
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
@@ -796,21 +788,21 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
     <div class="stack">
       <form class="card memo-add" id="memoForm" autocomplete="off">
         <div class="add-row">
-          <input class="input" id="memoInput" maxlength="140" placeholder="짧게 적어 붙여 두세요" aria-label="메모 내용">
-          <button class="btn btn-primary" type="submit">붙이기</button>
+          <input class="input" id="memoInput" maxlength="140" placeholder="짧게 적어 두세요" aria-label="메모 내용">
+          <button class="btn btn-primary" type="submit">추가</button>
         </div>
         <div class="add-opts">
-          <div class="mcolors" id="memoColors" role="group" aria-label="포스트잇 색"></div>
           <div class="seg sm" id="memoKindSeg">
             <button type="button" data-mkind="work">업무</button>
             <button type="button" data-mkind="personal">개인</button>
           </div>
-          <label class="chkline"><input type="checkbox" id="memoPin"> <span>📌 상단 고정</span></label>
         </div>
       </form>
       <div class="seg" id="memoFilterSeg" role="tablist" aria-label="메모 분류 전환"></div>
-      <div id="memoBoard"></div>
-      <p class="foot-note">포스트잇을 누르면 내용·색·분류를 고치거나 <b>📌 상단 고정</b>·삭제를 할 수 있어요. 고정한 메모는 홈과 메모 탭 맨 위에 먼저 보이고, 지운 메모는 잠시 동안 <b>되돌리기</b>로 살릴 수 있습니다.</p>
+      <section class="card memo-panel">
+        <div id="memoList"></div>
+      </section>
+      <p class="memo-foot">메모를 누르면 내용과 분류를 고치거나 <b>📌 고정</b>·삭제를 할 수 있어요. 적은 날짜가 함께 남고, 고정한 메모는 맨 위에 먼저 보입니다.</p>
     </div>
   </section>
 
@@ -855,7 +847,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.10</span>
+      <span class="page-sub">v1.11</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -915,7 +907,7 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.10',
+  APP_VERSION: 'v1.11',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다. */
@@ -2559,6 +2551,13 @@ function sCreateSyncEngine(options){
     syncNow: syncNow,
     signIn: signIn,
     signOut: signOut,
+    /* v1.11: 지금 유효한 Supabase 액세스 토큰(만료가 가까우면 먼저 갱신) */
+    getAccessToken: function(cb){
+      withToken(function(err, token){
+        if (err){ cb(err); return; }
+        cb(null, token);
+      });
+    },
     isLoggedIn: isLoggedIn,
     isBusy: function(){ return busy; },
     getStatus: function(){ return status; },
@@ -2585,13 +2584,18 @@ var GCAL = {
   PAST_DAYS: 60,
   FUTURE_DAYS: 366,
   MAX_PAGES: 16,
-  DEFAULT_MINUTES: 60
+  DEFAULT_MINUTES: 60,
+  /* v1.11: refresh token 을 보관·갱신하는 Supabase Edge Function (SYNC.URL 뒤에 붙는다) */
+  TOKEN_PATH: '/functions/v1/gcal-token'
 };
 
 function sBlankGcal(){
   return {
     clientId: '', connected: false, email: '', connectedAt: '',
-    lastSyncAt: '', lastError: '', pendingDeletes: [], dirty: []
+    lastSyncAt: '', lastError: '', pendingDeletes: [], dirty: [],
+    /* v1.11: 구글 refresh token 을 서버(Edge Function)가 보관하는 연결인가.
+       비밀 값 자체는 여기에 두지 않는다 — '서버에 맡겼다'는 표시와 표시용 이메일만. */
+    serverToken: false, serverEmail: '', serverSince: ''
   };
 }
 
@@ -2609,6 +2613,9 @@ function sNormalizeGcal(raw){
   out.connectedAt = sIsoOr(g.connectedAt, '');
   out.lastSyncAt = sIsoOr(g.lastSyncAt, '');
   out.lastError = sClean(g.lastError, 200);
+  out.serverToken = g.serverToken === true;
+  out.serverEmail = sClean(g.serverEmail, 120);
+  out.serverSince = sIsoOr(g.serverSince, '');
   var seen = {};
   var pd = Array.isArray(g.pendingDeletes) ? g.pendingDeletes : [];
   for (var i = 0; i < pd.length && out.pendingDeletes.length < 100; i++){
@@ -3295,42 +3302,67 @@ function sRenderHomeTodos(data){
   return html;
 }
 
-/* ---------- v1.10: 포스트잇 메모 카드 · 보드 ---------- */
+/* ---------- v1.11: 메모 — 담백한 기록 목록 ----------
+   포스트낫 대신 본문·분류·날짜만 남긴 한 줄 목록. 데이터 모양(색 포함)은 v1.10 그대로라
+   예전 저장분·다른 기기와 그대로 맞물린다. */
 function sMemoStamp(m){
   var d = new Date(m && m.createdAt ? m.createdAt : '');
   if (!d || isNaN(d.getTime())) return '';
   return (d.getMonth() + 1) + '.' + sPad2(d.getDate());
 }
 
-function sMemoCard(m, opts){
-  var o = opts || {};
-  var color = sNormalizeMemoColor(m.color);
-  var kind = sNormalizeMemoKind(m.kind);
-  var stamp = sMemoStamp(m);
-  var cls = 'memo c-' + color + (m.pinned === true ? ' is-pin' : '') + (o.mini ? ' memo-sm' : '');
-  var label = (m.pinned === true ? '고정된 ' : '') + (kind === 'personal' ? '개인' : '업무') + ' 메모: ' + m.text;
-  return '<button type="button" class="' + cls + '" data-action="memo-edit" data-id="' + sEsc(m.id) + '" aria-label="' + sEsc(label) + '">' +
-    (m.pinned === true ? '<span class="memo-pin" aria-hidden="true">📌</span>' : '') +
-    '<span class="memo-t">' + sEsc(m.text) + '</span>' +
-    '<span class="memo-f"><span class="memo-k">' + (kind === 'personal' ? '개인' : '업무') + '</span>' +
-      (stamp ? '<span class="memo-d num">' + sEsc(stamp) + '</span>' : '') +
-    '</span>' +
-  '</button>';
+function sMemoStampFull(m){
+  var d = new Date(m && m.createdAt ? m.createdAt : '');
+  if (!d || isNaN(d.getTime())) return '';
+  return d.getFullYear() + '.' + sPad2(d.getMonth() + 1) + '.' + sPad2(d.getDate());
 }
 
-/* 메모 탭 보드 — 모바일 2열, 넓은 화면 3~4열 (CSS 가 결정) */
+/* 고정 표시 — 이모지 대신 단색 압정 아이콘(고정=진하게)으로 담백하게 */
+function sMemoPinIcon(){
+  return '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor">' +
+    '<path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/>' +
+  '</svg>';
+}
+
+/* 메모 한 줄 — 본문 · 업무/개인 · 기록 날짜 · (고정) 아이콘 · 삭제 */
+function sMemoRow(m, opts){
+  var o = opts || {};
+  var kind = sNormalizeMemoKind(m.kind);
+  var stamp = sMemoStamp(m);
+  var pinned = m.pinned === true;
+  var label = (pinned ? '고정된 ' : '') + (kind === 'personal' ? '개인' : '업무') + ' 메모: ' + m.text +
+    (sMemoStampFull(m) ? ' · ' + sMemoStampFull(m) + ' 기록' : '');
+  var html = '<li class="memo-row' + (pinned ? ' is-pin' : '') + (o.mini ? ' is-mini' : '') + '">' +
+    '<button type="button" class="memo-main" data-action="memo-edit" data-id="' + sEsc(m.id) + '" aria-label="' + sEsc(label) + '">' +
+      '<span class="memo-t">' + sEsc(m.text) + '</span>' +
+      '<span class="memo-meta"><span class="memo-k is-' + kind + '">' + (kind === 'personal' ? '개인' : '업무') + '</span>' +
+        (stamp ? '<span class="memo-d num">' + sEsc(stamp) + '</span>' : '') +
+      '</span>' +
+    '</button>';
+  if (o.mini){
+    if (pinned) html += '<span class="memo-pinfix" aria-hidden="true">' + sMemoPinIcon(true) + '</span>';
+  } else {
+    html += '<span class="memo-acts">' +
+      '<button type="button" class="memo-ib' + (pinned ? ' is-on' : '') + '" data-action="memo-pin" data-id="' + sEsc(m.id) + '" aria-pressed="' + (pinned ? 'true' : 'false') + '" aria-label="' + (pinned ? '고정 해제' : '위에 고정') + '">' + sMemoPinIcon(pinned) + '</button>' +
+      '<button type="button" class="memo-ib memo-x" data-action="memo-del" data-id="' + sEsc(m.id) + '" aria-label="메모 삭제">✕</button>' +
+    '</span>';
+  }
+  return html + '</li>';
+}
+
+/* 메모 탭 목록 — 고정 먼저, 그 안에서 최근 기록 순 (정렬은 sSortMemos) */
 function sRenderMemos(data, filter){
   var f = sNormalizeMemoFilter(filter);
   if (!sMemoList(data).length){
-    return sEmptyBlock('📝', '아직 메모가 없어요', '위에 짧게 적고 색을 골라 붙여 보세요. 업무·개인으로 나눠 둘 수 있어요.', 'memo-focus', '메모 쓰기');
+    return sEmptyBlock('📝', '아직 메모가 없어요', '위에 한 줄 적고 추가를 누르면 날짜와 함께 이 기기에 기록됩니다.', 'memo-focus', '메모 쓰기');
   }
   var list = sFilterMemos(data, f);
   if (!list.length){
     return sEmptyBlock('📝', (f === 'personal' ? '개인' : '업무') + ' 메모가 없어요', '「전체」로 바꾸면 다른 메모도 볼 수 있어요.', 'memo-filter-all', '전체 보기');
   }
-  var html = '<div class="memo-grid">';
-  for (var i = 0; i < list.length; i++) html += sMemoCard(list[i]);
-  return html + '</div>';
+  var html = '<ul class="memo-list">';
+  for (var i = 0; i < list.length; i++) html += sMemoRow(list[i]);
+  return html + '</ul>';
 }
 
 /* 홈 대시보드 미리보기 — 고정된 메모가 먼저, 최대 4개 */
@@ -3338,12 +3370,12 @@ function sRenderHomeMemos(data, max){
   var n = max || 4;
   var all = sSortMemos(sMemoList(data));
   if (!all.length){
-    return sEmptyBlock('📝', '메모가 아직 없어요', '짧은 생각이나 잊지 말 것을 포스트잇처럼 붙여 두세요.', 'go-memos', '첫 메모 붙이기');
+    return sEmptyBlock('📝', '메모가 아직 없어요', '짧은 생각이나 잊지 말 것을 날짜와 함께 적어 두세요.', 'go-memos', '첫 메모 쓰기');
   }
   var list = all.slice(0, n);
-  var html = '<div class="memo-grid memo-grid-home">';
-  for (var i = 0; i < list.length; i++) html += sMemoCard(list[i], { mini: true });
-  html += '</div>';
+  var html = '<ul class="memo-list memo-list-home">';
+  for (var i = 0; i < list.length; i++) html += sMemoRow(list[i], { mini: true });
+  html += '</ul>';
   if (all.length > list.length) html += '<div class="more-note">' + (all.length - list.length) + '개 더 있어요</div>';
   return html;
 }
@@ -3769,7 +3801,10 @@ var SecretaryCore = {
   renderHomeTodos: sRenderHomeTodos,
   renderHomeMemos: sRenderHomeMemos,
   renderMemos: sRenderMemos,
-  memoCard: sMemoCard,
+  memoRow: sMemoRow,
+  memoCard: sMemoRow,
+  memoStamp: sMemoStamp,
+  memoStampFull: sMemoStampFull,
   renderHomeAI: sRenderHomeAI,
   renderHomeShortcuts: sRenderHomeShortcuts,
   renderTodoList: sRenderTodoList,
@@ -3824,9 +3859,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     selIds: {},          /* v1.8: 선택된 대표 일정 id (시리즈는 실행할 때 확장) */
     pastOpenHome: false,   /* v1.9: 홈 '지난 일정' 펼침 상태 */
     pastOpenEvents: false,  /* v1.9: 일정 탭 '지난 일정' 펼침 상태 */
-    memoFilter: 'all',     /* v1.10: 메모 보드 필터(전체/업무/개인) */
-    memoKind: 'work',      /* v1.10: 빠른 입력의 분류 */
-    memoColor: 'yellow'    /* v1.10: 빠른 입력의 포스트잇 색 */
+    memoFilter: 'all',     /* v1.11: 메모 목록 필터(전체/업무/개인) */
+    memoKind: 'work'       /* v1.11: 빠른 입력의 분류 */
   };
   var lastUndo = null;
   var toastTimer = null;
@@ -3897,7 +3931,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     sync.start();
     renderSync();
     renderGcal();
-    if (gcalSettings().connected && gcalSettings().clientId) gcalScheduleSync(1500);
+    if (gcalSettings().connected && gcalSettings().clientId){
+      if (syncLogged()){
+        /* v1.11: 다른 기기에서 맡긴 서버 토큰이 있는지 먼저 확인하고, 있으면 팝업 없이 이어 간다 */
+        gcalRefreshServerStatus(function(){ gcalScheduleSync(1500); });
+      } else {
+        gcalScheduleSync(1500);
+      }
+    }
   }
 
   function expose(){
@@ -3956,6 +3997,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (mergeHoldPush){
       mergeHoldPush = false;
       try { setTimeout(function(){ if (sync) sync.touch(); }, 0); } catch (e) {}
+    }
+    /* v1.11: 다른 기기에서 쓰던 구글 연결을 받아왔으면 팝업 없이 이어서 동기화한다 */
+    if (gcalSettings().connected && gcalSettings().clientId && syncLogged() && !gcal.busy){
+      gcalRefreshServerStatus(function(){ gcalScheduleSync(1200); });
     }
   }
 
@@ -4059,6 +4104,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (pwEl) pwEl.value = '';
       applyTheme();
       renderAll();
+      /* v1.11: 로그인하면 서버에 보관된 구글 연결을 확인해 자동 로그인으로 이어 준다 */
+      if (gcalSettings().connected && gcalSettings().clientId){
+        gcalRefreshServerStatus(function(){ gcalScheduleSync(800); });
+      }
+      renderGcal();
       toast(info && info.syncError ? '로그인했어요. 동기화는 잠시 뒤 다시 시도합니다' : '클라우드 동기화를 켰어요');
     });
   }
@@ -4081,6 +4131,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!sync) return;
     sync.signOut();
     renderSync();
+    renderGcal();
     toast('로그아웃했어요. 이 기기 기록은 그대로 남습니다');
   }
 
@@ -4091,6 +4142,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   var GC = C.gcalConfig;
   var gcal = {
     token: null,      /* { access_token, expires_at } — 저장하지 않는다 */
+    mode: '',         /* '' | 'server'(서버 refresh token) | 'gis'(이 기기 1시간 토큰) */
+    server: { checked: false, has: false, email: '', updatedAt: '', blocked: '', lastError: '' },
     status: 'off',    /* off | auth | syncing | synced | error | need-auth */
     busy: false,
     timer: null,
@@ -4106,6 +4159,187 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function gcalSettings(){ return C.ensureSettings(state.data).google; }
   function gcalApi(path){
     return GC.API_BASE + '/calendars/' + encodeURIComponent(GC.CALENDAR) + path;
+  }
+
+  /* ---------- v1.11: gcal-token Edge Function ----------
+     브라우저는 refresh token 을 만지지 않는다. Supabase 로그인 토큰을 Authorization 으로 보내면
+     서버가 본인(auth.uid)의 토큰만 골라 구글 access token 으로 바꿔 돌려준다.
+     함수가 아직 배포되지 않았거나(404) 서버 설정이 비어 있으면 예전 GIS 토큰으로 물러선다. */
+  function gcalServerUrl(){ return SYNC.URL + GC.TOKEN_PATH; }
+  function gcalOrigin(){
+    try {
+      if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') return String(location.origin);
+    } catch (e) {}
+    return '';
+  }
+
+  function gcalServerPost(action, payload, cb){
+    cb = cb || function(){};
+    if (!sync || !syncLogged()){ cb({ code: 'no-session' }); return; }
+    sync.getAccessToken(function(errTok, sbToken){
+      if (errTok || !sbToken){ cb({ code: 'no-session' }); return; }
+      var f = (typeof fetch === 'function') ? fetch : null;
+      if (!f){ cb({ code: 'offline' }); return; }
+      var body = { action: action };
+      if (payload){
+        for (var k in payload){
+          if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+        }
+      }
+      var pr;
+      try {
+        pr = f(gcalServerUrl(), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SYNC.KEY,
+            'Authorization': 'Bearer ' + sbToken
+          },
+          body: JSON.stringify(body)
+        });
+      } catch (e) { cb({ code: 'offline' }); return; }
+      Promise.resolve(pr).then(function(res){
+        var status = res && res.status;
+        var parse = (res && typeof res.text === 'function') ? res.text() : Promise.resolve('');
+        Promise.resolve(parse).then(function(txt){
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+          if (res && res.ok){ cb(null, data || {}); return; }
+          var code = (data && (data.error || data.code)) ? String(data.error || data.code) : '';
+          var notFound = status === 404 &&
+            (!code || code === '404' || code === 'not_found' ||
+             /not found/i.test(String((data && (data.message || data.detail)) || '')));
+          if (notFound) code = 'fn-missing';
+          else if (status === 401) code = 'no-session';
+          else if (code === 'no_token') code = 'server-no-token';
+          else if (code === 'invalid_grant') code = 'server-revoked';
+          else if (code === 'not_configured') code = 'server-not-configured';
+          cb({ code: code || 'server-error', status: status, error: code, data: data });
+        }, function(){ cb({ code: 'server-error', status: status }); });
+      }, function(){ cb({ code: 'offline' }); });
+    });
+  }
+
+  function gcalServerErrText(err){
+    var code = (err && err.code) || '';
+    if (code === 'fn-missing') return '자동 로그인 서버 기능(gcal-token)이 아직 배포되지 않았어요';
+    if (code === 'server-not-configured') return '서버에 Google 클라이언트 ID·Secret(GOOGLE_CLIENT_ID·GOOGLE_CLIENT_SECRET)이 설정되지 않았어요';
+    if (code === 'server-revoked') return '구글 연결이 만료되었어요. 구글 캘린더를 다시 연결해 주세요';
+    if (code === 'server-no-token') return '서버에 저장된 구글 토큰이 없어요. 구글 캘린더를 다시 연결해 주세요';
+    if (code === 'no_refresh_token') return '자동 로그인 토큰을 받지 못했어요. 다시 연결하며 구글 승인을 끝까지 마쳐 주세요';
+    if (code === 'invalid_code') return '구글 승인 코드가 만료됐어요. 다시 연결해 주세요';
+    if (code === 'no-session') return '클라우드 로그인이 필요해요. 설정에서 로그인한 뒤 다시 시도해 주세요';
+    if (code === 'offline') return '인터넷 연결을 확인해 주세요';
+    if (err && err.status) return '자동 로그인 서버와 통신하지 못했어요 (오류 ' + err.status + ')';
+    return '자동 로그인 서버를 쓰지 못했어요';
+  }
+
+  /* 서버 발급 토큰을 이 기기에 캐시하고, 설정에 '서버 보관' 표시를 남긴다 */
+  function gcalAcceptServerToken(data){
+    gcal.mode = 'server';
+    gcal.token = {
+      access_token: String(data.access_token),
+      expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000 - 60000
+    };
+    gcal.server.checked = true;
+    gcal.server.has = true;
+    gcal.server.blocked = '';
+    if (data.email) gcal.server.email = String(data.email);
+    if (data.updated_at) gcal.server.updatedAt = String(data.updated_at);
+    var st = gcalSettings();
+    var email = String(data.email || st.serverEmail || '');
+    if (!st.serverToken || (email && st.serverEmail !== email)){
+      st.serverToken = true;
+      st.serverEmail = email;
+      if (!st.serverSince) st.serverSince = C.nowIso();
+      C.touchDomain(state.data, 'settings');
+      persistLocal(true);
+    }
+  }
+
+  /* 서버에 refresh token 이 있는지 확인 (다른 기기·새 브라우저에서 이어받을 때) */
+  function gcalRefreshServerStatus(cb){
+    cb = cb || function(){};
+    if (!syncLogged()){
+      gcal.server.checked = false;
+      cb({ code: 'no-session' });
+      return;
+    }
+    gcalServerPost('status', {}, function(err, data){
+      gcal.server.checked = true;
+      if (err){
+        gcal.server.lastError = (err && err.code) || '';
+        if (err.code === 'fn-missing' || err.code === 'server-not-configured') gcal.server.blocked = err.code;
+        renderGcal();
+        cb(err);
+        return;
+      }
+      gcal.server.lastError = '';
+      gcal.server.has = !!(data && data.connected);
+      gcal.server.email = (data && data.email) || '';
+      gcal.server.updatedAt = (data && data.updated_at) || '';
+      var st = gcalSettings();
+      if (gcal.server.has && !st.serverToken){
+        st.serverToken = true;
+        if (gcal.server.email) st.serverEmail = gcal.server.email;
+        if (!st.serverSince) st.serverSince = gcal.server.updatedAt || C.nowIso();
+        C.touchDomain(state.data, 'settings');
+        persistLocal(true);
+      } else if (!gcal.server.has && st.serverToken){
+        st.serverToken = false; st.serverEmail = ''; st.serverSince = '';
+        C.touchDomain(state.data, 'settings');
+        persistLocal(true);
+      }
+      renderGcal();
+      cb(null, gcal.server);
+    });
+  }
+
+  /* 이 기기에서 쓸 구글 access token 하나를 책임진다.
+     - 서버 보관 연결 + 클라우드 로그인 → gcal-token refresh (구글 팝업 없음)
+     - 그 밖 → v1.10 과 같은 GIS 토큰 (조용히 시도, 필요하면 팝업) */
+  function gcalEnsureToken(force, cb){
+    cb = cb || function(){};
+    if (!force && gcalTokenFresh()){ cb(null); return; }
+    if (gcal.mode === 'gis'){ gcalRequestToken(false, cb); return; }
+    if (!syncLogged()){
+      gcal.mode = 'gis';
+      gcalRequestToken(false, cb);
+      return;
+    }
+    gcalServerPost('refresh', {}, function(err, data){
+      if (!err && data && data.access_token){ gcalAcceptServerToken(data); cb(null); return; }
+      var code = (err && err.code) || '';
+      if (code === 'server-no-token' || code === 'server-revoked'){
+        var st = gcalSettings();
+        if (st.serverToken || st.serverEmail){
+          st.serverToken = false; st.serverEmail = ''; st.serverSince = '';
+          C.touchDomain(state.data, 'settings');
+          persistLocal(true);
+        }
+        /* 서버 토큰이 없다 — 이 브라우저에 예전 동의가 남아 있으면 그걸로 이어 간다 */
+        gcal.mode = 'gis';
+        gcalRequestToken(false, function(err2){
+          if (err2){ cb({ code: 'server-revoked', status: 401, auth: true }); return; }
+          cb(null);
+        });
+        return;
+      }
+      if (code === 'fn-missing' || code === 'server-not-configured' || code === 'offline' ||
+          code === 'server-error' || code === 'no-session'){
+        gcal.server.blocked = code;
+        gcal.mode = 'gis';
+        gcalRequestToken(false, function(err2){
+          if (err2){
+            cb({ code: code === 'offline' ? 'offline' : 'server-unavailable', status: 0, auth: true, cause: err });
+            return;
+          }
+          cb(null);
+        });
+        return;
+      }
+      cb(err || { code: 'server-error' });
+    });
   }
 
   function gcalSetStatus(s, msg){
@@ -4149,8 +4383,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (code === 'gis-failed' || code === 'gis-timeout' || code === 'gis-invalid' || code === 'no-window'){
       return '구글 로그인 스크립트를 불러오지 못했어요. 인터넷 연결을 확인해 주세요';
     }
+    if (code === 'server-revoked' || code === 'server-no-token') return gcalServerErrText(err);
+    if (code === 'server-unavailable') return gcalServerErrText(err.cause || err);
     if (code === 'token-denied' || code === 'token-error'){
       var e = String((err && err.error) || '');
+      if (/popup_closed|cancel/i.test(e)) return '구글 연결 창을 닫았어요. 다시 시도해 주세요';
       if (/popup|blocked/i.test(e)) return '팝업이 막혀 구글 로그인을 마치지 못했어요. 브라우저에서 팝업을 허용해 주세요';
       if (/access_denied|consent/i.test(e)) return '구글 연결을 취소했어요';
       return '구글 로그인을 마치지 못했어요. 다시 시도해 주세요';
@@ -4195,18 +4432,28 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var active = document.activeElement;
     if (active && active.id === 'gcalClientId') return;
 
-    var html = '<form id="gcalForm" autocomplete="off">' +
+    var idForm = '<form id="gcalForm" autocomplete="off">' +
       '<div class="field"><label for="gcalClientId">Google OAuth 클라이언트 ID</label>' +
         '<input class="input" id="gcalClientId" type="text" autocapitalize="off" spellcheck="false" maxlength="200" value="' + C.esc(st.clientId) + '" placeholder="123456789-abc.apps.googleusercontent.com">' +
         '<div class="hint">Google Cloud Console의 <b>사용자 인증 정보</b>에서 만든 <b>웹 애플리케이션</b> 클라이언트 ID입니다. 승인된 JavaScript 원본에 이 앱 주소를 넣어야 연결됩니다. 클라우드 동기화를 켜면 이 ID도 계정에 함께 저장되어 다른 기기에서 다시 입력하지 않습니다.</div>' +
       '</div>' +
       '<div class="btn-row"><button class="btn" type="submit">ID 저장</button></div>' +
     '</form>';
+    /* 연결된 뒤에는 클라이언트 ID 영역을 접어 두어 상태·버튼이 먼저 보이게 한다 */
+    var html = st.connected
+      ? '<details class="gcal-id"><summary>Google OAuth 클라이언트 ID</summary>' + idForm + '</details>'
+      : idForm;
 
     if (!st.connected){
       html += '<div class="kv"><span class="k">연결 상태</span><span class="v">연결 안 됨</span></div>' +
         '<div class="btn-row"><button class="btn btn-primary" type="button" data-action="gcal-connect">구글 캘린더 연결</button></div>' +
-        '<p class="sync-note">연결하면 구글 캘린더(기본 캘린더)의 일정을 가져오고, 여기서 만들거나 고친 일정을 구글에도 반영합니다. 연결하지 않아도 일정·할 일은 지금처럼 이 기기에 저장됩니다.</p>';
+        '<p class="sync-note">연결하면 구글 캘린더(기본 캘린더)의 일정을 가져오고, 여기서 만들거나 고친 일정을 구글에도 반영합니다. 연결하지 않아도 일정·할 일은 지금처럼 이 기기에 저장됩니다.</p>' +
+        (syncLogged()
+          ? '<p class="sync-note">클라우드에 로그인된 상태라, 구글 승인은 서버에 보관되어 <b>앱을 새로 열어도 다시 로그인하지 않습니다</b>.</p>'
+          : '<p class="sync-note">지금은 클라우드 로그인이 꺼져 있어 이 기기에서만 연결됩니다. 설정에서 로그인하면 구글 승인을 서버에 보관해 계속 이어 쓸 수 있어요.</p>') +
+        (gcal.server && gcal.server.blocked === 'fn-missing'
+          ? '<p class="sync-note is-err">자동 로그인 서버 기능(gcal-token)이 아직 배포되지 않아 지금은 예전 방식으로 연결됩니다.</p>'
+          : '');
       body.innerHTML = html;
       return;
     }
@@ -4215,15 +4462,20 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var unlinked = C.gcalUnlinkedCount(state.data);
     var totalN = C.sList(state.data, 'events').length;
     var dups = C.gcalDuplicateGroups(state.data);
+    var srv = gcal.server || {};
     html += gcalProgressHtml();
     html +=
-      '<div class="kv"><span class="k">계정</span><span class="v">' + C.esc(st.email || '기본 캘린더') + '</span></div>' +
+      '<div class="kv"><span class="k">계정</span><span class="v">' + C.esc(st.serverEmail || st.email || '기본 캘린더') + '</span></div>' +
+      '<div class="kv"><span class="k">연결 방식</span><span class="v">' + (st.serverToken ? '자동 로그인 · 서버 보관' : '이 기기 연결 (1시간)') + '</span></div>' +
       '<div class="kv"><span class="k">마지막 동기화</span><span class="v num">' + C.esc(st.lastSyncAt ? fmtSaved(st.lastSyncAt) : '-') + '</span></div>' +
       '<div class="kv"><span class="k">기다리는 변경</span><span class="v">' + (dirtyN || delN ? '올릴 ' + dirtyN + ' · 지울 ' + delN : '없음') + '</span></div>' +
       '<div class="kv"><span class="k">일정수첩</span><span class="v num">' + totalN + '개 · 구글 연결 ' + Math.max(0, totalN - unlinked) + '개</span></div>' +
       (gcal.message ? '<p class="sync-note">' + C.esc(gcal.message) + '</p>' : '') +
       (gcal.failed.length && !gcal.message ?
         '<p class="sync-note is-err">' + C.esc('일정 ' + gcal.failed.length + '개를 아직 올리지 못했어요 — ' + ((gcal.failed[0] && gcal.failed[0].message) || '구글과 통신하지 못했어요')) + '</p>' : '') +
+      (gcal.status === 'need-auth' || (!srv.has && srv.checked)
+        ? '<div class="btn-row"><button class="btn btn-primary" type="button" data-action="gcal-connect">구글 캘린더 다시 연결</button></div>'
+        : '') +
       '<div class="btn-row">' +
         '<button class="btn btn-primary" type="button" data-action="gcal-sync">지금 동기화</button>' +
         '<button class="btn btn-danger-ghost" type="button" data-action="gcal-disconnect">연결 해제</button>' +
@@ -4231,7 +4483,17 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       (gcal.failed.length ? '<div class="btn-row"><button class="btn" type="button" data-action="gcal-retry-failed">못 올린 일정 ' + gcal.failed.length + '개 다시 올리기</button></div>' : '') +
       (dups.length ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-dedupe">같은 내용으로 겹친 일정 ' + dups.length + '묶음 정리</button></div>' : '') +
       (unlinked && !gcal.busy ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-push-all">일정수첩에만 있는 일정 ' + unlinked + '개 올리기</button></div>' : '') +
-      '<p class="sync-note">일정을 추가·수정·삭제하면 잠시 뒤 구글에 반영하고, 앱으로 돌아올 때 구글의 변경을 받아옵니다. 종일 일정은 그날 하루로, 시간 일정은 1시간 길이로 올라갑니다.</p>';
+      '<p class="sync-note">일정을 추가·수정·삭제하면 잠시 뒤 구글에 반영하고, 앱으로 돌아올 때 구글의 변경을 받아옵니다. 종일 일정은 그날 하루로, 시간 일정은 1시간 길이로 올라갑니다.</p>' +
+      (st.serverToken
+        ? '<p class="sync-note">구글 승인은 서버(gcal-token)에 보관되고, 이 기기와 클라우드 문서에는 비밀 값이 남지 않습니다. 연결을 해제하면 서버의 승인도 함께 지웁니다.</p>'
+        : (gcal.status === 'need-auth'
+            ? '<p class="sync-note">구글 승인이 만료됐어요. 위의 <b>구글 캘린더 다시 연결</b>을 누르면 구글 로그인 없이 이어지는 자동 로그인으로 다시 연결됩니다.</p>'
+            : (syncLogged()
+                ? '<p class="sync-note">지금은 이 브라우저에만 있는 1시간짜리 연결이에요. <b>연결 해제</b> 후 다시 연결하면 구글 로그인 없이 계속 이어지는 자동 로그인이 됩니다.</p>'
+                : '<p class="sync-note">클라우드 로그인을 켠 뒤 다시 연결하면, 앱을 새로 열거나 다른 기기에서도 구글 로그인 없이 동기화가 이어집니다.</p>'))) +
+      (srv.blocked === 'fn-missing' && !st.serverToken
+        ? '<p class="sync-note is-err">자동 로그인 서버 기능(gcal-token)이 아직 배포되지 않아 예전 방식으로만 연결돼 있어요. 배포 안내는 변경사항 문서에 있습니다.</p>'
+        : '');
     body.innerHTML = html;
   }
 
@@ -4307,14 +4569,54 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
+  /* v1.11: 코드 모델 — popup 에서 authorization code 만 받아 서버로 넘긴다.
+     access_type=offline·prompt=consent 로 refresh token 이 나오는 승인을 요청한다.
+     (GIS 가 두 값을 무시해도 코드 교환은 서버에서 offline 으로 이뤄진다) */
+  function gcalRequestCode(cb){
+    var st = gcalSettings();
+    if (!st.clientId){ cb({ code: 'no-client-id' }); return; }
+    gcalLoadGis(function(err){
+      if (err){ cb({ code: (err && err.code) || 'gis-failed' }); return; }
+      var oauth2 = window.google.accounts.oauth2;
+      if (!oauth2 || typeof oauth2.initCodeClient !== 'function'){ cb({ code: 'gis-no-code-client' }); return; }
+      var settled = false;
+      function done(r, ok){ if (settled) return; settled = true; if (ok){ cb(null, r); } else { cb(r); } }
+      try {
+        var client = oauth2.initCodeClient({
+          client_id: st.clientId,
+          scope: GC.SCOPE,
+          ux_mode: 'popup',
+          access_type: 'offline',
+          prompt: 'consent',
+          callback: function(resp){
+            if (!resp || !resp.code){
+              done({ code: 'token-denied', error: (resp && (resp.error || resp.error_description)) || 'access_denied' }, false);
+              return;
+            }
+            done(resp, true);
+          },
+          error_callback: function(e){
+            done({ code: 'token-error', error: (e && (e.type || e.message)) || 'popup_failed_to_open' }, false);
+          }
+        });
+        client.requestCode();
+      } catch (e) {
+        done({ code: 'token-error', error: String((e && e.message) || e) }, false);
+      }
+    });
+  }
+
   function gcalCall(path, opts, cb){
     cb = cb || function(){};
     opts = opts || {};
     var method = opts.method || 'GET';
     function send(retried){
       if (!gcalTokenFresh()){
-        gcalRequestToken(false, function(err){
-          if (err){ cb({ ok: false, status: 0, auth: true, code: err.code, offline: false, data: null }); return; }
+        gcalEnsureToken(false, function(err){
+          if (err){
+            cb({ ok: false, status: 0, auth: true, code: err.code, offline: err.code === 'offline', data: null });
+            return;
+          }
           send(retried);
         });
         return;
@@ -4343,7 +4645,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           } catch (e) {}
           if (status === 401 && !retried){
             gcal.token = null;
-            gcalRequestToken(false, function(err){
+            gcalEnsureToken(true, function(err){
               if (err){ cb({ ok: false, status: status, auth: true, code: err.code, data: data }); return; }
               send(true);
             });
@@ -4517,7 +4819,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     cb = cb || function(){};
     opts = opts || {};
     var st = gcalSettings();
-    if (!st.clientId){ cb({ code: 'no-client-id' }); return; }
+    /* v1.11: 서버 보관 연결은 클라이언트 ID 없이도(서버가 자기 ID 로) 토큰을 갱신한다 */
+    if (!st.clientId && !(st.serverToken && syncLogged())){ cb({ code: 'no-client-id' }); return; }
     if (!st.connected){ cb({ code: 'not-connected' }); return; }
     if (gcal.busy){ cb({ code: 'busy' }); return; }
     gcal.busy = true;
@@ -4588,7 +4891,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function gcalAutoSync(minGap){
     var st = gcalSettings();
-    if (!st.connected || !st.clientId) return;
+    if (!st.connected) return;
+    if (!st.clientId && !(st.serverToken && syncLogged())) return;
     /* 다시 연결하기 전에는 자동으로 재시도하지 않는다(팝업 반복 방지). 직접 누르면 다시 시도한다. */
     if (gcal.status === 'need-auth') return;
     if (gcal.busy) return;
@@ -4652,6 +4956,54 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     toast('클라이언트 ID를 저장했어요');
   }
 
+  /* 연결 마무리 — 구글에서 실제로 읽히는지 한 번 확인한 뒤 상태를 남긴다 */
+  function gcalConnectFinish(tokenInfo, opts){
+    gcal.token = tokenInfo;
+    gcalCall('/events?maxResults=1', { method: 'GET' }, function(res){
+      if (!res.ok){
+        gcalSetStatus('error', gcalErrText(res));
+        toast(gcalErrText(res));
+        return;
+      }
+      var st2 = gcalSettings();
+      st2.connected = true;
+      st2.connectedAt = C.nowIso();
+      st2.lastError = '';
+      if (opts && opts.server){
+        st2.serverToken = true;
+        st2.serverEmail = String(opts.email || '');
+        st2.serverSince = C.nowIso();
+      }
+      C.touchDomain(state.data, 'settings');
+      persist(true);
+      gcalSetStatus('synced', '');
+      renderAll();
+      if (opts && opts.server){
+        toast('구글 캘린더를 연결했어요. 이제 앱을 새로 열어도 구글 로그인 없이 이어져요');
+      } else if (syncLogged()){
+        toast('구글 캘린더를 이 기기에서 연결했어요');
+      } else {
+        toast('구글 캘린더를 연결했어요');
+      }
+      gcalAutoSync(0);
+    });
+  }
+
+  /* v1.10 방식: 브라우저 GIS 토큰(1시간). 서버 기능이 없을 때의 안전한 물러섬 */
+  function gcalConnectWithToken(){
+    gcal.mode = 'gis';
+    gcalRequestToken(true, function(err){
+      if (err){
+        var needAuth = /token|gis/.test(String(err.code || ''));
+        gcalSetStatus(needAuth ? 'need-auth' : 'error', gcalErrText(err));
+        toast(gcalErrText(err));
+        return;
+      }
+      gcalConnectFinish({ access_token: gcal.token.access_token, expires_at: gcal.token.expires_at }, null);
+    });
+  }
+
+  /* v1.11 방식: 코드 모델(popup) → Edge Function 교환 → 서버에 refresh token 보관 */
   function gcalConnect(){
     var input = byId('gcalClientId');
     var st = gcalSettings();
@@ -4670,30 +5022,51 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (input) input.focus();
       return;
     }
+    if (!syncLogged()){
+      gcalConnectWithToken();
+      return;
+    }
     gcalSetStatus('auth', '');
-    gcalRequestToken(true, function(err){
+    gcalRequestCode(function(err, resp){
       if (err){
-        var needAuth = /token|gis/.test(String(err.code || ''));
-        gcalSetStatus(needAuth ? 'need-auth' : 'error', gcalErrText(err));
+        var needAuth2 = /token|gis/.test(String(err.code || ''));
+        gcalSetStatus(needAuth2 ? 'need-auth' : 'error', gcalErrText(err));
         toast(gcalErrText(err));
         return;
       }
-      gcalCall('/events?maxResults=1', { method: 'GET' }, function(res){
-        if (!res.ok){
-          gcalSetStatus('error', gcalErrText(res));
-          toast(gcalErrText(res));
+      if (!resp || !resp.code){
+        gcalSetStatus('error', '구글 승인 코드를 받지 못했어요');
+        toast('구글 승인 코드를 받지 못했어요');
+        return;
+      }
+      gcalServerPost('exchange', {
+        code: resp.code,
+        scope: resp.scope || GC.SCOPE,
+        origin: gcalOrigin()
+      }, function(err2, data){
+        if (!err2 && data && data.access_token){
+          gcal.server.checked = true;
+          gcal.server.has = true;
+          gcal.server.blocked = '';
+          if (data.email) gcal.server.email = String(data.email);
+          gcalAcceptServerToken(data);
+          gcalConnectFinish({ access_token: String(data.access_token), expires_at: gcal.token.expires_at },
+            { server: true, email: data.email });
           return;
         }
-        var st2 = gcalSettings();
-        st2.connected = true;
-        st2.connectedAt = C.nowIso();
-        st2.lastError = '';
-        C.touchDomain(state.data, 'settings');
-        persist(true);
-        gcalSetStatus('synced', '');
-        renderAll();
-        toast('구글 캘린더를 연결했어요');
-        gcalAutoSync(0);
+        var code = (err2 && err2.code) || '';
+        if (code === 'fn-missing' || code === 'server-not-configured' || code === 'no-session' || code === 'offline'){
+          gcal.server.blocked = code;
+          renderGcal();
+          toast(gcalServerErrText(err2) + ' — 이 기기에서만 연결할게요');
+          gcalConnectWithToken();
+          return;
+        }
+        var msg = code === 'no_refresh_token'
+          ? '구글 승인은 됐지만 자동 로그인 토큰을 받지 못했어요. 다시 연결하며 동의 화면을 끝까지 마쳐 주세요'
+          : gcalServerErrText(err2);
+        gcalSetStatus(code === 'server-revoked' || code === 'invalid_code' ? 'need-auth' : 'error', msg);
+        toast(msg);
       });
     });
   }
@@ -4703,26 +5076,54 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!st.connected){ toast('아직 구글 캘린더가 연결되지 않았어요'); return; }
     openConfirm({
       title: '구글 캘린더 연결 해제',
-      desc: '구글과 주고받던 동기화만 멈춥니다. 일정은 이 기기(그리고 클라우드 동기화를 켰다면 계정)에 그대로 남고, 구글 캘린더의 일정도 지워지지 않습니다.',
+      desc: (gcalSettings().serverToken
+        ? '구글과 주고받던 동기화를 멈추고, 서버에 보관된 구글 승인(refresh token)도 함께 지웁니다. 일정은 이 기기(그리고 클라우드 동기화를 켰다면 계정)에 그대로 남고, 구글 캘린더의 일정도 지워지지 않습니다.'
+        : '구글과 주고받던 동기화만 멈춥니다. 일정은 이 기기(그리고 클라우드 동기화를 켰다면 계정)에 그대로 남고, 구글 캘린더의 일정도 지워지지 않습니다.'),
       confirmLabel: '연결 해제',
       danger: true,
       onConfirm: function(){
-        try {
-          if (gcal.token && window.google && window.google.accounts && window.google.accounts.oauth2 &&
-              typeof window.google.accounts.oauth2.revoke === 'function'){
-            window.google.accounts.oauth2.revoke(gcal.token.access_token, function(){});
-          }
-        } catch (e) {}
         if (gcal.timer){ try { clearTimeout(gcal.timer); } catch (e) {} gcal.timer = null; }
-        gcal.token = null;
-        var s2 = gcalSettings();
-        s2.connected = false;
-        s2.lastError = '';
-        C.touchDomain(state.data, 'settings');
-        persist(true);
-        gcalSetStatus('off', '');
-        renderAll();
-        toast('구글 캘린더 연결을 해제했어요. 일정은 그대로 있습니다');
+        function finishLocal(){
+          try {
+            if (gcal.token && window.google && window.google.accounts && window.google.accounts.oauth2 &&
+                typeof window.google.accounts.oauth2.revoke === 'function'){
+              window.google.accounts.oauth2.revoke(gcal.token.access_token, function(){});
+            }
+          } catch (e) {}
+          gcal.token = null;
+          gcal.mode = '';
+          gcal.server.has = false;
+          var s2 = gcalSettings();
+          s2.connected = false;
+          s2.lastError = '';
+          s2.serverToken = false; s2.serverEmail = ''; s2.serverSince = '';
+          C.touchDomain(state.data, 'settings');
+          persist(true);
+          gcalSetStatus('off', '');
+          renderAll();
+          toast('구글 캘린더 연결을 해제했어요. 일정은 그대로 있습니다');
+        }
+        var stNow = gcalSettings();
+        if (stNow.serverToken){
+          if (!syncLogged()){
+            toast('서버에 보관된 구글 토큰을 지우려면 클라우드 로그인이 필요해요. 로그인한 뒤 다시 해제해 주세요');
+            return;
+          }
+          gcalServerPost('disconnect', {}, function(err){
+            if (err){
+              if (err.code === 'fn-missing' || err.code === 'server-no-token'){ finishLocal(); return; }
+              if (err.code === 'no-session'){
+                toast('클라우드 로그인이 풀려 서버의 구글 토큰을 지우지 못했어요. 로그인한 뒤 다시 해제해 주세요');
+                return;
+              }
+              toast('서버에 보관된 구글 토큰을 지우지 못했어요. 인터넷을 확인하고 다시 해제해 주세요');
+              return;
+            }
+            finishLocal();
+          });
+          return;
+        }
+        finishLocal();
       }
     });
   }
@@ -4949,16 +5350,6 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (mkind){
       state.memoKind = mkind.getAttribute('data-mkind') === 'personal' ? 'personal' : 'work';
       renderMemoKind();
-      return;
-    }
-    var mcolor = t.closest('[data-mcolor]');
-    if (mcolor){
-      setMemoColor(mcolor.getAttribute('data-mcolor'));
-      return;
-    }
-    var mecolor = t.closest('[data-mecolor]');
-    if (mecolor){
-      setMemoEditColor(mecolor.getAttribute('data-mecolor'));
       return;
     }
     var kind = t.closest('[data-kind]');
@@ -5564,7 +5955,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
-  /* ---------- v1.10: 포스트잇 메모 ---------- */
+  /* ---------- v1.11: 메모 — 담백한 기록 목록 ---------- */
   function renderMemos(){
     var c = C.memoCounts(state.data);
     setText('memoCount', c.all ? ('메모 ' + c.all + '개 · 📌 ' + c.pinned) : '');
@@ -5573,28 +5964,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       '<button type="button" data-mfilter="work"' + (state.memoFilter === 'work' ? ' class="on"' : '') + '>업무 ' + c.work + '</button>' +
       '<button type="button" data-mfilter="personal"' + (state.memoFilter === 'personal' ? ' class="on"' : '') + '>개인 ' + c.personal + '</button>'
     );
-    renderMemoColors();
     renderMemoKind();
-    setHTML('memoBoard', C.renderMemos(state.data, state.memoFilter));
-  }
-
-  /* 빠른 입력의 색 알갱이 — 처음 한 번 만들고 상태만 바꿔 그린다 */
-  function renderMemoColors(){
-    var box = byId('memoColors');
-    if (!box) return;
-    if (!box.children.length){
-      var html = '';
-      for (var i = 0; i < C.MEMO_COLORS.length; i++){
-        var col = C.MEMO_COLORS[i];
-        html += '<button type="button" class="mcolor c-' + col + '" data-mcolor="' + col + '" aria-pressed="false" aria-label="' + C.esc(C.memoColorLabel(col)) + ' 포스트잇"></button>';
-      }
-      box.innerHTML = html;
-    }
-    $$('#memoColors [data-mcolor]').forEach(function(b){
-      var on = b.getAttribute('data-mcolor') === state.memoColor;
-      if (b.classList) b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    setHTML('memoList', C.renderMemos(state.data, state.memoFilter));
   }
 
   function renderMemoKind(){
@@ -5608,37 +5979,18 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     renderMemos();
   }
 
-  function setMemoColor(color){
-    state.memoColor = C.normalizeMemoColor(color);
-    renderMemoColors();
-  }
-
-  function setMemoEditColor(color){
-    var v = C.normalizeMemoColor(color);
-    var hid = byId('memoEditColor');
-    if (hid) hid.value = v;
-    $$('#memoEditColors [data-mecolor]').forEach(function(b){
-      var on = b.getAttribute('data-mecolor') === v;
-      if (b.classList) b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
-
   function addMemoQuick(){
-    var input = byId('memoInput'), pin = byId('memoPin');
+    var input = byId('memoInput');
     var item = C.addMemo(state.data, {
       text: input ? input.value : '',
-      color: state.memoColor,
-      kind: state.memoKind,
-      pinned: !!(pin && pin.checked)
+      kind: state.memoKind
     });
     if (!item){ toast('메모 내용을 적어 주세요'); if (input) input.focus(); return; }
     if (input) input.value = '';
-    if (pin) pin.checked = false;
     if (state.memoFilter !== 'all' && state.memoFilter !== item.kind) state.memoFilter = item.kind;
     persist();
     renderAll();
-    toast((item.kind === 'personal' ? '개인' : '업무') + ' 메모를 붙였어요');
+    toast((item.kind === 'personal' ? '개인' : '업무') + ' 메모를 기록했어요');
     /* 연달아 적기 쉽게 입력칸에 커서를 돌려 둔다 */
     if (input) setTimeout(function(){ try { input.focus(); } catch (e) {} }, 20);
   }
@@ -5647,24 +5999,20 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var m = C.findItem(state.data, 'memos', id);
     if (!m) return;
     state.editing = { kind: 'memo', id: id };
-    var color = C.normalizeMemoColor(m.color);
     var kind = C.normalizeMemoKind(m.kind);
-    var swatches = C.MEMO_COLORS.map(function(col){
-      return '<button type="button" class="mcolor c-' + col + (col === color ? ' on' : '') + '" data-mecolor="' + col + '" aria-pressed="' + (col === color ? 'true' : 'false') + '" aria-label="' + C.esc(C.memoColorLabel(col)) + ' 포스트잇"></button>';
-    }).join('');
+    var stamp = C.memoStampFull ? C.memoStampFull(m) : '';
     openSheet(
       '<div class="sheet-head"><h2>메모 고치기</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<form id="memoEditForm" autocomplete="off">' +
-        '<input type="hidden" id="memoEditColor" value="' + C.esc(color) + '">' +
         '<input type="hidden" id="memoEditKind" data-kind-input value="' + C.esc(kind) + '">' +
+        (stamp ? '<p class="memo-sheet-meta num">' + C.esc(stamp) + ' 기록</p>' : '') +
         '<div class="field"><label for="memoEditText">내용</label>' +
           '<textarea class="input" id="memoEditText" rows="4" maxlength="300">' + C.esc(m.text) + '</textarea></div>' +
-        '<div class="field"><div class="lbl">색</div><div class="mcolors" id="memoEditColors">' + swatches + '</div></div>' +
         '<div class="field"><div class="lbl">구분</div><div class="seg sm" style="width:100%">' +
           '<button type="button" data-ekind="work"' + (kind === 'work' ? ' class="on"' : '') + '>업무</button>' +
           '<button type="button" data-ekind="personal"' + (kind === 'personal' ? ' class="on"' : '') + '>개인</button>' +
         '</div></div>' +
-        '<label class="chkline" style="margin-top:12px"><input type="checkbox" id="memoEditPin"' + (m.pinned ? ' checked' : '') + '> <span>📌 상단 고정</span></label>' +
+        '<label class="chkline" style="margin-top:12px"><input type="checkbox" id="memoEditPin"' + (m.pinned ? ' checked' : '') + '> <span>📌 위에 고정</span></label>' +
         '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
           '<button class="btn btn-danger-ghost" type="button" data-action="memo-del" data-id="' + C.esc(m.id) + '">삭제</button></div>' +
       '</form>'
@@ -5672,13 +6020,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   function saveMemoForm(){
-    var textEl = byId('memoEditText'), colorEl = byId('memoEditColor'),
-        kindEl = byId('memoEditKind'), pinEl = byId('memoEditPin');
+    var textEl = byId('memoEditText'), kindEl = byId('memoEditKind'), pinEl = byId('memoEditPin');
     var id = state.editing && state.editing.id;
     if (!id) return;
     var item = C.updateMemo(state.data, id, {
       text: textEl ? textEl.value : '',
-      color: colorEl ? colorEl.value : 'yellow',
       kind: kindEl ? kindEl.value : 'work',
       pinned: !!(pinEl && pinEl.checked)
     });
