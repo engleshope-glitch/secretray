@@ -155,6 +155,48 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .k-work{background:var(--accent-soft);color:var(--accent)}
 .k-personal{background:rgba(15,157,118,.12);color:var(--pos)}
 html[data-theme="dark"] .k-personal{background:rgba(52,211,153,.14);color:var(--pos)}
+.seg-row{display:flex;margin:-1px 0 10px}
+.seg-row .seg{flex:none}
+.block-lbl .bks{font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
+
+/* ---------- calendar ---------- */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.cal-title{font-size:15.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:7px;min-width:0}
+.cal-today{font-size:10.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 8px;letter-spacing:-.01em;flex:none}
+.cal-today:active{transform:scale(.96)}
+.cal-nav{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:17px;font-weight:800;display:grid;place-items:center;line-height:1;flex:none;padding-bottom:2px}
+.cal-nav:active{transform:scale(.96)}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:3px}
+.cal-week span{text-align:center;font-size:10.5px;font-weight:800;color:var(--muted);padding:2px 0}
+.cal-week span.sun{color:var(--neg)}
+.cal-week span.sat{color:var(--accent)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-cell{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:46px;padding:5px 1px 4px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--text);min-width:0}
+.cal-cell .cal-d{font-size:12.5px;font-weight:800;line-height:1;letter-spacing:-.02em;display:grid;place-items:center;width:25px;height:25px;border-radius:50%}
+.cal-cell.sun .cal-d{color:var(--neg)}
+.cal-cell.sat .cal-d{color:var(--accent)}
+.cal-cell.is-out{opacity:.36}
+.cal-cell.is-today .cal-d{background:var(--accent-solid);color:#fff}
+.cal-cell.is-sel{background:var(--accent-soft);border-color:rgba(79,70,229,.45)}
+html[data-theme="dark"] .cal-cell.is-sel{background:#1d2140}
+.cal-cell:active{transform:scale(.96)}
+.cal-dots{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;min-height:5px}
+.cal-dot{width:5px;height:5px;border-radius:50%;background:var(--accent-solid);display:block}
+.cal-dot.p{background:var(--pos)}
+.cal-cell.is-sel.is-today .cal-dot{background:#fff}
+.cal-more{font-size:8.5px;font-weight:800;color:var(--muted);line-height:1}
+.cal-dayhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 2px;padding-top:11px;border-top:1px solid var(--line)}
+.cal-dayhead .t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-dayhead .t small{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
+.cal-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 11px;margin-top:10px;font-size:10.5px;font-weight:700;color:var(--muted)}
+.cal-legend i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px}
+@media (min-width:560px){.cal-cell{min-height:52px}}
+@media (min-width:820px){.cal-cell{min-height:62px;gap:5px}}
+@media (max-width:400px){
+  .tabbar{gap:0}
+  .tabbar button{font-size:10px;padding:6px 1px;gap:2px}
+  .tabbar button svg{width:21px;height:21px}
+}
 .block-lbl{font-size:11px;font-weight:800;color:var(--muted);margin:12px 0 2px;letter-spacing:-.01em}
 .block-lbl:first-child{margin-top:0}
 .block-lbl .cnt{font-weight:800;color:var(--accent);margin-left:3px}
@@ -414,6 +456,14 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 3.5l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>
     <span>홈</span>
   </button>
+  <button type="button" data-tab="events">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6.5" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="17.5" r="1.4"/><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H16"/></svg>
+    <span><span class="short">일정</span><span class="long">일정</span></span>
+  </button>
+  <button type="button" data-tab="calendar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17"/><circle cx="8.2" cy="13.4" r="1"/><circle cx="12" cy="13.4" r="1"/><circle cx="15.8" cy="13.4" r="1"/><circle cx="8.2" cy="17" r="1"/><circle cx="12" cy="17" r="1"/></svg>
+    <span><span class="short">달력</span><span class="long">달력</span></span>
+  </button>
   <button type="button" data-tab="todos">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.2l2.6 2.6L16.2 9"/></svg>
     <span><span class="short">할 일</span><span class="long">할 일</span></span>
@@ -452,6 +502,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
     <div class="dash">
       <section class="card">
         <div class="card-h"><h2>오늘 · D-Day</h2><button class="mini-btn" type="button" data-action="event-add">＋ 추가</button></div>
+        <div class="seg-row"><div class="seg sm" id="homeEventFilterSeg"></div></div>
         <div id="homeEvents"></div>
       </section>
       <section class="card">
@@ -465,6 +516,47 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
       <section class="card span2">
         <div class="card-h"><h2>바로가기</h2><button class="mini-btn" type="button" data-action="go-shortcuts">관리</button></div>
         <div class="sc-strip" id="homeShortcuts"></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="view" data-view="events">
+    <div class="page-head">
+      <h1>일정</h1>
+      <button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>
+    </div>
+    <div class="seg" id="eventFilterSeg" style="margin:0 0 12px"></div>
+    <div class="stack">
+      <section class="card">
+        <div id="eventList"></div>
+      </section>
+      <p class="foot-note">일정을 <b>업무</b>·<b>개인</b>으로 나눠 두면 위의 <b>전체 / 업무 / 개인</b>으로 골라 볼 수 있어요. 일정을 누르면 고치거나 지울 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section class="view" data-view="calendar">
+    <div class="page-head">
+      <h1>달력</h1>
+      <button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>
+    </div>
+    <div class="seg" id="calFilterSeg" style="margin:0 0 12px"></div>
+    <div class="stack">
+      <section class="card">
+        <div id="calBody"></div>
+        <div class="cal-dayhead">
+          <div class="t" id="calDayTitle">이 날 일정</div>
+          <button class="mini-btn" type="button" data-action="cal-add">＋ 이 날</button>
+        </div>
+        <div id="calDayList"></div>
+        <div class="cal-legend">
+          <span><i style="background:var(--accent-solid)"></i>업무</span>
+          <span><i style="background:var(--pos)"></i>개인</span>
+          <span style="margin-left:auto">날짜를 누르면 그 날 일정이 보입니다</span>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>할 일</h2><button class="mini-btn" type="button" data-action="go-todos">전체 보기</button></div>
+        <div id="calTodos"></div>
       </section>
     </div>
   </section>
@@ -539,7 +631,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.2</span>
+      <span class="page-sub">v1.3</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -709,6 +801,39 @@ function sGreeting(hour){
   return '하루 마무리 어떠세요';
 }
 
+/* 달력용 */
+function sMonthKey(d){
+  if (!d || typeof d.getFullYear !== 'function') return '';
+  return d.getFullYear() + '-' + sPad2(d.getMonth() + 1);
+}
+
+function sMonthLabel(monthKey){
+  var d = sParseDateKey(monthKey + '-01');
+  if (!d) return monthKey || '';
+  return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월';
+}
+
+/* 일요일 시작 6주(42칸) 달력 칸 */
+function sCalendarCells(monthKey){
+  var d = sParseDateKey(monthKey + '-01');
+  if (!d) return [];
+  var y = d.getFullYear(), m = d.getMonth();
+  var start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
+  var cells = [];
+  for (var i = 0; i < 42; i++){
+    var cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    cells.push({
+      key: sDateKey(cur),
+      day: cur.getDate(),
+      month: cur.getMonth(),
+      sun: cur.getDay() === 0,
+      sat: cur.getDay() === 6,
+      out: cur.getMonth() !== m
+    });
+  }
+  return cells;
+}
+
 /* ------------------------------ 문자열 ------------------------------ */
 function sNowIso(){ return new Date().toISOString(); }
 
@@ -767,6 +892,14 @@ function sNormalizeUrl(u){ u = sClean(u, 300); return sIsHttpUrl(u) ? u : ''; }
 function sNormalizeAIUrl(u){ u = sClean(u, 300); return sIsSafeUrl(u) ? u : ''; }
 function sNormalizeColor(c){ return SECRETARY.AI_COLORS.indexOf(c) >= 0 ? c : ''; }
 
+/* 일정 분류: 업무(work) / 개인(personal).
+   예전에 저장된 일정에는 이 값이 없으므로 업무로 본다(할 일과 같은 규칙).
+   kind 는 events 배열 안의 필드라서 Supabase secretary_state 의 컬럼 구조(data jsonb)에는
+   아무 영향이 없다 — 새 컬럼을 만들지 않고 저장·동기화된다. */
+function sNormalizeEventKind(k){ return k === 'personal' ? 'personal' : 'work'; }
+function sEventKindLabel(k){ return sNormalizeEventKind(k) === 'personal' ? '개인' : '업무'; }
+function sNormalizeEventFilter(f){ return (f === 'work' || f === 'personal') ? f : 'all'; }
+
 function sIsTime(v){ return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
 
 function sNormalizeData(raw){
@@ -801,6 +934,7 @@ function sNormalizeData(raw){
       date: date,
       time: sIsTime(e.time) ? e.time : '',
       title: title,
+      kind: sNormalizeEventKind(e.kind),
       memo: sClean(e.memo, 300),
       important: e.important === true,
       done: e.done === true,
@@ -903,8 +1037,29 @@ function sSortTodos(list){
   });
 }
 
-function sEventBuckets(data, todayKey){
-  var list = sSortEvents(sList(data, 'events'));
+function sFilterEvents(data, filter){
+  var f = sNormalizeEventFilter(filter);
+  return sList(data, 'events').filter(function(e){
+    return f === 'all' || sNormalizeEventKind(e.kind) === f;
+  });
+}
+
+function sEventCounts(data){
+  var c = { all: 0, work: 0, personal: 0 };
+  var list = sList(data, 'events');
+  for (var i = 0; i < list.length; i++){
+    c.all += 1;
+    if (sNormalizeEventKind(list[i].kind) === 'personal') c.personal += 1; else c.work += 1;
+  }
+  return c;
+}
+
+function sEventsOnDate(data, dateKey, filter){
+  return sSortEvents(sFilterEvents(data, filter).filter(function(e){ return e.date === dateKey; }));
+}
+
+function sEventBuckets(data, todayKey, filter){
+  var list = sSortEvents(sFilterEvents(data, filter));
   var out = { today: [], upcoming: [], past: [] };
   for (var i = 0; i < list.length; i++){
     var e = list[i];
@@ -947,6 +1102,7 @@ function sAddEvent(data, fields){
     date: date,
     time: sIsTime(f.time) ? f.time : '',
     title: title,
+    kind: sNormalizeEventKind(f.kind),
     memo: sClean(f.memo, 300),
     important: f.important === true,
     done: f.done === true,
@@ -965,12 +1121,13 @@ function sUpdateEvent(data, id, fields){
     title: f.title === undefined ? e.title : sClean(f.title, 120),
     date: f.date === undefined ? e.date : ((typeof f.date === 'string' && sParseDateKey(f.date)) ? f.date : ''),
     time: f.time === undefined ? e.time : (sIsTime(f.time) ? f.time : ''),
+    kind: f.kind === undefined ? sNormalizeEventKind(e.kind) : sNormalizeEventKind(f.kind),
     memo: f.memo === undefined ? e.memo : sClean(f.memo, 300),
     important: f.important === undefined ? e.important : (f.important === true),
     done: f.done === undefined ? e.done : (f.done === true)
   };
   if (!next.title || !next.date) return null;
-  e.title = next.title; e.date = next.date; e.time = next.time;
+  e.title = next.title; e.date = next.date; e.time = next.time; e.kind = next.kind;
   e.memo = next.memo; e.important = next.important; e.done = next.done;
   sTouch(data);
   return e;
@@ -1641,14 +1798,15 @@ function sEmptyBlock(icon, title, desc, action, label){
     '</div>';
 }
 
-function sEventRow(e, todayKey){
+function sEventRow(e, todayKey, hideDate){
   var d = sDday(e.date, todayKey);
   var isToday = e.date === todayKey;
   var badge = isToday ? (e.time ? sFormatTime(e.time) : '오늘') : d.label;
   var tone = isToday ? 'today' : d.tone;
+  var kind = sNormalizeEventKind(e.kind);
   var sub = [];
   if (!isToday){
-    sub.push(sFormatShortDay(e.date));
+    if (!hideDate) sub.push(sFormatShortDay(e.date));
     if (e.time) sub.push(sFormatTime(e.time));
   }
   if (e.memo) sub.push(e.memo);
@@ -1659,6 +1817,7 @@ function sEventRow(e, todayKey){
       '<div class="row-top">' +
         '<span class="dday t-' + tone + '">' + sEsc(badge) + '</span>' +
         (e.important ? '<span class="star-on">★</span>' : '') +
+        '<span class="kind ' + (kind === 'personal' ? 'k-personal' : 'k-work') + '">' + sEventKindLabel(kind) + '</span>' +
         '<span class="row-title">' + sEsc(e.title) + '</span>' +
       '</div>' +
       (subText ? '<div class="row-sub">' + sEsc(subText) + '</div>' : '') +
@@ -1680,20 +1839,37 @@ function sTodoRow(t){
   '</li>';
 }
 
-function sRenderHomeEvents(data, todayKey){
-  var b = sEventBuckets(data, todayKey);
-  if (!b.today.length && !b.upcoming.length){
+function sKindCountsHtml(list, filter){
+  if (sNormalizeEventFilter(filter) !== 'all') return '';
+  var w = 0, p = 0;
+  for (var i = 0; i < list.length; i++){
+    if (sNormalizeEventKind(list[i].kind) === 'personal') p += 1; else w += 1;
+  }
+  if (!w && !p) return '';
+  var parts = [];
+  if (w) parts.push('업무 ' + w);
+  if (p) parts.push('개인 ' + p);
+  return ' <span class="bks">' + parts.join(' · ') + '</span>';
+}
+
+function sRenderHomeEvents(data, todayKey, filter){
+  var f = sNormalizeEventFilter(filter);
+  var b = sEventBuckets(data, todayKey, f);
+  if (!b.today.length && !b.upcoming.length && !b.past.length){
+    if (f !== 'all'){
+      return sEmptyBlock('\uD83D\uDDD3', sEventKindLabel(f) + ' 일정이 없어요', '「전체」로 바꾸면 다른 일정도 볼 수 있어요.', 'ev-filter-all', '전체 보기');
+    }
     return sEmptyBlock('🗓', '오늘·앞으로 일정이 없어요', '일정을 넣어 두면 D-Day가 홈에 바로 뜹니다.', 'event-add', '첫 일정 추가');
   }
   var html = '';
   if (b.today.length){
-    html += '<div class="block-lbl">오늘 <span class="cnt">' + b.today.length + '</span></div><ul class="rows">';
+    html += '<div class="block-lbl">오늘 <span class="cnt">' + b.today.length + '</span>' + sKindCountsHtml(b.today, f) + '</div><ul class="rows">';
     for (var i = 0; i < b.today.length; i++) html += sEventRow(b.today[i], todayKey);
     html += '</ul>';
   }
   if (b.upcoming.length){
     var show = b.upcoming.slice(0, 5);
-    html += '<div class="block-lbl">다가오는 일정 <span class="cnt">' + b.upcoming.length + '</span></div><ul class="rows">';
+    html += '<div class="block-lbl">다가오는 일정 <span class="cnt">' + b.upcoming.length + '</span>' + sKindCountsHtml(b.upcoming, f) + '</div><ul class="rows">';
     for (var j = 0; j < show.length; j++) html += sEventRow(show[j], todayKey);
     html += '</ul>';
     if (b.upcoming.length > show.length) html += '<div class="more-note">' + (b.upcoming.length - show.length) + '개 더 있어요</div>';
@@ -1702,6 +1878,41 @@ function sRenderHomeEvents(data, todayKey){
     html += '<details class="past"><summary>지난 일정 ' + b.past.length + '개</summary><ul class="rows">';
     for (var k = 0; k < b.past.length; k++) html += sEventRow(b.past[k], todayKey);
     html += '</ul></details>';
+  }
+  return html;
+}
+
+/* 날짜별로 묶은 일정 목록 (일정 탭·달력 탭) */
+function sRenderEventRowsByDate(list, todayKey){
+  var html = '', cur = '';
+  for (var i = 0; i < list.length; i++){
+    var e = list[i];
+    if (e.date !== cur){
+      if (cur) html += '</ul>';
+      cur = e.date;
+      html += '<div class="block-lbl">' + (e.date === todayKey ? '오늘' : sEsc(sFormatShortDay(e.date))) + '</div><ul class="rows">';
+    }
+    html += sEventRow(e, todayKey, true);
+  }
+  if (cur) html += '</ul>';
+  return html;
+}
+
+function sRenderEventList(data, todayKey, filter){
+  var f = sNormalizeEventFilter(filter);
+  var b = sEventBuckets(data, todayKey, f);
+  if (!sList(data, 'events').length){
+    return sEmptyBlock('\uD83D\uDDD3', '일정이 없어요', '첫 일정을 넣으면 날짜별로 모아 보여 드립니다.', 'event-add', '첫 일정 추가');
+  }
+  if (!b.today.length && !b.upcoming.length && !b.past.length){
+    return sEmptyBlock('\uD83D\uDDD3', sEventKindLabel(f) + ' 일정이 없어요', '「전체」로 바꾸면 다른 일정도 볼 수 있어요.', 'ev-filter-all', '전체 보기');
+  }
+  var html = '';
+  var up = b.today.concat(b.upcoming);
+  if (up.length) html += sRenderEventRowsByDate(up, todayKey);
+  else html += '<div class="more-note" style="padding-top:2px">오늘·앞으로 일정이 없어요</div>';
+  if (b.past.length){
+    html += '<details class="past"><summary>지난 일정 ' + b.past.length + '개</summary>' + sRenderEventRowsByDate(b.past, todayKey) + '</details>';
   }
   return html;
 }
@@ -1778,6 +1989,75 @@ function sRenderTodoList(data, filter){
     for (var k = 0; k < done.length; k++) html += sTodoRow(done[k]);
     html += '</ul></details>';
   }
+  return html;
+}
+
+/* ---------- 달력 ---------- */
+function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter){
+  var cells = sCalendarCells(monthKey);
+  if (!cells.length) return '';
+  var byDate = {};
+  var list = sFilterEvents(data, filter);
+  for (var i = 0; i < list.length; i++){
+    var e = list[i];
+    if (!byDate[e.date]) byDate[e.date] = [];
+    byDate[e.date].push(e);
+  }
+  var html = '<div class="cal-head">' +
+      '<button type="button" class="cal-nav" data-action="cal-prev" aria-label="이전 달">‹</button>' +
+      '<div class="cal-title">' + sEsc(sMonthLabel(monthKey)) +
+        (monthKey === String(todayKey || '').slice(0, 7) ? '' : '<button type="button" class="cal-today" data-action="cal-today">오늘</button>') +
+      '</div>' +
+      '<button type="button" class="cal-nav" data-action="cal-next" aria-label="다음 달">›</button>' +
+    '</div>' +
+    '<div class="cal-week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>' +
+    '<div class="cal-grid">';
+  for (var j = 0; j < cells.length; j++){
+    var c = cells[j];
+    var evs = byDate[c.key] || [];
+    var cls = 'cal-cell' + (c.out ? ' is-out' : '') + (c.sun ? ' sun' : '') + (c.sat ? ' sat' : '') +
+      (c.key === todayKey ? ' is-today' : '') + (c.key === selectedKey ? ' is-sel' : '');
+    var dots = '';
+    var shown = evs.slice(0, 3);
+    for (var k = 0; k < shown.length; k++){
+      dots += '<i class="cal-dot' + (sNormalizeEventKind(shown[k].kind) === 'personal' ? ' p' : '') + '"></i>';
+    }
+    if (evs.length > shown.length) dots += '<span class="cal-more">+' + (evs.length - shown.length) + '</span>';
+    html += '<button type="button" class="' + cls + '" data-cal-day="' + sEsc(c.key) + '" aria-label="' + sEsc((c.month + 1) + '월 ' + c.day + '일 · 일정 ' + evs.length + '개') + '">' +
+      '<span class="cal-d">' + c.day + '</span>' +
+      '<span class="cal-dots">' + dots + '</span>' +
+    '</button>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function sRenderDayEvents(data, dateKey, todayKey, filter){
+  var list = sEventsOnDate(data, dateKey, filter);
+  if (!list.length){
+    return sEmptyBlock('\uD83D\uDDD3', '이 날은 일정이 없어요', '「＋ 이 날」로 이 날짜에 바로 일정을 넣을 수 있어요.', 'cal-add', '이 날에 추가');
+  }
+  var html = '<ul class="rows">';
+  for (var i = 0; i < list.length; i++) html += sEventRow(list[i], todayKey, true);
+  html += '</ul>';
+  return html;
+}
+
+/* 달력 아래 할 일 목록 — 달력과 같은 분류 필터를 따른다 */
+function sRenderCalendarTodos(data, filter){
+  var f = sNormalizeEventFilter(filter);
+  var list = sFilterTodos(data, f).filter(function(t){ return !t.done; });
+  if (!list.length){
+    return sEmptyBlock('\u2705',
+      f === 'all' ? '남은 할 일이 없어요' : sEventKindLabel(f) + ' 할 일이 없어요',
+      f === 'all' ? '할 일 탭에서 적어 두면 여기서도 바로 체크할 수 있어요.' : '「전체」로 바꾸면 다른 할 일도 볼 수 있어요.',
+      'go-todos', '할 일 적기');
+  }
+  var show = list.slice(0, 8);
+  var html = '<ul class="rows">';
+  for (var i = 0; i < show.length; i++) html += sTodoRow(show[i]);
+  html += '</ul>';
+  if (list.length > show.length) html += '<div class="more-note">' + (list.length - show.length) + '개 더 있어요</div>';
   return html;
 }
 
@@ -1875,6 +2155,13 @@ var SecretaryCore = {
   sortEvents: sSortEvents,
   sortTodos: sSortTodos,
   eventBuckets: sEventBuckets,
+  eventCounts: sEventCounts,
+  filterEvents: sFilterEvents,
+  eventsOnDate: sEventsOnDate,
+  normalizeEventKind: sNormalizeEventKind,
+  eventKindLabel: sEventKindLabel,
+  normalizeEventFilter: sNormalizeEventFilter,
+  monthKey: sMonthKey,
   todoCounts: sTodoCounts,
   filterTodos: sFilterTodos,
 
@@ -1912,6 +2199,10 @@ var SecretaryCore = {
   createSyncEngine: sCreateSyncEngine,
 
   renderHomeEvents: sRenderHomeEvents,
+  renderEventList: sRenderEventList,
+  renderCalendar: sRenderCalendar,
+  renderDayEvents: sRenderDayEvents,
+  renderCalendarTodos: sRenderCalendarTodos,
   renderHomeTodos: sRenderHomeTodos,
   renderHomeAI: sRenderHomeAI,
   renderHomeShortcuts: sRenderHomeShortcuts,
@@ -1949,6 +2240,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   var state = {
     data: null,
     tab: 'home',
+    eventFilter: 'all',
+    eventKind: 'work',
+    calMonth: '',
+    calSelected: '',
     todoFilter: 'all',
     todoKind: 'work',
     packAI: '',
@@ -1980,6 +2275,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!state.data.settings || !state.data.settings.theme) state.data.settings = { theme: 'auto' };
     state.packAI = state.data.ai.length ? state.data.ai[0].id : '';
     state.lastToday = C.dateKey(new Date());
+    state.calMonth = C.monthKey(new Date());
+    state.calSelected = state.lastToday;
 
     sync = C.createSyncEngine({
       storage: safeStore('localStorage'),
@@ -2191,13 +2488,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!t || typeof t.closest !== 'function') return;
 
     var actionEl = t.closest('[data-action]');
+    if (actionEl && actionEl.getAttribute('data-action') === 'sheet-bg'){
+      /* 시트 바깥(어두운 배경)을 누르면 닫고, 시트 안쪽 클릭은 아래 data-* 처리로 넘긴다 */
+      if (ev.target === actionEl){ closeSheet(); return; }
+      actionEl = null;
+    }
     if (actionEl){
-      var action = actionEl.getAttribute('data-action');
-      if (action === 'sheet-bg'){
-        if (ev.target === actionEl) closeSheet();
-        return;
-      }
-      doAction(action, actionEl);
+      doAction(actionEl.getAttribute('data-action'), actionEl);
       return;
     }
     var pick = t.closest('[data-pick-ai]');
@@ -2218,9 +2515,24 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       renderTodoKind();
       return;
     }
+    var evfilter = t.closest('[data-evfilter]');
+    if (evfilter){
+      setEventFilter(evfilter.getAttribute('data-evfilter'));
+      return;
+    }
+    var calDay = t.closest('[data-cal-day]');
+    if (calDay){
+      var dayKey = calDay.getAttribute('data-cal-day');
+      if (dayKey && C.parseDateKey(dayKey)){
+        state.calSelected = dayKey;
+        state.calMonth = dayKey.slice(0, 7);
+        renderCalendar();
+      }
+      return;
+    }
     var ekind = t.closest('[data-ekind]');
     if (ekind){
-      setEditKind(ekind.getAttribute('data-ekind'));
+      setEditKind(ekind.getAttribute('data-ekind'), ekind);
       return;
     }
     var acolor = t.closest('[data-acolor]');
@@ -2250,6 +2562,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'go-shortcuts': setTab('shortcuts'); break;
 
       case 'event-add': openEventSheet(null); break;
+      case 'cal-add': openEventSheet(null, state.calSelected); break;
+      case 'cal-prev': shiftMonth(-1); break;
+      case 'cal-next': shiftMonth(1); break;
+      case 'cal-today': gotoToday(); break;
+      case 'ev-filter-all': setEventFilter('all'); break;
       case 'event-edit': openEventSheet(id); break;
       case 'event-toggle':
         if (C.toggleEventDone(state.data, id)){ persist(); renderAll(); }
@@ -2366,6 +2683,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function renderAll(){
     renderHome();
+    renderEvents();
+    renderCalendar();
     renderTodos();
     renderAI();
     renderShortcuts();
@@ -2412,10 +2731,81 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       }
     }
 
-    setHTML('homeEvents', C.renderHomeEvents(state.data, today));
+    renderEventFilter();
+    setHTML('homeEvents', C.renderHomeEvents(state.data, today, state.eventFilter));
     setHTML('homeTodos', C.renderHomeTodos(state.data));
     setHTML('homeAI', C.renderHomeAI(state.data));
     setHTML('homeShortcuts', C.renderHomeShortcuts(state.data));
+  }
+
+  /* ---------- 일정 분류 필터 · 일정 목록 · 달력 ---------- */
+  function eventFilterHtml(filter, withCounts){
+    var c = C.eventCounts(state.data);
+    function b(v, label){
+      return '<button type="button" data-evfilter="' + v + '"' + (filter === v ? ' class="on"' : '') + '>' + label + (withCounts ? ' ' + c[v] : '') + '</button>';
+    }
+    return b('all', '전체') + b('work', '업무') + b('personal', '개인');
+  }
+
+  function renderEventFilter(){
+    var f = C.normalizeEventFilter(state.eventFilter);
+    var seg = eventFilterHtml(f, true);
+    setHTML('eventFilterSeg', seg);
+    setHTML('calFilterSeg', seg);
+    setHTML('homeEventFilterSeg', eventFilterHtml(f, false));
+  }
+
+  function setEventFilter(f){
+    state.eventFilter = C.normalizeEventFilter(f);
+    renderHome();
+    renderEvents();
+    renderCalendar();
+  }
+
+  function renderEvents(){
+    var today = C.dateKey(new Date());
+    renderEventFilter();
+    setHTML('eventList', C.renderEventList(state.data, today, state.eventFilter));
+  }
+
+  function renderCalendar(){
+    var now = new Date();
+    var today = C.dateKey(now);
+    if (!state.calMonth) state.calMonth = C.monthKey(now);
+    if (!state.calSelected) state.calSelected = today;
+    if (String(state.calSelected).slice(0, 7) !== state.calMonth){
+      var want = parseInt(String(state.calSelected).slice(8, 10), 10) || 1;
+      var base = C.parseDateKey(state.calMonth + '-01');
+      var last = base ? new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate() : 28;
+      state.calSelected = state.calMonth + '-' + two(Math.min(want, last));
+    }
+    renderEventFilter();
+    setHTML('calBody', C.renderCalendar(state.data, state.calMonth, state.calSelected, today, state.eventFilter));
+    var d = C.parseDateKey(state.calSelected);
+    var label = state.calSelected === today ? '오늘' : (d ? C.formatShortDay(state.calSelected) : state.calSelected);
+    var n = C.eventsOnDate(state.data, state.calSelected, state.eventFilter).length;
+    setHTML('calDayTitle', C.esc(label) + ' 일정 <small>' + n + '건</small>');
+    setHTML('calDayList', C.renderDayEvents(state.data, state.calSelected, today, state.eventFilter));
+    setHTML('calTodos', C.renderCalendarTodos(state.data, state.eventFilter));
+  }
+
+  function shiftMonth(delta){
+    var base = C.parseDateKey((state.calMonth || C.monthKey(new Date())) + '-01');
+    if (!base) return;
+    var next = new Date(base.getFullYear(), base.getMonth() + delta, 1);
+    state.calMonth = C.monthKey(next);
+    var sel = C.parseDateKey(state.calSelected || '');
+    var want = sel ? sel.getDate() : 1;
+    var last = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+    state.calSelected = C.dateKey(new Date(next.getFullYear(), next.getMonth(), Math.min(want, last)));
+    renderCalendar();
+  }
+
+  function gotoToday(){
+    var now = new Date();
+    state.calMonth = C.monthKey(now);
+    state.calSelected = C.dateKey(now);
+    renderCalendar();
   }
 
   function renderTodos(){
@@ -2621,17 +3011,24 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* =============================== 일정 =============================== */
-  function openEventSheet(id){
+  function openEventSheet(id, presetDate){
     var ev = id ? C.findItem(state.data, 'events', id) : null;
     if (id && !ev) return;
     state.editing = { kind: 'event', id: id || null };
-    var d = ev || { date: C.dateKey(new Date()), time: '', title: '', memo: '', important: false };
+    var preset = (typeof presetDate === 'string' && C.parseDateKey(presetDate)) ? presetDate : C.dateKey(new Date());
+    var d = ev || { date: preset, time: '', title: '', memo: '', important: false, kind: C.normalizeEventKind(state.eventKind) };
+    var dKind = C.normalizeEventKind(d.kind);
     openSheet(
       '<div class="sheet-head"><h2>' + (ev ? '일정 수정' : '일정 추가') + '</h2>' +
         '<button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<form id="eventForm" autocomplete="off">' +
+        '<input type="hidden" id="evKind" data-kind-input value="' + C.esc(dKind) + '">' +
         '<div class="field"><label for="evTitle">제목</label>' +
           '<input class="input" id="evTitle" maxlength="120" value="' + C.esc(d.title) + '" placeholder="예: 사수성당 증축 현장 방문" required></div>' +
+        '<div class="field"><div class="lbl">구분</div><div class="seg sm" style="align-self:flex-start">' +
+          '<button type="button" data-ekind="work"' + (dKind === 'work' ? ' class="on"' : '') + '>업무</button>' +
+          '<button type="button" data-ekind="personal"' + (dKind === 'personal' ? ' class="on"' : '') + '>개인</button>' +
+        '</div></div>' +
         '<div class="form-grid">' +
           '<div class="field"><label for="evDate">날짜</label><input class="input" type="date" id="evDate" value="' + C.esc(d.date) + '"></div>' +
           '<div class="field"><label for="evTime">시간 (선택)</label><input class="input" type="time" id="evTime" value="' + C.esc(d.time) + '"></div>' +
@@ -2647,11 +3044,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   function saveEventForm(){
-    var title = byId('evTitle'), date = byId('evDate'), time = byId('evTime'), memo = byId('evMemo'), imp = byId('evImp');
+    var title = byId('evTitle'), date = byId('evDate'), time = byId('evTime'), memo = byId('evMemo'), imp = byId('evImp'), kindEl = byId('evKind');
     var fields = {
       title: title ? title.value : '',
       date: date ? date.value : '',
       time: time ? time.value : '',
+      kind: kindEl ? kindEl.value : 'work',
       memo: memo ? memo.value : '',
       important: !!(imp && imp.checked)
     };
@@ -2661,9 +3059,15 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var item = id ? C.updateEvent(state.data, id, fields) : C.addEvent(state.data, fields);
     if (!item){ toast('저장하지 못했어요. 내용을 확인해 주세요'); return; }
     closeSheet();
+    state.eventKind = item.kind;
+    if (state.eventFilter !== 'all' && state.eventFilter !== item.kind) state.eventFilter = item.kind;
+    if (state.tab === 'calendar'){
+      state.calSelected = item.date;
+      state.calMonth = item.date.slice(0, 7);
+    }
     persist();
     renderAll();
-    toast(id ? '일정을 저장했어요' : '일정을 추가했어요');
+    toast((item.kind === 'personal' ? '개인' : '업무') + ' 일정으로 ' + (id ? '저장했어요' : '추가했어요'));
   }
 
   /* =============================== 할 일 =============================== */
@@ -2686,7 +3090,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     openSheet(
       '<div class="sheet-head"><h2>할 일 수정</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<form id="todoEditForm" autocomplete="off">' +
-        '<input type="hidden" id="todoEditKind" value="' + C.esc(t.kind) + '">' +
+        '<input type="hidden" id="todoEditKind" data-kind-input value="' + C.esc(t.kind) + '">' +
         '<div class="field"><label for="todoEditText">내용</label>' +
           '<textarea class="input" id="todoEditText" rows="3" maxlength="200">' + C.esc(t.text) + '</textarea></div>' +
         '<div class="field"><div class="lbl">구분</div><div class="seg sm" style="align-self:flex-start">' +
@@ -2700,11 +3104,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     );
   }
 
-  function setEditKind(kind){
-    var hid = byId('todoEditKind');
-    if (hid) hid.value = kind === 'personal' ? 'personal' : 'work';
-    $$('#todoEditForm [data-ekind]').forEach(function(b){
-      if (b.classList) b.classList.toggle('on', b.getAttribute('data-ekind') === kind);
+  function setEditKind(kind, el){
+    var next = C.normalizeEventKind(kind);
+    var form = (el && el.closest) ? el.closest('form') : null;
+    var hid = form ? form.querySelector('[data-kind-input]') : byId('todoEditKind');
+    if (hid) hid.value = next;
+    var boxes = form ? Array.prototype.slice.call(form.querySelectorAll('[data-ekind]')) : $$('#todoEditForm [data-ekind]');
+    boxes.forEach(function(b){
+      if (b.classList) b.classList.toggle('on', b.getAttribute('data-ekind') === next);
     });
   }
 
