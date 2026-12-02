@@ -289,9 +289,13 @@ html[data-theme="dark"] .seg.cal-seg button[data-evfilter="anniversary"].on{back
   .cal-chip .ct{display:inline}
 }
 @media (max-width:400px){
-  .tabbar{gap:0}
-  .tabbar button{font-size:10px;padding:6px 1px;gap:2px}
-  .tabbar button svg{width:21px;height:21px}
+  .tabbar{gap:0;padding-left:4px;padding-right:4px}
+  .tabbar button{font-size:10px;padding:6px 0;gap:2px;letter-spacing:-.035em}
+  .tabbar button svg{width:20px;height:20px}
+}
+@media (max-width:350px){
+  .tabbar button{font-size:9.5px}
+  .tabbar button svg{width:19px;height:19px}
 }
 .block-lbl{font-size:11px;font-weight:800;color:var(--muted);margin:12px 0 2px;letter-spacing:-.01em}
 .block-lbl:first-child{margin-top:0}
@@ -492,7 +496,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 
 /* ---------- tablet / desktop ---------- */
 @media (min-width:820px){
-  .tabbar{position:static;max-width:1080px;margin:0 auto;padding:2px 14px 0;gap:7px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0}
+  .tabbar{position:static;max-width:1080px;margin:0 auto;padding:2px 14px 0;gap:7px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;flex-wrap:wrap;justify-content:center}
   .tabbar button{flex:none;flex-direction:row;gap:7px;padding:9px 16px;height:auto;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13.5px;color:var(--muted)}
   .tabbar button.on{background:var(--accent-solid);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(79,70,229,.25)}
   .tabbar .short{display:none}
@@ -524,6 +528,68 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   .hstat .v{font-size:19px}
   .card{padding:13px}
 }
+/* ---------- v1.10: 포스트잇 메모 ---------- */
+/* 색 토큰: 바탕(--mb) · 글자(--mf) · 진한 테두리(--me). 라이트·다크 모두 4.5:1 이상 */
+.memo.c-yellow,.mcolor.c-yellow{--mb:#fdf1a8;--mf:#4a3900;--me:#e3c93f}
+.memo.c-sky,.mcolor.c-sky{--mb:#d2e7ff;--mf:#0a2c50;--me:#6ea9e6}
+.memo.c-mint,.mcolor.c-mint{--mb:#d2f2dd;--mf:#083f2b;--me:#63c795}
+.memo.c-pink,.mcolor.c-pink{--mb:#ffdbe7;--mf:#5b0e2c;--me:#ee8fae}
+.memo.c-lavender,.mcolor.c-lavender{--mb:#e6dfff;--mf:#291a63;--me:#a996ee}
+html[data-theme="dark"] .memo.c-yellow,html[data-theme="dark"] .mcolor.c-yellow{--mb:#d6c46a;--mf:#332a00;--me:#a08a2a}
+html[data-theme="dark"] .memo.c-sky,html[data-theme="dark"] .mcolor.c-sky{--mb:#a7c4e0;--mf:#04223c;--me:#3f7bb8}
+html[data-theme="dark"] .memo.c-mint,html[data-theme="dark"] .mcolor.c-mint{--mb:#a6d2b6;--mf:#03301c;--me:#2f8f60}
+html[data-theme="dark"] .memo.c-pink,html[data-theme="dark"] .mcolor.c-pink{--mb:#ddb3c4;--mf:#3f0820;--me:#bd5f80}
+html[data-theme="dark"] .memo.c-lavender,html[data-theme="dark"] .mcolor.c-lavender{--mb:#bcb2dd;--mf:#1d1348;--me:#7762c4}
+
+.memo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+@media (min-width:600px){.memo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media (min-width:980px){.memo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.memo{position:relative;display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;min-height:118px;padding:15px 13px 11px;
+  border-radius:5px 16px 7px 16px;background:var(--mb);color:var(--mf);text-align:left;
+  border:1px solid rgba(16,24,40,.06);
+  box-shadow:0 1px 0 rgba(16,24,40,.05),0 7px 16px rgba(16,24,40,.10);
+  transform:rotate(-.4deg);transition:transform .16s ease,box-shadow .16s ease}
+.memo:nth-child(2n){transform:rotate(.4deg)}
+.memo:nth-child(3n){transform:rotate(-.1deg)}
+.memo:hover{transform:rotate(0) translateY(-1px);box-shadow:0 2px 0 rgba(16,24,40,.05),0 12px 24px rgba(16,24,40,.14)}
+.memo:active{transform:scale(.985)}
+/* 테이프 + 접힌 모서리 — 종이 느낌만 내고 내용에는 영향 없음 */
+.memo::before{content:'';position:absolute;left:50%;top:-4px;width:42px;height:10px;margin-left:-21px;border-radius:0 0 6px 6px;background:rgba(255,255,255,.5);box-shadow:0 1px 2px rgba(16,24,40,.07);pointer-events:none;z-index:0}
+html[data-theme="dark"] .memo::before{background:rgba(255,255,255,.26)}
+.memo::after{content:'';position:absolute;right:0;bottom:0;width:16px;height:16px;border-radius:0 0 7px 0;background:linear-gradient(225deg,rgba(16,24,40,.13) 0 50%,transparent 50%);pointer-events:none}
+.memo.is-pin{box-shadow:0 1px 0 rgba(16,24,40,.06),0 10px 22px rgba(16,24,40,.16);padding-right:25px}
+.memo-pin{position:absolute;top:6px;right:7px;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(16,24,40,.2))}
+.memo-t{position:relative;z-index:1;flex:1;min-height:0;font-size:14px;font-weight:700;line-height:1.5;letter-spacing:-.01em;
+  white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.memo-f{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;font-size:10px;font-weight:800;letter-spacing:-.01em}
+.memo-k{padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.45)}
+html[data-theme="dark"] .memo-k{background:rgba(255,255,255,.34)}
+.memo-d{opacity:.8}
+.memo-sm{min-height:96px;padding:13px 11px 9px;border-radius:4px 13px 6px 13px}
+.memo-sm .memo-t{font-size:12.5px;-webkit-line-clamp:3}
+.memo-grid-home{gap:9px}
+@media (min-width:560px){.memo-grid-home{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* 색 선택 알갱이 (빠른 입력·수정 시트 공통) */
+.mcolors{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mcolor{width:30px;height:30px;flex:none;border-radius:10px;background:var(--mb);border:1px solid rgba(16,24,40,.14);position:relative;transition:transform .12s ease,box-shadow .12s ease}
+.mcolor:active{transform:scale(.94)}
+.mcolor.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+html[data-theme="dark"] .mcolor.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.mcolor.on::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:900;color:var(--mf);line-height:1}
+#memoFilterSeg{width:100%;max-width:520px;margin:0}
+#memoFilterSeg button{min-width:0;padding:0 6px}
+#memoFilterSeg button.on[data-mfilter="work"]{color:var(--accent)}
+#memoFilterSeg button.on[data-mfilter="personal"]{color:var(--pos)}
+html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab1fb}
+#memoKindSeg button.on[data-mkind="work"]{color:var(--accent)}
+#memoKindSeg button.on[data-mkind="personal"]{color:var(--pos)}
+#memoEditForm .seg button.on[data-ekind="work"]{color:var(--accent)}
+#memoEditForm .seg button.on[data-ekind="personal"]{color:var(--pos)}
+.memo-add{padding:13px}
+.memo-add .add-row .btn{padding:0 16px}
+
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
@@ -587,6 +653,10 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.2l2.6 2.6L16.2 9"/></svg>
     <span><span class="short">할 일</span><span class="long">할 일</span></span>
   </button>
+  <button type="button" data-tab="memos">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h14A1.5 1.5 0 0 1 20.5 5v9.6L15.5 20.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z"/><path d="M20.5 14.6h-5v5.9"/><path d="M7.5 8h9M7.5 11.5h6"/></svg>
+    <span><span class="short">메모</span><span class="long">메모</span></span>
+  </button>
   <button type="button" data-tab="ai">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 4.3 4.6.5-3.4 3.1 1 4.6L12 13.8 7.9 16l1-4.6L5.5 8.3l4.6-.5z"/><path d="M18.5 16.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/></svg>
     <span><span class="short">AI</span><span class="long">AI 허브</span></span>
@@ -627,6 +697,10 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
       <section class="card">
         <div class="card-h"><h2>할 일</h2><button class="mini-btn" type="button" data-action="go-todos">전체 보기</button></div>
         <div id="homeTodos"></div>
+      </section>
+      <section class="card span2">
+        <div class="card-h"><h2>📝 메모</h2><span class="sub" id="homeMemoSub"></span><button class="mini-btn" type="button" data-action="go-memos">전체 보기</button></div>
+        <div id="homeMemos"></div>
       </section>
       <section class="card span2">
         <div class="card-h"><h2>AI 허브</h2><button class="mini-btn" type="button" data-action="go-ai">열기</button></div>
@@ -687,7 +761,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 
   <section class="view" data-view="todos">
     <div class="page-head">
-      <h1>할 일 · 메모</h1>
+      <h1>할 일</h1>
       <div class="seg" id="todoFilterSeg">
         <button type="button" data-filter="all" class="on">전체</button>
         <button type="button" data-filter="work">업무</button>
@@ -697,7 +771,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
     <div class="stack">
       <form class="card" id="todoForm" autocomplete="off">
         <div class="add-row">
-          <input class="input" id="todoInput" maxlength="120" placeholder="할 일이나 빠른 메모를 입력하세요" aria-label="할 일 내용">
+          <input class="input" id="todoInput" maxlength="120" placeholder="할 일을 입력하세요" aria-label="할 일 내용">
           <button class="btn btn-primary" type="submit">추가</button>
         </div>
         <div class="add-opts">
@@ -711,6 +785,32 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
       <section class="card">
         <div id="todoList"></div>
       </section>
+    </div>
+  </section>
+
+  <section class="view" data-view="memos">
+    <div class="page-head">
+      <h1>메모</h1>
+      <span class="page-sub" id="memoCount"></span>
+    </div>
+    <div class="stack">
+      <form class="card memo-add" id="memoForm" autocomplete="off">
+        <div class="add-row">
+          <input class="input" id="memoInput" maxlength="140" placeholder="짧게 적어 붙여 두세요" aria-label="메모 내용">
+          <button class="btn btn-primary" type="submit">붙이기</button>
+        </div>
+        <div class="add-opts">
+          <div class="mcolors" id="memoColors" role="group" aria-label="포스트잇 색"></div>
+          <div class="seg sm" id="memoKindSeg">
+            <button type="button" data-mkind="work">업무</button>
+            <button type="button" data-mkind="personal">개인</button>
+          </div>
+          <label class="chkline"><input type="checkbox" id="memoPin"> <span>📌 상단 고정</span></label>
+        </div>
+      </form>
+      <div class="seg" id="memoFilterSeg" role="tablist" aria-label="메모 분류 전환"></div>
+      <div id="memoBoard"></div>
+      <p class="foot-note">포스트잇을 누르면 내용·색·분류를 고치거나 <b>📌 상단 고정</b>·삭제를 할 수 있어요. 고정한 메모는 홈과 메모 탭 맨 위에 먼저 보이고, 지운 메모는 잠시 동안 <b>되돌리기</b>로 살릴 수 있습니다.</p>
     </div>
   </section>
 
@@ -755,7 +855,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.9</span>
+      <span class="page-sub">v1.10</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -815,10 +915,12 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.9',
+  APP_VERSION: 'v1.10',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
-  LIMITS: { events: 3000, todos: 1000, ai: 100, shortcuts: 200 }
+  /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다. */
+  MEMO_COLORS: ['yellow', 'sky', 'mint', 'pink', 'lavender'],
+  LIMITS: { events: 3000, todos: 1000, memos: 300, ai: 100, shortcuts: 200 }
 };
 
 /* ------------------------------ 기본값 ------------------------------ */
@@ -1046,6 +1148,17 @@ function sNormalizeEventFilter(f){ return (f === 'work' || f === 'personal' || f
 /* 할 일은 업무/개인만 둔다(기념일은 일정 분류) */
 function sNormalizeTodoKind(k){ return k === 'personal' ? 'personal' : 'work'; }
 
+/* v1.10: 포스트잇 메모 — 분류는 할 일과 같은 업무/개인 2종, 색은 정해진 파스텔 5색 */
+var SECRETARY_MEMO_COLORS = ['yellow', 'sky', 'mint', 'pink', 'lavender'];
+var SECRETARY_MEMO_KINDS = ['work', 'personal'];
+function sNormalizeMemoColor(c){ return SECRETARY_MEMO_COLORS.indexOf(c) >= 0 ? c : 'yellow'; }
+function sMemoColorLabel(c){
+  var v = sNormalizeMemoColor(c);
+  return v === 'sky' ? '하늘' : (v === 'mint' ? '연두' : (v === 'pink' ? '분홍' : (v === 'lavender' ? '연보라' : '노랑')));
+}
+function sNormalizeMemoKind(k){ return k === 'personal' ? 'personal' : 'work'; }
+function sNormalizeMemoFilter(f){ return (f === 'work' || f === 'personal') ? f : 'all'; }
+
 function sIsTime(v){ return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
 
 /* 여러 날 일정: date(시작) ~ endDate(끝, 포함). endDate 가 없으면 그날 하루.
@@ -1208,6 +1321,30 @@ function sNormalizeData(raw){
       url: scUrl,
       emoji: sClean(sc.emoji, 8) || '🔗'
     });
+  }
+
+  /* v1.10: 포스트잇 메모 — 원본에 memos 가 있을 때만 남긴다(예전 저장분에 새 키를 더하지 않는다).
+     'notes'(v1.9에서 자리만 잡아 둔 영역)와는 다른 영역이라 서로 덮어쓰지 않는다. */
+  if (raw.memos !== undefined){
+    var memosRaw = Array.isArray(raw.memos) ? raw.memos : [];
+    var outMemos = [];
+    for (var mi = 0; mi < memosRaw.length && outMemos.length < SECRETARY.LIMITS.memos; mi++){
+      var mm = memosRaw[mi];
+      if (!mm || typeof mm !== 'object' || Array.isArray(mm)) continue;
+      var mtext = sClean(mm.text, 300);
+      if (!mtext) continue;
+      var mcreated = sIsoOr(mm.createdAt, sNowIso());
+      outMemos.push({
+        id: takeId(mm.id, 'mm'),
+        text: mtext,
+        color: sNormalizeMemoColor(mm.color),
+        kind: sNormalizeMemoKind(mm.kind),
+        pinned: mm.pinned === true,
+        createdAt: mcreated,
+        updatedAt: sIsoOr(mm.updatedAt, mcreated)
+      });
+    }
+    out.memos = outMemos;
   }
 
   return out;
@@ -1424,6 +1561,47 @@ function sFilterTodos(data, filter){
   return sSortTodos(list);
 }
 
+/* ------------------------------ v1.10: 포스트잇 메모 ------------------------------ */
+/* 메모 목록을 읽기만 한다 — 아직 메모가 없는 저장분에 빈 memos 키를 함부로 더하지 않는다 */
+function sMemoList(data){
+  return (data && Array.isArray(data.memos)) ? data.memos : [];
+}
+
+/* 상단 고정(pinned)이 항상 먼저, 그 안에서는 새로 만든 것이 위로. */
+function sSortMemos(list){
+  return list.slice().sort(function(a, b){
+    var ap = a.pinned === true, bp = b.pinned === true;
+    if (ap !== bp) return ap ? -1 : 1;
+    var ac = a.createdAt || '', bc = b.createdAt || '';
+    if (ac !== bc) return ac < bc ? 1 : -1;
+    return String(a.id) < String(b.id) ? 1 : -1;
+  });
+}
+
+function sMemoCounts(data){
+  var c = { all: 0, work: 0, personal: 0, pinned: 0 };
+  var list = sMemoList(data);
+  for (var i = 0; i < list.length; i++){
+    var m = list[i];
+    if (!m) continue;
+    c.all += 1;
+    if (sNormalizeMemoKind(m.kind) === 'personal') c.personal += 1; else c.work += 1;
+    if (m.pinned === true) c.pinned += 1;
+  }
+  return c;
+}
+
+function sFilterMemos(data, filter){
+  var f = sNormalizeMemoFilter(filter);
+  var list = sSortMemos(sMemoList(data));
+  if (f === 'all') return list;
+  var out = [];
+  for (var i = 0; i < list.length; i++){
+    if (sNormalizeMemoKind(list[i].kind) === f) out.push(list[i]);
+  }
+  return out;
+}
+
 /* ------------------------------ CRUD ------------------------------ */
 function sAddEvent(data, fields){
   var f = fields || {};
@@ -1541,6 +1719,53 @@ function sToggleTodoPin(data, id){
   sTouch(data);
   sTouchDomain(data, 'todos');
   return t;
+}
+
+/* v1.10: 메모 CRUD — 고칠 때마다 'memos' 영역만 표시한다(일정·할 일 영역은 건드리지 않음) */
+function sAddMemo(data, fields){
+  var f = fields || {};
+  var text = sClean(f.text, 300);
+  if (!text) return null;
+  var now = sNowIso();
+  var item = {
+    id: sUid('mm'),
+    text: text,
+    color: sNormalizeMemoColor(f.color),
+    kind: sNormalizeMemoKind(f.kind),
+    pinned: f.pinned === true,
+    createdAt: now,
+    updatedAt: now
+  };
+  sList(data, 'memos').push(item);
+  sTouch(data);
+  sTouchDomain(data, 'memos');
+  return item;
+}
+
+function sUpdateMemo(data, id, fields){
+  var m = sFind(data, 'memos', id);
+  if (!m) return null;
+  var f = fields || {};
+  var text = f.text === undefined ? m.text : sClean(f.text, 300);
+  if (!text) return null;
+  m.text = text;
+  if (f.color !== undefined) m.color = sNormalizeMemoColor(f.color);
+  if (f.kind !== undefined) m.kind = sNormalizeMemoKind(f.kind);
+  if (f.pinned !== undefined) m.pinned = f.pinned === true;
+  m.updatedAt = sNowIso();
+  sTouch(data);
+  sTouchDomain(data, 'memos');
+  return m;
+}
+
+function sToggleMemoPin(data, id){
+  var m = sFind(data, 'memos', id);
+  if (!m) return null;
+  m.pinned = !m.pinned;
+  m.updatedAt = sNowIso();
+  sTouch(data);
+  sTouchDomain(data, 'memos');
+  return m;
 }
 
 function sAddAI(data, fields){
@@ -1707,6 +1932,7 @@ function sParseBackup(text){
 
   var hasAny = payload && (
     Array.isArray(payload.events) || Array.isArray(payload.todos) ||
+    Array.isArray(payload.memos) || Array.isArray(payload.notes) ||
     Array.isArray(payload.ai) || Array.isArray(payload.shortcuts)
   );
   if (!hasAny) return { ok: false, error: '일정수첩 백업 내용을 찾지 못했어요' };
@@ -1785,16 +2011,17 @@ function sCreateStore(opts){
      저장·동기화할 때 그대로 보존한다.
    ===================================================================== */
 var SECRETARY_DOMAINS = {
-  events:    { label: '일정',     fields: ['events'] },
-  todos:     { label: '할 일',    fields: ['todos'] },
-  notes:     { label: '메모',     fields: ['notes'] },
-  ai:        { label: 'AI 허브',  fields: ['ai'] },
-  shortcuts: { label: '바로가기', fields: ['shortcuts'] },
-  settings:  { label: '설정',     fields: ['settings'] }
+  events:    { label: '일정',         fields: ['events'] },
+  todos:     { label: '할 일',        fields: ['todos'] },
+  notes:     { label: '메모(참고)',   fields: ['notes'] },
+  memos:     { label: '포스트잇 메모', fields: ['memos'] },
+  ai:        { label: 'AI 허브',      fields: ['ai'] },
+  shortcuts: { label: '바로가기',     fields: ['shortcuts'] },
+  settings:  { label: '설정',         fields: ['settings'] }
 };
 
 function sDomainKeys(){
-  return ['events', 'todos', 'notes', 'ai', 'shortcuts', 'settings'];
+  return ['events', 'todos', 'notes', 'memos', 'ai', 'shortcuts', 'settings'];
 }
 function sDomainFields(key){
   var d = SECRETARY_DOMAINS[key];
@@ -3068,6 +3295,59 @@ function sRenderHomeTodos(data){
   return html;
 }
 
+/* ---------- v1.10: 포스트잇 메모 카드 · 보드 ---------- */
+function sMemoStamp(m){
+  var d = new Date(m && m.createdAt ? m.createdAt : '');
+  if (!d || isNaN(d.getTime())) return '';
+  return (d.getMonth() + 1) + '.' + sPad2(d.getDate());
+}
+
+function sMemoCard(m, opts){
+  var o = opts || {};
+  var color = sNormalizeMemoColor(m.color);
+  var kind = sNormalizeMemoKind(m.kind);
+  var stamp = sMemoStamp(m);
+  var cls = 'memo c-' + color + (m.pinned === true ? ' is-pin' : '') + (o.mini ? ' memo-sm' : '');
+  var label = (m.pinned === true ? '고정된 ' : '') + (kind === 'personal' ? '개인' : '업무') + ' 메모: ' + m.text;
+  return '<button type="button" class="' + cls + '" data-action="memo-edit" data-id="' + sEsc(m.id) + '" aria-label="' + sEsc(label) + '">' +
+    (m.pinned === true ? '<span class="memo-pin" aria-hidden="true">📌</span>' : '') +
+    '<span class="memo-t">' + sEsc(m.text) + '</span>' +
+    '<span class="memo-f"><span class="memo-k">' + (kind === 'personal' ? '개인' : '업무') + '</span>' +
+      (stamp ? '<span class="memo-d num">' + sEsc(stamp) + '</span>' : '') +
+    '</span>' +
+  '</button>';
+}
+
+/* 메모 탭 보드 — 모바일 2열, 넓은 화면 3~4열 (CSS 가 결정) */
+function sRenderMemos(data, filter){
+  var f = sNormalizeMemoFilter(filter);
+  if (!sMemoList(data).length){
+    return sEmptyBlock('📝', '아직 메모가 없어요', '위에 짧게 적고 색을 골라 붙여 보세요. 업무·개인으로 나눠 둘 수 있어요.', 'memo-focus', '메모 쓰기');
+  }
+  var list = sFilterMemos(data, f);
+  if (!list.length){
+    return sEmptyBlock('📝', (f === 'personal' ? '개인' : '업무') + ' 메모가 없어요', '「전체」로 바꾸면 다른 메모도 볼 수 있어요.', 'memo-filter-all', '전체 보기');
+  }
+  var html = '<div class="memo-grid">';
+  for (var i = 0; i < list.length; i++) html += sMemoCard(list[i]);
+  return html + '</div>';
+}
+
+/* 홈 대시보드 미리보기 — 고정된 메모가 먼저, 최대 4개 */
+function sRenderHomeMemos(data, max){
+  var n = max || 4;
+  var all = sSortMemos(sMemoList(data));
+  if (!all.length){
+    return sEmptyBlock('📝', '메모가 아직 없어요', '짧은 생각이나 잊지 말 것을 포스트잇처럼 붙여 두세요.', 'go-memos', '첫 메모 붙이기');
+  }
+  var list = all.slice(0, n);
+  var html = '<div class="memo-grid memo-grid-home">';
+  for (var i = 0; i < list.length; i++) html += sMemoCard(list[i], { mini: true });
+  html += '</div>';
+  if (all.length > list.length) html += '<div class="more-note">' + (all.length - list.length) + '개 더 있어요</div>';
+  return html;
+}
+
 function sRenderHomeAI(data){
   var list = sList(data, 'ai');
   if (!list.length) return sEmptyBlock('🤖', '등록된 AI가 없어요', 'AI 허브에서 역할과 링크를 추가해 보세요.', 'ai-add', 'AI 추가');
@@ -3345,6 +3625,8 @@ var SecretaryCore = {
   APP_VERSION: SECRETARY.APP_VERSION,
   STORAGE_KEY: SECRETARY.STORAGE_KEY,
   AI_COLORS: SECRETARY.AI_COLORS,
+  MEMO_COLORS: SECRETARY.MEMO_COLORS,
+  MEMO_KINDS: SECRETARY_MEMO_KINDS.slice(),
   LIMITS: SECRETARY.LIMITS,
 
   dateKey: sDateKey,
@@ -3401,6 +3683,18 @@ var SecretaryCore = {
   monthKey: sMonthKey,
   todoCounts: sTodoCounts,
   filterTodos: sFilterTodos,
+  /* v1.10: 포스트잇 메모 */
+  normalizeMemoColor: sNormalizeMemoColor,
+  memoColorLabel: sMemoColorLabel,
+  normalizeMemoKind: sNormalizeMemoKind,
+  normalizeMemoFilter: sNormalizeMemoFilter,
+  sortMemos: sSortMemos,
+  memoCounts: sMemoCounts,
+  filterMemos: sFilterMemos,
+  memoList: sMemoList,
+  addMemo: sAddMemo,
+  updateMemo: sUpdateMemo,
+  toggleMemoPin: sToggleMemoPin,
 
   addEvent: sAddEvent,
   updateEvent: sUpdateEvent,
@@ -3473,6 +3767,9 @@ var SecretaryCore = {
   renderDayEvents: sRenderDayEvents,
   renderCalendarTodos: sRenderCalendarTodos,
   renderHomeTodos: sRenderHomeTodos,
+  renderHomeMemos: sRenderHomeMemos,
+  renderMemos: sRenderMemos,
+  memoCard: sMemoCard,
   renderHomeAI: sRenderHomeAI,
   renderHomeShortcuts: sRenderHomeShortcuts,
   renderTodoList: sRenderTodoList,
@@ -3526,7 +3823,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     selMode: false,      /* v1.8: 일정 탭 일괄 선택 모드 */
     selIds: {},          /* v1.8: 선택된 대표 일정 id (시리즈는 실행할 때 확장) */
     pastOpenHome: false,   /* v1.9: 홈 '지난 일정' 펼침 상태 */
-    pastOpenEvents: false  /* v1.9: 일정 탭 '지난 일정' 펼침 상태 */
+    pastOpenEvents: false,  /* v1.9: 일정 탭 '지난 일정' 펼침 상태 */
+    memoFilter: 'all',     /* v1.10: 메모 보드 필터(전체/업무/개인) */
+    memoKind: 'work',      /* v1.10: 빠른 입력의 분류 */
+    memoColor: 'yellow'    /* v1.10: 빠른 입력의 포스트잇 색 */
   };
   var lastUndo = null;
   var toastTimer = null;
@@ -4640,6 +4940,27 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       renderTodos();
       return;
     }
+    var mfilter = t.closest('[data-mfilter]');
+    if (mfilter){
+      setMemoFilter(mfilter.getAttribute('data-mfilter'));
+      return;
+    }
+    var mkind = t.closest('[data-mkind]');
+    if (mkind){
+      state.memoKind = mkind.getAttribute('data-mkind') === 'personal' ? 'personal' : 'work';
+      renderMemoKind();
+      return;
+    }
+    var mcolor = t.closest('[data-mcolor]');
+    if (mcolor){
+      setMemoColor(mcolor.getAttribute('data-mcolor'));
+      return;
+    }
+    var mecolor = t.closest('[data-mecolor]');
+    if (mecolor){
+      setMemoEditColor(mecolor.getAttribute('data-mecolor'));
+      return;
+    }
     var kind = t.closest('[data-kind]');
     if (kind){
       state.todoKind = kind.getAttribute('data-kind') === 'personal' ? 'personal' : 'work';
@@ -4689,6 +5010,18 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'go-settings': setTab('settings'); break;
       case 'go-todos':
       case 'focus-todo': setTab('todos'); break;
+      case 'go-memos': setTab('memos'); break;
+      case 'memo-focus':
+        setTab('memos');
+        var memIn = byId('memoInput');
+        if (memIn && memIn.focus) setTimeout(function(){ try { memIn.focus(); } catch (e) {} }, 60);
+        break;
+      case 'memo-filter-all': setMemoFilter('all'); break;
+      case 'memo-edit': openMemoSheet(id); break;
+      case 'memo-del': deleteWithUndo('memos', id, '메모'); break;
+      case 'memo-pin':
+        if (C.toggleMemoPin(state.data, id)){ persist(); renderAll(); }
+        break;
       case 'go-ai': setTab('ai'); break;
       case 'go-shortcuts': setTab('shortcuts'); break;
 
@@ -4762,6 +5095,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var f = ev.target;
     if (!f || !f.id) return;
     if (f.id === 'todoForm'){ ev.preventDefault(); addTodoQuick(); return; }
+    if (f.id === 'memoForm'){ ev.preventDefault(); addMemoQuick(); return; }
+    if (f.id === 'memoEditForm'){ ev.preventDefault(); saveMemoForm(); return; }
     if (f.id === 'packForm'){ ev.preventDefault(); packAndCopy(false); return; }
     if (f.id === 'eventForm'){ ev.preventDefault(); saveEventForm(); return; }
     if (f.id === 'todoEditForm'){ ev.preventDefault(); saveTodoForm(); return; }
@@ -4834,6 +5169,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       var input = byId('todoInput');
       if (input && input.focus) setTimeout(function(){ try { input.focus(); } catch (e) {} }, 40);
     }
+    if (tab === 'memos'){
+      var mi = byId('memoInput');
+      if (mi && mi.focus) setTimeout(function(){ try { mi.focus(); } catch (e) {} }, 40);
+    }
   }
 
   function renderAll(){
@@ -4841,6 +5180,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     renderEvents();
     renderCalendar();
     renderTodos();
+    renderMemos();
     renderAI();
     renderShortcuts();
     renderSettings();
@@ -4889,6 +5229,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
     renderEventFilter();
     setHTML('homeEvents', C.renderHomeEvents(state.data, today, state.eventFilter, { pastOpen: state.pastOpenHome }));
+    setHTML('homeMemos', C.renderHomeMemos(state.data, 4));
+    var mc = C.memoCounts(state.data);
+    setText('homeMemoSub', mc.all ? ('📌 ' + mc.pinned + ' · ' + mc.all + '개') : '');
     setHTML('homeTodos', C.renderHomeTodos(state.data));
     setHTML('homeAI', C.renderHomeAI(state.data));
     setHTML('homeShortcuts', C.renderHomeShortcuts(state.data));
@@ -5221,6 +5564,131 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
+  /* ---------- v1.10: 포스트잇 메모 ---------- */
+  function renderMemos(){
+    var c = C.memoCounts(state.data);
+    setText('memoCount', c.all ? ('메모 ' + c.all + '개 · 📌 ' + c.pinned) : '');
+    setHTML('memoFilterSeg',
+      '<button type="button" data-mfilter="all"' + (state.memoFilter === 'all' ? ' class="on"' : '') + '>전체 ' + c.all + '</button>' +
+      '<button type="button" data-mfilter="work"' + (state.memoFilter === 'work' ? ' class="on"' : '') + '>업무 ' + c.work + '</button>' +
+      '<button type="button" data-mfilter="personal"' + (state.memoFilter === 'personal' ? ' class="on"' : '') + '>개인 ' + c.personal + '</button>'
+    );
+    renderMemoColors();
+    renderMemoKind();
+    setHTML('memoBoard', C.renderMemos(state.data, state.memoFilter));
+  }
+
+  /* 빠른 입력의 색 알갱이 — 처음 한 번 만들고 상태만 바꿔 그린다 */
+  function renderMemoColors(){
+    var box = byId('memoColors');
+    if (!box) return;
+    if (!box.children.length){
+      var html = '';
+      for (var i = 0; i < C.MEMO_COLORS.length; i++){
+        var col = C.MEMO_COLORS[i];
+        html += '<button type="button" class="mcolor c-' + col + '" data-mcolor="' + col + '" aria-pressed="false" aria-label="' + C.esc(C.memoColorLabel(col)) + ' 포스트잇"></button>';
+      }
+      box.innerHTML = html;
+    }
+    $$('#memoColors [data-mcolor]').forEach(function(b){
+      var on = b.getAttribute('data-mcolor') === state.memoColor;
+      if (b.classList) b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function renderMemoKind(){
+    $$('#memoKindSeg button').forEach(function(b){
+      if (b.classList) b.classList.toggle('on', b.getAttribute('data-mkind') === state.memoKind);
+    });
+  }
+
+  function setMemoFilter(f){
+    state.memoFilter = C.normalizeMemoFilter(f);
+    renderMemos();
+  }
+
+  function setMemoColor(color){
+    state.memoColor = C.normalizeMemoColor(color);
+    renderMemoColors();
+  }
+
+  function setMemoEditColor(color){
+    var v = C.normalizeMemoColor(color);
+    var hid = byId('memoEditColor');
+    if (hid) hid.value = v;
+    $$('#memoEditColors [data-mecolor]').forEach(function(b){
+      var on = b.getAttribute('data-mecolor') === v;
+      if (b.classList) b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function addMemoQuick(){
+    var input = byId('memoInput'), pin = byId('memoPin');
+    var item = C.addMemo(state.data, {
+      text: input ? input.value : '',
+      color: state.memoColor,
+      kind: state.memoKind,
+      pinned: !!(pin && pin.checked)
+    });
+    if (!item){ toast('메모 내용을 적어 주세요'); if (input) input.focus(); return; }
+    if (input) input.value = '';
+    if (pin) pin.checked = false;
+    if (state.memoFilter !== 'all' && state.memoFilter !== item.kind) state.memoFilter = item.kind;
+    persist();
+    renderAll();
+    toast((item.kind === 'personal' ? '개인' : '업무') + ' 메모를 붙였어요');
+    /* 연달아 적기 쉽게 입력칸에 커서를 돌려 둔다 */
+    if (input) setTimeout(function(){ try { input.focus(); } catch (e) {} }, 20);
+  }
+
+  function openMemoSheet(id){
+    var m = C.findItem(state.data, 'memos', id);
+    if (!m) return;
+    state.editing = { kind: 'memo', id: id };
+    var color = C.normalizeMemoColor(m.color);
+    var kind = C.normalizeMemoKind(m.kind);
+    var swatches = C.MEMO_COLORS.map(function(col){
+      return '<button type="button" class="mcolor c-' + col + (col === color ? ' on' : '') + '" data-mecolor="' + col + '" aria-pressed="' + (col === color ? 'true' : 'false') + '" aria-label="' + C.esc(C.memoColorLabel(col)) + ' 포스트잇"></button>';
+    }).join('');
+    openSheet(
+      '<div class="sheet-head"><h2>메모 고치기</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
+      '<form id="memoEditForm" autocomplete="off">' +
+        '<input type="hidden" id="memoEditColor" value="' + C.esc(color) + '">' +
+        '<input type="hidden" id="memoEditKind" data-kind-input value="' + C.esc(kind) + '">' +
+        '<div class="field"><label for="memoEditText">내용</label>' +
+          '<textarea class="input" id="memoEditText" rows="4" maxlength="300">' + C.esc(m.text) + '</textarea></div>' +
+        '<div class="field"><div class="lbl">색</div><div class="mcolors" id="memoEditColors">' + swatches + '</div></div>' +
+        '<div class="field"><div class="lbl">구분</div><div class="seg sm" style="width:100%">' +
+          '<button type="button" data-ekind="work"' + (kind === 'work' ? ' class="on"' : '') + '>업무</button>' +
+          '<button type="button" data-ekind="personal"' + (kind === 'personal' ? ' class="on"' : '') + '>개인</button>' +
+        '</div></div>' +
+        '<label class="chkline" style="margin-top:12px"><input type="checkbox" id="memoEditPin"' + (m.pinned ? ' checked' : '') + '> <span>📌 상단 고정</span></label>' +
+        '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
+          '<button class="btn btn-danger-ghost" type="button" data-action="memo-del" data-id="' + C.esc(m.id) + '">삭제</button></div>' +
+      '</form>'
+    );
+  }
+
+  function saveMemoForm(){
+    var textEl = byId('memoEditText'), colorEl = byId('memoEditColor'),
+        kindEl = byId('memoEditKind'), pinEl = byId('memoEditPin');
+    var id = state.editing && state.editing.id;
+    if (!id) return;
+    var item = C.updateMemo(state.data, id, {
+      text: textEl ? textEl.value : '',
+      color: colorEl ? colorEl.value : 'yellow',
+      kind: kindEl ? kindEl.value : 'work',
+      pinned: !!(pinEl && pinEl.checked)
+    });
+    if (!item){ toast('메모 내용을 적어 주세요'); if (textEl) textEl.focus(); return; }
+    closeSheet();
+    persist();
+    renderAll();
+    toast('메모를 저장했어요' + (item.pinned ? ' · 위에 고정' : ''));
+  }
+
   function renderAI(){
     var list = state.data.ai;
     if (state.packAI && !C.findItem(state.data, 'ai', state.packAI)) state.packAI = '';
@@ -5255,6 +5723,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var saved = state.data.meta && state.data.meta.updatedAt;
     setText('storeSaved', fmtSaved(saved));
     setText('storeCounts', '일정 ' + state.data.events.length + ' · 할 일 ' + state.data.todos.length +
+      ' · 메모 ' + (state.data.memos || []).length +
       ' · AI ' + state.data.ai.length + ' · 바로가기 ' + state.data.shortcuts.length);
 
     var warn = byId('storeWarn');
@@ -5663,7 +6132,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* =============================== 삭제 · 되돌리기 =============================== */
-  function deleteWithUndo(kind, id){
+  function deleteWithUndo(kind, id, noun){
     var index = C.indexOf(state.data, kind, id);
     var item = C.removeItem(state.data, kind, id);
     if (!item) return;
@@ -5672,7 +6141,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (kind === 'events') gcalMarkDelete(item.googleEventId || '');
     renderAll();
     lastUndo = { kind: kind, item: item, index: index };
-    toast('삭제했어요', '되돌리기', function(){
+    toast(noun ? noun + '를 지웠어요' : '삭제했어요', '되돌리기', function(){
       if (!lastUndo) return;
       var undo = lastUndo;
       lastUndo = null;
@@ -5680,7 +6149,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (undo.kind === 'events') gcalUndoDelete(undo.item);
       persist();
       renderAll();
-      toast('되돌렸어요');
+      toast(noun ? noun + '를 되살렸어요' : '되돌렸어요');
     });
   }
 
@@ -5762,13 +6231,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   function countText(d){
-    return '일정 ' + d.events.length + ' · 할 일 ' + d.todos.length + ' · AI ' + d.ai.length + ' · 바로가기 ' + d.shortcuts.length;
+    return '일정 ' + d.events.length + ' · 할 일 ' + d.todos.length + ' · 메모 ' + (d.memos || []).length +
+      ' · AI ' + d.ai.length + ' · 바로가기 ' + d.shortcuts.length;
   }
 
   function openReset(){
     openConfirm({
       title: '모두 지우고 처음으로',
-      desc: '일정·할 일·AI·바로가기와 저장된 내용이 모두 지워지고, 기본 AI 4개와 가계부 바로가기만 남습니다. 구글 캘린더 연결도 함께 해제됩니다(구글의 일정은 지우지 않습니다). 되돌릴 수 없어요.',
+      desc: '일정·할 일·메모·AI·바로가기와 저장된 내용이 모두 지워지고, 기본 AI 4개와 가계부 바로가기만 남습니다. 구글 캘린더 연결도 함께 해제됩니다(구글의 일정은 지우지 않습니다). 되돌릴 수 없어요.',
       confirmLabel: '모두 지우기',
       danger: true,
       onConfirm: function(){
