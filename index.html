@@ -381,6 +381,10 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 .sync-state.is-error{background:rgba(229,71,63,.08);color:var(--neg)}
 .sync-note{font-size:11.5px;color:var(--muted);line-height:1.6;font-weight:600;margin-top:10px}
 .sync-note b{color:var(--text);font-weight:800}
+.sync-note.is-err{color:var(--neg)}
+.gcal-prog{position:relative;height:8px;border-radius:999px;background:var(--card-2);overflow:hidden;margin-top:12px}
+.gcal-prog-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--accent-solid);transition:width .25s ease}
+.sync-note.num{font-variant-numeric:tabular-nums}
 @media (max-width:420px){
   .sync-pill{max-width:82px;padding:0 8px;gap:4px}
 }
@@ -666,7 +670,7 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.6</span>
+      <span class="page-sub">v1.7</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1872,7 +1876,12 @@ function sCreateSyncEngine(options){
 
   function applyRemote(remote){
     applying = true;
-    try { if (cfg.setData) cfg.setData(remote.data); } catch (e) {}
+    try {
+      var incoming = remote ? remote.data : null;
+      /* v1.7: 기기마다 다시 입력하지 않도록 클라이언트 ID 같은 공유 값을 병합한다 */
+      if (cfg.mergeRemote){ try { incoming = cfg.mergeRemote(cfg.getData ? cfg.getData() : null, incoming); } catch (e2) {} }
+      if (cfg.setData) cfg.setData(incoming);
+    } catch (e) {}
     if (session && remote.updated_at) { session.last_synced_at = String(remote.updated_at); saveSession(); }
     dirty = false;
     try { if (cfg.onRemoteApplied) cfg.onRemoteApplied(); } catch (e) {}
@@ -1885,6 +1894,8 @@ function sCreateSyncEngine(options){
     if (!isLoggedIn()) { cb({ code:'no-session' }); return; }
     var data = cfg.getData ? cfg.getData() : null;
     if (!data) { cb({ code:'no-data' }); return; }
+    /* v1.7: 이 기기의 클라이언트 ID 가 비어 있으면 원격 값을 채워 넣어 빈 값으로 덮어쓰지 않는다 */
+    if (cfg.beforePush){ try { cfg.beforePush(data); } catch (e4) {} }
     var ts = nowIso();
     authed(upsertSpec(data, ts), function(res){
       if (!res.ok){
@@ -1914,6 +1925,8 @@ function sCreateSyncEngine(options){
       }
       var rows = Array.isArray(res.data) ? res.data : [];
       var remote = rows.length && rows[0] ? { data: rows[0].data, updated_at: rows[0].updated_at } : null;
+      /* v1.7: 올리기로 결정하기 전에 원격이 가진 공유 값(클라이언트 ID)을 먼저 확인한다 */
+      if (remote && cfg.onRemoteSeen){ try { cfg.onRemoteSeen(remote.data); } catch (e3) {} }
       var action = sPlanSync(remote, {
         lastSyncedAt: session.last_synced_at,
         dirty: dirty,
@@ -2058,6 +2071,36 @@ function sNormalizeGcal(raw){
     out.dirty.push(eid);
   }
   return out;
+}
+
+/* ---- Google OAuth 클라이언트 ID 기기 간 공유 (v1.7) ----
+   클라이언트 ID 는 비밀이 아닌 공개 식별자라 secretary_state 의 data 안에 함께 저장한다.
+   액세스 토큰은 v1.4 와 마찬가지로 메모리에만 두고 저장·전송하지 않는다.
+   병합 규칙: 비어 있거나 형식이 틀린 값은 다른 기기의 유효한 값을 절대 덮어쓰지 않는다. */
+function sGcalCleanClientId(v){
+  var v2 = sClean(v, 200).replace(/\s+/g, '');
+  return sGcalValidClientId(v2) ? v2 : '';
+}
+/* 클라우드에서 받은 내용을 이 기기에 반영할 때: 원격이 비어 있으면 이 기기의 값을 살린다 */
+function sMergeGcalShared(localData, remoteData){
+  var out = sNormalizeData(remoteData);
+  if (!localData || typeof localData !== 'object') return out;
+  var lg = (localData.settings && localData.settings.google) ? localData.settings.google : null;
+  if (lg && !out.settings.google.clientId){
+    var keep = sGcalCleanClientId(lg.clientId);
+    if (keep) out.settings.google.clientId = keep;
+  }
+  return out;
+}
+/* 이 기기 값을 클라우드로 올리기 직전: 비어 있으면 마지막으로 본 원격 값으로 채운다 */
+function sFillGcalSharedClientId(data, remoteClientId){
+  if (!data || typeof data !== 'object') return false;
+  var g = sEnsureSettings(data).google;
+  if (g.clientId) return false;
+  var rid = sGcalCleanClientId(remoteClientId);
+  if (!rid) return false;
+  g.clientId = rid;
+  return true;
 }
 
 /* settings 를 항상 {theme, google} 모양으로 맞춰 준다 */
@@ -2206,7 +2249,7 @@ function sGcalPlan(data, rows, opts){
   var dirty = {};
   for (var i = 0; i < gst.dirty.length; i++) dirty[String(gst.dirty[i])] = 1;
 
-  var all = [], byId = {}, bySecret = {}, seenIds = {};
+  var all = [], byId = {}, bySecret = {}, byCore = {}, seenIds = {};
   var arr = Array.isArray(rows) ? rows : [];
   for (var j = 0; j < arr.length; j++){
     var p = sGcalParseRemote(arr[j]);
@@ -2219,6 +2262,13 @@ function sGcalPlan(data, rows, opts){
     /* 반복 회차는 부모의 extendedProperties(secretaryId)를 물려받을 수 있다.
        회차를 대표키로 쓰면 회차 전체가 한 일정으로 뭉개지므로 제외한다. */
     if (p.secretaryId && !p.recurring) bySecret[p.secretaryId] = p;
+    /* gid 를 잃은 일정을 내용으로 찾을 수 있게 모아 둔다(반복 회차는 제외).
+       내용 일치 연결은 사용자가 '일괄 업로드'를 눌렀을 때만 쓴다(백그라운드 동기화는 구글에 쓰지 않는다) */
+    if (opts.matchByContent && !p.recurring){
+      var ck = sGcalCoreKey(p);
+      if (!byCore[ck]) byCore[ck] = [];
+      byCore[ck].push(p);
+    }
   }
 
   var plan = {
@@ -2227,6 +2277,14 @@ function sGcalPlan(data, rows, opts){
     window: win, remoteCount: all.length
   };
   var claimed = {};
+  /* 아직 구글과 연결되지 않은 일정의 내용 키 — 구글에서 같은 내용이 다시 와도 사본을 만들지 않는다 */
+  var unlinkedCore = {};
+  for (var u = 0; u < list.length; u++){
+    if (list[u] && !list[u].googleEventId){
+      var uk = sGcalCoreKey(list[u]);
+      unlinkedCore[uk] = (unlinkedCore[uk] || 0) + 1;
+    }
+  }
 
   for (var k = 0; k < list.length; k++){
     var ev = list[k];
@@ -2261,7 +2319,16 @@ function sGcalPlan(data, rows, opts){
         plan.deletes.push(ev.id);
       }
     } else {
+      /* gid 가 없는 일정이 구글에 이미 있는지: 먼저 secretaryId, 다음으로 같은 내용(하나뿐일 때) */
       var linkR = bySecret[ev.id];
+      if (!linkR && opts.matchByContent){
+        var sameCore = byCore[sGcalCoreKey(ev)];
+        if (sameCore && sameCore.length === 1){
+          var cand = sameCore[0];
+          var ownedByOther = cand.secretaryId && !!sFind(data, 'events', cand.secretaryId);
+          if (!claimed[cand.id] && !ownedByOther) linkR = cand;
+        }
+      }
       if (linkR){
         /* 예전에 올렸는데 응답을 못 받아 gid 가 비어 있는 경우 — 중복 생성 대신 연결 */
         claimed[linkR.id] = 1;
@@ -2279,6 +2346,9 @@ function sGcalPlan(data, rows, opts){
     /* 회차(recurring)는 secretaryId 가 겹쳐도 각각 따로 만든다.
        (구글에서 반복 일정으로 바뀐 경우 원래 일정은 apply 단계에서 첫 회차로 이어 붙인다) */
     if (!rem.recurring && rem.secretaryId && sFind(data, 'events', rem.secretaryId)) continue;
+    /* 일정수첩에 같은 내용으로 하나만 있는(연결만 안 된) 일정이면 사본을 만들지 않는다.
+       v1.6 은 이 경우 목록에 같은 일정이 두 줄로 생겼다. 연결은 사용자가 '올리기'를 누를 때 한다. */
+    if (!rem.recurring && unlinkedCore[sGcalCoreKey(rem)] === 1) continue;
     plan.creates.push(rem);
   }
   return plan;
@@ -2382,6 +2452,62 @@ function sGcalMarkPushed(ev, remote){
   if (remote && typeof remote.recurringEventId === 'string') sSetEventRecurring(ev, remote.recurringEventId);
   ev.googleSig = sEventSig(ev);
   return ev;
+}
+
+/* 일정의 '내용' 키 — 같은 일정인지 비교할 때 쓴다(제목·날짜·시간·끝날짜·분류·메모) */
+function sGcalCoreKey(e){
+  if (!e) return '';
+  return [
+    String(e.date || ''), String(e.time || ''),
+    String(sNormalizeEndDate(e.date, e.endDate) || ''),
+    sNormalizeEventKind(e.kind), sClean(e.title, 120), sClean(e.memo, 300)
+  ].join('\u0001');
+}
+
+/* 같은 내용이 여러 번 들어온 일정 묶음 — 사용자가 확인한 뒤에만 정리한다 */
+function sGcalDuplicateGroups(data){
+  var list = sList(data, 'events');
+  var map = {}, keys = [], groups = [];
+  for (var i = 0; i < list.length; i++){
+    var e = list[i];
+    if (!e) continue;
+    var k = sGcalCoreKey(e);
+    if (!map[k]){ map[k] = []; keys.push(k); }
+    map[k].push(e);
+  }
+  for (var j = 0; j < keys.length; j++){
+    if (map[keys[j]].length > 1) groups.push(map[keys[j]]);
+  }
+  return groups;
+}
+
+/* 정리 계획 — 묶음마다 구글과 연결된 일정(없으면 먼저 만든 일정) 하나를 남기고
+   나머지 '연결되지 않은' 사본만 지운다. 구글과 연결된 일정은 절대 지우지 않는다. */
+function sGcalDedupePlan(data){
+  var groups = sGcalDuplicateGroups(data);
+  var removeIds = [];
+  for (var i = 0; i < groups.length; i++){
+    var g = groups[i].slice();
+    g.sort(function(a, b){
+      var ga = a.googleEventId ? 0 : 1, gb = b.googleEventId ? 0 : 1;
+      if (ga !== gb) return ga - gb;
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+    for (var j = 1; j < g.length; j++){
+      if (!g[j].googleEventId) removeIds.push(g[j].id);
+    }
+  }
+  return { removeIds: removeIds, groups: groups.length };
+}
+
+/* 아직 구글에 없는(일정수첩에만 있는) 일정 — 구글에서 받아온 일정은 googleEventId 가 있어 제외된다 */
+function sGcalUnlinkedList(data){
+  var list = sList(data, 'events');
+  var out = [];
+  for (var i = 0; i < list.length; i++){
+    if (list[i] && !list[i].googleEventId) out.push(list[i]);
+  }
+  return out;
 }
 
 /* 아직 구글에 없는(일정수첩에만 있는) 일정 수 */
@@ -2848,6 +2974,7 @@ var SecretaryCore = {
   starterPrompt: sStarterPrompt,
 
   findItem: sFind,
+  sList: sList,
   sortEvents: sSortEvents,
   sortTodos: sSortTodos,
   eventBuckets: sEventBuckets,
@@ -2916,6 +3043,13 @@ var SecretaryCore = {
   gcalApplyPlan: sGcalApplyPlan,
   gcalMarkPushed: sGcalMarkPushed,
   gcalUnlinkedCount: sGcalUnlinkedCount,
+  gcalUnlinkedList: sGcalUnlinkedList,
+  gcalCoreKey: sGcalCoreKey,
+  gcalDuplicateGroups: sGcalDuplicateGroups,
+  gcalDedupePlan: sGcalDedupePlan,
+  mergeGcalShared: sMergeGcalShared,
+  fillGcalSharedClientId: sFillGcalSharedClientId,
+  validClientId: sGcalValidClientId,
 
   renderHomeEvents: sRenderHomeEvents,
   renderEventList: sRenderEventList,
@@ -2971,7 +3105,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     editing: null,
     confirmFn: null,
     lastToday: '',
-    saveMode: 'local'
+    saveMode: 'local',
+    remoteClientId: ''   /* v1.7: 클라우드에서 본 Google OAuth 클라이언트 ID */
   };
   var lastUndo = null;
   var toastTimer = null;
@@ -3005,7 +3140,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       isPristine: function(){ return C.looksDefault(state.data); },
       onStatus: function(){ renderSync(); },
       onRemoteApplied: onRemoteApplied,
-      onError: onSyncError
+      onError: onSyncError,
+      /* v1.7: 클라이언트 ID 는 공개 식별자라 계정에 함께 저장하고,
+         빈 값이 다른 기기의 유효한 값을 덮어쓰지 않도록 병합한다. */
+      mergeRemote: function(local, remote){ return C.mergeGcalShared(local, remote); },
+      onRemoteSeen: function(remoteData){ rememberRemoteClientId(remoteData); },
+      beforePush: function(data){ if (C.fillGcalSharedClientId(data, state.remoteClientId)) persistLocal(true); }
     });
 
     bind();
@@ -3059,6 +3199,18 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* =============================== 클라우드 동기화 =============================== */
+  /* 원격 데이터가 가진 클라이언트 ID 를 기억하고, 이 기기가 비어 있으면 채운다 */
+  function rememberRemoteClientId(remoteData){
+    var g = (remoteData && remoteData.settings) ? remoteData.settings.google : null;
+    var rid = g ? String(g.clientId || '') : '';
+    if (!rid) return;
+    state.remoteClientId = rid;
+    if (C.fillGcalSharedClientId(state.data, rid)){
+      persistLocal(true);
+      renderGcal();
+    }
+  }
+
   function onRemoteApplied(){
     C.ensureSettings(state.data);
     if (state.packAI && !C.findItem(state.data, 'ai', state.packAI)){
@@ -3207,7 +3359,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     timer: null,
     gis: null,        /* { state: loading|ready|failed, cbs: [] } */
     lastAutoAt: 0,
-    message: ''
+    message: '',
+    /* v1.7: 대량 업로드 진행 표시·실패 보관 */
+    progress: null,   /* { phase:'prep'|'push', done, total, failed } */
+    failed: [],       /* [{ id, status, message, auth }] — 못 올린 일정 */
+    lastPush: null    /* { total, ok, failed } */
   };
 
   function gcalSettings(){ return C.ensureSettings(state.data).google; }
@@ -3222,6 +3378,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   function gcalStatusLabel(){
+    if (gcal.progress && gcal.progress.phase === 'push') return '올리는 중 ' + gcal.progress.done + '/' + gcal.progress.total;
+    if (gcal.progress) return '동기화 준비 중...';
     if (gcal.busy || gcal.status === 'syncing') return '동기화 중...';
     if (gcal.status === 'need-auth') return '다시 연결 필요';
     if (gcal.status === 'error') return '동기화 오류';
@@ -3232,11 +3390,20 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   function gcalStatusTone(){
-    if (gcal.busy || gcal.status === 'syncing') return ' is-syncing';
+    if (gcal.progress || gcal.busy || gcal.status === 'syncing') return ' is-syncing';
     if (gcal.status === 'error' || gcal.status === 'need-auth') return ' is-error';
     if (!gcalSettings().connected) return '';
     if (gcal.status === 'synced') return ' is-synced';
     return '';
+  }
+
+  /* 구글이 준 오류 이유(rateLimitExceeded·quotaExceeded 등) */
+  function gcalErrReason(res){
+    var d = res && res.data;
+    if (!d || typeof d !== 'object') return '';
+    var e = (d.error && typeof d.error === 'object') ? d.error : d;
+    if (Array.isArray(e.errors) && e.errors.length && e.errors[0] && e.errors[0].reason) return String(e.errors[0].reason);
+    return String(e.status || e.message || e.error || '');
   }
 
   function gcalErrText(err){
@@ -3253,10 +3420,28 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
     if (err && err.offline) return '인터넷 연결을 확인해 주세요';
     if (err && err.status === 401) return '구글 인증이 끝났어요. 다시 연결해 주세요';
-    if (err && err.status === 403) return '구글 캘린더 접근이 거부됐어요. 승인된 사용자·원본 설정을 확인해 주세요';
+    if (err && err.status === 403){
+      var rs = gcalErrReason(err);
+      if (/rateLimit|userRateLimit|quota/i.test(rs)) return '구글 요청 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요';
+      return '구글 캘린더 접근이 거부됐어요. 승인된 사용자·원본 설정을 확인해 주세요';
+    }
     if (err && err.status === 429) return '구글 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요';
     if (err && err.status) return '구글 캘린더와 통신하지 못했어요 (오류 ' + err.status + ')';
     return '구글 캘린더 동기화에 실패했어요';
+  }
+
+  /* 대량 업로드 진행 바 (v1.7) */
+  function gcalProgressHtml(){
+    var p = gcal.progress;
+    if (!p) return '';
+    var total = Math.max(0, Number(p.total) || 0);
+    var done = Math.min(total, Math.max(0, Number(p.done) || 0));
+    var pct = total ? Math.round(done * 100 / total) : 0;
+    var text = (p.phase === 'push') ? ('올리는 중 ' + done + ' / ' + total) : ('올릴 일정 ' + total + '개 준비 중');
+    if (p.failed) text += ' · 실패 ' + p.failed;
+    return '<div class="gcal-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '" aria-label="구글 캘린더 업로드 진행">' +
+        '<span class="gcal-prog-fill" style="width:' + pct + '%"></span></div>' +
+      '<p class="sync-note num">' + C.esc(text) + '</p>';
   }
 
   function renderGcal(){
@@ -3276,7 +3461,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var html = '<form id="gcalForm" autocomplete="off">' +
       '<div class="field"><label for="gcalClientId">Google OAuth 클라이언트 ID</label>' +
         '<input class="input" id="gcalClientId" type="text" autocapitalize="off" spellcheck="false" maxlength="200" value="' + C.esc(st.clientId) + '" placeholder="123456789-abc.apps.googleusercontent.com">' +
-        '<div class="hint">Google Cloud Console의 <b>사용자 인증 정보</b>에서 만든 <b>웹 애플리케이션</b> 클라이언트 ID입니다. 승인된 JavaScript 원본에 이 앱 주소를 넣어야 연결됩니다.</div>' +
+        '<div class="hint">Google Cloud Console의 <b>사용자 인증 정보</b>에서 만든 <b>웹 애플리케이션</b> 클라이언트 ID입니다. 승인된 JavaScript 원본에 이 앱 주소를 넣어야 연결됩니다. 클라우드 동기화를 켜면 이 ID도 계정에 함께 저장되어 다른 기기에서 다시 입력하지 않습니다.</div>' +
       '</div>' +
       '<div class="btn-row"><button class="btn" type="submit">ID 저장</button></div>' +
     '</form>';
@@ -3291,16 +3476,24 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
     var dirtyN = st.dirty.length, delN = st.pendingDeletes.length;
     var unlinked = C.gcalUnlinkedCount(state.data);
+    var totalN = C.sList(state.data, 'events').length;
+    var dups = C.gcalDuplicateGroups(state.data);
+    html += gcalProgressHtml();
     html +=
       '<div class="kv"><span class="k">계정</span><span class="v">' + C.esc(st.email || '기본 캘린더') + '</span></div>' +
       '<div class="kv"><span class="k">마지막 동기화</span><span class="v num">' + C.esc(st.lastSyncAt ? fmtSaved(st.lastSyncAt) : '-') + '</span></div>' +
       '<div class="kv"><span class="k">기다리는 변경</span><span class="v">' + (dirtyN || delN ? '올릴 ' + dirtyN + ' · 지울 ' + delN : '없음') + '</span></div>' +
+      '<div class="kv"><span class="k">일정수첩</span><span class="v num">' + totalN + '개 · 구글 연결 ' + Math.max(0, totalN - unlinked) + '개</span></div>' +
       (gcal.message ? '<p class="sync-note">' + C.esc(gcal.message) + '</p>' : '') +
+      (gcal.failed.length && !gcal.message ?
+        '<p class="sync-note is-err">' + C.esc('일정 ' + gcal.failed.length + '개를 아직 올리지 못했어요 — ' + ((gcal.failed[0] && gcal.failed[0].message) || '구글과 통신하지 못했어요')) + '</p>' : '') +
       '<div class="btn-row">' +
         '<button class="btn btn-primary" type="button" data-action="gcal-sync">지금 동기화</button>' +
         '<button class="btn btn-danger-ghost" type="button" data-action="gcal-disconnect">연결 해제</button>' +
       '</div>' +
-      (unlinked ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-push-all">일정수첩에만 있는 일정 ' + unlinked + '개 올리기</button></div>' : '') +
+      (gcal.failed.length ? '<div class="btn-row"><button class="btn" type="button" data-action="gcal-retry-failed">못 올린 일정 ' + gcal.failed.length + '개 다시 올리기</button></div>' : '') +
+      (dups.length ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-dedupe">같은 내용으로 겹친 일정 ' + dups.length + '묶음 정리</button></div>' : '') +
+      (unlinked && !gcal.busy ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-push-all">일정수첩에만 있는 일정 ' + unlinked + '개 올리기</button></div>' : '') +
       '<p class="sync-note">일정을 추가·수정·삭제하면 잠시 뒤 구글에 반영하고, 앱으로 돌아올 때 구글의 변경을 받아옵니다. 종일 일정은 그날 하루로, 시간 일정은 1시간 길이로 올라갑니다.</p>';
     body.innerHTML = html;
   }
@@ -3406,6 +3599,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         Promise.resolve(parse).then(function(txt){
           var data = null;
           try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+          var ra = 0;
+          try {
+            var hv = (res && res.headers && typeof res.headers.get === 'function') ? res.headers.get('Retry-After') : null;
+            if (hv){ var nRA = Number(hv); if (!isNaN(nRA) && nRA > 0) ra = nRA; }
+          } catch (e) {}
           if (status === 401 && !retried){
             gcal.token = null;
             gcalRequestToken(false, function(err){
@@ -3414,8 +3612,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
             });
             return;
           }
-          cb({ ok: ok, status: status, data: data, offline: false });
-        }, function(){ cb({ ok: ok, status: status, data: null, offline: false }); });
+          cb({ ok: ok, status: status, data: data, offline: false, retryAfter: ra });
+        }, function(){ cb({ ok: ok, status: status, data: null, offline: false, retryAfter: ra }); });
       }, function(){ cb({ ok: false, status: 0, offline: true, data: null }); });
     }
     send(false);
@@ -3480,25 +3678,107 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
-  function gcalPushList(pushes, cb){
-    var i = 0;
-    function step(){
-      if (i >= pushes.length){ cb(null); return; }
-      var push = pushes[i++];
-      gcalPushOne(push, function(err){
-        if (err){ cb(err); return; }
-        var st = gcalSettings();
-        var idx = st.dirty.indexOf(push.id);
-        if (idx >= 0) st.dirty.splice(idx, 1);
-        step();
+  /* ---------- 업로드 큐: 간격·재시도·진행 표시 (v1.7) ----------
+     112건처럼 많은 일정을 한꺼번에 몰아 보내면 구글 Calendar API 의 초당·분당
+     요청 한도(429, 403 rateLimitExceeded)에 걸려 조용히 실패한다.
+     - 요청 사이에 간격(GAP)을 두고 한 건씩 보낸다.
+     - 429·403(rate limit)·408 은 지수 백오프로 다시 보낸다(Retry-After 존중).
+     - 5xx·네트워크 오류로 응답을 못 받은 '새 일정(POST)' 은 중복 생성을 막기 위해
+       자동 재시도하지 않고 dirty 에 남긴다. 다음 동기화가 구글의 secretaryId 를 보고
+       새로 만들지 않고 연결한다( sGcalPlan 의 links 경로 ).
+     - 실패해도 나머지를 계속 올리고, 못 올린 일정은 dirty 로 남겨 다시 시도할 수 있게 한다. */
+  var GPUSH = { GAP: 180, MAX_ATTEMPTS: 4, MAX_PAUSE: 30000 };
+
+  function gcalRetryAfterMs(res){
+    var ra = res ? Number(res.retryAfter) : 0;
+    return (!isNaN(ra) && ra > 0) ? Math.min(GPUSH.MAX_PAUSE, ra * 1000) : 0;
+  }
+
+  function gcalPushRetryable(res, isCreate){
+    if (!res) return false;
+    if (res.offline) return !isCreate;                  /* 만든 요청은 응답을 못 받았으면 중복 위험 */
+    if (res.status === 429) return true;
+    if (res.status === 408) return true;
+    if (res.status === 403) return /rateLimit|userRateLimit|quotaExceeded/i.test(gcalErrReason(res));
+    if (res.status >= 500) return !isCreate;            /* 서버 오류로 응답을 못 받은 생성 요청도 중복 위험 */
+    return false;
+  }
+
+  function gcalBackoffMs(res, attempt){
+    var base = (res && res.status === 429) ? 2000 : 800;
+    var ms = Math.min(GPUSH.MAX_PAUSE, base * Math.pow(2, attempt));
+    ms += Math.floor(Math.random() * 300);
+    return Math.max(ms, gcalRetryAfterMs(res));
+  }
+
+  function gcalPushOneRetry(push, cb){
+    var attempt = 0;
+    var isCreate = !push.gid;
+    function tryOnce(){
+      gcalPushOne(push, function(res){
+        if (!res){ cb(null); return; }
+        if (!gcalPushRetryable(res, isCreate) || attempt + 1 >= GPUSH.MAX_ATTEMPTS){ cb(res); return; }
+        var ms = gcalBackoffMs(res, attempt);
+        attempt += 1;
+        setTimeout(tryOnce, ms);
       });
     }
+    tryOnce();
+  }
+
+  function gcalPushList(pushes, cb){
+    cb = cb || function(){};
+    pushes = pushes || [];
+    var i = 0, okN = 0, failed = [], aborted = false;
+    gcal.progress = { phase: 'push', done: 0, total: pushes.length, failed: 0 };
+    gcal.failed = [];
+    gcal.lastPush = { total: pushes.length, ok: 0, failed: 0 };
+    renderGcal();
+
+    function finish(err){
+      gcal.progress = null;
+      gcal.failed = failed;
+      gcal.lastPush = { total: pushes.length, ok: okN, failed: failed.length };
+      cb(err, { total: pushes.length, ok: okN, failed: failed });
+    }
+
+    function step(){
+      if (aborted){
+        finish({ code: 'push-aborted', status: 401, auth: true, failed: failed, remaining: pushes.length - i });
+        return;
+      }
+      if (i >= pushes.length){
+        if (failed.length) finish({ code: 'push-partial', status: (failed[0] && failed[0].status) || 0, failed: failed });
+        else finish(null);
+        return;
+      }
+      var push = pushes[i++];
+      gcalPushOneRetry(push, function(res){
+        if (res){
+          failed.push({ id: push.id, status: res.status || 0, message: gcalErrText(res), auth: !!(res.auth || res.status === 401) });
+          if (res.auth || res.status === 401 || res.code === 'no-client-id') aborted = true;
+        } else {
+          okN += 1;
+          var st = gcalSettings();
+          var idx = st.dirty.indexOf(push.id);
+          if (idx >= 0) st.dirty.splice(idx, 1);
+        }
+        if (gcal.progress){ gcal.progress.done = i; gcal.progress.failed = failed.length; }
+        gcal.lastPush.ok = okN;
+        renderGcal();
+        if (i % 5 === 0) persistLocal(true);
+        if (aborted){ step(); return; }
+        setTimeout(step, pushes.length > 1 ? GPUSH.GAP : 0);
+      });
+    }
+    if (!pushes.length){ finish(null); return; }
     step();
   }
 
   /* 전체 양방향 동기화: 지울 것 → 가져오기 → 올릴 것 */
-  function gcalRunSync(cb){
+  function gcalRunSync(cb, opts){
     cb = cb || function(){};
+    opts = opts || {};
     var st = gcalSettings();
     if (!st.clientId){ cb({ code: 'no-client-id' }); return; }
     if (!st.connected){ cb({ code: 'not-connected' }); return; }
@@ -3510,7 +3790,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       gcal.busy = false;
       var s2 = gcalSettings();
       if (err){
-        var msg = gcalErrText(err);
+        var failedN = (err.failed && err.failed.length) || 0;
+        var msg = failedN
+          ? (failedN + '개를 올리지 못했어요 — ' + ((err.failed[0] && err.failed[0].message) || '구글과 통신하지 못했어요') +
+             (err.remaining ? ' (남은 ' + err.remaining + '개는 그대로 보관했습니다)' : '') +
+             '. 잠시 뒤 다시 시도해 주세요')
+          : gcalErrText(err);
         s2.lastError = msg;
         persistLocal(true);
         var needAuth = !!(err && (err.status === 401 || err.auth || err.code === 'token-denied' || err.code === 'token-error' || err.code === 'gis-failed'));
@@ -3530,7 +3815,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (errDel){ finish(errDel); return; }
       gcalFetchRemote(function(errFetch, rows){
         if (errFetch){ finish(errFetch); return; }
-        var plan = C.gcalPlan(state.data, rows, { today: C.dateKey(new Date()) });
+        var plan = C.gcalPlan(state.data, rows, { today: C.dateKey(new Date()), matchByContent: !!opts.content });
         var applied = C.gcalApplyPlan(state.data, plan);
         gcalPushList(plan.pushes, function(errPush){
           if (errPush){ persist(true); finish(errPush); return; }
@@ -3697,26 +3982,143 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
+  /* 올리기 전에 구글과 미리 맞춰 보고 '연결할 것'과 '새로 올릴 것'을 센다.
+     구글에 이미 같은 일정이 있으면 새로 만들지 않고 연결만 하기 때문에, 확인 창에서
+     중복이 생기지 않는다는 것을 먼저 보여 줄 수 있다. */
+  function gcalPreflight(ids, cb){
+    var idSet = {};
+    for (var i = 0; i < ids.length; i++) idSet[ids[i]] = 1;
+    gcalFetchRemote(function(err, rows){
+      if (err){ cb(err); return; }
+      var st = gcalSettings();
+      var saved = st.dirty.slice();
+      for (var j = 0; j < ids.length; j++){
+        if (st.dirty.indexOf(ids[j]) < 0) st.dirty.push(ids[j]);
+      }
+      var plan = C.gcalPlan(state.data, rows, { today: C.dateKey(new Date()), matchByContent: true });
+      var linkN = 0, createN = 0;
+      for (var k = 0; k < plan.links.length; k++){ if (idSet[plan.links[k].id]) linkN += 1; }
+      for (var m = 0; m < plan.pushes.length; m++){
+        if (!plan.pushes[m].gid && idSet[plan.pushes[m].id]) createN += 1;
+      }
+      var st2 = gcalSettings();
+      st2.dirty = saved;                     /* 사전 확인은 데이터를 바꾸지 않는다 */
+      cb(null, { link: linkN, create: createN, remote: rows.length });
+    });
+  }
+
+  /* v1.7: 일정수첩에만 있는 일정을 한 번에 올린다.
+     v1.6 은 C.sList 가 내보내지지 않아 이 함수가 첫 줄에서 예외로 죽었고,
+     화면에는 아무 안내도 없이 아무 일도 일어나지 않았다(112건 미반영의 원인). */
   function gcalPushAllLocal(){
     var st = gcalSettings();
-    var list = C.sList(state.data, 'events').filter(function(e){ return e && !e.googleEventId; });
+    if (!st.connected || !st.clientId){ toast('먼저 구글 캘린더를 연결해 주세요'); return; }
+    if (gcal.busy){ toast('지금 동기화 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
+    var list = C.gcalUnlinkedList(state.data);
     if (!list.length){ toast('구글에 올릴 일정이 없어요'); return; }
+    var ids = [];
+    for (var i = 0; i < list.length; i++) ids.push(list[i].id);
+    var pre = { link: 0, create: ids.length };
+    gcal.progress = { phase: 'prep', done: 0, total: ids.length, failed: 0 };
+    renderGcal();
+    gcalPreflight(ids, function(err, res){
+      gcal.progress = null;
+      renderGcal();
+      if (!err && res){ pre = res; }
+      var desc = '이 기기에만 있는 일정 ' + ids.length + '개를 구글 캘린더와 맞춥니다. ';
+      if (!err && res && res.link){
+        desc += '이 중 ' + res.link + '개는 구글에 같은 일정이 이미 있어 새로 만들지 않고 연결만 하고, ';
+        desc += (res.create + '개를 새로 올립니다. ');
+      } else if (!err && res){
+        desc += res.create + '개를 새로 올립니다. ';
+      } else {
+        desc += '구글에 이미 있는 일정은 새로 만들지 않고 연결합니다. ';
+      }
+      desc += '한 번에 몰아 보내지 않고 조금씩 올리며, 진행 상황은 카드에 표시됩니다.';
+      openConfirm({
+        title: '일정수첩에만 있는 일정 올리기',
+        desc: desc,
+        confirmLabel: (pre.create !== undefined && pre.create < ids.length) ? '맞추기' : '구글에 올리기',
+        danger: false,
+        onConfirm: function(){ gcalBulkUpload(ids); }
+      });
+    });
+  }
+
+  /* 같은 내용으로 겹친 일정 정리 — 구글과 연결된 일정은 남기고 연결 안 된 사본만 지운다 */
+  function gcalDedupe(){
+    var plan = C.gcalDedupePlan(state.data);
+    if (!plan.removeIds.length){ toast('겹치는 일정이 없어요'); renderGcal(); return; }
     openConfirm({
-      title: '일정수첩에만 있는 일정 올리기',
-      desc: '이 기기에만 있는 일정 ' + list.length + '개를 구글 캘린더에도 추가합니다. 구글에 같은 일정이 이미 있으면 두 줄로 보일 수 있어요.',
-      confirmLabel: '구글에 올리기',
-      danger: false,
+      title: '겹치는 일정 정리',
+      desc: '같은 내용의 일정이 ' + plan.groups + '묶음 있습니다. 묶음마다 하나만 남기고 나머지 ' + plan.removeIds.length + '개를 지웁니다. 구글과 연결된 일정은 지우지 않으며, 지운 뒤에는 되돌릴 수 있습니다.',
+      confirmLabel: plan.removeIds.length + '개 정리',
+      danger: true,
       onConfirm: function(){
-        var s2 = gcalSettings();
-        for (var i = 0; i < list.length; i++){
-          if (s2.dirty.indexOf(list[i].id) < 0) s2.dirty.push(list[i].id);
+        var removed = [];
+        for (var i = 0; i < plan.removeIds.length; i++){
+          var idx = C.indexOf(state.data, 'events', plan.removeIds[i]);
+          var item = C.removeItem(state.data, 'events', plan.removeIds[i]);
+          if (item) removed.push({ item: item, index: idx });
         }
-        persist(true);
-        renderGcal();
-        toast('일정 ' + list.length + '개를 구글에 올리는 중이에요');
-        gcalAutoSync(0);
+        persist();
+        renderAll();
+        toast('겹친 일정 ' + removed.length + '개를 정리했어요', '되돌리기', function(){
+          for (var j = removed.length - 1; j >= 0; j--){
+            C.insertItemAt(state.data, 'events', removed[j].item, removed[j].index);
+          }
+          persist();
+          renderAll();
+          toast('되돌렸어요');
+        });
       }
     });
+  }
+
+  /* 여러 일정을 간격을 두고 올리고 진행률·실패를 보여 준다 */
+  function gcalBulkUpload(ids){
+    var targets = [];
+    for (var i = 0; i < (ids || []).length; i++){
+      if (C.findItem(state.data, 'events', ids[i])) targets.push(ids[i]);
+    }
+    if (!targets.length){ toast('구글에 올릴 일정이 없어요'); return; }
+    if (gcal.busy){ toast('지금 동기화 중이에요. 끝난 뒤 다시 눌러 주세요'); return; }
+    var st = gcalSettings();
+    if (!st.connected || !st.clientId){ toast('먼저 구글 캘린더를 연결해 주세요'); return; }
+    if (gcal.status === 'need-auth') gcal.status = 'synced';   /* 직접 누르면 다시 시도한다 */
+    for (var j = 0; j < targets.length; j++){
+      if (st.dirty.indexOf(targets[j]) < 0) st.dirty.push(targets[j]);
+    }
+    gcal.failed = [];
+    gcal.lastPush = null;
+    gcal.progress = { phase: 'prep', done: 0, total: targets.length, failed: 0 };
+    persist(true);
+    renderGcal();
+    toast('일정 ' + targets.length + '개를 올리는 중이에요');
+    gcal.lastAutoAt = Date.now();
+    gcalRunSync(function(err){
+      if (gcal.progress) gcal.progress = null;
+      renderGcal();
+      var pushed = gcal.lastPush || { ok: 0, failed: 0 };
+      if (!err){
+        toast('일정 ' + pushed.ok + '개를 구글 캘린더에 올렸어요');
+        return;
+      }
+      var failedN = (err.failed && err.failed.length) || 0;
+      if (failedN) toast(pushed.ok + '개를 올렸고 ' + failedN + '개는 남았어요. 잠시 뒤 다시 시도해 주세요');
+      else toast(gcalErrText(err));
+    }, { content: true });
+  }
+
+  /* 못 올린 일정만 다시 올린다 */
+  function gcalRetryFailed(){
+    var ids = [];
+    for (var i = 0; i < gcal.failed.length; i++){
+      if (C.findItem(state.data, 'events', gcal.failed[i].id)) ids.push(gcal.failed[i].id);
+    }
+    if (!ids.length){ gcal.failed = []; renderGcal(); toast('다시 올릴 일정이 없어요'); return; }
+    gcal.failed = [];
+    gcalBulkUpload(ids);
   }
 
   /* =============================== 이벤트 =============================== */
@@ -3868,6 +4270,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'gcal-disconnect': gcalDisconnect(); break;
       case 'gcal-sync': gcalSyncNowAction(); break;
       case 'gcal-push-all': gcalPushAllLocal(); break;
+      case 'gcal-retry-failed': gcalRetryFailed(); break;
+      case 'gcal-dedupe': gcalDedupe(); break;
       case 'export': exportJSON(); break;
       case 'import': var f = byId('importFile'); if (f) f.click(); break;
       case 'reset': openReset(); break;
