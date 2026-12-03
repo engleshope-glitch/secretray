@@ -122,29 +122,94 @@ html[data-theme="dark"] .logo{box-shadow:0 6px 16px rgba(0,0,0,.45),0 0 0 1px rg
 .link-btn:active{background:var(--card-2)}
 .link-btn .lb-i{font-size:12px;line-height:1}
 /* 홈 타일 편집 시트 */
-.tile-edit{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.tile-row{border:1px solid var(--line);border-radius:14px;padding:10px 11px;background:var(--card)}
-.tile-row.is-off{background:var(--card-2);border-style:dashed}
-.tile-top{display:flex;align-items:center;gap:9px}
-.tile-eye{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:15px;flex:none;line-height:1}
-.tile-eye.on{background:var(--accent-soft);border-color:transparent}
-.tile-name{flex:1;min-width:0}
-.tile-name b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.02em}
-.tile-name span{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile-move{display:flex;gap:4px;flex:none}
-.tile-move button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:10px;display:grid;place-items:center;line-height:1}
-.tile-move button:disabled{opacity:.32}
-.tile-move button:active:not(:disabled){transform:scale(.94)}
-.tile-bottom{display:flex;align-items:center;gap:7px;margin-top:9px}
-.tile-size{display:flex;gap:2px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:2px;flex:1}
-.tile-size button{flex:1;height:27px;padding:0 8px;border-radius:8px;font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:-.02em}
-.tile-size button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12)}
-html[data-theme="dark"] .tile-size button.on{background:#1b2534}
-.tile-hint{font-size:10.5px;font-weight:700;color:var(--muted);flex:none}
 .tile-empty{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:26px 16px}
 .tile-empty b{font-size:14px;font-weight:800}
 .tile-empty span{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.55}
 .tile-empty .btn{flex:none;margin-top:8px;height:38px;padding:0 16px;font-size:13px}
+
+/* ============================================================================
+   v1.16: 홈 화면 직접 편집 — 설정창 없이 홈 그리드 위에서 바로 고친다.
+   · 편집 바(편집 완료 · ＋ 타일 추가 · 기본값 초기화)는 위에 붙어 따라온다.
+   · 카드마다 ⠿ 끌기 · ◀▲▼▶ 이동 · ▭ 넓게/◧ 반반 · 분류 · 제목 · 숨기기 · 빼기.
+   ========================================================================== */
+.home-editbar{position:sticky;top:60px;z-index:26;margin:0 0 11px;padding:9px 11px 10px;border-radius:14px;
+  background:var(--card);border:1px solid rgba(79,70,229,.34);box-shadow:0 10px 24px rgba(16,24,40,.12)}
+html[data-theme="dark"] .home-editbar{border-color:#31396b;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.heb-row{display:flex;align-items:center;gap:8px}
+.heb-title{font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:var(--accent)}
+.heb-hint{flex:1;min-width:0;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heb-done{flex:none;height:32px;padding:0 12px;border-radius:9px;background:var(--accent-solid);color:#fff;font-size:12px;font-weight:800;letter-spacing:-.01em}
+.heb-done:active{transform:scale(.97)}
+.heb-row2{display:flex;gap:6px;margin-top:8px}
+.heb-btn{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card-2);font-size:11.5px;font-weight:800;color:var(--accent);letter-spacing:-.01em}
+.heb-btn[aria-expanded="true"]{background:var(--accent-soft);border-color:rgba(79,70,229,.4)}
+.heb-add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.heb-addbtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--card);text-align:left}
+.heb-addbtn b{font-size:12px;font-weight:800;letter-spacing:-.01em}
+.heb-addbtn span{font-size:10.5px;font-weight:700;color:var(--muted)}
+.heb-addbtn:active{transform:scale(.98)}
+.heb-note{grid-column:1 / -1;font-size:10.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.lbl-n{font-size:11px;font-weight:700;color:var(--muted);margin-left:3px}
+
+/* 편집 중에는 인사말·도구 줄을 접어 홈 그리드가 화면을 넓게 쓴다 */
+body.home-editing .hero,
+body.home-editing .home-tools{display:none}
+body.home-editing .dash .card{position:relative;border-style:dashed;border-color:rgba(79,70,229,.32)}
+body.home-editing .dash .card .tile-body{opacity:.66;pointer-events:none;user-select:none}
+body.home-editing .dash .card .tile-body .card-h{display:none}
+body.home-editing .dash .card.is-off{background:var(--card-2);border-color:var(--line)}
+body.home-editing .dash .card.is-off .teh{opacity:.7}
+
+/* 카드 위 조작 줄 */
+.teh{display:flex;flex-direction:column;gap:6px;margin:-3px -3px 10px;padding:7px 8px;border-radius:12px;
+  background:var(--accent-soft);border:1px solid rgba(79,70,229,.22)}
+html[data-theme="dark"] .teh{background:#1a1f38;border-color:#2b3357}
+.teh-top{display:flex;align-items:center;gap:6px}
+.teh-drag{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card);
+  color:var(--muted);font-size:15px;line-height:1;display:grid;place-items:center;cursor:grab;touch-action:none}
+.teh-drag:active{cursor:grabbing;transform:scale(.96)}
+.teh-name{flex:1;min-width:0;font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:var(--accent);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teh-ib{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card);
+  color:var(--muted);font-size:13px;line-height:1;display:grid;place-items:center}
+.teh-ib.is-off{background:var(--card-2)}
+.teh-ib.teh-del{color:var(--neg)}
+.teh-mid{display:flex;align-items:center;gap:8px}
+.teh-move{display:flex;gap:4px}
+.teh-move button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);
+  color:var(--text);font-size:11px;line-height:1;display:grid;place-items:center}
+.teh-move button:disabled{opacity:.3}
+.teh-move button:active:not(:disabled){transform:scale(.94);background:var(--accent-soft)}
+.teh-size{margin-left:auto;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card);color:var(--accent);font-size:11.5px;font-weight:800;white-space:nowrap}
+.teh-size:active{transform:scale(.97)}
+.teh-cat{display:flex;gap:6px}
+.teh-sel,.teh-title{height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card);
+  color:var(--text);font-size:12px;font-weight:700;padding:0 8px;min-width:0}
+.teh-sel{flex:0 1 auto;max-width:46%}
+.teh-title{flex:1 1 auto}
+.teh-title::placeholder{color:var(--muted);font-weight:600}
+
+/* 끌어서 옮기기 */
+body.tile-dragging{cursor:grabbing}
+body.tile-dragging .dash .card .tile-body{pointer-events:none}
+.dash .card.is-dragging{opacity:.42}
+.dash .card.is-dragging .teh{box-shadow:0 12px 26px rgba(16,24,40,.22)}
+.dash .card[data-drop]{outline:2px dashed var(--accent);outline-offset:2px}
+.dash .card[data-drop]::after{content:'';position:absolute;left:6px;right:6px;height:3px;border-radius:2px;background:var(--accent-solid)}
+.dash .card[data-drop="before"]::after{top:-8px}
+.dash .card[data-drop="after"]::after{bottom:-8px}
+
+/* v1.16: 완료된 일정 — 가운데 줄 + 살짝 흐리게 (홈 일정 타일 · 일정 목록 · 이 날 일정) */
+.row.is-done{padding:8px 2px;border-radius:12px;background:rgba(107,114,128,.055)}
+html[data-theme="dark"] .row.is-done{background:rgba(148,163,184,.07)}
+.row.is-done .row-main{opacity:.6}
+.row.is-done .row-title{text-decoration:line-through;text-decoration-thickness:1.6px;text-underline-offset:2px;color:var(--muted)}
+.row.is-done .dday,.row.is-done .kind,.row.is-done .row-sub{opacity:.72}
+.row.is-done .ck.on{background:var(--pos);border-color:var(--pos);color:#fff}
+html[data-theme="dark"] .row.is-done .ck.on{color:#06281c}
+.cal-chip.is-done{opacity:.62}
+.cal-chip.is-done .cn{text-decoration:line-through;text-decoration-thickness:1.4px}
 /* v1.15: 설정 — 기념일 표시 3가지 · 달력 토글 */
 .opt-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .opt{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left}
@@ -943,7 +1008,20 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
     <div class="home-tools">
       <button class="link-btn" type="button" data-action="home-edit"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>홈 타일 편집</button>
     </div>
-    <!-- v1.15: 홈 타일은 설정(시작 탭·홈 타일 편집)의 이 기기 설정 순서·숨김·넓게/반반대로 그린다. -->
+    <!-- v1.16: 홈 화면 자체를 편집 모드로 — 설정창이 레이아웃을 가리지 않는다. -->
+    <div class="home-editbar" id="homeEditBar" hidden>
+      <div class="heb-row">
+        <b class="heb-title">홈 타일 편집</b>
+        <span class="heb-hint">끌어서 옮기거나 ◀▲▼▶</span>
+        <button class="heb-done" type="button" data-action="home-edit-done">편집 완료</button>
+      </div>
+      <div class="heb-row2">
+        <button class="heb-btn" type="button" data-action="tile-add-open" id="homeAddBtn" aria-expanded="false">＋ 타일 추가</button>
+        <button class="heb-btn" type="button" data-action="home-reset">기본값 초기화</button>
+      </div>
+      <div class="heb-add" id="homeAddRow" hidden></div>
+    </div>
+    <!-- v1.16: 홈 타일은 이 기기 설정(순서·크기·숨김·타일별 분류·제목)대로 그린다. -->
     <div class="dash" id="homeDash"></div>
   </section>
 
@@ -1082,7 +1160,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.15</span>
+      <span class="page-sub">v1.16</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1105,8 +1183,15 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
       <section class="card" id="homeLayoutCard">
         <div class="card-h"><h2>홈 화면</h2><span class="sub">이 기기에만 저장</span></div>
         <div class="field"><div class="lbl">시작 탭 — 앱을 열면 처음 보여 줄 탭</div><div class="chips" id="startTabChips"></div></div>
-        <div class="btn-row"><button class="btn" type="button" data-action="home-edit">홈 타일 편집</button></div>
-        <p class="card-note">시작 탭과 홈 타일의 순서·숨김·넓게/반반은 <b>이 기기(브라우저)에만</b> 저장됩니다. 폰·태블릿·PC에서 각각 다르게 맞춰도 되고, 클라우드 동기화로 다른 기기에 넘어가지 않습니다.</p>
+        <div class="field"><div class="lbl">홈 타일 <span id="homeTileCount" class="lbl-n"></span></div>
+          <p class="card-note" id="homeTileSummary" style="margin-top:0">—</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" data-action="home-edit">홈 화면에서 편집</button>
+            <button class="btn" type="button" data-action="home-edit-add">＋ 타일 추가</button>
+          </div>
+        </div>
+        <p class="card-note">편집은 <b>홈 화면 자체</b>에서 합니다 — 설정창이 레이아웃을 가리지 않아요. 타일을 끌거나 <b>◀ ▲ ▼ ▶</b>로 옮기고, <b>넓게 ↔ 반반</b>·<b>숨김</b>·<b>빼기</b>를 바로 할 수 있습니다. 같은 타일을 여러 장 놓고 <b>업무 할 일 · 개인 할 일</b>처럼 분류를 따로 지정할 수 있어요.</p>
+        <p class="card-note">타일 구성·순서·크기·타일별 분류·제목은 <b>이 기기(브라우저)에만</b> 저장됩니다. 폰·태블릿·PC에서 각각 다르게 맞춰도 되고, 클라우드 동기화로 다른 기기에 넘어가지 않습니다.</p>
       </section>
       <section class="card" id="displayCard">
         <div class="card-h"><h2>일정 · 달력 표시</h2><span class="sub">이 기기에만</span></div>
@@ -1134,7 +1219,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.15</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.16</span></div>
       </section>
     </div>
   </section>
@@ -1158,7 +1243,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.15',
+  APP_VERSION: 'v1.16',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -1186,14 +1271,19 @@ var SECRETARY = {
     { key: 'ai',        label: 'AI 허브',  emoji: '🤖', hash: ['ai'] },
     { key: 'shortcuts', label: '바로가기', emoji: '🔗', hash: ['shortcuts', 'links'] }
   ],
-  /* v1.15: 홈 타일 5종 — v1.14 의 카드 5장과 같다. 기기별 순서/숨김/'넓게·반반'은 이 목록의 키로 저장한다. */
+  /* v1.16: 홈 타일 5종 — 이제 '타일 종류'다. 같은 종류를 여러 장 놓을 수 있어(중복 타일),
+     순서·크기·숨김·분류·제목은 타일마다 다른 id 로 저장한다.
+     `sort` 는 기분류(분류를 고를 수 있는) 종류를 뜻한다 — 일정·할 일·메모만 분류를 지정할 수 있다. */
   HOME_TILES: [
-    { key: 'events',    name: '일정',     sub: '오늘 · D-Day',    emoji: '📋', size: 'half' },
-    { key: 'todos',     name: '할 일',    sub: '분류별 남은 일',  emoji: '✅', size: 'half' },
-    { key: 'memos',     name: '메모',     sub: '제목 + 본문',     emoji: '📝', size: 'half' },
+    { key: 'events',    name: '일정',     sub: '오늘 · D-Day',    emoji: '📋', size: 'half', sort: 'event' },
+    { key: 'todos',     name: '할 일',    sub: '분류별 남은 일',  emoji: '✅', size: 'half', sort: 'todo' },
+    { key: 'memos',     name: '메모',     sub: '제목 + 본문',     emoji: '📝', size: 'half', sort: 'memo' },
     { key: 'ai',        name: 'AI 비서',  sub: '프롬프트 · 복사', emoji: '🤖', size: 'wide' },
     { key: 'shortcuts', name: '바로가기', sub: '자주 쓰는 사이트', emoji: '🔗', size: 'wide' }
-  ]
+  ],
+  /* v1.16: 한 기기에 놓을 수 있는 타일 수 — 중복 추가를 마구 눌러도 화면이 무너지지 않게 */
+  TILE_MAX: 40,
+  TILE_TITLE_MAX: 24
 };
 
 /* ------------------------------ 기본값 ------------------------------ */
@@ -1266,12 +1356,60 @@ function sNormalizeStartTab(v){
   }
   return 'home';
 }
+/* v1.16: 타일마다 다른 id — 같은 종류를 여러 장 놓을 수 있게 됐다.
+   v1.15 저장분(`{key,size,hidden}`)은 종류 키를 그대로 id 로 써서 예전 배치가 그대로 살아난다. */
+function sCleanTileId(raw){
+  var v = (typeof raw === 'string') ? raw.trim() : '';
+  if (!v || v.length > 40) return '';
+  return /^[A-Za-z0-9_-]+$/.test(v) ? v : '';
+}
+function sNextTileId(type, used){
+  var id = type, n = 2;
+  while (used && used[id]){ id = type + '-' + n; n += 1; }
+  return id;
+}
+/* v1.16: 반반 타일의 열 — 'l'(왼쪽) / 'r'(오른쪽). '' 이면 내용 높이를 보고 낮은 쪽에 넣는다. */
+function sNormalizeTileCol(c){ return (c === 'l' || c === 'r') ? c : ''; }
+/* 기본 배치의 열 — v1.14/v1.15 와 같은 모양(왼쪽 일정 / 오른쪽 할 일 + 메모, AI·바로가기는 전체 폭) */
+var TILE_DEFAULT_COL = { events: 'l', todos: 'r', memos: 'r', ai: '', shortcuts: '' };
+function sDefaultTileCol(type){ return TILE_DEFAULT_COL[type] || ''; }
+/* 타일이 보여 줄 분류 — 'all' 또는 분류 id(work, personal, anniversary, cat_…, k_…) */
+function sNormalizeTileFilter(f){
+  if (f === null || f === undefined) return 'all';
+  var v = (typeof f === 'string') ? f.trim().toLowerCase() : '';
+  if (!v || v === 'all') return 'all';
+  return sCleanKindId(v) || 'all';
+}
+function sNormalizeHomeTile(raw, used){
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  var type = (typeof raw.type === 'string') ? raw.type : ((typeof raw.key === 'string') ? raw.key : '');
+  var def = sHomeTileDef(type);
+  if (!def) return null;
+  var legacy = (typeof raw.id !== 'string');          /* v1.15 항목: key 만 있고 id 가 없다 */
+  var id = sCleanTileId(raw.id);
+  if (!id || (used && used[id])) id = sNextTileId(type, used);
+  var size = (raw.size === 'wide' || raw.size === 'half') ? raw.size : (def.size || 'half');
+  var title = sClean(raw.title, SECRETARY.TILE_TITLE_MAX).replace(/\n+/g, ' ').trim();
+  var col = sNormalizeTileCol(raw.col);
+  if (legacy && raw.col === undefined) col = sDefaultTileCol(type);
+  return {
+    id: id,
+    type: type,
+    size: size,
+    hidden: raw.hidden === true,
+    filter: def.sort ? sNormalizeTileFilter(raw.filter) : 'all',
+    title: title,
+    col: col
+  };
+}
 function sDefaultHomeLayout(){
-  var tiles = [], i;
+  var tiles = [], i, d;
   for (i = 0; i < SECRETARY.HOME_TILES.length; i++){
-    tiles.push({ key: SECRETARY.HOME_TILES[i].key, size: SECRETARY.HOME_TILES[i].size, hidden: false });
+    d = SECRETARY.HOME_TILES[i];
+    tiles.push({ id: d.key, type: d.key, size: d.size, hidden: false, filter: 'all', title: '', col: sDefaultTileCol(d.key) });
   }
   return {
+    v: 2,
     startTab: 'home',
     tiles: tiles,
     /* v1.15: 표시 설정 — 모두 이 기기에서만 쓰는 값 */
@@ -1285,6 +1423,7 @@ function sNormalizeHomeLayout(raw){
   var def = sDefaultHomeLayout();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return def;
   var out = {
+    v: 2,
     startTab: sNormalizeStartTab(raw.startTab),
     tiles: [],
     anniversary: sNormalizeAnniversaryMode(raw.anniversary),
@@ -1292,22 +1431,24 @@ function sNormalizeHomeLayout(raw){
     terms: raw.terms === true,
     weekNumbers: raw.weekNumbers === true
   };
-  var seen = {}, i, e, key, size, hidden;
+  var used = {}, types = {}, i, t;
   var list = Array.isArray(raw.tiles) ? raw.tiles : [];
-  for (i = 0; i < list.length; i++){
-    e = list[i];
-    if (!e || typeof e !== 'object' || Array.isArray(e)) continue;
-    key = typeof e.key === 'string' ? e.key : '';
-    if (!sHomeTileDef(key) || seen[key] === 1) continue;
-    size = (e.size === 'wide' || e.size === 'half') ? e.size : (sHomeTileDef(key).size || 'half');
-    hidden = e.hidden === true;
-    seen[key] = 1;
-    out.tiles.push({ key: key, size: size, hidden: hidden });
+  for (i = 0; i < list.length && out.tiles.length < SECRETARY.TILE_MAX; i++){
+    t = sNormalizeHomeTile(list[i], used);
+    if (!t) continue;
+    used[t.id] = 1;
+    types[t.type] = (types[t.type] || 0) + 1;
+    out.tiles.push(t);
   }
-  /* 목록에 빠진 타일은 기본 순서대로 뒤에 붙인다(예전 저장분·설정이 깨져도 5개가 모두 남게) */
+  /* 한 종류도 없는 경우에만 그 종류를 기본 순서대로 뒤에 붙인다 — 중복 타일은 그대로 둔다.
+     (설정이 깨지거나 예전 저장분이어도 다섯 종류는 모두 남는다) */
   for (i = 0; i < def.tiles.length; i++){
-    if (seen[def.tiles[i].key] !== 1) out.tiles.push({ key: def.tiles[i].key, size: def.tiles[i].size, hidden: false });
+    if (types[def.tiles[i].type]) continue;
+    if (out.tiles.length >= SECRETARY.TILE_MAX) break;
+    out.tiles.push(def.tiles[i]);
+    used[def.tiles[i].id] = 1;
   }
+  if (!out.tiles.length) return def;
   return out;
 }
 /* 주소 해시로 들어온 탭(#todos · #/todos · #tab=todos) — 없으면 '' */
@@ -1931,7 +2072,13 @@ function sEventKindRank(k){
   var v = sNormalizeEventKind(k);
   return v === 'work' ? 0 : (v === 'personal' ? 1 : (v === 'anniversary' ? 2 : 3));
 }
-function sNormalizeEventFilter(f){ return (f === 'work' || f === 'personal' || f === 'anniversary') ? f : 'all'; }
+/* v1.16: 맞춤 일정 분류(cat_…)도 필터로 쓸 수 있다 — 홈 일정 타일에 '현장 일정'처럼 분류를 지정하기 위해.
+   모르는 모양이면 전체('all') 로 돌린다. */
+function sNormalizeEventFilter(f){
+  if (f === 'work' || f === 'personal' || f === 'anniversary') return f;
+  var id = sCleanKindId(f);
+  return (id && !sIsBuiltInEventKind(id)) ? id : 'all';
+}
 /* ------------------------------ v1.14: 분류 id ------------------------------
    할 일·메모의 분류 id 는 `work`(업무)·`personal`(개인) 과 사용자가 만든
    `cat_...`(할 일)·`k_...`(메모) 다. v1.13 까지는 업무/개인만 알아 모르는 값을 `work` 로
@@ -3181,12 +3328,14 @@ function sTodoTabsHtml(data, filter, opts){
   var cats = sEnsureKnownTodoCategories(data);
   var c = sTodoCounts(data);
   var f = sNormalizeTodoFilter(filter);
-  var html = '<button type="button" class="cat-tab' + (f === 'all' ? ' on' : '') + '" role="tab" aria-selected="' + (f === 'all' ? 'true' : 'false') + '" data-filter="all">' +
+  /* v1.16: 홈 타일 안에서는 타일별 필터(data-tfilter)로 쓴다 */
+  var at = o.attr || 'data-filter';
+  var html = '<button type="button" class="cat-tab' + (f === 'all' ? ' on' : '') + '" role="tab" aria-selected="' + (f === 'all' ? 'true' : 'false') + '" ' + at + '="all">' +
     '전체<span class="cat-n">' + c.all + '</span></button>';
   for (var i = 0; i < cats.length; i++){
     var cat = cats[i];
     var n = c.byKind[cat.id] || 0;
-    html += '<button type="button" class="cat-tab c-' + sEsc(cat.color) + (f === cat.id ? ' on' : '') + '" role="tab" aria-selected="' + (f === cat.id ? 'true' : 'false') + '" data-filter="' + sEsc(cat.id) + '">' +
+    html += '<button type="button" class="cat-tab c-' + sEsc(cat.color) + (f === cat.id ? ' on' : '') + '" role="tab" aria-selected="' + (f === cat.id ? 'true' : 'false') + '" ' + at + '="' + sEsc(cat.id) + '">' +
       '<i class="cat-dot" aria-hidden="true"></i>' + sEsc(sTodoCategoryLabel(cat)) + '<span class="cat-n">' + n + '</span></button>';
   }
   if (!o.noManage){
@@ -3260,12 +3409,14 @@ function sMemoTabsHtml(data, filter, opts){
   var kinds = sMemoKinds(data);
   var c = sMemoCounts(data);
   var f = sNormalizeMemoFilter(filter);
-  var html = '<button type="button" class="cat-tab' + (f === 'all' ? ' on' : '') + '" role="tab" aria-selected="' + (f === 'all' ? 'true' : 'false') + '" data-mfilter="all">' +
+  /* v1.16: 홈 타일 안에서는 타일별 필터(data-tmfilter)로 쓴다 */
+  var at = o.attr || 'data-mfilter';
+  var html = '<button type="button" class="cat-tab' + (f === 'all' ? ' on' : '') + '" role="tab" aria-selected="' + (f === 'all' ? 'true' : 'false') + '" ' + at + '="all">' +
     '전체<span class="cat-n">' + c.all + '</span></button>';
   for (var i = 0; i < kinds.length; i++){
     var k = kinds[i];
     var on = (f === k.id);
-    html += '<button type="button" class="cat-tab cat-mk c-' + sEsc(k.color) + (on ? ' on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-mfilter="' + sEsc(k.id) + '">' +
+    html += '<button type="button" class="cat-tab cat-mk c-' + sEsc(k.color) + (on ? ' on' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" ' + at + '="' + sEsc(k.id) + '">' +
       (k.emoji ? '<span class="cat-em">' + sEsc(k.emoji) + '</span>' : '<i class="cat-dot" aria-hidden="true"></i>') + sEsc(k.name) + '<span class="cat-n">' + (c.byKind[k.id] || 0) + '</span></button>';
   }
   html += '<button type="button" class="cat-tab cat-add" data-action="memo-kind-manage" aria-label="메모 분류 관리">＋</button>';
@@ -4925,7 +5076,9 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts, data){
     '</li>';
   }
   return '<li class="row' + (e.done ? ' is-done' : '') + '" data-id="' + sEsc(e.id) + '">' +
-    '<button type="button" class="ck' + (e.done ? ' on' : '') + '" data-action="event-toggle" data-id="' + sEsc(e.id) + '" aria-label="일정 완료 표시">✓</button>' +
+    '<button type="button" class="ck' + (e.done ? ' on' : '') + '" data-action="event-toggle" data-id="' + sEsc(e.id) +
+      '" aria-pressed="' + (e.done ? 'true' : 'false') + '" title="' + (e.done ? '완료 취소' : '완료로 표시') +
+      '" aria-label="' + (e.done ? '완료 취소' : '일정 완료 표시') + '">✓</button>' +
     '<div class="row-main" data-action="event-edit" data-id="' + sEsc(e.id) + '">' +
       '<div class="row-top">' +
         '<span class="dday t-' + tone + '">' + sEsc(badge) + '</span>' +
@@ -4974,10 +5127,13 @@ function sRenderHomeEvents(data, todayKey, filter, opts){
   var f = sNormalizeEventFilter(filter);
   /* v1.9: 사용자가 '지난 일정'을 펼쳤는지 — 다시 그려도 그 상태로 그린다 */
   var pastOpen = !!(opts && opts.pastOpen);
+  /* v1.16: 분류를 지정한 홈 타일 — '전체'로 바꾸는 버튼 대신 그 분류로 더하라고 안내한다 */
+  var fixed = !!(opts && opts.fixed);
   var b = sEventBuckets(data, todayKey, f);
   var idx = sSeriesIndex(data);
   if (!b.today.length && !b.upcoming.length && !b.past.length){
     if (f !== 'all'){
+      if (fixed) return sEmptyBlock('\uD83D\uDDD3', sEventKindLabel(f) + ' 일정이 없어요', '위의 「＋ 추가」로 넣으면 이 타일에 바로 보여요.', '', '');
       return sEmptyBlock('\uD83D\uDDD3', sEventKindLabel(f) + ' 일정이 없어요', '「전체」로 바꾸면 다른 일정도 볼 수 있어요.', 'ev-filter-all', '전체 보기');
     }
     return sEmptyBlock('🗓', '오늘·앞으로 일정이 없어요', '일정을 넣어 두면 D-Day가 홈에 바로 뜹니다.', 'event-add', '첫 일정 추가');
@@ -5089,8 +5245,9 @@ function sBulkKindPlan(data, ids, kind){
   return { kind: want, selected: (ids || []).length, targets: targets.length, changedIds: changed, unchanged: unchanged };
 }
 
-function sRenderHomeTodos(data, filter){
+function sRenderHomeTodos(data, filter, opts){
   /* v1.14: 홈 할 일 카드도 할 일 탭과 같은 분류 탭·배지를 쓴다(최대 5줄, 섹션 머리 없이) */
+  var fixed = !!(opts && opts.fixed);
   var f = sNormalizeTodoFilter(filter);
   var sections = sTodoSections(data, f);
   var shown = 0, total = 0;
@@ -5106,6 +5263,10 @@ function sRenderHomeTodos(data, filter){
   }
   if (!shown){
     var label = f === 'all' ? null : sTodoCategoryOf(sEnsureKnownTodoCategories(data), f);
+    if (label && fixed){
+      return sEmptyBlock('✅', '‘' + label.name + '’에 남은 할 일이 없어요',
+        '위의 「＋ 추가」로 적으면 이 타일에 바로 보여요.', '', '');
+    }
     return sEmptyBlock('✅',
       label ? ('‘' + label.name + '’에 남은 할 일이 없어요') : '남은 할 일이 없어요',
       label ? '「전체」로 바꾸면 다른 분류의 할 일도 볼 수 있어요.' : '할 일을 적어 두면 여기서 바로 체크할 수 있어요.',
@@ -5186,15 +5347,20 @@ function sRenderMemos(data, filter){
 }
 
 /* 홈 대시보드 미리보기 — 고정된 메모가 먼저, 최대 4개 */
-function sRenderHomeMemos(data, max, filter){
+function sRenderHomeMemos(data, max, filter, opts){
   var n = max || 4;
+  var fixed = !!(opts && opts.fixed);
   var f = sNormalizeMemoFilter(filter);
   var all = sFilterMemos(data, f);
+  if (!sFilterMemos(data, 'all').length && f !== 'all' && fixed){
+    return sEmptyBlock('📝', '메모가 아직 없어요', '위의 「＋ 추가」로 적으면 이 타일에 바로 보여요.', '', '');
+  }
   if (!sMemoList(data).length){
     return sEmptyBlock('📝', '메모가 아직 없어요', '짧은 생각이나 잊지 말 것을 날짜와 함께 적어 두세요.', 'go-memos', '첫 메모 쓰기');
   }
   if (!all.length){
     var def = sMemoKindOf(sMemoKinds(data), f);
+    if (fixed) return sEmptyBlock('📝', '‘' + sMemoKindLabel(def) + '’ 메모가 없어요', '위의 「＋ 추가」로 적으면 이 타일에 바로 보여요.', '', '');
     return sEmptyBlock('📝', '‘' + sMemoKindLabel(def) + '’ 메모가 없어요', '「전체」로 바꾸면 다른 메모도 볼 수 있어요.', 'memo-filter-all', '전체 보기');
   }
   var list = all.slice(0, n);
@@ -5406,6 +5572,7 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
       var ev = bar.ev;
       var chipCls = 'cal-chip ' + sEventKindClass(ev.kind, data) +
         (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '') +
+        (ev.done ? ' is-done' : '') +
         ((bar.c1 > bar.c0 || bar.contL || bar.contR) ? ' multi' : '');
       var label = sEsc(ev.title);
       html += '<div class="' + chipCls + '"' + (bar.room ? ' data-room="1"' : '') + ' style="--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) +
@@ -5674,8 +5841,12 @@ var SecretaryCore = {
   DEVICE_KEY: SECRETARY.DEVICE_KEY,
   START_TABS: SECRETARY.START_TABS,
   HOME_TILES: SECRETARY.HOME_TILES,
+  TILE_MAX: SECRETARY.TILE_MAX,
+  TILE_TITLE_MAX: SECRETARY.TILE_TITLE_MAX,
   homeTileDef: sHomeTileDef,
   homeTileKeys: sHomeTileKeys,
+  nextTileId: sNextTileId,
+  normalizeTileFilter: sNormalizeTileFilter,
   normalizeStartTab: sNormalizeStartTab,
   defaultHomeLayout: sDefaultHomeLayout,
   normalizeHomeLayout: sNormalizeHomeLayout,
@@ -5818,7 +5989,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
      state.data(→ localStorage 저장 문서 · Supabase secretary_state · JSON 내보내기)에는
      절대 들어가지 않으므로, 클라우드 병합·올리기에서 다른 기기 설정을 덮거나 섞을 수 없다. */
   var DEVICE_KEY = C.DEVICE_KEY;
-  var device = null;                 /* { startTab, tiles: [{key,size,hidden}] } */
+  var device = null;                 /* { v:2, startTab, tiles: [{id,type,size,hidden,filter,title,col}] } */
   var dashSig = '';                  /* 지금 그려진 홈 타일 배치 서명 */
   var dashNeedsBalance = false;      /* 새로 그린 뒤 두 열 높이를 한 번 맞출지 */
   var lastWide = null;
@@ -5844,10 +6015,6 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
   function saveDevice(){
     try { if (window.localStorage) window.localStorage.setItem(DEVICE_KEY, JSON.stringify(device)); } catch (e) {}
-  }
-  function deviceTile(key){
-    for (var i = 0; i < device.tiles.length; i++) if (device.tiles[i].key === key) return device.tiles[i];
-    return null;
   }
   function visibleTiles(){
     var out = [];
@@ -5962,6 +6129,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         /* v1.15: 이 기기 화면 설정(시작 탭·홈 타일) — 검사·다른 창 동기화용 */
         layout: function(){ return device; },
         deviceKey: DEVICE_KEY,
+        /* v1.16: 홈 타일 직접 편집 — 검사용 */
+        editHome: function(on){ if (on) enterHomeEdit(); else exitHomeEdit(); },
+        tiles: function(){ return device.tiles.slice(); },
+        addTile: function(type){ addTile(type); },
         sync: function(){ return sync; },
         gcal: function(){ return gcal; },
         gcalSyncNow: function(cb){ return gcalRunSync(cb); },
@@ -7449,6 +7620,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   /* =============================== 이벤트 =============================== */
   function bind(){
     document.addEventListener('click', onClick);
+    /* v1.16: 홈 타일 끌어서 옮기기 — 마우스·터치·펜을 한 번에(Pointer Events) */
+    document.addEventListener('pointerdown', onTileDragStart);
     document.addEventListener('submit', onSubmit);
     document.addEventListener('input', onInput);
     document.addEventListener('change', onInput);
@@ -7486,6 +7659,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function onClick(ev){
     var t = ev.target;
     if (!t || typeof t.closest !== 'function') return;
+    /* v1.16: 타일을 끌어 옮긴 직후의 클릭은 한 번 흘린다 */
+    if (dragGuard && Date.now() < dragGuard){ dragGuard = 0; return; }
 
     var actionEl = t.closest('[data-action]');
     if (actionEl && actionEl.getAttribute('data-action') === 'sheet-bg'){
@@ -7501,6 +7676,22 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (pick){
       state.packAI = pick.getAttribute('data-pick-ai');
       renderAI();
+      return;
+    }
+    /* v1.16: 홈 타일 안의 분류 탭 — 그 타일만 바뀐다(다른 타일·일정 탭은 그대로) */
+    var tfilter = t.closest('[data-tfilter]');
+    if (tfilter){
+      setTileViewByEl(tfilter, tfilter.getAttribute('data-tfilter'));
+      return;
+    }
+    var tmfilter = t.closest('[data-tmfilter]');
+    if (tmfilter){
+      setTileViewByEl(tmfilter, tmfilter.getAttribute('data-tmfilter'));
+      return;
+    }
+    var tefilter = t.closest('[data-tefilter]');
+    if (tefilter){
+      setTileViewByEl(tefilter, tefilter.getAttribute('data-tefilter'));
       return;
     }
     var filter = t.closest('[data-filter]');
@@ -7612,39 +7803,60 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     switch (action){
       case 'toggle-theme': toggleTheme(); break;
       case 'go-settings': setTab('settings'); break;
-      /* v1.15: 이 기기만의 홈 화면 설정 */
-      case 'home-edit': openHomeEditSheet(); break;
+      /* v1.16: 이 기기만의 홈 화면 — 홈 자체를 편집 모드로 */
+      case 'home-edit': enterHomeEdit(); break;
+      case 'home-edit-add':
+        enterHomeEdit();
+        if (!homeAddOpen) toggleHomeAdd();
+        break;
+      case 'home-edit-done': exitHomeEdit(); break;
       case 'home-reset': resetHomeLayout(); break;
-      case 'tile-vis': toggleTileVisible(el.getAttribute('data-key')); break;
-      case 'tile-up': moveTile(el.getAttribute('data-key'), -1); break;
-      case 'tile-down': moveTile(el.getAttribute('data-key'), 1); break;
-      case 'tile-size': setTileSize(el.getAttribute('data-key'), el.getAttribute('data-size')); break;
+      case 'tile-add-open': toggleHomeAdd(); break;
+      case 'tile-add': addTile(el.getAttribute('data-type')); break;
+      case 'tile-vis': toggleTileVisible(el.getAttribute('data-id')); break;
+      case 'tile-del': deleteTile(el.getAttribute('data-id')); break;
+      case 'tile-move': tileMove(el.getAttribute('data-id'), el.getAttribute('data-dir')); break;
+      case 'tile-size': setTileSize(el.getAttribute('data-id'), el.getAttribute('data-size')); break;
+      case 'tile-event-add':
+        var tevTile = tileById(el.getAttribute('data-id'));
+        openEventSheet(null, null, (tevTile && tileFilterOf(tevTile) !== 'all') ? tileFilterOf(tevTile) : '');
+        break;
+      case 'tile-todo-add':
+        goAddWithKind('todo', el.getAttribute('data-id'));
+        break;
+      case 'tile-memo-add':
+        goAddWithKind('memo', el.getAttribute('data-id'));
+        break;
       case 'start-tab': setStartTab(el.getAttribute('data-tab-key')); break;
       case 'anniv-mode': setAnniversaryMode(el.getAttribute('data-mode')); break;
       case 'cal-toggle': toggleCalOption(el.getAttribute('data-key')); break;
       case 'go-todos':
       case 'focus-todo': setTab('todos'); break;
       case 'go-memos': setTab('memos'); break;
+      case 'go-events': setTab('events'); break;
+      case 'go-ai': setTab('ai'); break;
+      case 'go-shortcuts': setTab('shortcuts'); break;
       case 'memo-focus':
         setTab('memos');
         var memIn = byId('memoInput');
         if (memIn && memIn.focus) setTimeout(function(){ try { memIn.focus(); } catch (e) {} }, 60);
         break;
-      case 'memo-filter-all': setMemoFilter('all'); break;
+      case 'memo-filter-all':
+        if (!setTileViewByEl(el, 'all')) setMemoFilter('all');
+        break;
       case 'memo-edit': openMemoSheet(id); break;
       case 'memo-del': deleteWithUndo('memos', id, '메모'); break;
       case 'memo-pin':
         if (C.toggleMemoPin(state.data, id)){ persist(); renderAll(); }
         break;
-      case 'go-ai': setTab('ai'); break;
-      case 'go-shortcuts': setTab('shortcuts'); break;
-
       case 'event-add': openEventSheet(null); break;
       case 'cal-add': openEventSheet(null, state.calSelected); break;
       case 'cal-prev': shiftMonth(-1); break;
       case 'cal-next': shiftMonth(1); break;
       case 'cal-today': gotoToday(); break;
-      case 'ev-filter-all': setEventFilter('all'); break;
+      case 'ev-filter-all':
+        if (!setTileViewByEl(el, 'all')) setEventFilter('all');
+        break;
       case 'event-edit': openEventSheet(id); break;
       case 'event-toggle':
         if (C.toggleEventDone(state.data, id)){ persist(); renderAll(); }
@@ -7667,7 +7879,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         if (C.toggleTodoPin(state.data, id)){ persist(); renderAll(); }
         break;
       case 'todo-del': deleteWithUndo('todos', id); break;
-      case 'todo-filter-all': setTodoFilter('all'); break;
+      case 'todo-filter-all':
+        if (!setTileViewByEl(el, 'all')) setTodoFilter('all');
+        break;
 
       /* v1.14: 할 일·메모 맞춤 분류 관리 */
       case 'todo-cat-manage': openTodoCatSheet(); break;
@@ -7736,6 +7950,21 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function onInput(ev){
     var t = ev.target;
+    /* v1.16: 홈 타일 편집 — 분류 고르기 · 제목 입력(편집 중인 카드가 사라지지 않게 글자는 그대로 둔다) */
+    if (t && t.getAttribute){
+      var tfId = t.getAttribute('data-tile-filter');
+      if (tfId){ setTileFilter(tfId, t.value); return; }
+      var ttId = t.getAttribute('data-tile-title');
+      if (ttId){
+        var tt = tileById(ttId);
+        if (tt){
+          tt.title = C.clean(t.value, C.TILE_TITLE_MAX).replace(/\n+/g, ' ').trim();
+          saveDevice();
+          if (ev.type === 'change'){ buildHomeDash(); renderHome(); }
+        }
+        return;
+      }
+    }
     if (!t || !t.id) return;
     if (t.id === 'evRepeat'){
       readRepeatDom();
@@ -7792,7 +8021,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function onKey(ev){
     if (ev.key === 'Escape'){
       var root = byId('modalRoot');
-      if ((!root || !root.children.length) && state.selMode){ setSelectMode(false); return; }
+      if (!root || !root.children.length){
+        /* v1.16: 홈 편집 중이면 Esc 로 편집 완료 */
+        if (homeEdit){ leaveHomeEdit(false); return; }
+        if (state.selMode){ setSelectMode(false); return; }
+      }
       closeSheet();
       return;
     }
@@ -7813,7 +8046,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       C.setAnniversaryMode(device.anniversary);
       ensureHomeDash();
       renderAll();
-      refreshTileEditSheet();
+      if (homeEdit) renderHomeAddRow();
       return true;
     }
     if (!ev || ev.key !== C.STORAGE_KEY || !ev.newValue) return false;
@@ -7835,6 +8068,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   /* =============================== 화면 =============================== */
   function setTab(tab, opts){
+    /* v1.16: 홈 편집 중에 다른 탭으로 가면 편집을 접는다(저장은 이미 되어 있다) */
+    if (tab !== 'home' && homeEdit) leaveHomeEdit(true);
     if (tab !== 'events' && state.selMode){
       /* 다른 탭으로 가면 선택 모드를 접는다 */
       state.selMode = false;
@@ -7886,101 +8121,228 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (C.dateKey(now) !== state.lastToday) renderAll();
   }
 
-  /* ---------- v1.15: 홈 타일 배치 (순서·숨김·넓게/반반) ---------- */
-  function homeTileCardHtml(key, size){
-    var open = '<section class="card" data-tile="' + key + '" data-size="' + (size === 'wide' ? 'wide' : 'half') + '">';
-    if (key === 'events'){
-      return open +
-        '<div class="card-h"><h2>오늘 · D-Day</h2><button class="mini-btn" type="button" data-action="event-add">＋ 추가</button></div>' +
-        '<div class="seg-row"><div class="seg sm" id="homeEventFilterSeg"></div></div>' +
-        '<div id="homeEvents"></div></section>';
-    }
-    if (key === 'todos'){
-      return open +
-        '<div class="card-h"><h2>할 일</h2><button class="mini-btn" type="button" data-action="go-todos">전체 보기</button></div>' +
-        '<div class="cat-tabs sm" id="homeTodoFilterSeg" role="tablist" aria-label="홈 할 일 분류 전환"></div>' +
-        '<div id="homeTodos"></div></section>';
-    }
-    if (key === 'memos'){
-      return open +
-        '<div class="card-h"><h2>📝 메모</h2><span class="sub" id="homeMemoSub"></span><button class="mini-btn" type="button" data-action="go-memos">전체 보기</button></div>' +
-        '<div class="cat-tabs sm" id="homeMemoFilterSeg" role="tablist" aria-label="홈 메모 분류 전환"></div>' +
-        '<div id="homeMemos"></div></section>';
-    }
-    if (key === 'ai'){
-      return open +
-        '<div class="card-h"><h2>AI 허브</h2><button class="mini-btn" type="button" data-action="go-ai">열기</button></div>' +
-        '<div class="ai-mini" id="homeAI"></div></section>';
-    }
-    if (key === 'shortcuts'){
-      return open +
-        '<div class="card-h"><h2>바로가기</h2><button class="mini-btn" type="button" data-action="go-shortcuts">관리</button></div>' +
-        '<div class="sc-strip" id="homeShortcuts"></div></section>';
-    }
-    return '';
+  /* ==========================================================================
+     v1.16: 홈 타일 — 중복 배치 · 타일별 분류 · 홈 화면 직접 편집
+     - 타일 하나하나가 id 를 갖는다 → 같은 종류(일정·할 일·메모·AI·바로가기)를 여러 장 놓을 수 있다.
+     - 편집은 설정 시트가 아니라 '홈 화면 자체'에서 한다(설정창이 레이아웃을 가리지 않는다).
+     - 순서·크기·숨김·분류·제목은 이 기기의 localStorage 에만 저장한다(클라우드·백업 제외).
+     ========================================================================== */
+  var homeEdit = false;       /* 홈 화면 직접 편집 모드 */
+  var tileViews = {};         /* '전체' 타일 안에서만 쓰는 임시 분류 — 저장하지 않는다 */
+  var homeAddOpen = false;    /* 편집 바의 ＋ 타일 추가 칩 줄 */
+  var dragState = null;       /* 드래그 중인 타일 */
+  var dragGuard = 0;          /* 드래그 직후의 클릭을 한 번 무시한다 */
+
+  function tileById(id){
+    for (var i = 0; i < device.tiles.length; i++) if (device.tiles[i].id === id) return device.tiles[i];
+    return null;
+  }
+  function tileIndex(id){
+    for (var i = 0; i < device.tiles.length; i++) if (device.tiles[i].id === id) return i;
+    return -1;
+  }
+  /* 편집 중에는 숨긴 타일도 보여야 다시 켤 수 있다 */
+  function dashTiles(){
+    if (homeEdit) return device.tiles.slice();
+    return visibleTiles();
   }
 
+  /* ---------- 타일별 분류 ---------- */
+  function tileSortKind(type){
+    var def = C.homeTileDef(type);
+    return (def && def.sort) ? def.sort : '';
+  }
+  function tileCategories(type){
+    if (type === 'events') return C.eventCategories(state.data);
+    if (type === 'todos') return C.todoCategories(state.data);
+    if (type === 'memos') return C.memoKinds(state.data);
+    return [];
+  }
+  function tileCatOf(type, id){
+    if (!id || id === 'all') return null;
+    var list = tileCategories(type);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  /* 저장된 분류가 지워졌으면 '전체'로 보여 준다(저장값을 함부로 고치지는 않는다) */
+  function tileFilterOf(t){
+    if (t.filter === 'all') return 'all';
+    if (!tileSortKind(t.type)) return 'all';
+    return tileCatOf(t.type, t.filter) ? t.filter : 'all';
+  }
+  /* '전체' 타일 안에서 탭으로 고른 분류 — 타일마다 따로 기억한다 */
+  function tileViewOf(t){
+    if (t.filter !== 'all') return tileFilterOf(t);
+    var v = tileViews[t.id];
+    if (!v || v === 'all') return 'all';
+    return tileCatOf(t.type, v) ? v : 'all';
+  }
+  function tileAutoTitle(t){
+    var def = C.homeTileDef(t.type) || { name: t.type, emoji: '' };
+    var f = tileFilterOf(t);
+    if (f === 'all'){
+      if (t.type === 'events') return '오늘 · D-Day';
+      if (t.type === 'memos') return '📝 메모';
+      if (t.type === 'ai') return 'AI 허브';
+      if (t.type === 'shortcuts') return '바로가기';
+      return def.name;
+    }
+    var c = tileCatOf(t.type, f);
+    var em = (c && c.emoji) ? (c.emoji + ' ') : (def.emoji + ' ');
+    var what = t.type === 'events' ? '일정' : (t.type === 'todos' ? '할 일' : '메모');
+    return em + (c ? c.name : '') + ' ' + what;
+  }
+  function tileTitleOf(t){ return t.title || tileAutoTitle(t); }
+
+  /* ---------- 타일 카드 ---------- */
+  function homeTileTabsHtml(t, f){
+    if (!tileSortKind(t.type) || tileFilterOf(t) !== 'all') return '';
+    if (t.type === 'events') return eventFilterHtml(f, false, 'data-tefilter');
+    if (t.type === 'todos') return C.todoTabsHtml(state.data, f, { noManage: true, attr: 'data-tfilter' });
+    return C.memoTabsHtml(state.data, f, { noManage: true, attr: 'data-tmfilter' });
+  }
+
+  function tileCardHtml(t){
+    var size = (t.size === 'wide') ? 'wide' : 'half';
+    var def = C.homeTileDef(t.type) || { name: t.type, emoji: '' };
+    var fixed = tileFilterOf(t) !== 'all';
+    var actions = '';
+    if (t.type === 'events'){
+      actions = '<button class="mini-btn" type="button" data-action="tile-event-add" data-id="' + C.esc(t.id) + '">＋ 추가</button>';
+    } else if (t.type === 'todos'){
+      actions = fixed
+        ? '<button class="mini-btn" type="button" data-action="tile-todo-add" data-id="' + C.esc(t.id) + '">＋ 추가</button>'
+        : '<button class="mini-btn" type="button" data-action="go-todos">전체 보기</button>';
+    } else if (t.type === 'memos'){
+      actions = fixed
+        ? '<button class="mini-btn" type="button" data-action="tile-memo-add" data-id="' + C.esc(t.id) + '">＋ 추가</button>'
+        : '<button class="mini-btn" type="button" data-action="go-memos">전체 보기</button>';
+    } else if (t.type === 'ai'){
+      actions = '<button class="mini-btn" type="button" data-action="go-ai">열기</button>';
+    } else if (t.type === 'shortcuts'){
+      actions = '<button class="mini-btn" type="button" data-action="go-shortcuts">관리</button>';
+    }
+    var sub = (t.type === 'memos' && !fixed) ? '<span class="sub" data-part="sub"></span>' : '';
+    return '<section class="card home-tile' + (t.hidden ? ' is-off' : '') + '" data-tile="' + C.esc(t.id) +
+      '" data-type="' + t.type + '" data-size="' + size + '" data-pcol="' + (t.col || '') + '"' +
+      (homeEdit ? ' data-edit="1"' : '') + '>' +
+      (homeEdit ? tileEditHeadHtml(t) : '') +
+      '<div class="tile-body">' +
+        '<div class="card-h"><h2>' + C.esc(tileTitleOf(t)) + '</h2>' + sub + actions + '</div>' +
+        (tileSortKind(t.type) && tileFilterOf(t) === 'all'
+          ? '<div class="seg-row"><div class="seg sm" data-part="seg" role="tablist" aria-label="' + C.esc(def.name) + ' 분류 전환"></div></div>'
+          : '') +
+        '<div data-part="list"></div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* 편집 중 카드 맨 위에 붙는 조작 줄 — 끌기 · 숨김 · 빼기 · 좌우/상하 이동 · 넓게↔반반 · 분류 · 제목 */
+  function tileEditHeadHtml(t){
+    var def = C.homeTileDef(t.type) || { name: t.type, emoji: '' };
+    var opts = tileCategories(t.type);
+    var eff = tileFilterOf(t);
+    var sel = '';
+    if (opts.length){
+      sel = '<select class="teh-sel" data-tile-filter="' + C.esc(t.id) + '" aria-label="' + C.esc(def.name) + ' 분류">' +
+        '<option value="all"' + (eff === 'all' ? ' selected' : '') + '>전체</option>';
+      for (var i = 0; i < opts.length; i++){
+        sel += '<option value="' + C.esc(opts[i].id) + '"' + (eff === opts[i].id ? ' selected' : '') + '>' +
+          C.esc((opts[i].emoji ? opts[i].emoji + ' ' : '') + opts[i].name) + '</option>';
+      }
+      sel += '</select>';
+    }
+    var id = C.esc(t.id);
+    return '<div class="teh">' +
+      '<div class="teh-top">' +
+        '<button class="teh-drag" type="button" data-drag="' + id + '" aria-label="끌어서 옮기기" title="끌어서 옮기기">⠿</button>' +
+        '<span class="teh-name">' + C.esc(tileTitleOf(t)) + '</span>' +
+        '<button class="teh-ib' + (t.hidden ? ' is-off' : '') + '" type="button" data-action="tile-vis" data-id="' + id +
+          '" aria-pressed="' + (t.hidden ? 'false' : 'true') + '" aria-label="' + (t.hidden ? '타일 보이기' : '타일 숨기기') +
+          '" title="' + (t.hidden ? '보이기' : '숨기기') + '">' + (t.hidden ? '🙈' : '👁') + '</button>' +
+        '<button class="teh-ib teh-del" type="button" data-action="tile-del" data-id="' + id + '" aria-label="타일 빼기" title="타일 빼기">✕</button>' +
+      '</div>' +
+      '<div class="teh-mid">' +
+        '<div class="teh-move" role="group" aria-label="타일 옮기기">' +
+          '<button type="button" data-action="tile-move" data-id="' + id + '" data-dir="l" aria-label="왼쪽 칸으로" title="왼쪽 칸으로">◀</button>' +
+          '<button type="button" data-action="tile-move" data-id="' + id + '" data-dir="u" aria-label="위로" title="위로">▲</button>' +
+          '<button type="button" data-action="tile-move" data-id="' + id + '" data-dir="d" aria-label="아래로" title="아래로">▼</button>' +
+          '<button type="button" data-action="tile-move" data-id="' + id + '" data-dir="r" aria-label="오른쪽 칸으로" title="오른쪽 칸으로">▶</button>' +
+        '</div>' +
+        '<button class="teh-size" type="button" data-action="tile-size" data-id="' + id + '">' +
+          (t.size === 'wide' ? '◧ 반반' : '▭ 넓게') + '</button>' +
+      '</div>' +
+      '<div class="teh-cat">' + sel +
+        '<input class="teh-title" data-tile-title="' + id + '" maxlength="' + C.TILE_TITLE_MAX + '" value="' + C.esc(t.title || '') +
+          '" placeholder="제목 (비우면 자동)" aria-label="타일 제목">' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------- 배치 그리기 ---------- */
   function homeDashSignature(){
-    var vis = visibleTiles(), out = [], i;
-    for (i = 0; i < vis.length; i++) out.push(vis[i].key + ':' + vis[i].size);
-    return out.join('|') + (isWideHome() ? '#wide' : '#narrow');
+    var list = dashTiles(), out = [], i, t;
+    for (i = 0; i < list.length; i++){
+      t = list[i];
+      out.push(t.id + ':' + t.type + ':' + t.size + ':' + t.filter + ':' + (t.title || '') + ':' + (t.col || '') + ':' + (t.hidden ? 'h' : 'v'));
+    }
+    return out.join('|') + '#' + (isWideHome() ? 'w' : 'n') + (homeEdit ? 'E' : '');
   }
 
-  /* 이 기기 설정대로 홈 타일의 뼈대를 그린다. 안쪽 내용은 renderHome 이 채운다. */
+  /* 이 기기 설정대로 홈 타일의 뼈대를 그린다. 안쪽 내용은 renderHomeTiles 가 채운다.
+     넓은 화면(760px~)에서는 이웃한 '반반' 타일끼리 한 줄(band)이 되어 두 열로 나뉜다. */
   function buildHomeDash(){
     var dash = byId('homeDash');
     if (!dash) return;
-    var vis = visibleTiles();
-    if (!vis.length){
+    var list = dashTiles(), wide = isWideHome();
+    if (!list.length){
       dash.innerHTML = '<section class="card tile-empty"><b>보이는 타일이 없어요</b>' +
         '<span>편집에서 타일을 하나 이상 켜 두면 홈에 바로 나타나요.</span>' +
-        '<button class="btn" type="button" data-action="home-edit">타일 편집</button></section>';
+        '<button class="btn" type="button" data-action="home-edit">홈 타일 편집</button></section>';
       dashSig = homeDashSignature();
       dashNeedsBalance = false;
       return;
     }
-    var wide = isWideHome();
     var html = '', band = [], i, t;
-    function flushBand(){
+    function flush(){
       if (!band.length) return;
-      if (band.length === 1){ html += band[0].html; band = []; return; }
-      var keys = [], cards = [];
-      for (var b = 0; b < band.length; b++){ keys.push(band[b].key); cards.push(band[b].html); }
-      /* 일단 모두 왼쪽 열에 넣고, balanceDash 가 내용 높이를 보고 오른쪽 열로 나눈다 */
-      html += '<div class="dash-band" data-tiles="' + keys.join(',') + '">' +
-        '<div class="dash-col">' + cards.join('') + '</div>' +
-        '<div class="dash-col"></div></div>';
+      if (band.length === 1 || !wide){
+        for (var b = 0; b < band.length; b++) html += tileCardHtml(band[b]);
+        band = [];
+        return;
+      }
+      var ids = [], cards = '';
+      for (var c = 0; c < band.length; c++){ ids.push(band[c].id); cards += tileCardHtml(band[c]); }
+      html += '<div class="dash-band" data-tiles="' + C.esc(ids.join(',')) + '">' +
+        '<div class="dash-col" data-col="l">' + cards + '</div>' +
+        '<div class="dash-col" data-col="r"></div></div>';
       band = [];
     }
-    for (i = 0; i < vis.length; i++){
-      t = vis[i];
-      var cardHtml = homeTileCardHtml(t.key, t.size);
-      if (!cardHtml) continue;
-      /* 넓게 타일은 그 줄 전체, 반반 타일은 이웃한 반반끼리 한 줄에 두 열로 */
-      if (!wide || t.size === 'wide'){
-        flushBand();
-        html += cardHtml;
-      } else {
-        band.push({ key: t.key, html: cardHtml });
-      }
+    for (i = 0; i < list.length; i++){
+      t = list[i];
+      if (!wide || t.size === 'wide'){ flush(); html += tileCardHtml(t); }
+      else band.push(t);
     }
-    flushBand();
+    flush();
     dash.innerHTML = html;
     dashSig = homeDashSignature();
     dashNeedsBalance = wide;
+    /* 좁은 화면은 두 열이 없어 balanceDash 가 돌지 않는다 — 이동 버튼 상태는 여기서도 맞춘다 */
+    if (homeEdit) refreshTileMoveButtons();
   }
 
   function ensureHomeDash(){
-    if (!byId('homeDash') || homeDashSignature() !== dashSig) buildHomeDash();
+    if (!byId('homeDash')) return;
+    if (homeDashSignature() !== dashSig) buildHomeDash();
   }
 
-  /* 한 줄에 반반 타일이 둘 이상이면, 내용 높이를 재서 낮은 쪽에 먼저 넣는다.
-     (기본 순서 일정·할 일·메모 → 왼쪽 일정, 오른쪽 할 일+메모 = v1.14 와 같은 모양)
-     타일을 직접 이동시키며 잰다 — 사본을 만들면 id 가 겹치기 때문. */
+  /* 두 열 나누기 — 타일마다 저장한 열('l'/'r')을 먼저 따르고, 정하지 않은 타일은 내용 높이를 재서
+     낮은 쪽 열에 넣는다. 한쪽 열이 비면 다른 쪽에서 하나 옮겨 빈칸을 남기지 않고,
+     각 열의 마지막 카드가 남는 높이를 채워 두 열의 하단 끝선이 나란히 맞는다. */
   function balanceDash(){
     var dash = byId('homeDash');
     if (!dash) return;
-    var bands = dash.querySelectorAll('.dash-band'), GAP = 13;
+    var bands = dash.querySelectorAll('.dash-band'), GAP = 13, i;
     for (var b = 0; b < bands.length; b++){
       var band = bands[b];
       var cols = band.querySelectorAll('.dash-col');
@@ -7989,10 +8351,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       var keys = (band.getAttribute('data-tiles') || '').split(',');
       if (!keys.length) continue;
       var colW = Math.round(left.getBoundingClientRect().width) || 0;
-      /* 홈 탭이 숨겨져 있으면(다른 탭을 보는 중) 폭이 0 이라 재지 못한다 —
-         이때는 표시만 미뤄 두고, 홈으로 돌아올 때 다시 맞춘다. */
+      /* 다른 탭을 보는 중이라 폭을 잴 수 없으면 홈으로 돌아올 때 다시 맞춘다 */
       if (colW < 80){ dashNeedsBalance = true; return; }
-      var cards = [], heights = {}, i;
+      var cards = [], heights = {};
       for (i = 0; i < keys.length; i++){
         var c = band.querySelector('.card[data-tile="' + keys[i] + '"]');
         if (c) cards.push(c);
@@ -8007,67 +8368,458 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         probe.appendChild(cards[i]);
         heights[cards[i].getAttribute('data-tile')] = cards[i].getBoundingClientRect().height || 0;
       }
-      var lh = 0, rh = 0;
+      var L = [], R = [], lh = 0, rh = 0, card, h, pcol;
       for (i = 0; i < cards.length; i++){
-        var card = cards[i];
-        var h = heights[card.getAttribute('data-tile')] || 0;
-        if (lh <= rh){ left.appendChild(card); lh += h + GAP; }
-        else { right.appendChild(card); rh += h + GAP; }
+        card = cards[i];
+        pcol = card.getAttribute('data-pcol') || '';
+        h = heights[card.getAttribute('data-tile')] || 0;
+        if (pcol === 'l'){ L.push(card); lh += h + GAP; }
+        else if (pcol === 'r'){ R.push(card); rh += h + GAP; }
       }
+      for (i = 0; i < cards.length; i++){
+        card = cards[i];
+        if (card.getAttribute('data-pcol')) continue;
+        h = heights[card.getAttribute('data-tile')] || 0;
+        if (lh <= rh){ L.push(card); lh += h + GAP; } else { R.push(card); rh += h + GAP; }
+      }
+      if (!L.length && R.length > 1) L.push(R.shift());
+      else if (!R.length && L.length > 1) R.push(L.pop());
       if (probe.parentNode) probe.parentNode.removeChild(probe);
+      for (i = 0; i < L.length; i++){
+        L[i].setAttribute('data-dcol', 'l');
+        L[i].setAttribute('data-row', String(i));
+        left.appendChild(L[i]);
+      }
+      for (i = 0; i < R.length; i++){
+        R[i].setAttribute('data-dcol', 'r');
+        R[i].setAttribute('data-row', String(i));
+        right.appendChild(R[i]);
+      }
     }
+    refreshTileMoveButtons();
   }
 
-  /* ---------- v1.15: 홈 타일 편집 시트 ---------- */
-  function tileEditRowsHtml(){
-    var out = '';
-    for (var i = 0; i < device.tiles.length; i++){
-      var t = device.tiles[i], def = C.homeTileDef(t.key) || { name: t.key, sub: '', emoji: '' };
-      out += '<div class="tile-row' + (t.hidden ? ' is-off' : '') + '" data-trow="' + t.key + '">' +
-        '<div class="tile-top">' +
-          '<button class="tile-eye' + (t.hidden ? '' : ' on') + '" type="button" data-action="tile-vis" data-key="' + t.key + '"' +
-            ' aria-pressed="' + (t.hidden ? 'false' : 'true') + '" aria-label="' + C.esc(def.name) + (t.hidden ? ' 보이기' : ' 숨기기') + '"' +
-            ' title="' + (t.hidden ? '보이기' : '숨기기') + '">' + (t.hidden ? '🙈' : '👁') + '</button>' +
-          '<div class="tile-name"><b>' + C.esc(def.emoji + ' ' + def.name) + '</b><span>' + C.esc(def.sub) + '</span></div>' +
-          '<div class="tile-move">' +
-            '<button type="button" data-action="tile-up" data-key="' + t.key + '" aria-label="' + C.esc(def.name) + ' 위로"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
-            '<button type="button" data-action="tile-down" data-key="' + t.key + '" aria-label="' + C.esc(def.name) + ' 아래로"' + (i === device.tiles.length - 1 ? ' disabled' : '') + '>▼</button>' +
-          '</div>' +
-        '</div>' +
-        (t.hidden ? '' :
-        '<div class="tile-bottom"><div class="tile-size" role="group" aria-label="' + C.esc(def.name) + ' 크기">' +
-          '<button type="button" data-action="tile-size" data-key="' + t.key + '" data-size="wide" class="' + (t.size === 'wide' ? 'on' : '') + '" aria-pressed="' + (t.size === 'wide' ? 'true' : 'false') + '">넓게 · 한 줄</button>' +
-          '<button type="button" data-action="tile-size" data-key="' + t.key + '" data-size="half" class="' + (t.size === 'half' ? 'on' : '') + '" aria-pressed="' + (t.size === 'half' ? 'true' : 'false') + '">반반 · 2열</button>' +
-        '</div></div>') +
-      '</div>';
+  /* 지금 그려진 배치의 band/열/행 — 좌우·상하 이동의 기준 */
+  function dashBands(){
+    var dash = byId('homeDash'), out = [], i;
+    if (!dash) return out;
+    for (i = 0; i < dash.children.length; i++){
+      var el = dash.children[i];
+      if (!el.classList) continue;
+      if (el.classList.contains('dash-band')){
+        out.push({ el: el, band: true, cards: Array.prototype.slice.call(el.querySelectorAll('.card[data-tile]')) });
+      } else if (el.classList.contains('card') && el.getAttribute('data-tile')){
+        out.push({ el: el, band: false, cards: [el] });
+      }
     }
     return out;
   }
-
-  function openHomeEditSheet(){
-    openSheet(
-      '<div class="sheet-head"><h2>홈 타일 편집</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
-      '<p class="sheet-note">▲▼ 순서 · 👁 숨기기 · <b>넓게</b>(한 줄 전체) / <b>반반</b>(2열). 바꾸면 홈에 바로 적용되고 <b>이 기기에만</b> 저장됩니다.</p>' +
-      '<div class="tile-edit" id="tileEditList">' + tileEditRowsHtml() + '</div>' +
-      '<div class="btn-row">' +
-        '<button class="btn btn-primary" type="button" data-action="sheet-close">완료</button>' +
-        '<button class="btn" type="button" data-action="home-reset">기본값으로</button>' +
-      '</div>'
-    );
+  function dashCard(id){
+    var dash = byId('homeDash');
+    return dash ? dash.querySelector('.card[data-tile="' + id + '"]') : null;
+  }
+  function tilePos(card){
+    var bands = dashBands(), b, i, j;
+    for (b = 0; b < bands.length; b++){
+      var band = bands[b];
+      for (i = 0; i < band.cards.length; i++){
+        if (band.cards[i] !== card) continue;
+        if (!band.band){
+          return { bandIndex: b, bandCount: bands.length, col: '', row: 0, column: [card], otherColumn: [] };
+        }
+        var left = [], right = [];
+        for (j = 0; j < band.cards.length; j++){
+          if (band.cards[j].getAttribute('data-dcol') === 'r') right.push(band.cards[j]);
+          else left.push(band.cards[j]);
+        }
+        var col = (card.getAttribute('data-dcol') === 'r') ? right : left;
+        return { bandIndex: b, bandCount: bands.length,
+          col: card.getAttribute('data-dcol') || '', row: col.indexOf(card),
+          column: col, otherColumn: (col === left) ? right : left };
+      }
+    }
+    return null;
+  }
+  function bandCardAt(bands, idx, col, last){
+    var band = bands[idx];
+    if (!band) return null;
+    if (!band.band) return band.cards[0] || null;
+    var same = [], i;
+    for (i = 0; i < band.cards.length; i++){
+      if (band.cards[i].getAttribute('data-dcol') === col) same.push(band.cards[i]);
+    }
+    if (same.length) return last ? same[same.length - 1] : same[0];
+    return band.cards[last ? band.cards.length - 1 : 0] || null;
   }
 
-  function refreshTileEditSheet(){
-    var list = byId('tileEditList');
-    if (list) list.innerHTML = tileEditRowsHtml();
+  /* 좌우 이동이 서로 옆 칸에 설 수 있게 보이도록 비활성 상태를 맞춘다 */
+  function refreshTileMoveButtons(){
+    if (!homeEdit) return;
+    var dash = byId('homeDash');
+    if (!dash) return;
+    var cards = dash.querySelectorAll('.card[data-tile]'), i;
+    for (i = 0; i < cards.length; i++){
+      var card = cards[i], pos = tilePos(card);
+      var canL = !!(pos && pos.col === 'r' && pos.otherColumn.length);
+      var canR = !!(pos && pos.col === 'l' && pos.otherColumn.length);
+      var bl = card.querySelector('[data-dir="l"]'), br = card.querySelector('[data-dir="r"]');
+      var bu = card.querySelector('[data-dir="u"]'), bd = card.querySelector('[data-dir="d"]');
+      if (bl) bl.disabled = !canL;
+      if (br) br.disabled = !canR;
+      if (bu) bu.disabled = !(pos && (pos.row > 0 || pos.bandIndex > 0));
+      if (bd) bd.disabled = !(pos && (pos.row < pos.column.length - 1 || pos.bandIndex < pos.bandCount - 1));
+    }
   }
 
-  /* 기기 설정을 바꾼 뒤: 저장 → 홈·일정·달력 다시 그리기 → 설정·시트 갱신 */
+  /* ---------- 타일 내용 채우기 ---------- */
+  function renderHomeTiles(){
+    var dash = byId('homeDash');
+    if (!dash) return;
+    var list = dashTiles(), today = C.dateKey(new Date()), i, t, card, body, seg;
+    for (i = 0; i < list.length; i++){
+      t = list[i];
+      card = dash.querySelector('.card[data-tile="' + t.id + '"]');
+      if (!card) continue;
+      var f = tileViewOf(t);
+      seg = card.querySelector('[data-part="seg"]');
+      if (seg) seg.innerHTML = homeTileTabsHtml(t, f);
+      body = card.querySelector('[data-part="list"]');
+      if (!body) continue;
+      var fixed = tileFilterOf(t) !== 'all';
+      if (t.type === 'events'){
+        body.innerHTML = C.renderHomeEvents(state.data, today, f, { pastOpen: state.pastOpenHome, fixed: fixed });
+      } else if (t.type === 'todos'){
+        body.innerHTML = C.renderHomeTodos(state.data, f, { fixed: fixed });
+      } else if (t.type === 'memos'){
+        body.innerHTML = C.renderHomeMemos(state.data, 4, f, { fixed: fixed });
+        var subEl = card.querySelector('[data-part="sub"]');
+        if (subEl){
+          var mc = C.memoCounts(state.data);
+          subEl.textContent = mc.all ? ('📌 ' + mc.pinned + ' · ' + mc.all + '개') : '';
+        }
+      } else if (t.type === 'ai'){
+        body.innerHTML = C.renderHomeAI(state.data);
+      } else if (t.type === 'shortcuts'){
+        body.innerHTML = C.renderHomeShortcuts(state.data);
+      }
+    }
+  }
+
+  /* ---------- 편집 모드 ---------- */
+  function applyHomeEditMode(){
+    if (document.body && document.body.classList) document.body.classList.toggle('home-editing', homeEdit);
+    var bar = byId('homeEditBar');
+    if (bar) bar.hidden = !homeEdit;
+    var add = byId('homeAddRow');
+    if (add) add.hidden = !(homeEdit && homeAddOpen);
+    var open = byId('homeAddBtn');
+    if (open) open.setAttribute('aria-expanded', (homeEdit && homeAddOpen) ? 'true' : 'false');
+    if (homeEdit) renderHomeAddRow();
+  }
+
+  function enterHomeEdit(){
+    closeSheet();
+    homeEdit = true;
+    if (state.tab !== 'home') setTab('home');
+    applyHomeEditMode();
+    buildHomeDash();
+    renderHome();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  /* 편집을 닫는다 — quiet 면 토스트 없이(다른 탭으로 갈 때 등) */
+  function leaveHomeEdit(quiet){
+    if (!homeEdit) return;
+    homeEdit = false;
+    homeAddOpen = false;
+    applyHomeEditMode();
+    saveDevice();
+    buildHomeDash();
+    renderHome();
+    if (!quiet) toast('홈 타일을 저장했어요 · 이 기기에만');
+  }
+  function exitHomeEdit(){ leaveHomeEdit(false); }
+
+  function toggleHomeAdd(){
+    homeAddOpen = !homeAddOpen;
+    applyHomeEditMode();
+  }
+
+  function renderHomeAddRow(){
+    var row = byId('homeAddRow');
+    if (!row || !homeEdit) return;
+    if (!homeAddOpen){ row.innerHTML = ''; return; }
+    var html = '', i;
+    for (i = 0; i < C.HOME_TILES.length; i++){
+      var d = C.HOME_TILES[i];
+      html += '<button class="heb-addbtn" type="button" data-action="tile-add" data-type="' + d.key + '">' +
+        '<b>' + d.emoji + ' ' + C.esc(d.name) + '</b><span>' + C.esc(d.sub) + '</span></button>';
+    }
+    html += '<p class="heb-note">같은 타일을 여러 장 놓을 수 있어요 — 지금 ' + device.tiles.length + '장' +
+      (device.tiles.length >= C.TILE_MAX ? ' (최대 ' + C.TILE_MAX + '장)' : '') + '</p>';
+    row.innerHTML = html;
+  }
+
+  /* 같은 종류를 더 놓을 때는 아직 쓰지 않은 분류를 골라 준다 (업무 할 일 → 개인 할 일 …) */
+  function nextUnusedFilter(type){
+    var used = {}, i;
+    for (i = 0; i < device.tiles.length; i++){
+      if (device.tiles[i].type === type && device.tiles[i].filter !== 'all') used[device.tiles[i].filter] = 1;
+    }
+    var cats = tileCategories(type);
+    for (i = 0; i < cats.length; i++) if (!used[cats[i].id]) return cats[i].id;
+    return 'all';
+  }
+
+  function addTile(type){
+    var def = C.homeTileDef(type);
+    if (!def) return;
+    if (device.tiles.length >= C.TILE_MAX){ toast('타일은 ' + C.TILE_MAX + '장까지 놓을 수 있어요'); return; }
+    var usedId = {}, hasType = false, i;
+    for (i = 0; i < device.tiles.length; i++){
+      usedId[device.tiles[i].id] = 1;
+      if (device.tiles[i].type === type) hasType = true;
+    }
+    var t = {
+      id: C.nextTileId(type, usedId),
+      type: type,
+      size: def.size || 'half',
+      hidden: false,
+      filter: (def.sort && hasType) ? nextUnusedFilter(type) : 'all',
+      title: '',
+      col: ''
+    };
+    /* 같은 종류가 이미 있으면 그 타일 바로 뒤에, 없으면 맨 뒤에 놓는다.
+       반반이면 옆 타일과 반대쪽 열에 세워 바로 나란히 보이게 한다. */
+    var at = device.tiles.length, prev = null, i2;
+    for (i2 = device.tiles.length - 1; i2 >= 0; i2--){
+      if (device.tiles[i2].type === type){ at = i2 + 1; prev = device.tiles[i2]; break; }
+    }
+    if (!prev && device.tiles.length) prev = device.tiles[device.tiles.length - 1];
+    if (prev && prev.size === 'half' && prev.col) t.col = (prev.col === 'l') ? 'r' : 'l';
+    device.tiles.splice(at, 0, t);
+    afterDeviceChange();
+    renderHomeAddRow();
+    toast(tileTitleOf(t) + ' 타일을 놓았어요');
+  }
+
+  function deleteTile(id){
+    var i = tileIndex(id);
+    if (i < 0) return;
+    var t = device.tiles[i];
+    if (!t.hidden && visibleTiles().length <= 1){
+      toast('타일은 하나 이상 보여야 해요 · 다른 타일을 먼저 보이게 해 주세요');
+      return;
+    }
+    var name = tileTitleOf(t);
+    var removed = device.tiles.splice(i, 1)[0];
+    afterDeviceChange();
+    toast(name + ' 타일을 뺐어요', '되돌리기', function(){
+      device.tiles.splice(Math.min(i, device.tiles.length), 0, removed);
+      afterDeviceChange();
+    });
+  }
+
+  function toggleTileVisible(id){
+    var t = tileById(id);
+    if (!t) return;
+    if (!t.hidden && visibleTiles().length <= 1){
+      toast('타일은 하나 이상 보여야 해요 · 다른 타일을 먼저 켜 주세요');
+      return;
+    }
+    t.hidden = !t.hidden;
+    afterDeviceChange();
+  }
+
+  function setTileSize(id, size){
+    var t = tileById(id);
+    if (!t) return;
+    var next = (size === 'wide' || size === 'half') ? size : ((t.size === 'wide') ? 'half' : 'wide');
+    if (t.size === next) return;
+    t.size = next;
+    afterDeviceChange();
+  }
+
+  function setTileFilter(id, f){
+    var t = tileById(id);
+    if (!t || !tileSortKind(t.type)) return;
+    var v = 'all';
+    if (f && f !== 'all'){
+      if (t.type === 'events') v = C.normalizeEventFilter(f);
+      else if (t.type === 'todos') v = C.normalizeTodoFilter(f);
+      else v = C.normalizeMemoFilter(f);
+      if (!tileCatOf(t.type, v)) v = 'all';
+    }
+    if (t.filter === v) return;
+    t.filter = v;
+    delete tileViews[t.id];
+    afterDeviceChange();
+  }
+
+  /* 타일 안의 분류 탭 — 타일마다 따로 (다른 타일·일정 탭의 필터는 건드리지 않는다) */
+  function setTileView(t, f){
+    if (!t || tileFilterOf(t) !== 'all') return;
+    var v = 'all';
+    if (f && f !== 'all'){
+      if (t.type === 'events') v = C.normalizeEventFilter(f);
+      else if (t.type === 'todos') v = C.normalizeTodoFilter(f);
+      else if (t.type === 'memos') v = C.normalizeMemoFilter(f);
+      if (!tileCatOf(t.type, v)) v = 'all';
+    }
+    tileViews[t.id] = v;
+    renderHomeTiles();
+    refreshTileMoveButtons();
+  }
+  function setTileViewByEl(el, f){
+    var card = el && el.closest ? el.closest('.card[data-tile]') : null;
+    if (!card) return false;
+    var t = tileById(card.getAttribute('data-tile'));
+    if (!t) return false;
+    setTileView(t, f);
+    return true;
+  }
+
+  function swapTileOrder(aId, bId, swapCol){
+    var i = tileIndex(aId), j = tileIndex(bId);
+    if (i < 0 || j < 0 || i === j) return;
+    var a = device.tiles[i], b = device.tiles[j];
+    device.tiles[i] = b;
+    device.tiles[j] = a;
+    if (swapCol){
+      var tc = a.col;
+      a.col = b.col;
+      b.col = tc;
+    }
+    afterDeviceChange();
+  }
+
+  function tileMove(id, dir){
+    var t = tileById(id);
+    var card = dashCard(id);
+    if (!t || !card) return;
+    var pos = tilePos(card);
+    if (!pos) return;
+    if (dir === 'l' || dir === 'r'){
+      if (pos.col === ''){
+        toast('한 줄을 다 쓰는 타일이에요 · ◧ 반반으로 바꾸면 좌우로 옮길 수 있어요');
+        return;
+      }
+      if (pos.col === dir){
+        toast(dir === 'l' ? '이미 왼쪽 칸에 있어요' : '이미 오른쪽 칸에 있어요');
+        return;
+      }
+      if (!pos.otherColumn.length){
+        toast('옆 칸에 타일이 없어요 · ▲▼로 옮겨 보세요');
+        return;
+      }
+      var best = null, bd = 1e9, i, p2, dd;
+      for (i = 0; i < pos.otherColumn.length; i++){
+        p2 = tilePos(pos.otherColumn[i]);
+        dd = Math.abs((p2 ? p2.row : 0) - pos.row);
+        if (dd < bd){ bd = dd; best = pos.otherColumn[i]; }
+      }
+      if (best) swapTileOrder(id, best.getAttribute('data-tile'), true);
+      return;
+    }
+    var bands = dashBands(), target = null;
+    if (dir === 'u'){
+      if (pos.row > 0 && pos.column.length) target = pos.column[pos.row - 1];
+      else if (pos.bandIndex > 0) target = bandCardAt(bands, pos.bandIndex - 1, pos.col, true);
+    } else {
+      var below = pos.column.slice(pos.row + 1);
+      if (below.length) target = below[0];
+      else if (pos.bandIndex < pos.bandCount - 1) target = bandCardAt(bands, pos.bandIndex + 1, pos.col, false);
+    }
+    if (!target){ toast(dir === 'u' ? '더 위로 옮길 곳이 없어요' : '더 아래로 옮길 곳이 없어요'); return; }
+    swapTileOrder(id, target.getAttribute('data-tile'), false);
+  }
+
+  /* ---------- 끌어서 옮기기(마우스·터치 공통: Pointer Events) ---------- */
+  function onTileDragStart(ev){
+    if (!homeEdit) return;
+    var h = ev.target && ev.target.closest ? ev.target.closest('[data-drag]') : null;
+    if (!h) return;
+    var card = h.closest('.card[data-tile]');
+    if (!card) return;
+    if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
+    ev.preventDefault();
+    dragState = { id: card.getAttribute('data-tile'), x: ev.clientX, y: ev.clientY, active: false, moved: 0 };
+    try { if (h.setPointerCapture) h.setPointerCapture(ev.pointerId); } catch (e) {}
+    document.addEventListener('pointermove', onTileDragMove, true);
+    document.addEventListener('pointerup', onTileDragEnd, true);
+    document.addEventListener('pointercancel', onTileDragEnd, true);
+  }
+
+  function onTileDragMove(ev){
+    if (!dragState) return;
+    var dx = ev.clientX - dragState.x, dy = ev.clientY - dragState.y;
+    dragState.moved = Math.max(dragState.moved, Math.abs(dx) + Math.abs(dy));
+    if (!dragState.active){
+      if (dragState.moved < 6) return;
+      dragState.active = true;
+      var c0 = dashCard(dragState.id);
+      if (c0 && c0.classList) c0.classList.add('is-dragging');
+      if (document.body && document.body.classList) document.body.classList.add('tile-dragging');
+    }
+    try { ev.preventDefault(); } catch (e) {}
+    var under = null;
+    try { under = document.elementFromPoint(ev.clientX, ev.clientY); } catch (e) { under = null; }
+    var card = (under && under.closest) ? under.closest('.card[data-tile]') : null;
+    if (card && card.getAttribute('data-tile') === dragState.id) card = null;
+    clearDropMarks();
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    var src = dashCard(dragState.id);
+    var sr = src ? src.getBoundingClientRect() : null;
+    var sameRow = !!(sr && Math.abs(sr.top - r.top) < 12 && Math.abs(sr.left - r.left) > 12);
+    var before = sameRow ? (ev.clientX < r.left + r.width / 2) : (ev.clientY < r.top + r.height / 2);
+    card.setAttribute('data-drop', before ? 'before' : 'after');
+  }
+
+  function clearDropMarks(){
+    var dash = byId('homeDash');
+    if (!dash) return;
+    var marked = dash.querySelectorAll('[data-drop]');
+    for (var i = 0; i < marked.length; i++) marked[i].removeAttribute('data-drop');
+  }
+
+  function onTileDragEnd(){
+    document.removeEventListener('pointermove', onTileDragMove, true);
+    document.removeEventListener('pointerup', onTileDragEnd, true);
+    document.removeEventListener('pointercancel', onTileDragEnd, true);
+    var d = dragState;
+    dragState = null;
+    if (!d) return;
+    var card = dashCard(d.id);
+    if (card && card.classList) card.classList.remove('is-dragging');
+    if (document.body && document.body.classList) document.body.classList.remove('tile-dragging');
+    if (!d.active){ clearDropMarks(); return; }
+    dragGuard = Date.now() + 400;
+    var dash = byId('homeDash');
+    var target = dash ? dash.querySelector('.card[data-drop]') : null;
+    var pos = target ? target.getAttribute('data-drop') : '';
+    clearDropMarks();
+    if (!target || !pos) return;
+    moveTileBeside(d.id, target.getAttribute('data-tile'), pos === 'before');
+  }
+
+  function moveTileBeside(id, targetId, before){
+    var from = tileIndex(id);
+    if (from < 0 || id === targetId) return;
+    var item = device.tiles.splice(from, 1)[0];
+    var to = tileIndex(targetId);
+    if (to < 0){ device.tiles.splice(from, 0, item); return; }
+    if (!before) to += 1;
+    device.tiles.splice(to, 0, item);
+    afterDeviceChange();
+  }
+
+  /* 기기 설정을 바꾼 뒤: 저장 → 홈·일정·달력 다시 그리기 */
   function afterDeviceChange(){
     saveDevice();
     C.setAnniversaryMode(device.anniversary);
-    ensureHomeDash();
     renderAll();
-    refreshTileEditSheet();
+    if (homeEdit) renderHomeAddRow();
   }
 
   function setAnniversaryMode(mode){
@@ -8089,38 +8841,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     toast(label + (device[key] ? ' 켬' : ' 끔'));
   }
 
-  function toggleTileVisible(key){
-    var t = deviceTile(key);
-    if (!t) return;
-    if (!t.hidden && visibleTiles().length <= 1){
-      toast('타일은 하나 이상 보여야 해요. 다른 타일을 먼저 켜 주세요');
-      return;
-    }
-    t.hidden = !t.hidden;
-    afterDeviceChange();
-  }
-
-  function moveTile(key, dir){
-    var i = -1, j;
-    for (j = 0; j < device.tiles.length; j++) if (device.tiles[j].key === key) i = j;
-    if (i < 0) return;
-    var k = i + (dir < 0 ? -1 : 1);
-    if (k < 0 || k >= device.tiles.length) return;
-    var tmp = device.tiles[i];
-    device.tiles[i] = device.tiles[k];
-    device.tiles[k] = tmp;
-    afterDeviceChange();
-  }
-
-  function setTileSize(key, size){
-    var t = deviceTile(key);
-    if (!t || (size !== 'wide' && size !== 'half') || t.size === size) return;
-    t.size = size;
-    afterDeviceChange();
-  }
-
   function resetHomeLayout(){
     device = C.defaultHomeLayout();
+    tileViews = {};
     afterDeviceChange();
     toast('홈 타일을 처음 배치로 돌렸어요');
   }
@@ -8169,11 +8892,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
 
     renderEventFilter();
-    setHTML('homeEvents', C.renderHomeEvents(state.data, today, state.eventFilter, { pastOpen: state.pastOpenHome }));
-    renderHomeMemoTile();
-    renderHomeTodoTile();
-    setHTML('homeAI', C.renderHomeAI(state.data));
-    setHTML('homeShortcuts', C.renderHomeShortcuts(state.data));
+    /* v1.16: 홈 타일은 타일마다 고른 분류로 내용을 채운다(같은 종류를 여러 장 놓을 수 있다) */
+    renderHomeTiles();
     /* 새로 그린 배치일 때만 두 열 높이를 한 번 맞춘다(다시 그릴 때마다 타일이 옮겨 다니지 않게) */
     if (dashNeedsBalance){
       dashNeedsBalance = false;
@@ -8182,12 +8902,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* ---------- 일정 분류 필터 · 일정 목록 · 달력 ---------- */
-  function eventFilterHtml(filter, withCounts){
+  function eventFilterHtml(filter, withCounts, attr){
     /* 일정 탭 목록은 반복 시리즈를 1건으로 묶으므로 숫자도 묶음 기준으로 센다
        (달력 탭은 회차를 모두 그리므로 아래 calFilterHtml 처럼 raw 개수를 쓴다) */
     var c = C.eventCountsGrouped(state.data, C.dateKey(new Date()));
+    var a = attr || 'data-evfilter';
     function b(v, label){
-      return '<button type="button" data-evfilter="' + v + '"' + (filter === v ? ' class="on"' : '') + '>' + label + (withCounts ? ' ' + c[v] : '') + '</button>';
+      return '<button type="button" ' + a + '="' + v + '"' + (filter === v ? ' class="on"' : '') + '>' + label + (withCounts ? ' ' + c[v] : '') + '</button>';
     }
     return b('all', '전체') + b('work', '업무') + b('personal', '개인') + b('anniversary', '기념일');
   }
@@ -8210,7 +8931,6 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var f = C.normalizeEventFilter(state.eventFilter);
     setHTML('eventFilterSeg', eventFilterHtml(f, true));
     setHTML('calFilterSeg', calFilterHtml(f));
-    setHTML('homeEventFilterSeg', eventFilterHtml(f, false));
   }
 
   function setEventFilter(f){
@@ -8533,10 +9253,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     renderTodos();
   }
 
-  function renderHomeTodoTile(){
-    setHTML('homeTodoFilterSeg', C.todoTabsHtml(state.data, state.todoFilter, { noManage: true }));
-    setHTML('homeTodos', C.renderHomeTodos(state.data, state.todoFilter));
-  }
+  /* v1.16: 홈 할 일 타일은 타일마다 고른 분류로 그린다 */
+  function renderHomeTodoTile(){ renderHomeTiles(); }
 
   /* ---------- v1.11: 메모 — 담백한 기록 목록 (v1.14: 제목 + 내용, 맞춤 분류) ---------- */
   function renderMemos(){
@@ -8558,12 +9276,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     setHTML('memoKindSeg', C.memoKindChipsHtml(state.data, state.memoKind, 'data-mkind'));
   }
 
-  function renderHomeMemoTile(){
-    var mc = C.memoCounts(state.data);
-    setHTML('homeMemoFilterSeg', C.memoTabsHtml(state.data, state.memoFilter, { noManage: true }));
-    setText('homeMemoSub', mc.all ? ('📌 ' + mc.pinned + ' · ' + mc.all + '개') : '');
-    setHTML('homeMemos', C.renderHomeMemos(state.data, 4, state.memoFilter));
-  }
+  /* v1.16: 홈 메모 타일도 타일마다 고른 분류로 그린다 */
+  function renderHomeMemoTile(){ renderHomeTiles(); }
 
   function setMemoFilter(f){
     var v = C.normalizeMemoFilter(f);
@@ -8688,6 +9402,19 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       warn.textContent = mode === 'memory'
         ? '지금은 저장 공간을 쓸 수 없어 새로고침하면 내용이 사라집니다. 시크릿 모드라면 일반 창에서 열어 주세요.'
         : '이 브라우저에만 저장됩니다. 폰과 태블릿을 함께 쓰려면 위의 클라우드 동기화를 켜거나 JSON으로 옮겨 주세요.';
+    }
+
+    /* v1.16: 홈 타일 요약 — 몇 장을 어떤 분류로 놓았는지 */
+    var sum = byId('homeTileSummary'), cnt = byId('homeTileCount');
+    if (sum){
+      var parts = [], visN = 0;
+      for (var ti = 0; ti < device.tiles.length; ti++){
+        var tl = device.tiles[ti];
+        if (!tl.hidden) visN += 1;
+        parts.push((tl.hidden ? '· ' : '') + tileTitleOf(tl) + (tl.size === 'half' ? ' (반반)' : ' (넓게)'));
+      }
+      sum.textContent = parts.length ? parts.join(' · ') : '타일이 없어요';
+      if (cnt) cnt.textContent = '· ' + device.tiles.length + '장 (보이는 타일 ' + visN + '장)';
     }
 
     /* v1.15: 시작 탭 칩 — 이 기기 설정(device.startTab)만 가리킨다 */
@@ -9027,7 +9754,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     };
   }
 
-  function openEventSheet(id, presetDate){
+  function openEventSheet(id, presetDate, presetKind){
     var clicked = id ? C.findItem(state.data, 'events', id) : null;
     if (id && !clicked) return;
     /* v1.12: 반복 시리즈의 회차를 눌러도 시리즈 머리(전체)를 연다 */
@@ -9038,7 +9765,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     state.editing = { kind: 'event', id: ev ? ev.id : null, repeatLocked: !!repeat.locked };
     evRepeatState = repeat;
     var preset = (typeof presetDate === 'string' && C.parseDateKey(presetDate)) ? presetDate : C.dateKey(new Date());
-    var d = ev || { date: preset, time: '', endDate: '', title: '', memo: '', important: false, kind: defaultEventKind() };
+    /* v1.16: 분류를 지정한 홈 일정 타일에서 열면 그 분류가 기본값 */
+    var kindPreset = (typeof presetKind === 'string' && presetKind) ? C.normalizeEventKind(presetKind) : '';
+    var d = ev || { date: preset, time: '', endDate: '', title: '', memo: '', important: false,
+      kind: kindPreset || defaultEventKind() };
     var dKind = C.normalizeEventKind(d.kind);
     openSheet(
       '<div class="sheet-head"><h2>' + (ev ? (ev.rrule ? '반복 일정 수정' : '일정 수정') : '일정 추가') + '</h2>' +
@@ -9210,6 +9940,25 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     persist();
     renderAll();
     toast(cat.name + ' 할 일로 추가했어요');
+  }
+
+  /* v1.16: 분류를 지정한 홈 타일의 ＋ 추가 — 그 분류를 기본으로 골라 두고 입력칸으로 간다 */
+  function goAddWithKind(kind, tileId){
+    var t = tileById(tileId);
+    var cat = (t && tileFilterOf(t) !== 'all') ? tileFilterOf(t) : '';
+    if (kind === 'todo'){
+      if (cat) state.todoKind = C.normalizeTodoKind(cat);
+      state.todoFilter = cat ? cat : state.todoFilter;
+      renderTodos();
+      setTab('todos');
+      setTimeout(function(){ try { var i = byId('todoInput'); if (i && i.focus) i.focus(); } catch (e) {} }, 60);
+      return;
+    }
+    if (cat) state.memoKind = C.normalizeMemoKind(cat);
+    state.memoFilter = cat ? cat : state.memoFilter;
+    renderMemos();
+    setTab('memos');
+    setTimeout(function(){ try { var i2 = byId('memoTitle') || byId('memoInput'); if (i2 && i2.focus) i2.focus(); } catch (e) {} }, 60);
   }
 
   function openTodoSheet(id){
