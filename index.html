@@ -343,7 +343,10 @@ html[data-theme="dark"] .k-personal{background:rgba(52,211,153,.14);color:var(--
 .k-anniv{background:var(--anniv-soft);color:var(--anniv)}
 /* v1.14: 일정 맞춤 분류(일정관리 v1.1.6) 배지 — 아는 색이면 그 색, 모르면 중립 배지 */
 .kind.k-custom{background:var(--cat-soft, var(--card-2));color:var(--cat, var(--text))}
-.cal-chip.k-custom{background:var(--cat, #64748b);color:var(--cat-fg, #fff)}
+/* v1.17: 일정 분류 배지 — 일정관리 APK 의 categoryColors(fg + container)와 같은 팔레트.
+   업무=파랑 · 개인=초록 · 기념일=장미, 맞춤 분류는 고른 색. 색은 인라인 CSS 변수로 넘어온다. */
+.kind.k-cat{background:var(--cat-soft, var(--card-2));color:var(--cat, var(--text))}
+html[data-theme="dark"] .kind.k-cat{background:var(--cat-soft-d, var(--card-2));color:var(--cat-d, var(--text))}
 .seg-row{display:flex;margin:-1px 0 10px}
 .seg-row .seg{flex:none}
 .block-lbl .bks{font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
@@ -390,29 +393,30 @@ html[data-theme="dark"] .cal-cell.is-sel{background:#1d2140}
 .cal-chip{position:absolute;top:calc(var(--hdr) + var(--lane) * var(--lh));height:calc(var(--lh) - 3px);
   left:calc(100% / 7 * var(--c0) + 2px);width:calc(100% / 7 * var(--cn) - 4px);box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;text-align:center;gap:3px;padding:0 4px;border-radius:5px;
-  background:var(--chip-work);color:var(--chip-work-fg);font-size:9.5px;font-weight:800;letter-spacing:-.03em;line-height:1.15;
-  box-shadow:var(--chip-rim);overflow:hidden;white-space:nowrap}
-/* v1.14: 단일·다일·2줄 칩 모두 글자를 가로·세로 정중앙에 둔다(시간이 있으면 시간+제목 묶음을 가운데로) */
+  font-size:9.5px;font-weight:800;letter-spacing:-.03em;line-height:1.15;
+  overflow:hidden;white-space:nowrap}
+/* v1.17: 일정관리 APK v1.2.0 과 같은 규칙 — 다일·종일은 둥근 색 막대(Pill), 시간 지정 1일은 | + 제목.
+   막대 바탕색(--barfill)·줄 색(--bar)은 분류 색에서 JS 가 계산해 인라인 변수로 넘긴다. */
+.cal-chip.is-pill{background:var(--barfill, #2E4BD8);color:#FFFFFF;box-shadow:none}
+html[data-theme="dark"] .cal-chip.is-pill{background:var(--barfill-d, #22347A);color:#FFFFFF}
+.cal-chip.is-stripe{justify-content:flex-start;text-align:left;background:transparent;color:var(--text);box-shadow:none;gap:3px;padding:0 2px}
+.cal-chip.is-stripe .cs{flex:none;display:block;width:2px;height:10px;border-radius:1px;background:var(--bar, #2E4BD8)}
+html[data-theme="dark"] .cal-chip.is-stripe .cs{background:var(--bar-d, #22347A)}
 .cal-chip .cn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;line-height:1.15}
+.cal-chip.is-stripe .cn{text-align:left;font-weight:700}
+/* v1.14: 단일·다일·2줄 칩 모두 글자를 가로·세로 정중앙에 둔다(막대는 언제나 가운데) */
 .cal-chip .ct{display:none;flex:0 0 auto;font-weight:700;font-size:9px;line-height:1.15;opacity:.85;font-variant-numeric:tabular-nums}
 /* v1.13: 여러 날에 걸친 막대는 주 경계 안의 막대 전체 너비를 기준으로 글자를 가로·세로 가운데에 둔다
-   v1.14: 위 기본 규칙으로 모든 칩이 같아졌다 — 이 규칙은 그대로 두어도 결과가 같다 */
+   v1.17: 막대(Pill)는 모두 가운데, `|` 줄은 앞에서 시작한다(아래 .is-stripe 규칙) */
 .cal-chip.multi{justify-content:center;text-align:center}
 .cal-chip.multi .cn{flex:0 1 auto;text-align:center}
+.cal-chip.is-stripe.multi .cn{text-align:left}
 /* v1.13: 바로 아래 줄이 비어 있는 칩(data-room)은 1줄 말줄임 대신 최대 2줄로 접어 전체 제목을 보여 준다.
    일정이 많아 아래 줄까지 찬 칸은 그대로 1줄 + 말줄임이라 줄 높이가 흔들리지 않는다. */
 .cal-chip[data-room="1"]{height:auto;min-height:calc(var(--lh) - 3px);max-height:calc(var(--lh) * 2 - 1px);white-space:normal}
 .cal-chip[data-room="1"] .cn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
   white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;text-overflow:clip}
-/* v1.13: 칩 색은 --chip-* 토큰이 테마별로 정한다(다크 모드 값은 위 :root 의 dark 블록) */
-.cal-chip.k-personal{background:var(--chip-personal);color:var(--chip-personal-fg)}
-.cal-chip.k-anniv{background:var(--chip-anniv);color:var(--chip-anniv-fg)}
-/* 다크 모드의 분류 배지 규칙(html[data-theme="dark"] .k-personal)이 달력 칩까지 덮지 않게
-   (v1.14 맞춤 분류 칩은 위의 .cal-chip.k-custom 규칙이 --cat/--cat-fg 로 칠한다)
-   칩 규칙을 한 단계 더 구체적으로 둔다 — 칩은 항상 --chip-* 토큰의 바탕 + 그에 맞는 글자 */
-html[data-theme="dark"] .cal-chip.k-work{background:var(--chip-work);color:var(--chip-work-fg)}
-html[data-theme="dark"] .cal-chip.k-personal{background:var(--chip-personal);color:var(--chip-personal-fg)}
-html[data-theme="dark"] .cal-chip.k-anniv{background:var(--chip-anniv);color:var(--chip-anniv-fg)}
+/* v1.17: 칩 색은 sCategoryCss 가 넘긴 --barfill/--bar 로 칠한다(예전 k-work 토큰 규칙은 배지에만 남긴다) */
 .cal-chip.c-l{border-top-left-radius:0;border-bottom-left-radius:0;left:calc(100% / 7 * var(--c0));width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-r{border-top-right-radius:0;border-bottom-right-radius:0;width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-l.c-r{width:calc(100% / 7 * var(--cn))}
@@ -429,16 +433,16 @@ html[data-theme="dark"] .hd-badge.is-hol{background:rgba(251,113,133,.16);color:
 .seg.cal-seg button{height:47px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   padding:0 2px;border-radius:11px;font-size:14px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
 .seg.cal-seg button small{display:block;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:0}
-.seg.cal-seg button[data-evfilter="work"].on{background:var(--accent-solid);color:#fff;box-shadow:0 3px 10px rgba(79,70,229,.35)}
+.seg.cal-seg button[data-evfilter="work"].on{background:#2E4BD8;color:#fff;box-shadow:0 3px 10px rgba(46,75,216,.32)}
 .seg.cal-seg button[data-evfilter="work"].on small{color:rgba(255,255,255,.82)}
-.seg.cal-seg button[data-evfilter="personal"].on{background:var(--pos);color:#fff;box-shadow:0 3px 10px rgba(15,157,118,.32)}
+.seg.cal-seg button[data-evfilter="personal"].on{background:#0E7B55;color:#fff;box-shadow:0 3px 10px rgba(14,123,85,.30)}
 .seg.cal-seg button[data-evfilter="personal"].on small{color:rgba(255,255,255,.85)}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="work"].on{background:var(--accent-solid);color:#fff}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on{background:var(--pos);color:#06281c}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on small{color:rgba(6,40,28,.7)}
-.seg.cal-seg button[data-evfilter="anniversary"].on{background:var(--anniv-solid);color:#fff;box-shadow:0 3px 10px rgba(225,29,72,.32)}
+html[data-theme="dark"] .seg.cal-seg button[data-evfilter="work"].on{background:#22347A;color:#fff}
+html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on{background:#14503E;color:#fff}
+html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on small{color:rgba(255,255,255,.8)}
+.seg.cal-seg button[data-evfilter="anniversary"].on{background:#B3375A;color:#fff;box-shadow:0 3px 10px rgba(179,55,90,.30)}
 .seg.cal-seg button[data-evfilter="anniversary"].on small{color:rgba(255,255,255,.85)}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="anniversary"].on{background:var(--anniv-solid);color:#fff}
+html[data-theme="dark"] .seg.cal-seg button[data-evfilter="anniversary"].on{background:#6B2138;color:#fff}
 /* 4칸(전체·업무·개인·기념일)이 360px 에서도 한 줄에 들어가도록 글자·여백을 줄인다 */
 @media (max-width:400px){
   .seg.cal-seg{gap:3px;padding:3px}
@@ -450,7 +454,23 @@ html[data-theme="dark"] .seg.cal-seg button[data-evfilter="anniversary"].on{back
 .cal-dayhead .t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-dayhead .t small{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
 .cal-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 11px;margin-top:10px;font-size:10.5px;font-weight:700;color:var(--muted)}
-.cal-legend i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px}
+.cal-legend i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px;background:var(--cat, #2E4BD8)}
+.cal-legend .lg-note{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--muted)}
+.cal-legend .lg-vr{display:inline-block;width:2px;height:9px;border-radius:1px;background:var(--muted);vertical-align:-1px}
+/* v1.17: 홈 달력 타일 — 달력 탭과 같은 그리드를 조금 좁게 그린다(규칙·색은 같다) */
+.hcal{margin-top:1px}
+.hcal .cal-head{margin-bottom:7px}
+.hcal .cal-nav{width:29px;height:29px;border-radius:9px;font-size:15px}
+.hcal .cal-title{font-size:14px}
+.hcal .cal-week span{font-size:10px;padding:1px 0}
+.hcal .cal-week-row{--hdr:26px;--lh:14px;height:calc(var(--hdr) + var(--lanes) * var(--lh) + 11px);margin-bottom:1px}
+.hcal .cal-cell .cal-d{width:20px;height:20px;font-size:11.5px}
+.hcal .cal-cell .cal-hn{font-size:7px}
+.hcal .cal-chip{font-size:8.5px;padding:0 3px;gap:2px;letter-spacing:-.04em}
+.hcal .cal-chip.is-stripe{padding:0 1px;gap:2px}
+.hcal .cal-cell .cal-more{font-size:8px;height:8px;line-height:8px}
+@media (min-width:560px){.hcal .cal-week-row{--hdr:24px;--lh:15px}}
+@media (min-width:820px){.hcal .cal-week-row{--hdr:27px;--lh:17px}.hcal .cal-chip{font-size:9.5px}}
 @media (min-width:560px){.cal-week-row{--hdr:27px;--lh:16px}}
 @media (min-width:820px){
   .cal-week-row{--hdr:29px;--lh:19px;gap:3px}
@@ -521,17 +541,20 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
 /* v1.9: 일정 분류 필터 4종(전체·업무·개인·기념일) — 고른 칸은 그 분류 색으로 */
 #eventFilterSeg,#homeEventFilterSeg{width:100%;min-width:0}
 #eventFilterSeg button,#homeEventFilterSeg button{min-width:0;padding:0 6px;font-size:12px;letter-spacing:-.03em}
-.seg button.on[data-evfilter="work"]{color:var(--accent)}
-.seg button.on[data-evfilter="personal"]{color:var(--pos)}
-.seg button.on[data-evfilter="anniversary"]{color:var(--anniv)}
+.seg button.on[data-evfilter="work"]{color:#2E4BD8}
+.seg button.on[data-evfilter="personal"]{color:#0E7B55}
+.seg button.on[data-evfilter="anniversary"]{color:#B3375A}
 /* 일정 추가/수정 시트의 구분 버튼도 고른 분류 색으로 */
-#evKindSeg button.on[data-ekind="work"]{color:var(--accent)}
-#evKindSeg button.on[data-ekind="personal"]{color:var(--pos)}
-#evKindSeg button.on[data-ekind="anniversary"]{color:var(--anniv)}
+#evKindSeg button.on[data-ekind="work"]{color:#2E4BD8}
+#evKindSeg button.on[data-ekind="personal"]{color:#0E7B55}
+#evKindSeg button.on[data-ekind="anniversary"]{color:#B3375A}
 #evKindSeg button[data-ekind="anniversary"]{min-width:0}
-html[data-theme="dark"] .seg button.on[data-evfilter="work"]{color:#aab1fb}
-html[data-theme="dark"] .seg button.on[data-evfilter="personal"]{color:var(--pos)}
-html[data-theme="dark"] .seg button.on[data-evfilter="anniversary"]{color:var(--anniv)}
+html[data-theme="dark"] .seg button.on[data-evfilter="work"]{color:#A9BAFF}
+html[data-theme="dark"] .seg button.on[data-evfilter="personal"]{color:#7FD6B4}
+html[data-theme="dark"] .seg button.on[data-evfilter="anniversary"]{color:#FFA3B8}
+html[data-theme="dark"] #evKindSeg button.on[data-ekind="work"]{color:#A9BAFF}
+html[data-theme="dark"] #evKindSeg button.on[data-ekind="personal"]{color:#7FD6B4}
+html[data-theme="dark"] #evKindSeg button.on[data-ekind="anniversary"]{color:#FFA3B8}
 @media (max-width:400px){
   #eventFilterSeg button,#homeEventFilterSeg button{padding:0 4px;font-size:11.5px}
 }
@@ -1057,12 +1080,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
           <button class="mini-btn" type="button" data-action="cal-add">＋ 이 날</button>
         </div>
         <div id="calDayList"></div>
-        <div class="cal-legend">
-          <span><i style="background:var(--accent-solid)"></i>업무</span>
-          <span><i style="background:var(--pos)"></i>개인</span>
-          <span><i style="background:var(--anniv-solid)"></i>기념일</span>
-          <span style="margin-left:auto">여러 날 일정은 이어진 막대로 보여요</span>
-        </div>
+        <div class="cal-legend" id="calLegend"></div>
       </section>
       <section class="card">
         <div class="card-h"><h2>할 일</h2><button class="mini-btn" type="button" data-action="go-todos">전체 보기</button></div>
@@ -1160,7 +1178,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.16</span>
+      <span class="page-sub">v1.17</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1219,7 +1237,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.16</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.17</span></div>
       </section>
     </div>
   </section>
@@ -1243,7 +1261,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.16',
+  APP_VERSION: 'v1.17',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -1271,7 +1289,7 @@ var SECRETARY = {
     { key: 'ai',        label: 'AI 허브',  emoji: '🤖', hash: ['ai'] },
     { key: 'shortcuts', label: '바로가기', emoji: '🔗', hash: ['shortcuts', 'links'] }
   ],
-  /* v1.16: 홈 타일 5종 — 이제 '타일 종류'다. 같은 종류를 여러 장 놓을 수 있어(중복 타일),
+  /* v1.16: 홈 타일 5종 · v1.17: '달력'을 더해 6종 — 이제 '타일 종류'다. 같은 종류를 여러 장 놓을 수 있어(중복 타일),
      순서·크기·숨김·분류·제목은 타일마다 다른 id 로 저장한다.
      `sort` 는 기분류(분류를 고를 수 있는) 종류를 뜻한다 — 일정·할 일·메모만 분류를 지정할 수 있다. */
   HOME_TILES: [
@@ -1279,7 +1297,9 @@ var SECRETARY = {
     { key: 'todos',     name: '할 일',    sub: '분류별 남은 일',  emoji: '✅', size: 'half', sort: 'todo' },
     { key: 'memos',     name: '메모',     sub: '제목 + 본문',     emoji: '📝', size: 'half', sort: 'memo' },
     { key: 'ai',        name: 'AI 비서',  sub: '프롬프트 · 복사', emoji: '🤖', size: 'wide' },
-    { key: 'shortcuts', name: '바로가기', sub: '자주 쓰는 사이트', emoji: '🔗', size: 'wide' }
+    { key: 'shortcuts', name: '바로가기', sub: '자주 쓰는 사이트', emoji: '🔗', size: 'wide' },
+    /* v1.17: 홈 달력 타일 — 달력 탭과 **같은 그리기 함수**로 그려 규칙·색이 언제나 같다. */
+    { key: 'calendar',  name: '달력',     sub: '이번 달',        emoji: '📅', size: 'wide' }
   ],
   /* v1.16: 한 기기에 놓을 수 있는 타일 수 — 중복 추가를 마구 눌러도 화면이 무너지지 않게 */
   TILE_MAX: 40,
@@ -1371,7 +1391,7 @@ function sNextTileId(type, used){
 /* v1.16: 반반 타일의 열 — 'l'(왼쪽) / 'r'(오른쪽). '' 이면 내용 높이를 보고 낮은 쪽에 넣는다. */
 function sNormalizeTileCol(c){ return (c === 'l' || c === 'r') ? c : ''; }
 /* 기본 배치의 열 — v1.14/v1.15 와 같은 모양(왼쪽 일정 / 오른쪽 할 일 + 메모, AI·바로가기는 전체 폭) */
-var TILE_DEFAULT_COL = { events: 'l', todos: 'r', memos: 'r', ai: '', shortcuts: '' };
+var TILE_DEFAULT_COL = { events: 'l', todos: 'r', memos: 'r', ai: '', shortcuts: '', calendar: '' };
 function sDefaultTileCol(type){ return TILE_DEFAULT_COL[type] || ''; }
 /* 타일이 보여 줄 분류 — 'all' 또는 분류 id(work, personal, anniversary, cat_…, k_…) */
 function sNormalizeTileFilter(f){
@@ -1389,6 +1409,8 @@ function sNormalizeHomeTile(raw, used){
   var id = sCleanTileId(raw.id);
   if (!id || (used && used[id])) id = sNextTileId(type, used);
   var size = (raw.size === 'wide' || raw.size === 'half') ? raw.size : (def.size || 'half');
+  /* v1.17: 달력 타일은 한 달 7칸이 들어가야 하므로 넓게만 둔다 */
+  if (type === 'calendar') size = 'wide';
   var title = sClean(raw.title, SECRETARY.TILE_TITLE_MAX).replace(/\n+/g, ' ').trim();
   var col = sNormalizeTileCol(raw.col);
   if (legacy && raw.col === undefined) col = sDefaultTileCol(type);
@@ -1409,7 +1431,7 @@ function sDefaultHomeLayout(){
     tiles.push({ id: d.key, type: d.key, size: d.size, hidden: false, filter: 'all', title: '', col: sDefaultTileCol(d.key) });
   }
   return {
-    v: 2,
+    v: 3,
     startTab: 'home',
     tiles: tiles,
     /* v1.15: 표시 설정 — 모두 이 기기에서만 쓰는 값 */
@@ -1423,7 +1445,7 @@ function sNormalizeHomeLayout(raw){
   var def = sDefaultHomeLayout();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return def;
   var out = {
-    v: 2,
+    v: 3,
     startTab: sNormalizeStartTab(raw.startTab),
     tiles: [],
     anniversary: sNormalizeAnniversaryMode(raw.anniversary),
@@ -1441,12 +1463,17 @@ function sNormalizeHomeLayout(raw){
     out.tiles.push(t);
   }
   /* 한 종류도 없는 경우에만 그 종류를 기본 순서대로 뒤에 붙인다 — 중복 타일은 그대로 둔다.
-     (설정이 깨지거나 예전 저장분이어도 다섯 종류는 모두 남는다) */
+     (설정이 깨지거나 예전 저장분이어도 다섯 종류는 모두 남는다 — 달력 타일은 아래 규칙)
+     v1.17: 달력 타일은 **이 판에서 처음 여는 배치(v<3)** 에만 한 번 붙인다 — 사용자가 뺀 타일이
+     다시 살아나지 않도록, 한 번 v3 로 저장된 배치에는 넣지 않는다. */
+  var firstV3 = !(Number(raw.v) >= 3);
   for (i = 0; i < def.tiles.length; i++){
-    if (types[def.tiles[i].type]) continue;
+    var dt = def.tiles[i];
+    if (types[dt.type]) continue;
+    if (dt.type === 'calendar' && !firstV3) continue;
     if (out.tiles.length >= SECRETARY.TILE_MAX) break;
-    out.tiles.push(def.tiles[i]);
-    used[def.tiles[i].id] = 1;
+    out.tiles.push(dt);
+    used[dt.id] = 1;
   }
   if (!out.tiles.length) return def;
   return out;
@@ -2004,7 +2031,15 @@ function sNormalizeEventCategory(o){
   var name = sClean(o.name, 40).replace(/\n+/g, ' ').trim() || (builtIn ? builtIn.name : '');
   if (!name) return null;
   var emoji = (o.emoji === undefined || o.emoji === null) ? '' : sCleanEmoji(o.emoji);
-  return { id: id, name: name, emoji: emoji, color: sNormalizeEventCategoryColor(o.color), createdAt: sIsoOr(o.createdAt, '') };
+  /* v1.17: 앱이 적은 `updatedAt`·`deleted`(tombstone)를 그대로 보존한다 — 웹이 문서를 저장할 때
+     이 값을 지우면 일정관리 앱의 색 변경·분류 삭제가 되돌아간다(합치기가 updatedAt 으로 최신을 가른다). */
+  var createdAt = sIsoOr(o.createdAt, '');
+  var out = {
+    id: id, name: name, emoji: emoji, color: sNormalizeEventCategoryColor(o.color), createdAt: createdAt,
+    updatedAt: sIsoOr(o.updatedAt, '')
+  };
+  if (o.deleted === true) out.deleted = true;
+  return out;
 }
 /* 목록 정리 — id 중복은 앞의 것. 개수는 제한하지 않는다(앱이 적은 것을 지우지 않는다). */
 function sNormalizeEventCategories(list){
@@ -2022,12 +2057,34 @@ function sEventCategoriesStored(data){
   if (!data || !Array.isArray(data.eventCategories)) return null;
   return sNormalizeEventCategories(data.eventCategories);
 }
+/* v1.17: 두 기기의 일정 분류 목록 합치기 — 일정관리 Categories.merge 와 같은 규칙.
+   id 로 합집합을 만들고 같은 id 는 `updatedAt` 이 더 새로운 쪽을 남긴다(같으면 원격).
+   지운 표시(tombstone)는 어느 쪽에 있든 이긴다 — 예전 목록을 올린 기기가 지운 분류를 되살리지 않게. */
+function sMergeEventCategoryLists(localList, remoteList){
+  var local = sNormalizeEventCategories(localList), remote = sNormalizeEventCategories(remoteList);
+  var dead = {}, byId = {}, order = [], i, c;
+  for (i = 0; i < local.length; i++) if (local[i].deleted) dead[local[i].id] = 1;
+  for (i = 0; i < remote.length; i++) if (remote[i].deleted) dead[remote[i].id] = 1;
+  for (i = 0; i < remote.length; i++){ if (!byId[remote[i].id]) order.push(remote[i].id); byId[remote[i].id] = remote[i]; }
+  for (i = 0; i < local.length; i++){
+    c = local[i];
+    if (!byId[c.id]){ order.push(c.id); byId[c.id] = c; continue; }
+    if (String(c.updatedAt || '') > String(byId[c.id].updatedAt || '')) byId[c.id] = c;
+  }
+  var out = [];
+  for (i = 0; i < order.length; i++){
+    var v = byId[order[i]];
+    if (dead[v.id] && v.deleted !== true) v = { id: v.id, name: v.name, emoji: v.emoji, color: v.color, createdAt: v.createdAt, updatedAt: v.updatedAt, deleted: true };
+    out.push(v);
+  }
+  return sNormalizeEventCategories(out);
+}
 /* 화면에 쓸 목록 — 기본 세 분류를 앞에 두고, 저장된 맞춤 분류를 뒤에.
    기본 분류의 이름·이모지도 앱이 바꿨으면 그 이름을 따른다(색은 웹의 기본 색 유지). */
 function sEventCategories(data){
   var stored = sEventCategoriesStored(data) || [];
   var byId = {}, seen = {}, out = [], i;
-  for (i = 0; i < stored.length; i++) byId[stored[i].id] = stored[i];
+  for (i = 0; i < stored.length; i++) if (!stored[i].deleted) byId[stored[i].id] = stored[i];
   for (i = 0; i < EVENT_CATEGORY_DEFAULTS.length; i++){
     var d = EVENT_CATEGORY_DEFAULTS[i];
     var s = byId[d.id];
@@ -2038,7 +2095,7 @@ function sEventCategories(data){
   }
   for (i = 0; i < stored.length; i++){
     var c = stored[i];
-    if (seen[c.id]) continue;
+    if (seen[c.id] || c.deleted) continue;
     seen[c.id] = 1;
     out.push(c);
   }
@@ -2058,14 +2115,98 @@ function sEventKindLabel(k, data){
 }
 /* 행 배지·달력 칩에 붙는 CSS 클래스 — 맞춤 분류는 고른 색으로 칠하고, 모르는 색은 기본 배지 */
 var EVENT_CATEGORY_COLOR_CLASSES = ['green', 'blue', 'violet', 'amber', 'rose', 'teal'];
-function sEventKindClass(k, data){
+
+/* ------------------------------ v1.17: 일정관리 APK v1.2.0 과 같은 색·막대 규칙 ------------------------------
+   `deliverables/calendar-app` 의 core/CategoryColor.kt·ui/theme/Theme.kt(KindColors)·core/BarStyle.kt 를
+   그대로 옮겼다. 색 이름 여섯 가지의 **순서·값·라이트/다크 짝**이 앱과 같아서, 같은 분류는 웹에서도
+   같은 색으로 보인다(색은 `eventCategories[].color` 로 동기화된다).
+
+   [{"id":"work","name":"업무","color":"blue"}, …] — 색 이름이 없거나 모르는 값이면 앱과 같은 기본값
+   (업무=blue · 개인=green · 기념일=rose, 맞춤 분류는 팔레트 순서)을 쓴다. */
+var EVENT_CATEGORY_PALETTE = ['blue', 'green', 'rose', 'violet', 'amber', 'teal'];
+var EVENT_CATEGORY_DEFAULT_COLOR = { work: 'blue', personal: 'green', anniversary: 'rose' };
+/* 일정관리 ui/theme/Theme.kt 의 lightKindColors·darkKindColors — 글자(fg) · 배경 알약(soft) · 달력 막대(bar) */
+var EVENT_CATEGORY_TONES = {
+  light: {
+    blue:   { fg: '#2E4BD8', soft: '#E1E6FF', bar: '#2E4BD8' },
+    green:  { fg: '#0E7B55', soft: '#DDF3E9', bar: '#0E7B55' },
+    rose:   { fg: '#B3375A', soft: '#FBE1E8', bar: '#B3375A' },
+    violet: { fg: '#5B3FD6', soft: '#EAE4FF', bar: '#5B3FD6' },
+    amber:  { fg: '#8A5200', soft: '#FBEFD9', bar: '#8A5200' },
+    teal:   { fg: '#00676E', soft: '#D9F2F3', bar: '#00676E' }
+  },
+  dark: {
+    blue:   { fg: '#A9BAFF', soft: '#26346F', bar: '#22347A' },
+    green:  { fg: '#7FD6B4', soft: '#184434', bar: '#14503E' },
+    rose:   { fg: '#FFA3B8', soft: '#54202E', bar: '#6B2138' },
+    violet: { fg: '#C4B0FF', soft: '#322A5C', bar: '#3B2B87' },
+    amber:  { fg: '#F2B45A', soft: '#4A3210', bar: '#5C3A08' },
+    teal:   { fg: '#6FD8DE', soft: '#123C40', bar: '#0C4247' }
+  }
+};
+/* 분류 id → 색 이름. 저장된 색이 아는 이름이면 그 색, 아니면 앱과 같은 기본값. */
+function sEventCategoryColor(k, data){
   var v = sNormalizeEventKind(k);
-  if (v === 'personal') return 'k-personal';
-  if (v === 'anniversary') return 'k-anniv';
-  if (v === 'work') return 'k-work';
   var cat = sEventCategoryOf(data, v);
-  if (cat && EVENT_CATEGORY_COLOR_CLASSES.indexOf(cat.color) >= 0) return 'k-custom c-' + cat.color;
-  return 'k-custom';
+  var name = cat ? sNormalizeEventCategoryColor(cat.color) : '';
+  if (EVENT_CATEGORY_PALETTE.indexOf(name) >= 0) return name;
+  if (EVENT_CATEGORY_DEFAULT_COLOR[v]) return EVENT_CATEGORY_DEFAULT_COLOR[v];
+  /* 맞춤 분류에 색이 없으면 팔레트를 id 순서대로 돌려 쓴다(앱 CategoryColor.of(null, index) 와 같은 뜻) */
+  var h = 0;
+  for (var i = 0; i < v.length; i++){ h = (h * 31 + v.charCodeAt(i)) & 0x7FFFFFFF; }
+  return EVENT_CATEGORY_PALETTE[h % EVENT_CATEGORY_PALETTE.length];
+}
+/* 분류 색의 테마별 값 — 달력 칩·배지가 인라인 CSS 변수로 받아 쓴다(테마 전환 때 다시 그리지 않아도 된다) */
+function sCategoryCss(k, data){
+  var name = sEventCategoryColor(k, data);
+  var l = EVENT_CATEGORY_TONES.light[name], d = EVENT_CATEGORY_TONES.dark[name];
+  return '--cat:' + l.fg + ';--cat-soft:' + l.soft + ';--cat-d:' + d.fg + ';--cat-soft-d:' + d.soft +
+    ';--bar:' + l.bar + ';--bar-d:' + d.bar +
+    ';--barfill:' + sPillFill(l.bar) + ';--barfill-d:' + sPillFill(d.bar);
+}
+/* 행 배지 — 앱의 분류 배지(categoryColors: 글자 fg + 배경 container)와 같은 색 */
+function sEventKindBadge(k, data){
+  return '<span class="kind k-cat" style="' + sCategoryCss(k, data) + '">' + sEsc(sEventKindLabel(k, data)) + '</span>';
+}
+/* 예전 이름 — 다른 곳에서 클래스만 필요할 때(배지는 sEventKindBadge 를 쓴다) */
+function sEventKindClass(k, data){ return 'k-cat c-' + sEventCategoryColor(k, data); }
+
+/* ---- core/BarStyle.kt 그대로: 막대 바탕은 흰 글자가 읽히는 밝기까지 어둡게 ---- */
+var PILL_TEXT = '#FFFFFF';
+var PILL_MAX_LUMINANCE = 0.175;   /* 1.05 / (L + 0.05) = 4.5 → L ≈ 0.183 (앱은 여유를 두어 0.175) */
+function sChannelLinear(c){ c = c / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 3); }
+function sHexLuminance(hex){
+  var v = String(hex || '').replace('#', '');
+  if (v.length !== 6) return 1;
+  return 0.2126 * sChannelLinear(parseInt(v.slice(0, 2), 16)) +
+    0.7152 * sChannelLinear(parseInt(v.slice(2, 4), 16)) +
+    0.0722 * sChannelLinear(parseInt(v.slice(4, 6), 16));
+}
+function sContrastRatio(a, b){
+  var la = sHexLuminance(a), lb = sHexLuminance(b);
+  var hi = Math.max(la, lb), lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+/* 분류 막대 색 → 흰 글자 대비 4.5:1 이상이 되는 바탕색. 색조는 그대로 두고 채널을 같은 비율로 곱한다. */
+function sPillFill(hex){
+  var v = String(hex || '').replace('#', '').toUpperCase();
+  if (v.length !== 6 || !/^[0-9A-F]{6}$/.test(v)) return '#2E4BD8';
+  if (sHexLuminance(v) <= PILL_MAX_LUMINANCE) return '#' + v;
+  var r0 = parseInt(v.slice(0, 2), 16), g0 = parseInt(v.slice(2, 4), 16), b0 = parseInt(v.slice(4, 6), 16);
+  var factor = 1, out = '#' + v;
+  for (var i = 0; i < 32; i++){
+    factor *= 0.94;
+    var r = Math.round(r0 * factor), g = Math.round(g0 * factor), b = Math.round(b0 * factor);
+    out = '#' + ('0' + r.toString(16)).slice(-2) + ('0' + g.toString(16)).slice(-2) + ('0' + b.toString(16)).slice(-2);
+    if (sHexLuminance(out) <= PILL_MAX_LUMINANCE) return out.toUpperCase();
+  }
+  return out.toUpperCase();
+}
+/* 일정이 둥근 색 막대(Pill)로 그려지는가 — 앱 BarStyle.isPill 과 같은 규칙.
+   ① 2일 이상(다일) 일정(시간 유무 무관) ② 1일 종일·시간 미지정 일정 → 막대
+   ③ 1일 정확한 시간 지정 일정 → 배경 없이 `|` + 제목 (sCalendarChipHtml 이 칩 클래스로 가른다) */
+function sIsPillEvent(ev, spanDays){
+  return (spanDays || 1) > 1 || !sIsTime(ev && ev.time);
 }
 /* 같은 날 여러 일정을 놓을 때의 순서: 업무 → 개인 → 기념일 → 맞춤 분류 */
 function sEventKindRank(k){
@@ -4039,6 +4180,14 @@ function sMergeStates(localRaw, remoteRaw, opts){
       else stamps[key] = rs || sDomainStamp(remote, key);
     }
   }
+  /* v1.17: 일정 분류(eventCategories)는 두 기기 목록을 id 로 합친다 — 일정관리 Categories.merge 와 같은 규칙.
+     색·이름은 `updatedAt` 이 새 쪽, 지운 표시는 어느 쪽에 있든 이긴다. 그래야 앱에서 고친 분류 색이
+     웹이 문서를 저장할 때 되돌아가지 않고, 양쪽 화면의 색이 같은 상태로 유지된다. */
+  var lecats = sEventCategoriesStored(local), recats = sEventCategoriesStored(remote);
+  if (lecats && recats){
+    var mergedEcats = sMergeEventCategoryLists(lecats, recats);
+    if (mergedEcats.length) out.eventCategories = mergedEcats;
+  }
   /* v1.14: 메모 맞춤 분류는 두 기기 목록을 id 로 합친다 — 삭제 표시(deleted)가 있으므로
      한쪽이 지운 분류가 다른 기기의 예전 목록에서 되살아나지 않는다(메모관리 MemoKinds.merge 와 같다). */
   var lkinds = sNormalizeMemoKinds(local.memoKinds || []);
@@ -5068,7 +5217,7 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts, data){
         '<div class="row-top">' +
           '<span class="dday t-' + tone + '">' + sEsc(badge) + '</span>' +
           (e.important ? '<span class="star-on">★</span>' : '') +
-          '<span class="kind ' + sEventKindClass(kind, data) + '">' + sEsc(sEventKindLabel(kind, data)) + '</span>' +
+          sEventKindBadge(kind, data) +
           '<span class="row-title">' + sEsc(e.title) + '</span>' +
         '</div>' +
         ((subText || repBadge) ? '<div class="row-sub">' + repBadge + (subText ? sEsc(subText) : '') + '</div>' : '') +
@@ -5083,7 +5232,7 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts, data){
       '<div class="row-top">' +
         '<span class="dday t-' + tone + '">' + sEsc(badge) + '</span>' +
         (e.important ? '<span class="star-on">★</span>' : '') +
-        '<span class="kind ' + sEventKindClass(kind, data) + '">' + sEsc(sEventKindLabel(kind, data)) + '</span>' +
+        sEventKindBadge(kind, data) +
         '<span class="row-title">' + sEsc(e.title) + '</span>' +
       '</div>' +
       ((subText || repBadge) ? '<div class="row-sub">' + repBadge + (subText ? sEsc(subText) : '') + '</div>' : '') +
@@ -5511,7 +5660,7 @@ function sCalendarLayout(data, monthKey, filter, opts){
       for (var c2 = it.c0; c2 <= it.c1; c2++) lanes[lane][c2] = 1;
       var outside = true;
       for (var c3 = it.c0; c3 <= it.c1; c3++){ if (!weekCells[c3].out) outside = false; }
-      bars.push({ ev: it.ev, c0: it.c0, c1: it.c1, lane: lane, contL: it.contL, contR: it.contR, outside: outside, room: true });
+      bars.push({ ev: it.ev, c0: it.c0, c1: it.c1, lane: lane, contL: it.contL, contR: it.contR, outside: outside, room: true, multi: !!it.multi });
     }
     var used = 0;
     for (var L2 = 0; L2 < lanes.length; L2++){ if (lanes[L2]) used = L2 + 1; }
@@ -5531,6 +5680,26 @@ function sCalendarLayout(data, monthKey, filter, opts){
   return weeks;
 }
 
+/* v1.17: 달력 칸의 일정 칩 하나 — 일정관리 APK v1.2.0 의 BarStyle 규칙 그대로.
+   ① 다일 일정 · ② 1일 종일(시간 없음) → 둥근 색 막대(Pill), 글자는 언제나 선명한 흰색
+   ③ 1일 정확한 시간 지정 → 배경 없이 앞에 세로 색 막대(|) + 제목
+   색은 분류의 `eventCategories[].color` 에서 오고, 라이트/다크 값을 CSS 변수로 함께 넘긴다. */
+function sCalendarChipHtml(bar, data){
+  var ev = bar.ev;
+  var pill = sIsPillEvent(ev, bar.multi ? 2 : 1);
+  var cls = 'cal-chip ' + (pill ? 'is-pill' : 'is-stripe') +
+    (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '') +
+    (ev.done ? ' is-done' : '') + (bar.multi ? ' multi' : '');
+  var label = sEsc(ev.title);
+  var titleAttr = sEsc((sIsTime(ev.time) ? ev.time + ' ' : '') + ev.title);
+  var style = '--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) + ';--lane:' + bar.lane + ';' + sCategoryCss(ev.kind, data);
+  return '<div class="' + cls + '"' + (pill && bar.room ? ' data-room="1"' : '') +
+    ' style="' + style + '" title="' + titleAttr + '" data-ev-id="' + sEsc(ev.id) + '">' +
+    (pill ? '' : '<i class="cs" aria-hidden="true"></i>') +
+    '<span class="cn">' + label + '</span>' +
+  '</div>';
+}
+
 function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
   var weeks = sCalendarLayout(data, monthKey, filter, opts);
   if (!weeks.length) return '';
@@ -5538,13 +5707,19 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
   var showHol = !!(opts && opts.showHolidays);
   var showTerm = !!(opts && opts.showTerms);
   var showWeek = !!(opts && opts.weekNumbers);
-  var hdr = (showHol || showTerm) ? 40 : 30;   /* 이름 한 줄이 들어갈 높이 */
+  /* v1.17: 홈 달력 타일은 같은 그리기를 쓰되 이동·날짜 고르기 동작만 다르다 */
+  var home = !!(opts && opts.home);
+  var dayAttr = home ? 'data-hcal-day' : 'data-cal-day';
+  var actPrev = home ? 'home-cal-prev' : 'cal-prev';
+  var actNext = home ? 'home-cal-next' : 'cal-next';
+  var actToday = home ? 'home-cal-today' : 'cal-today';
+  var hdr = home ? ((showHol || showTerm) ? 33 : 24) : ((showHol || showTerm) ? 40 : 30);   /* 날짜 숫자 한 줄이 들어갈 높이(홈 타일은 더 좁게) */
   var html = '<div class="cal-head">' +
-      '<button type="button" class="cal-nav" data-action="cal-prev" aria-label="이전 달">‹</button>' +
+      '<button type="button" class="cal-nav" data-action="' + actPrev + '" aria-label="이전 달">‹</button>' +
       '<div class="cal-title">' + sEsc(sMonthLabel(monthKey)) +
-        (monthKey === String(todayKey || '').slice(0, 7) ? '' : '<button type="button" class="cal-today" data-action="cal-today">오늘</button>') +
+        (monthKey === String(todayKey || '').slice(0, 7) ? '' : '<button type="button" class="cal-today" data-action="' + actToday + '">오늘</button>') +
       '</div>' +
-      '<button type="button" class="cal-nav" data-action="cal-next" aria-label="다음 달">›</button>' +
+      '<button type="button" class="cal-nav" data-action="' + actNext + '" aria-label="다음 달">›</button>' +
     '</div>' +
     '<div class="cal-week' + (showWeek ? ' has-wn' : '') + '"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>' +
     '<div class="cal-grid' + (showWeek ? ' has-wn' : '') + '">';
@@ -5559,7 +5734,7 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
       var cls = 'cal-cell' + (c.out ? ' is-out' : '') + (c.sun ? ' sun' : '') + (c.sat ? ' sat' : '') +
         (mark && mark.kind === 'holiday' ? ' is-holiday' : '') +
         (c.key === todayKey ? ' is-today' : '') + (c.key === selectedKey ? ' is-sel' : '');
-      html += '<button type="button" class="' + cls + '" data-cal-day="' + sEsc(c.key) + '" aria-label="' +
+      html += '<button type="button" class="' + cls + '" ' + dayAttr + '="' + sEsc(c.key) + '" aria-label="' +
         sEsc((c.month + 1) + '월 ' + c.day + '일' + (mark ? ' · ' + mark.name : '') + ' · 일정 ' + wk.counts[i] + '개') + '">' +
         '<span class="cal-d">' + c.day + '</span>' +
         (mark ? '<span class="cal-hn' + (mark.kind === 'holiday' ? ' is-hol' : '') + '">' + sEsc(mark.name) + '</span>' : '') +
@@ -5567,23 +5742,32 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
       '</button>';
     }
     html += '<div class="cal-bars">';
-    for (var b = 0; b < wk.bars.length; b++){
-      var bar = wk.bars[b];
-      var ev = bar.ev;
-      var chipCls = 'cal-chip ' + sEventKindClass(ev.kind, data) +
-        (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '') +
-        (ev.done ? ' is-done' : '') +
-        ((bar.c1 > bar.c0 || bar.contL || bar.contR) ? ' multi' : '');
-      var label = sEsc(ev.title);
-      html += '<div class="' + chipCls + '"' + (bar.room ? ' data-room="1"' : '') + ' style="--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) +
-        ';--lane:' + bar.lane + '" title="' + label + '">' +
-        (sIsTime(ev.time) ? '<span class="ct">' + sEsc(ev.time) + '</span>' : '') +
-        '<span class="cn">' + label + '</span>' +
-      '</div>';
-    }
+    for (var b = 0; b < wk.bars.length; b++) html += sCalendarChipHtml(wk.bars[b], data);
     html += '</div></div>';
   }
   html += '</div>';
+  return html;
+}
+
+/* v1.17: 홈 달력 타일 — 달력 탭과 **같은 sRenderCalendar** 로 그린다(막대·| 규칙과 분류 색이 100% 같다).
+   타일이므로 주차 없이 막대 2줄까지만 그리고, 날짜를 누르면 달력 탭으로 넘어간다(opts.home). */
+function sRenderHomeCalendar(data, monthKey, todayKey, filter, opts){
+  var o = {};
+  if (opts && typeof opts === 'object'){ for (var k in opts) if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k]; }
+  o.maxLanes = 2;
+  o.home = true;
+  o.weekNumbers = false;
+  var html = sRenderCalendar(data, monthKey, todayKey, todayKey, filter, o);
+  return html ? '<div class="hcal">' + html + '</div>' : '';
+}
+
+/* v1.17: 달력 아래 범례 — 분류 이름과 색을 일정관리 APK 와 같은 팔레트로 보여 준다(맞춤 분류 포함). */
+function sCalendarLegendHtml(data){
+  var cats = sEventCategories(data), html = '';
+  for (var i = 0; i < cats.length && i < 7; i++){
+    html += '<span style="' + sCategoryCss(cats[i].id, data) + '"><i aria-hidden="true"></i>' + sEsc(cats[i].name) + '</span>';
+  }
+  html += '<span class="lg-note"><i class="lg-vr" aria-hidden="true"></i> = 시간 지정 · 둥근 막대 = 여러 날·종일</span>';
   return html;
 }
 
@@ -5739,6 +5923,18 @@ var SecretaryCore = {
   eventKindLabel: sEventKindLabel,
   eventKindClass: sEventKindClass,
   eventKindRank: sEventKindRank,
+  eventKindBadge: sEventKindBadge,
+  /* v1.17: 일정관리 APK v1.2.0 과 같은 색·막대 규칙 */
+  eventCategoryPalette: EVENT_CATEGORY_PALETTE.slice(),
+  eventCategoryTones: EVENT_CATEGORY_TONES,
+  eventCategoryColor: sEventCategoryColor,
+  categoryCss: sCategoryCss,
+  pillFill: sPillFill,
+  hexLuminance: sHexLuminance,
+  contrastRatio: sContrastRatio,
+  isPillEvent: sIsPillEvent,
+  calendarChipHtml: sCalendarChipHtml,
+  mergeEventCategoryLists: sMergeEventCategoryLists,
   eventKinds: SECRETARY_EVENT_KINDS.slice(),
   normalizeEventFilter: sNormalizeEventFilter,
   /* v1.14: 일정 맞춤 분류(일정관리 v1.1.6) */
@@ -5910,6 +6106,8 @@ var SecretaryCore = {
   renderHomeEvents: sRenderHomeEvents,
   renderEventList: sRenderEventList,
   renderCalendar: sRenderCalendar,
+  renderHomeCalendar: sRenderHomeCalendar,
+  calendarLegend: sCalendarLegendHtml,
   renderDayEvents: sRenderDayEvents,
   renderCalendarTodos: sRenderCalendarTodos,
   renderHomeTodos: sRenderHomeTodos,
@@ -5959,6 +6157,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     eventKind: 'work',
     calMonth: '',
     calSelected: '',
+    homeCalMonth: '',   /* v1.17: 홈 달력 타일이 보여 주는 달(타일 전용, 저장하지 않는다) */
     todoFilter: 'all',
     todoKind: 'work',
     packAI: '',
@@ -7762,6 +7961,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       }
       return;
     }
+    var hcalDay = t.closest('[data-hcal-day]');
+    if (hcalDay){
+      openCalendarOnDay(hcalDay.getAttribute('data-hcal-day'));
+      return;
+    }
     var ewd = t.closest('[data-ewd]');
     if (ewd){
       var onWd = ewd.getAttribute('aria-pressed') === 'true';
@@ -7852,6 +8056,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'event-add': openEventSheet(null); break;
       case 'cal-add': openEventSheet(null, state.calSelected); break;
       case 'cal-prev': shiftMonth(-1); break;
+      case 'home-cal-prev': shiftHomeMonth(-1); break;
+      case 'home-cal-next': shiftHomeMonth(1); break;
+      case 'home-cal-today': gotoHomeToday(); break;
       case 'cal-next': shiftMonth(1); break;
       case 'cal-today': gotoToday(); break;
       case 'ev-filter-all':
@@ -8123,7 +8330,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   /* ==========================================================================
      v1.16: 홈 타일 — 중복 배치 · 타일별 분류 · 홈 화면 직접 편집
-     - 타일 하나하나가 id 를 갖는다 → 같은 종류(일정·할 일·메모·AI·바로가기)를 여러 장 놓을 수 있다.
+     - 타일 하나하나가 id 를 갖는다 → 같은 종류(일정·할 일·메모·AI·바로가기·달력)를 여러 장 놓을 수 있다.
      - 편집은 설정 시트가 아니라 '홈 화면 자체'에서 한다(설정창이 레이아웃을 가리지 않는다).
      - 순서·크기·숨김·분류·제목은 이 기기의 localStorage 에만 저장한다(클라우드·백업 제외).
      ========================================================================== */
@@ -8185,6 +8392,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (t.type === 'memos') return '📝 메모';
       if (t.type === 'ai') return 'AI 허브';
       if (t.type === 'shortcuts') return '바로가기';
+      if (t.type === 'calendar') return '달력';
       return def.name;
     }
     var c = tileCatOf(t.type, f);
@@ -8221,7 +8429,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       actions = '<button class="mini-btn" type="button" data-action="go-ai">열기</button>';
     } else if (t.type === 'shortcuts'){
       actions = '<button class="mini-btn" type="button" data-action="go-shortcuts">관리</button>';
+    } else if (t.type === 'calendar'){
+      actions = '<button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>';
     }
+    /* v1.17: 달력 타일은 헤더 대신 타일 안 달력 머리말이 달을 보여 준다 */
     var sub = (t.type === 'memos' && !fixed) ? '<span class="sub" data-part="sub"></span>' : '';
     return '<section class="card home-tile' + (t.hidden ? ' is-off' : '') + '" data-tile="' + C.esc(t.id) +
       '" data-type="' + t.type + '" data-size="' + size + '" data-pcol="' + (t.col || '') + '"' +
@@ -8269,8 +8480,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<button type="button" data-action="tile-move" data-id="' + id + '" data-dir="d" aria-label="아래로" title="아래로">▼</button>' +
           '<button type="button" data-action="tile-move" data-id="' + id + '" data-dir="r" aria-label="오른쪽 칸으로" title="오른쪽 칸으로">▶</button>' +
         '</div>' +
-        '<button class="teh-size" type="button" data-action="tile-size" data-id="' + id + '">' +
-          (t.size === 'wide' ? '◧ 반반' : '▭ 넓게') + '</button>' +
+        (t.type === 'calendar' ? '' :
+          '<button class="teh-size" type="button" data-action="tile-size" data-id="' + id + '">' +
+          (t.size === 'wide' ? '◧ 반반' : '▭ 넓게') + '</button>') +
       '</div>' +
       '<div class="teh-cat">' + sel +
         '<input class="teh-title" data-tile-title="' + id + '" maxlength="' + C.TILE_TITLE_MAX + '" value="' + C.esc(t.title || '') +
@@ -8501,6 +8713,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         body.innerHTML = C.renderHomeAI(state.data);
       } else if (t.type === 'shortcuts'){
         body.innerHTML = C.renderHomeShortcuts(state.data);
+      } else if (t.type === 'calendar'){
+        /* v1.17: 홈 달력 타일 — 달력 탭과 같은 그리기 함수라 막대·| 규칙과 분류 색이 같다 */
+        body.innerHTML = C.renderHomeCalendar(state.data, homeCalMonth(), today, tileFilterOf(t),
+          { showHolidays: device.holidays, showTerms: device.terms });
       }
     }
   }
@@ -9185,6 +9401,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     renderEventFilter();
     setHTML('calBody', C.renderCalendar(state.data, state.calMonth, state.calSelected, today, state.eventFilter,
       { maxLanes: calMaxLanes(), showHolidays: device.holidays, showTerms: device.terms, weekNumbers: device.weekNumbers }));
+    setHTML('calLegend', C.calendarLegend(state.data));
     var d = C.parseDateKey(state.calSelected);
     var label = state.calSelected === today ? '오늘' : (d ? C.formatShortDay(state.calSelected) : state.calSelected);
     var n = C.eventsOnDate(state.data, state.calSelected, state.eventFilter).length;
@@ -9212,6 +9429,30 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var now = new Date();
     state.calMonth = C.monthKey(now);
     state.calSelected = C.dateKey(now);
+    renderCalendar();
+  }
+
+  /* ---------- v1.17: 홈 달력 타일 ----------
+     달력 탭과 같은 sRenderCalendar 를 쓰므로 막대·| 규칙과 분류 색이 언제나 같다. */
+  function homeCalMonth(){
+    return state.homeCalMonth || C.monthKey(new Date());
+  }
+  function shiftHomeMonth(delta){
+    var base = C.parseDateKey(homeCalMonth() + '-01');
+    if (!base) return;
+    state.homeCalMonth = C.monthKey(new Date(base.getFullYear(), base.getMonth() + delta, 1));
+    renderHomeTiles();
+  }
+  function gotoHomeToday(){
+    state.homeCalMonth = C.monthKey(new Date());
+    renderHomeTiles();
+  }
+  /* 홈 달력에서 날짜를 누르면 달력 탭의 그 날로 넘어간다 */
+  function openCalendarOnDay(dayKey){
+    if (!dayKey || !C.parseDateKey(dayKey)) return;
+    state.calMonth = dayKey.slice(0, 7);
+    state.calSelected = dayKey;
+    setTab('calendar');
     renderCalendar();
   }
 
