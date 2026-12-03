@@ -1178,7 +1178,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.17</span>
+      <span class="page-sub">v1.18</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1237,7 +1237,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.17</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.18</span></div>
       </section>
     </div>
   </section>
@@ -1261,7 +1261,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.17',
+  APP_VERSION: 'v1.18',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -1998,6 +1998,36 @@ var SECRETARY_EVENT_KINDS = ['work', 'personal', 'anniversary'];
 /* 일정 kind — 업무/개인/기념일 외에 일정관리 v1.1.6 이 만든 맞춤 분류(`cat_...`)도 그대로 살린다.
    v1.13 까지는 모르는 값을 `work` 로 덮어 다른 앱의 분류가 사라졌다. */
 function sNormalizeEventKind(k){ return sCleanKindId(k) || 'work'; }
+
+/* ------------------------------ v1.18: 일정 알림(reminder) ------------------------------
+   일정마다 '시작 몇 분 전에 알릴지'를 `events[].reminder`(정수 분)에 둔다.
+   - `0` = 정각, `10`·`30`·`60`·`1440` = 그만큼 전, 없으면(빈 값) 알림 없음(기본값).
+   - 이 값은 events 배열 안의 필드라서 Supabase `secretary_state`(data jsonb)로 그대로 동기화되고,
+     일정관리 Android 앱이 읽어 AlarmManager 로컬 알림을 건다(일정수첩 웹은 알림을 울리지 않는다).
+   - 구글 캘린더에는 올리지 않는다 — push 바디의 reminders 는 언제나 useDefault:false · overrides:[] 고정이다. */
+var S_REMINDER_MAX = 30 * 24 * 60;   /* 30일 — 일정관리 Alarm.MAX_BEFORE_MINUTES 와 같다 */
+function sNormalizeReminder(v){
+  if (v === undefined || v === null || v === '') return '';
+  var n = (typeof v === 'number') ? v : parseInt(String(v).trim(), 10);
+  if (isNaN(n) || n < 0 || n > S_REMINDER_MAX) return '';
+  return Math.floor(n);
+}
+function sReminderLabel(v){
+  var n = sNormalizeReminder(v);
+  if (n === '') return '';
+  if (n === 0) return '정각';
+  var days = Math.floor(n / 1440), hours = Math.floor((n % 1440) / 60), mins = n % 60;
+  var parts = [];
+  if (days) parts.push(days + '일');
+  if (hours) parts.push(hours + '시간');
+  if (mins) parts.push(mins + '분');
+  return parts.join(' ') + ' 전';
+}
+/* 일정 화면의 알림 선택지 — 값은 분(문자열), 라벨은 사람이 읽는 이름. 일정관리 Alarm.PRESETS 와 같은 순서 */
+function sReminderChoices(){
+  return [['', '없음'], ['0', '정각(0분)'], ['10', '10분 전'], ['30', '30분 전'],
+    ['60', '1시간 전'], ['1440', '1일 전']];
+}
 
 /* ------------------------------ v1.14: 일정 맞춤 분류(eventCategories) ------------------------------
    일정관리 v1.1.6 이 `data.eventCategories` 에 적는 목록을 **읽고 보존만** 한다(웹은 일정 분류를 만들지 않는다).
@@ -2950,7 +2980,9 @@ function sSeriesOccurrence(data, master, dateKey, spanDays){
     endDate: spanDays > 1 ? sGcalAddDay(dateKey, spanDays - 1) : '',
     kind: master.kind,
     memo: master.memo,
-    important: master.important === true
+    important: master.important === true,
+    /* v1.18: 반복 회차도 머리의 알림 시간을 물려받는다 */
+    reminder: master.reminder
   });
 }
 
@@ -3069,6 +3101,8 @@ function sNormalizeData(raw){
       memo: sClean(e.memo, 300),
       important: e.important === true,
       done: e.done === true,
+      /* v1.18: 일정 알림(시작 몇 분 전) — 예전 저장분엔 없으므로 '' 로 채운다 */
+      reminder: sNormalizeReminder(e.reminder),
       /* v1.6: 구글 반복 일정 시리즈 키(recurringEventId).
          v1.5 저장분·백업은 recurring 에만 있으므로 둘 중 있는 쪽을 그대로 살린다. */
       recurring: sClean(e.recurring || e.googleRecurringId, 200),
@@ -3596,6 +3630,8 @@ function sAddEvent(data, fields){
     memo: sClean(f.memo, 300),
     important: f.important === true,
     done: f.done === true,
+    /* v1.18: 일정 알림(시작 몇 분 전) — '' = 없음 */
+    reminder: sNormalizeReminder(f.reminder),
     createdAt: sNowIso(),
     recurring: '',
     googleRecurringId: ''
@@ -3619,12 +3655,14 @@ function sUpdateEvent(data, id, fields){
     kind: f.kind === undefined ? sNormalizeEventKind(e.kind) : sNormalizeEventKind(f.kind),
     memo: f.memo === undefined ? e.memo : sClean(f.memo, 300),
     important: f.important === undefined ? e.important : (f.important === true),
-    done: f.done === undefined ? e.done : (f.done === true)
+    done: f.done === undefined ? e.done : (f.done === true),
+    reminder: f.reminder === undefined ? sNormalizeReminder(e.reminder) : sNormalizeReminder(f.reminder)
   };
   if (!next.title || !next.date) return null;
   e.title = next.title; e.date = next.date; e.time = next.time; e.kind = next.kind;
   e.endDate = next.endDate;
   e.memo = next.memo; e.important = next.important; e.done = next.done;
+  e.reminder = next.reminder;
   sTouch(data);
   sTouchDomain(data, 'events');
   return e;
@@ -4738,6 +4776,10 @@ function sEventSig(e){
   ];
   /* 한 날 일정의 서명은 v1.4 와 똑같이 유지하고, 여러 날 일정만 끝 날짜를 덧붙인다 */
   if (e.endDate) parts.push('~' + String(e.endDate));
+  /* v1.18: 알림 시간을 고치면 구글과의 '같은 상태' 서명도 달라져 한 번 다시 올려 본다(바디는 늘 reminders 고정).
+     알림 값이 없으면 예전 서명과 똑같이 둔다(기존 일정을 한꺼번에 다시 올리지 않는다). */
+  var rem = sNormalizeReminder(e.reminder);
+  if (rem !== '') parts.push('!' + rem);
   return JSON.stringify(parts);
 }
 
@@ -4767,6 +4809,10 @@ function sGcalRfc3339(dateKey, hhmm, addMinutes){
 function sGcalBody(e){
   var body = {
     summary: sClean(e.title, 120) || '(제목 없음)',
+    /* v1.18: 구글 캘린더에는 **알림 없이 일정만** 올린다(insert·patch·update 모두).
+       reminders 를 비워 두면 구글 기본 알림(10분 전·전날 등)이 붙으므로 항상 명시한다.
+       일정수첩·일정관리의 알림 시간(events[].reminder)은 구글에 올리지 않고 앱 로컬 알림으로만 울린다. */
+    reminders: { useDefault: false, overrides: [] },
     extendedProperties: { private: { kind: sNormalizeEventKind(e.kind), secretaryId: String(e.id || '') } }
   };
   var memo = sClean(e.memo, 300);
@@ -5025,6 +5071,7 @@ function sGcalApplyPlan(data, plan){
     var ev = sFind(data, 'events', up.id);
     if (!ev) continue;
     var r = up.remote;
+    /* v1.18: 알림 시간(reminder)은 이 앱의 값이다 — 구글에서 받아온 일정으로 덮어쓰거나 지우지 않는다 */
     ev.title = r.title; ev.memo = r.memo; ev.date = r.date; ev.time = r.time;
     ev.endDate = r.endDate || '';
     ev.kind = r.kind;
@@ -5205,6 +5252,8 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts, data){
     if (e.time) sub.push(sFormatTime(e.time));
   }
   if (e.memo) sub.push(e.memo);
+  /* v1.18: 알림 시간이 걸린 일정은 목록에도 작게 보여 준다 */
+  if (sNormalizeReminder(e.reminder) !== '') sub.push('🔔 ' + sReminderLabel(e.reminder));
   var subText = sub.join(' · ');
   var repBadge = sRecurringBadge(e, seriesIndex);
   /* v1.8: 선택 모드 — 행 전체가 선택 토글이 되고 수정·중요·삭제 버튼은 감춘다 */
@@ -5419,7 +5468,7 @@ function sRenderHomeTodos(data, filter, opts){
     return sEmptyBlock('✅',
       label ? ('‘' + label.name + '’에 남은 할 일이 없어요') : '남은 할 일이 없어요',
       label ? '「전체」로 바꾸면 다른 분류의 할 일도 볼 수 있어요.' : '할 일을 적어 두면 여기서 바로 체크할 수 있어요.',
-      label ? 'todo-filter-all' : 'go-todos',
+      label ? 'todo-filter-all' : 'focus-todo',
       label ? '전체 보기' : '할 일 적기');
   }
   var rows = '<ul class="rows">' + items + '</ul>';
@@ -5505,7 +5554,7 @@ function sRenderHomeMemos(data, max, filter, opts){
     return sEmptyBlock('📝', '메모가 아직 없어요', '위의 「＋ 추가」로 적으면 이 타일에 바로 보여요.', '', '');
   }
   if (!sMemoList(data).length){
-    return sEmptyBlock('📝', '메모가 아직 없어요', '짧은 생각이나 잊지 말 것을 날짜와 함께 적어 두세요.', 'go-memos', '첫 메모 쓰기');
+    return sEmptyBlock('📝', '메모가 아직 없어요', '짧은 생각이나 잊지 말 것을 날짜와 함께 적어 두세요.', 'memo-focus', '첫 메모 쓰기');
   }
   if (!all.length){
     var def = sMemoKindOf(sMemoKinds(data), f);
@@ -5793,7 +5842,7 @@ function sRenderCalendarTodos(data, filter){
     return sEmptyBlock('\u2705',
       tf === 'all' ? '남은 할 일이 없어요' : sEventKindLabel(tf) + ' 할 일이 없어요',
       tf === 'all' ? '할 일 탭에서 적어 두면 여기서도 바로 체크할 수 있어요.' : '「전체」로 바꾸면 다른 할 일도 볼 수 있어요.',
-      'go-todos', '할 일 적기');
+      'focus-todo', '할 일 적기');
   }
   var show = list.slice(0, 8);
   var html = '<ul class="rows">';
@@ -5920,6 +5969,10 @@ var SecretaryCore = {
   filterEvents: sFilterEvents,
   eventsOnDate: sEventsOnDate,
   normalizeEventKind: sNormalizeEventKind,
+  /* v1.18: 일정 알림(분) */
+  normalizeReminder: sNormalizeReminder,
+  reminderLabel: sReminderLabel,
+  reminderChoices: sReminderChoices,
   eventKindLabel: sEventKindLabel,
   eventKindClass: sEventKindClass,
   eventKindRank: sEventKindRank,
@@ -8034,8 +8087,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'start-tab': setStartTab(el.getAttribute('data-tab-key')); break;
       case 'anniv-mode': setAnniversaryMode(el.getAttribute('data-mode')); break;
       case 'cal-toggle': toggleCalOption(el.getAttribute('data-key')); break;
-      case 'go-todos':
-      case 'focus-todo': setTab('todos'); break;
+      case 'go-todos': setTab('todos'); break;
+      /* v1.18: 「할 일 적기」처럼 입력을 시작하려는 버튼은 탭 이동 뒤 직접 포커스를 준다
+         (setTab 은 더 이상 자동으로 포커스하지 않는다) */
+      case 'focus-todo':
+        setTab('todos');
+        var todoIn = byId('todoInput');
+        if (todoIn && todoIn.focus) setTimeout(function(){ try { todoIn.focus(); } catch (e) {} }, 60);
+        break;
       case 'go-memos': setTab('memos'); break;
       case 'go-events': setTab('events'); break;
       case 'go-ai': setTab('ai'); break;
@@ -8296,15 +8355,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       dashNeedsBalance = false;
       balanceDash();
     }
-    if (opts && opts.noFocus === true) return;
-    if (tab === 'todos'){
-      var input = byId('todoInput');
-      if (input && input.focus) setTimeout(function(){ try { input.focus(); } catch (e) {} }, 40);
-    }
-    if (tab === 'memos'){
-      var mi = byId('memoInput');
-      if (mi && mi.focus) setTimeout(function(){ try { mi.focus(); } catch (e) {} }, 40);
-    }
+    /* v1.18: 탭을 옮기는 것만으로 입력칸에 포커스를 주지 않는다 —
+       모바일에서 `할 일`·`메모` 탭을 누를 때 키보드가 저절로 올라오던 문제.
+       입력을 시작하려는 명시적 버튼(`focus-todo`·`memo-focus`·`tile-todo-add`·`tile-memo-add`)만
+       스스로 포커스를 준다. `opts.noFocus` 는 예전 호출과의 호환을 위해 받아만 둔다. */
   }
 
   function renderAll(){
@@ -9995,6 +10049,21 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     };
   }
 
+  /* v1.18: 일정 알림 선택지 — 저장된 값이 목록에 없으면(앱에서 만든 값) 그 값을 그대로 보여 준다 */
+  function reminderOptionsHtml(value){
+    var cur = C.normalizeReminder(value);
+    var opts = C.reminderChoices();
+    var found = false, html = '';
+    for (var i = 0; i < opts.length; i++){
+      var v = opts[i][0];
+      var sel = (String(cur) === v);
+      if (sel) found = true;
+      html += '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + C.esc(opts[i][1]) + '</option>';
+    }
+    if (!found) html += '<option value="' + C.esc(String(cur)) + '" selected>' + C.esc(C.reminderLabel(cur)) + '</option>';
+    return html;
+  }
+
   function openEventSheet(id, presetDate, presetKind){
     var clicked = id ? C.findItem(state.data, 'events', id) : null;
     if (id && !clicked) return;
@@ -10008,7 +10077,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var preset = (typeof presetDate === 'string' && C.parseDateKey(presetDate)) ? presetDate : C.dateKey(new Date());
     /* v1.16: 분류를 지정한 홈 일정 타일에서 열면 그 분류가 기본값 */
     var kindPreset = (typeof presetKind === 'string' && presetKind) ? C.normalizeEventKind(presetKind) : '';
-    var d = ev || { date: preset, time: '', endDate: '', title: '', memo: '', important: false,
+    var d = ev || { date: preset, time: '', endDate: '', title: '', memo: '', important: false, reminder: '',
       kind: kindPreset || defaultEventKind() };
     var dKind = C.normalizeEventKind(d.kind);
     openSheet(
@@ -10036,6 +10105,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<div class="field"><label for="evEndDate">끝 날짜 (여러 날 일정)</label>' +
           '<input class="input" type="date" id="evEndDate" value="' + C.esc(d.endDate || '') + '">' +
           '<div class="hint">하루 일정이면 비워 두세요. 끝 날짜를 넣으면 달력에 이어지는 막대로 보입니다.</div></div>' +
+        '<div class="field"><label for="evReminder">알림</label>' +
+          '<select class="input" id="evReminder">' + reminderOptionsHtml(d.reminder) + '</select>' +
+          '<div class="hint">일정관리 앱이 이 시각에 폰 알림으로 알려 줍니다. 구글 캘린더에는 알림 없이 일정만 올라갑니다.</div></div>' +
         '<div class="field"><label for="evRepeat">반복</label>' +
           '<select class="input" id="evRepeat"' + (repeat.locked ? ' disabled' : '') + '>' + repeatSelectHtml(repeat.mode) + '</select>' +
           (repeat.locked
@@ -10057,7 +10129,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function saveEventForm(){
     var title = byId('evTitle'), date = byId('evDate'), time = byId('evTime'), end = byId('evEndDate');
-    var memo = byId('evMemo'), imp = byId('evImp'), kindEl = byId('evKind');
+    var memo = byId('evMemo'), imp = byId('evImp'), kindEl = byId('evKind'), remEl = byId('evReminder');
     var fields = {
       title: title ? title.value : '',
       date: date ? date.value : '',
@@ -10065,7 +10137,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       endDate: end ? end.value : '',
       kind: kindEl ? kindEl.value : 'work',
       memo: memo ? memo.value : '',
-      important: !!(imp && imp.checked)
+      important: !!(imp && imp.checked),
+      reminder: remEl ? remEl.value : ''
     };
     if (!fields.title.trim()){ toast('제목을 적어 주세요'); if (title) title.focus(); return; }
     if (!C.parseDateKey(fields.date)){ toast('날짜를 골라 주세요'); if (date) date.focus(); return; }
