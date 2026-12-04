@@ -24,6 +24,9 @@ html{-webkit-text-size-adjust:100%}
   --card:#fff; --card-2:#f4f6f9;
   --text:#101828; --muted:#6b7280; --line:#e6e9ef;
   --accent:#4f46e5; --accent-2:#6366f1; --accent-soft:#eef0ff; --accent-solid:#4f46e5;
+  /* v1.19: 달력의 '오늘'·'선택한 날' 표시 — 원색으로 채우지 않고 은은하게 구분한다 */
+  --today-fill:rgba(79,70,229,.17); --today-ring:rgba(79,70,229,.46); --today-fg:#3f35c9;
+  --sel-fill:rgba(79,70,229,.075); --sel-ring:rgba(79,70,229,.55);
   --pos:#0f9d76; --neg:#e5473f;
   /* v1.9: 기념일 분류 — 업무(인디고)·개인(초록)과 구분되는 로즈/코랄
      글자색은 흰 카드·연한 배지 위에서 4.5:1 이상이 나오는 짙은 로즈(#be123c)를 쓴다 */
@@ -47,6 +50,9 @@ html[data-theme="dark"]{
   --card:#121a25; --card-2:#0d141d;
   --text:#e7edf5; --muted:#94a3b8; --line:#1e2836;
   --accent:#8b93f8; --accent-2:#7c83f0; --accent-soft:#1d2140; --accent-solid:#4338ca;
+  /* v1.19: 다크 모드 — 어두운 카드 위에서도 오늘은 은은한 반투명 원, 선택한 날은 얇은 링 */
+  --today-fill:rgba(139,147,248,.26); --today-ring:rgba(139,147,248,.52); --today-fg:#d3d6ff;
+  --sel-fill:rgba(139,147,248,.11); --sel-ring:rgba(139,147,248,.62);
   --pos:#34d399; --neg:#f87171;
   --anniv:#fb7185; --anniv-solid:#e11d48; --anniv-soft:rgba(251,113,133,.16);
   /* v1.13: 다크 모드 달력 칩 — 어두운 카드 위에서도 막대 윤곽과 글자가 또렷하게.
@@ -373,7 +379,7 @@ html[data-theme="dark"] .kind.k-cat{background:var(--cat-soft-d, var(--card-2));
 .cal-cell.sat .cal-d{color:var(--accent)}
 /* v1.15: 공휴일 날짜 숫자 + 이름 한 줄, 24절기 이름 */
 .cal-cell.is-holiday .cal-d{color:var(--neg)}
-.cal-cell.is-today.is-holiday .cal-d{color:#fff}
+.cal-cell.is-today.is-holiday .cal-d{color:var(--today-fg)}
 .cal-cell .cal-hn{display:block;max-width:100%;padding:0 1px;font-size:7.5px;font-weight:800;line-height:1.25;letter-spacing:-.04em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);text-align:center}
 .cal-cell .cal-hn.is-hol{color:var(--neg)}
@@ -385,9 +391,11 @@ html[data-theme="dark"] .cal-cell .cal-hn.is-hol{color:#fb7185}
   line-height:1.25;letter-spacing:-.01em;color:var(--muted);white-space:nowrap}
 html[data-theme="dark"] .cal-wn{color:#7c8798}
 .cal-cell.is-out{opacity:.36}
-.cal-cell.is-today .cal-d{background:var(--accent-solid);color:#fff}
-.cal-cell.is-sel{background:var(--accent-soft);border-color:rgba(79,70,229,.45)}
-html[data-theme="dark"] .cal-cell.is-sel{background:#1d2140}
+/* v1.19: 오늘 — 진한 원색 대신 은은한 반투명 원 + 살짝 굵고 진한 숫자.
+   선택한 날(.is-sel)은 칸 전체의 연한 틴트 + 얇은 테두리라 모양부터 달라 섞이지 않는다. */
+.cal-cell.is-today .cal-d{background:var(--today-fill);color:var(--today-fg);font-weight:900;
+  box-shadow:inset 0 0 0 1px var(--today-ring)}
+.cal-cell.is-sel{background:var(--sel-fill);border-color:var(--sel-ring)}
 .cal-cell:active{transform:scale(.96)}
 .cal-bars{position:absolute;inset:0;pointer-events:none}
 .cal-chip{position:absolute;top:calc(var(--hdr) + var(--lane) * var(--lh));height:calc(var(--lh) - 3px);
@@ -1178,7 +1186,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.18</span>
+      <span class="page-sub">v1.19</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1237,7 +1245,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.18</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.19</span></div>
       </section>
     </div>
   </section>
@@ -1261,7 +1269,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.18',
+  APP_VERSION: 'v1.19',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -5806,7 +5814,8 @@ function sRenderHomeCalendar(data, monthKey, todayKey, filter, opts){
   o.maxLanes = 2;
   o.home = true;
   o.weekNumbers = false;
-  var html = sRenderCalendar(data, monthKey, todayKey, todayKey, filter, o);
+  /* v1.19: 홈 타일에는 '선택한 날'이 없다 — 오늘만 은은한 원으로 표시한다 */
+  var html = sRenderCalendar(data, monthKey, '', todayKey, filter, o);
   return html ? '<div class="hcal">' + html + '</div>' : '';
 }
 
