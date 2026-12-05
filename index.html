@@ -682,6 +682,14 @@ button.ai-open,button.aim-b{font-family:inherit;cursor:pointer;-webkit-appearanc
 .sheet-head .x{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--card-2);color:var(--muted);font-size:14px;font-weight:700;flex:none}
 .sheet-note{font-size:12px;color:var(--muted);line-height:1.6;font-weight:600;margin:6px 0 2px}
 .sheet .btn-row{margin-top:14px}
+/* v1.20: '중복 일정 정리' 미리보기 목록 */
+.dup-cap{font-size:11px;font-weight:800;color:var(--muted);margin:10px 0 -4px}
+.dup-list{list-style:none;margin:8px 0 2px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dup-row{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;font-weight:700;border-top:1px solid var(--line)}
+.dup-row:first-child{border-top:0}
+.dup-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dup-badge{flex:none;font-size:10.5px;font-weight:800;color:var(--muted);background:var(--card-2);border-radius:7px;padding:2px 6px}
+.dup-n{flex:none;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:800}
 .swatch-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
 .swatch{width:30px;height:30px;border-radius:9px;border:2px solid transparent;flex:none}
 .swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card) inset}
@@ -1186,7 +1194,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.19</span>
+      <span class="page-sub">v1.20</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1245,7 +1253,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.19</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.20</span></div>
       </section>
     </div>
   </section>
@@ -1269,7 +1277,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.19',
+  APP_VERSION: 'v1.20',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -4685,6 +4693,8 @@ function sBlankGcal(){
   return {
     clientId: '', connected: false, email: '', connectedAt: '',
     lastSyncAt: '', lastError: '', pendingDeletes: [], dirty: [],
+    /* v1.20: '중복 일정 정리'로 지운 사본의 재유입 방지 표시(tombstone) — {gid, parts, until} */
+    twinTombstones: [],
     /* v1.11: 구글 refresh token 을 서버(Edge Function)가 보관하는 연결인가.
        비밀 값 자체는 여기에 두지 않는다 — '서버에 맡겼다'는 표시와 표시용 이메일만. */
     serverToken: false, serverEmail: '', serverSince: ''
@@ -4723,7 +4733,70 @@ function sNormalizeGcal(raw){
     seen['e:' + eid] = 1;
     out.dirty.push(eid);
   }
+  out.twinTombstones = sNormalizeTwinTombstones(g.twinTombstones);
   return out;
+}
+
+/* ------------------------------ v1.20: 쌍둥이 사본 판정 ------------------------------
+   구글에서 온 일정(회차 포함)이 로컬에 '같은 날 · 같은 분류 · 같은 제목'으로 이미 있으면
+   새 사본을 만들지 않는다. 그래야 구글에 같은 일정이 두 벌 있어도 화면에는 한 벌만 보인다.
+   메모·중요·완료는 비교하지 않는다(한쪽에만 메모가 있는 사본도 걸러야 하므로). */
+function sGcalTwinKeyOf(date, time, endDate, kind, title){
+  return [String(date || ''), String(time || ''), String(sNormalizeEndDate(date, endDate) || ''),
+          sNormalizeEventKind(kind), sClean(title, 120)].join('\u0001');
+}
+function sGcalTwinKey(e){
+  if (!e) return '';
+  return sGcalTwinKeyOf(e.date, e.time, e.endDate, e.kind, e.title);
+}
+
+/* 지운 사본의 재유입 방지 표시 — gid 또는 내용(parts)으로 걸린다. 기간이 지난 표시는 버린다. */
+var GCAL_TOMB = { DAYS: 7, MAX: 400 };
+function sNormalizeTwinTombstones(raw){
+  var arr = Array.isArray(raw) ? raw : [];
+  var now = sNowIso(), out = [], seen = {};
+  for (var i = 0; i < arr.length && out.length < GCAL_TOMB.MAX; i++){
+    var t = arr[i];
+    if (!t || typeof t !== 'object' || Array.isArray(t)) continue;
+    var gid = sClean(t.gid, 200);
+    var p = Array.isArray(t.parts) ? t.parts : [];
+    var date = (typeof p[0] === 'string' && sParseDateKey(p[0])) ? p[0] : '';
+    var parts = [date, sIsTime(p[1]) ? p[1] : '', sNormalizeEndDate(date, p[2]),
+                 sNormalizeEventKind(p[3]), sClean(p[4], 120)];
+    var until = sIsoOr(t.until, '');
+    if (!until || until <= now) continue;
+    if (!gid && (!date || !parts[4])) continue;
+    var sig = gid + '\u0001' + sGcalTwinKeyOf(parts[0], parts[1], parts[2], parts[3], parts[4]);
+    if (seen[sig]) continue;
+    seen[sig] = 1;
+    out.push({ gid: gid, parts: parts, until: until });
+  }
+  return out;
+}
+/* 표시 하나 만들기(지금부터 GCAL_TOMB.DAYS 일) */
+function sTwinTombstone(e){
+  if (!e || !e.date) return null;
+  var until = new Date(Date.now() + GCAL_TOMB.DAYS * 24 * 60 * 60 * 1000).toISOString();
+  return {
+    gid: sClean(e.googleEventId, 200),
+    parts: [e.date, e.time || '', sNormalizeEndDate(e.date, e.endDate),
+            sNormalizeEventKind(e.kind), sClean(e.title, 120)],
+    until: until
+  };
+}
+/* 표시 목록 → 걸러 보기용 색인 */
+function sTwinTombstoneIndex(list){
+  var idx = { gids: {}, keys: {} }, arr = sNormalizeTwinTombstones(list);
+  for (var i = 0; i < arr.length; i++){
+    if (arr[i].gid) idx.gids[arr[i].gid] = 1;
+    idx.keys[sGcalTwinKeyOf(arr[i].parts[0], arr[i].parts[1], arr[i].parts[2], arr[i].parts[3], arr[i].parts[4])] = 1;
+  }
+  return idx;
+}
+function sTwinTombstoned(idx, rem){
+  if (!idx || !rem) return false;
+  if (rem.id && idx.gids[rem.id]) return true;
+  return !!idx.keys[sGcalTwinKey(rem)];
 }
 
 /* ---- Google OAuth 클라이언트 ID 기기 간 공유 (v1.7) ----
@@ -4907,6 +4980,66 @@ function sGcalWindow(todayKey, pastDays, futureDays){
   return { from: sDateKey(from), to: sDateKey(to), timeMin: from.toISOString(), timeMax: to.toISOString() };
 }
 
+/* v1.20: 같은 secretaryId 를 가진 원격이 여럿이면(쌍둥이) 아직 짝이 없는 하나를 고른다.
+   예전에는 맵에 마지막 하나만 남아 다른 사본은 눈에 보이지도 않았다. */
+function sGcalPickBySecret(list, claimed){
+  var arr = Array.isArray(list) ? list : [];
+  for (var i = 0; i < arr.length; i++){
+    if (arr[i] && !claimed[arr[i].id]) return arr[i];
+  }
+  return null;
+}
+
+/* v1.20: 일괄 업로드(내용 대조)에서 같은 내용 후보를 고른다.
+   후보가 둘 이상이면 구글에 이미 사본이 있다는 뜻이므로 새로 만들지 않고 그중 하나에 연결한다. */
+function sGcalPickContentTwin(data, cands, claimed){
+  var free = [], i, c;
+  for (i = 0; i < (cands || []).length; i++){
+    c = cands[i];
+    if (!c) continue;
+    if (claimed[c.id]) continue;
+    if (c.secretaryId && sFind(data, 'events', c.secretaryId)) continue;
+    free.push(c);
+  }
+  if (!free.length) return null;
+  /* 우리 표시(secretaryId)가 없는 사본을 먼저 고른다 — 다른 기기의 일정에 붙이지 않는다 */
+  free.sort(function(a, b){
+    var oa = a.secretaryId ? 1 : 0, ob = b.secretaryId ? 1 : 0;
+    if (oa !== ob) return oa - ob;
+    return String(a.updated || '').localeCompare(String(b.updated || ''));
+  });
+  return free[0];
+}
+
+/* v1.20: PATCH 가 404(구글에서 사라짐)일 때, 새로 만들기 전에 **이미 같은 일정이 있는지** 본다.
+   같은 secretaryId(우리가 올린 표시)나 같은 날·같은 분류·같은 제목의 원격이 있으면
+   새로 POST 하지 않고 그 일정에 이어 붙인다(사본 생성 원천 차단). */
+function sGcalFindPushTarget(ev, rows, data, claimed){
+  if (!ev || !Array.isArray(rows)) return null;
+  var mine = String(ev.id || ''), key = sGcalTwinKey(ev), i, r;
+  var used = {};
+  var list = sList(data, 'events');
+  for (i = 0; i < list.length; i++){
+    if (list[i] && list[i].id !== mine && list[i].googleEventId) used[String(list[i].googleEventId)] = 1;
+  }
+  for (i = 0; i < rows.length; i++){
+    r = sGcalParseRemote(rows[i]);
+    if (!r) continue;
+    if (claimed && claimed[r.id]) continue;
+    if (used[r.id]) continue;
+    if (r.secretaryId === mine && !r.recurring) return r;
+  }
+  for (i = 0; i < rows.length; i++){
+    r = sGcalParseRemote(rows[i]);
+    if (!r) continue;
+    if (claimed && claimed[r.id]) continue;
+    if (used[r.id]) continue;
+    if (r.secretaryId && sFind(data, 'events', r.secretaryId)) continue;
+    if (sGcalTwinKey(r) === key) return r;
+  }
+  return null;
+}
+
 /* 동기화 계획 계산 — 순수 함수. 데이터는 건드리지 않고 할 일만 늘어놓는다. */
 function sGcalPlan(data, rows, opts){
   opts = opts || {};
@@ -4927,8 +5060,12 @@ function sGcalPlan(data, rows, opts){
     all.push(p);
     byId[p.id] = p;
     /* 반복 회차는 부모의 extendedProperties(secretaryId)를 물려받을 수 있다.
-       회차를 대표키로 쓰면 회차 전체가 한 일정으로 뭉개지므로 제외한다. */
-    if (p.secretaryId && !p.recurring) bySecret[p.secretaryId] = p;
+       회차를 대표키로 쓰면 회차 전체가 한 일정으로 뭉개지므로 제외한다.
+       v1.20: 같은 secretaryId 가 둘 이상(쌍둥이)일 수 있으므로 목록으로 모은다. */
+    if (p.secretaryId && !p.recurring){
+      if (!bySecret[p.secretaryId]) bySecret[p.secretaryId] = [];
+      bySecret[p.secretaryId].push(p);
+    }
     /* gid 를 잃은 일정을 내용으로 찾을 수 있게 모아 둔다(반복 회차는 제외).
        내용 일치 연결은 사용자가 '일괄 업로드'를 눌렀을 때만 쓴다(백그라운드 동기화는 구글에 쓰지 않는다) */
     if (opts.matchByContent && !p.recurring){
@@ -4943,6 +5080,9 @@ function sGcalPlan(data, rows, opts){
     fills: [],    /* v1.6: 내용이 같아도 비어 있거나 어긋난 endDate·googleRecurringId 보완 */
     ignored: [],  /* v1.12: 구글이 수정을 거절하는 읽기전용 일정 — PATCH 대상에서 뺀다 */
     types: [],    /* v1.12: 구글 eventType(birthday 등)을 로컬 일정에 새긴다 */
+    twins: [],    /* v1.20: 로컬에 같은 일정이 이미 있어 사본을 만들지 않은 구글 일정 */
+    tombstoned: [],/* v1.20: 정리에서 지운 사본의 재유입 표시에 걸려 넣지 않은 구글 일정 */
+    localTwins: [],/* v1.20: 구글에 이미 같은 내용이 있어 올리지 않은 로컬 일정 */
     window: win, remoteCount: all.length
   };
   var claimed = {};
@@ -4954,6 +5094,16 @@ function sGcalPlan(data, rows, opts){
       unlinkedCore[uk] = (unlinkedCore[uk] || 0) + 1;
     }
   }
+
+  /* v1.20: 로컬에 이미 있는 '같은 날·같은 분류·같은 제목' 일정의 키.
+     구글에 같은 일정이 두 벌 있으면 두 번째 벌이 회차마다 사본으로 들어오던 문제(2026-12-05 제보)를 막는다. */
+  var localTwin = {};
+  for (var lt = 0; lt < list.length; lt++){
+    if (!list[lt]) continue;
+    localTwin[sGcalTwinKey(list[lt])] = 1;
+  }
+  /* v1.20: 정리에서 지운 사본의 재유입 방지 표시 */
+  var tombIdx = sTwinTombstoneIndex(gst.twinTombstones);
 
   /* v1.12: 우리가 만든 시리즈의 구글 회차 — 화면에는 로컬 회차를 그대로 쓰고 사본을 만들지 않는다 */
   var ourSeriesByGid = {};
@@ -5009,21 +5159,19 @@ function sGcalPlan(data, rows, opts){
         plan.deletes.push(ev.id);
       }
     } else {
-      /* gid 가 없는 일정이 구글에 이미 있는지: 먼저 secretaryId, 다음으로 같은 내용(하나뿐일 때) */
-      var linkR = bySecret[ev.id];
-      if (!linkR && opts.matchByContent){
-        var sameCore = byCore[sGcalCoreKey(ev)];
-        if (sameCore && sameCore.length === 1){
-          var cand = sameCore[0];
-          var ownedByOther = cand.secretaryId && !!sFind(data, 'events', cand.secretaryId);
-          if (!claimed[cand.id] && !ownedByOther) linkR = cand;
-        }
-      }
+      /* gid 가 없는 일정이 구글에 이미 있는지: 먼저 secretaryId, 다음으로 같은 내용 */
+      var linkR = sGcalPickBySecret(bySecret[ev.id], claimed);
+      var cands = opts.matchByContent ? (byCore[sGcalCoreKey(ev)] || []) : [];
+      if (!linkR) linkR = sGcalPickContentTwin(data, cands, claimed);
       if (linkR){
         /* 예전에 올렸는데 응답을 못 받아 gid 가 비어 있는 경우 — 중복 생성 대신 연결 */
         claimed[linkR.id] = 1;
         plan.links.push({ id: ev.id, gid: linkR.id, updated: linkR.updated, recurring: linkR.recurring || '' });
         plan.pushes.push({ id: ev.id, method: 'PATCH', gid: linkR.id });
+      } else if (cands.length){
+        /* v1.20: 구글에 이미 같은 내용의 일정이 있는데 다른 로컬 일정과 짝이 맞아 있다(모두 사용 중).
+           새로 올리면 구글에 세 번째 사본이 생기므로 올리지 않고 '중복 일정 정리'로 넘긴다. */
+        plan.localTwins.push(ev.id);
       } else if (dirty[ev.id]){
         plan.pushes.push({ id: ev.id, method: 'POST', gid: '' });
       }
@@ -5041,6 +5189,14 @@ function sGcalPlan(data, rows, opts){
     /* 일정수첩에 같은 내용으로 하나만 있는(연결만 안 된) 일정이면 사본을 만들지 않는다.
        v1.6 은 이 경우 목록에 같은 일정이 두 줄로 생겼다. 연결은 사용자가 '올리기'를 누를 때 한다. */
     if (!rem.recurring && unlinkedCore[sGcalCoreKey(rem)] === 1) continue;
+    /* v1.20: 같은 날·같은 분류·같은 제목의 일정이 로컬(회차 포함)에 이미 있으면 사본을 만들지 않는다.
+       단 구글에서 '반복 일정'으로 바뀐 원래 일정(sSeededRecurringHost)은 새 사본이 아니라
+       그 일정을 첫 회차로 이어 붙이는 경우이므로 통과시킨다. */
+    if (localTwin[sGcalTwinKey(rem)] && !(rem.recurring && rem.secretaryId && sSeededRecurringHost(data, rem))){
+      plan.twins.push(rem.id); continue;
+    }
+    /* v1.20: '중복 일정 정리'로 지운 사본이 다시 들어오지 않게 한다 */
+    if (sTwinTombstoned(tombIdx, rem)){ plan.tombstoned.push(rem.id); continue; }
     plan.creates.push(rem);
   }
   return plan;
@@ -5192,23 +5348,100 @@ function sGcalDuplicateGroups(data){
   return groups;
 }
 
-/* 정리 계획 — 묶음마다 구글과 연결된 일정(없으면 먼저 만든 일정) 하나를 남기고
-   나머지 '연결되지 않은' 사본만 지운다. 구글과 연결된 일정은 절대 지우지 않는다. */
-function sGcalDedupePlan(data){
-  var groups = sGcalDuplicateGroups(data);
-  var removeIds = [];
-  for (var i = 0; i < groups.length; i++){
-    var g = groups[i].slice();
-    g.sort(function(a, b){
-      var ga = a.googleEventId ? 0 : 1, gb = b.googleEventId ? 0 : 1;
-      if (ga !== gb) return ga - gb;
-      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
-    });
-    for (var j = 1; j < g.length; j++){
-      if (!g[j].googleEventId) removeIds.push(g[j].id);
-    }
+/* v1.20: '중복 일정 정리' 계획 — 같은 날·같은 분류·같은 제목의 묶음마다 하나만 남기고 나머지 사본을 지운다.
+   v1.20: v1.19 의 예전 정리 기능(sGcalDedupePlan)을 대체한다. 예전 것은 **로컬 회차를 지우고 구글 사본을 남겨**
+   다음에 앱을 열 때 topUp 이 회차를 다시 만들어 중복이 되살아났다. 이번 판은 순서를 뒤집는다.
+   - 남길 것: ① 시리즈 회차(localSeries) — 지우면 topUp 이 다시 만든다
+              ② 반복 머리(rrule)      — 지우면 시리즈 전체가 사라진다
+              ③ 구글과 연결된 것      ④ 먼저 만든 것
+   - 지울 것의 구글 gid 도 함께 모은다. 시리즈 회차는 부모 머리 gid 하나로 합친다(구글은 머리를 지우면 시리즈 전체 삭제).
+   - 남는 일정이 쓰는 gid 는 절대 지우지 않고, 구글이 고치지 못하는 읽기전용 일정은 건드리지 않는다. */
+function sGcalCleanupRank(e){
+  if (!e) return 9;
+  if (e.localSeries === true) return 0;
+  if (e.rrule) return 1;
+  if (e.googleEventId) return 2;
+  return 3;
+}
+function sGcalCleanupPlan(data){
+  var list = sList(data, 'events');
+  var map = {}, keys = [], i, j;
+  for (i = 0; i < list.length; i++){
+    var e = list[i];
+    if (!e) continue;
+    var k = sGcalTwinKey(e);
+    if (!k) continue;
+    if (!map[k]){ map[k] = []; keys.push(k); }
+    map[k].push(e);
   }
-  return { removeIds: removeIds, groups: groups.length };
+  var groups = [], removeIds = [], removeSet = {};
+  for (var g = 0; g < keys.length; g++){
+    var grp = map[keys[g]];
+    if (grp.length < 2) continue;
+    var sorted = grp.slice().sort(function(a, b){
+      var ra = sGcalCleanupRank(a), rb = sGcalCleanupRank(b);
+      if (ra !== rb) return ra - rb;
+      var ca = String(a.createdAt || ''), cb = String(b.createdAt || '');
+      if (ca !== cb) return ca < cb ? -1 : 1;
+      return String(a.id) < String(b.id) ? -1 : 1;
+    });
+    var keep = sorted[0], rem = [];
+    for (j = 1; j < sorted.length; j++){
+      if (sorted[j].gcalEventType) continue;     /* 구글이 고치지 못하는 읽기전용 일정 */
+      rem.push(sorted[j].id);
+    }
+    if (!rem.length) continue;
+    /* 메모는 사본 판정에서 보지 않으므로, 지울 쪽에만 메모가 있으면 남기는 쪽으로 옮겨 데이터를 잃지 않는다 */
+    var memoFill = '';
+    if (!keep.memo){
+      for (j = 1; j < sorted.length; j++){
+        if (sorted[j].memo){ memoFill = sClean(sorted[j].memo, 300); break; }
+      }
+    }
+    groups.push({
+      title: keep.title, date: keep.date, kind: sNormalizeEventKind(keep.kind),
+      count: rem.length, keepId: keep.id, removeIds: rem, memoFill: memoFill,
+      series: keep.localSeries === true || !!keep.rrule
+    });
+    for (j = 0; j < rem.length; j++){ removeIds.push(rem[j]); removeSet[rem[j]] = 1; }
+  }
+
+  /* 남는 일정이 쓰는 구글 id — 지우면 안 되는 gid */
+  var keepGid = {};
+  for (i = 0; i < list.length; i++){
+    var lv = list[i];
+    if (!lv || removeSet[lv.id]) continue;
+    if (lv.googleEventId) keepGid[String(lv.googleEventId)] = 1;
+    var lrec = String(lv.recurring || lv.googleRecurringId || '');
+    if (lrec && lrec.indexOf('ev_') !== 0) keepGid[lrec] = 1;
+  }
+
+  var gids = [], gidMap = {}, skippedIds = [];
+  for (i = 0; i < removeIds.length; i++){
+    var rv = sFind(data, 'events', removeIds[i]);
+    if (!rv || !rv.googleEventId) continue;
+    var gid = String(rv.googleEventId);
+    var rec2 = String(rv.recurring || rv.googleRecurringId || '');
+    var target = (rec2 && rec2.indexOf('ev_') !== 0 && rec2 !== gid) ? rec2 : gid;
+    if (keepGid[target] || keepGid[gid]){ skippedIds.push(rv.id); continue; }
+    if (!gidMap[target]){ gidMap[target] = 1; gids.push(target); }
+  }
+
+  /* 미리보기용 제목별 묶음 — '근무 · 매주 토 104건' 처럼 보여 준다 */
+  var byTitle = [], tmap = {};
+  for (g = 0; g < groups.length; g++){
+    var t = String(groups[g].title || '');
+    if (!tmap[t]){ tmap[t] = { title: t, count: 0, series: false }; byTitle.push(tmap[t]); }
+    tmap[t].count += groups[g].count;
+    if (groups[g].series) tmap[t].series = true;
+  }
+  return {
+    groups: groups, groupsN: groups.length,
+    removeIds: removeIds, total: removeIds.length,
+    gids: gids, gidTotal: gids.length,
+    skippedIds: skippedIds, skipped: skippedIds.length,
+    byTitle: byTitle
+  };
 }
 
 /* 아직 구글에 없는(일정수첩에만 있는) 일정 — 구글에서 받아온 일정은 googleEventId 가 있어 제외된다 */
@@ -6143,10 +6376,21 @@ var SecretaryCore = {
   gcalPlan: sGcalPlan,
   gcalApplyPlan: sGcalApplyPlan,
   gcalMarkPushed: sGcalMarkPushed,
+  /* v1.20: PATCH 404 뒤 같은 일정 대조(F2) */
+  gcalFindPushTarget: sGcalFindPushTarget,
+  pickBySecret: sGcalPickBySecret,
+  pickContentTwin: sGcalPickContentTwin,
   gcalUnlinkedCount: sGcalUnlinkedCount,
   gcalUnlinkedList: sGcalUnlinkedList,
   gcalCoreKey: sGcalCoreKey,
   gcalDuplicateGroups: sGcalDuplicateGroups,
+  /* v1.20: 쌍둥이 사본 차단(F1) · 중복 일정 정리(F3) */
+  gcalTwinKey: sGcalTwinKey,
+  twinTombstone: sTwinTombstone,
+  twinTombstoneIndex: sTwinTombstoneIndex,
+  normalizeTwinTombstones: sNormalizeTwinTombstones,
+  gcalCleanupPlan: sGcalCleanupPlan,
+  gcalCleanupRank: sGcalCleanupRank,
   /* v1.12: 직접 만든 반복 일정 */
   repeat: SECRETARY_REPEAT,
   repeatLabel: S_REPEAT_LABEL,
@@ -6160,7 +6404,6 @@ var SecretaryCore = {
   generateSeries: sGenerateSeries,
   topUpSeries: sTopUpSeries,
   removeSeriesOccurrences: sRemoveSeriesOccurrences,
-  gcalDedupePlan: sGcalDedupePlan,
   mergeGcalShared: sMergeGcalShared,
   fillGcalSharedClientId: sFillGcalSharedClientId,
   validClientId: sGcalValidClientId,
@@ -6599,7 +6842,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     /* v1.7: 대량 업로드 진행 표시·실패 보관 */
     progress: null,   /* { phase:'prep'|'push', done, total, failed } */
     failed: [],       /* [{ id, status, message, auth }] — 못 올린 일정 */
-    lastPush: null    /* { total, ok, failed } */
+    lastPush: null,   /* { total, ok, failed } */
+    /* v1.20: 마지막으로 받아온 구글 일정(404 뒤 '이미 있는지' 대조용) · 화면에 넣지 않은 사본 수 */
+    lastRows: [],
+    lastTwins: 0,
+    lastLocalTwins: 0
   };
 
   function gcalSettings(){ return C.ensureSettings(state.data).google; }
@@ -6933,7 +7180,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var dirtyN = st.dirty.length, delN = st.pendingDeletes.length;
     var unlinked = C.gcalUnlinkedCount(state.data);
     var totalN = C.sList(state.data, 'events').length;
-    var dups = C.gcalDuplicateGroups(state.data);
+    var clean = C.gcalCleanupPlan(state.data);
     var srv = gcal.server || {};
     html += gcalProgressHtml();
     html +=
@@ -6954,7 +7201,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       (gcal.failed.length ? '<div class="btn-row"><button class="btn" type="button" data-action="gcal-retry-failed">못 올린 일정 ' + gcal.failed.length + '개 다시 올리기</button></div>' : '') +
       (gcal.failed.length ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-skip-failed">대기열에서 비우기(건너뛰기)</button></div>' : '') +
       (gcalReadOnlyCount() ? '<p class="sync-note">구글에서 만든 생일·근무 위치 같은 읽기전용 일정 ' + gcalReadOnlyCount() + '개는 구글 쪽에서만 고칠 수 있어 올리지 않습니다.</p>' : '') +
-      (dups.length ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-dedupe">같은 내용으로 겹친 일정 ' + dups.length + '묶음 정리</button></div>' : '') +
+      (clean.total ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-cleanup">중복 일정 정리 ' + clean.total + '건</button></div>' +
+        '<p class="sync-note">같은 날·같은 분류·같은 제목의 일정이 ' + clean.groupsN + '묶음 있습니다. 누르면 <b>지울 사본을 미리 보여 드리고</b>, 확인할 때만 정리합니다. 구글 캘린더의 사본도 함께 지워요.</p>' : '') +
+      (gcal.lastTwins ? '<p class="sync-note">구글에 같은 일정이 한 벌 더 있어 <b>화면에 넣지 않은 사본 ' + gcal.lastTwins + '건</b>이 있어요. 이 앱은 한 벌만 보여 주고, 구글 캘린더에는 두 벌이 그대로 있습니다. 구글 캘린더에서 사본(반복이면 그 시리즈)을 지우면 이 앱도 바로 따라갑니다.</p>' : '') +
+      (gcal.lastLocalTwins ? '<p class="sync-note">구글에 이미 같은 날·같은 제목의 일정이 있어 <b>올리지 않은 일정 ' + gcal.lastLocalTwins + '건</b>이 있어요. 위의 <b>중복 일정 정리</b>로 화면의 두 벌을 하나로 정리한 뒤 올리면 됩니다.</p>' : '') +
       (unlinked && !gcal.busy ? '<div class="btn-row"><button class="btn btn-ghost" type="button" data-action="gcal-push-all">일정수첩에만 있는 일정 ' + unlinked + '개 올리기</button></div>' : '') +
       '<p class="sync-note">일정을 추가·수정·삭제하면 잠시 뒤 구글에 반영하고, 앱으로 돌아올 때 구글의 변경을 받아옵니다. 종일 일정은 그날 하루로, 시간 일정은 1시간 길이로 올라갑니다.</p>' +
       (st.serverToken
@@ -7185,7 +7435,20 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
     if (!gid){ create(); return; }
     gcalCall('/events/' + encodeURIComponent(gid), { method: 'PATCH', body: body }, function(res){
-      if (!res.ok && res.status === 404){ create(); return; }  /* 구글에서 사라졌으면 새로 만든다 */
+      if (!res.ok && res.status === 404){
+        /* v1.20: 구글에서 사라졌어도 **같은 일정이 이미 있으면** 새로 만들지 않고 그 일정에 이어 붙인다.
+           (v1.19 는 무조건 POST 해서 같은 일정이 두 벌이 될 수 있었다) */
+        var twin = C.gcalFindPushTarget(ev, gcal.lastRows || [], state.data, null);
+        if (twin){
+          gcalCall('/events/' + encodeURIComponent(twin.id), { method: 'PATCH', body: body }, function(res2){
+            if (!res2.ok){ cb(res2); return; }
+            C.gcalMarkPushed(ev, res2.data || { id: twin.id });
+            cb(null);
+          });
+          return;
+        }
+        create(); return;  /* 구글에서 사라졌고 같은 일정도 없으면 새로 만든다 */
+      }
       if (!res.ok){ cb(res); return; }
       C.gcalMarkPushed(ev, res.data || { id: gid });
       cb(null);
@@ -7352,7 +7615,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (errDel){ finish(errDel); return; }
       gcalFetchRemote(function(errFetch, rows){
         if (errFetch){ finish(errFetch); return; }
+        gcal.lastRows = rows || [];
         var plan = C.gcalPlan(state.data, rows, { today: C.dateKey(new Date()), matchByContent: !!opts.content });
+        gcal.lastTwins = (plan.twins || []).length;
         var applied = C.gcalApplyPlan(state.data, plan);
         /* 읽기전용(birthday 등)이라 올리지 않은 일정은 대기열에서도 지운다 */
         if (plan.ignored && plan.ignored.length){
@@ -7360,6 +7625,15 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           for (var ii = 0; ii < plan.ignored.length; ii++){
             var ix = ist.dirty.indexOf(plan.ignored[ii].id);
             if (ix >= 0) ist.dirty.splice(ix, 1);
+          }
+        }
+        /* v1.20: 구글에 이미 같은 내용이 있어 올리지 않은 로컬 일정도 대기열에서 뺀다(영원히 '기다리는 변경'이 되지 않게) */
+        gcal.lastLocalTwins = (plan.localTwins || []).length;
+        if (gcal.lastLocalTwins){
+          var lst = gcalSettings();
+          for (var lj = 0; lj < plan.localTwins.length; lj++){
+            var lx = lst.dirty.indexOf(plan.localTwins[lj]);
+            if (lx >= 0) lst.dirty.splice(lx, 1);
           }
         }
         gcalPushList(plan.pushes, function(errPush){
@@ -7693,14 +7967,17 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         if (st.dirty.indexOf(ids[j]) < 0) st.dirty.push(ids[j]);
       }
       var plan = C.gcalPlan(state.data, rows, { today: C.dateKey(new Date()), matchByContent: true });
-      var linkN = 0, createN = 0;
+      gcal.lastRows = rows || [];
+      var linkN = 0, createN = 0, twinN = 0;
       for (var k = 0; k < plan.links.length; k++){ if (idSet[plan.links[k].id]) linkN += 1; }
       for (var m = 0; m < plan.pushes.length; m++){
         if (!plan.pushes[m].gid && idSet[plan.pushes[m].id]) createN += 1;
       }
+      /* v1.20: 구글에 이미 같은 내용이 있어 올리지 않는 일정 */
+      for (var t = 0; t < (plan.localTwins || []).length; t++){ if (idSet[plan.localTwins[t]]) twinN += 1; }
       var st2 = gcalSettings();
       st2.dirty = saved;                     /* 사전 확인은 데이터를 바꾸지 않는다 */
-      cb(null, { link: linkN, create: createN, remote: rows.length });
+      cb(null, { link: linkN, create: createN, twin: twinN, remote: rows.length });
     });
   }
 
@@ -7720,7 +7997,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!list.length){ toast('구글에 올릴 일정이 없어요'); return; }
     var ids = [];
     for (var i = 0; i < list.length; i++) ids.push(list[i].id);
-    var pre = { link: 0, create: ids.length };
+    var pre = { link: 0, create: ids.length, twin: 0 };
     gcal.progress = { phase: 'prep', done: 0, total: ids.length, failed: 0 };
     renderGcal();
     gcalPreflight(ids, function(err, res){
@@ -7736,6 +8013,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       } else {
         desc += '구글에 이미 있는 일정은 새로 만들지 않고 연결합니다. ';
       }
+      if (!err && res && res.twin){
+        desc += '나머지 ' + res.twin + '개는 구글에 같은 날·같은 제목의 일정이 이미 있어 올리지 않습니다(중복 방지). ';
+      }
       desc += '한 번에 몰아 보내지 않고 조금씩 올리며, 진행 상황은 카드에 표시됩니다.';
       openConfirm({
         title: '일정수첩에만 있는 일정 올리기',
@@ -7747,34 +8027,109 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
-  /* 같은 내용으로 겹친 일정 정리 — 구글과 연결된 일정은 남기고 연결 안 된 사본만 지운다 */
-  function gcalDedupe(){
-    var plan = C.gcalDedupePlan(state.data);
-    if (!plan.removeIds.length){ toast('겹치는 일정이 없어요'); renderGcal(); return; }
+  /* v1.20: 중복 일정 정리 — 자동으로 지우지 않는다.
+     버튼을 누르면 ① 지울 사본 건수·제목(반복 표시) ② 구글 캘린더도 함께 지운다는 안내를 먼저 보여 주고,
+     사용자가 확인을 누를 때만 실행한다. 지운 뒤에는 토스트의 '되돌리기'로 되살릴 수 있다. */
+  function gcalCleanupListHtml(plan){
+    var rows = '', i;
+    for (i = 0; i < plan.byTitle.length && i < 12; i++){
+      var t = plan.byTitle[i];
+      rows += '<li class="dup-row"><span class="dup-t">' + C.esc(t.title || '(제목 없음)') + '</span>' +
+        (t.series ? '<span class="dup-badge">반복</span>' : '') +
+        '<span class="dup-n">' + t.count + '건</span></li>';
+    }
+    if (plan.byTitle.length > 12){
+      rows += '<li class="dup-row"><span class="dup-t">그 밖에 ' + (plan.byTitle.length - 12) + '가지</span>' +
+        '<span class="dup-n">' + (plan.total - plan.byTitle.slice(0, 12).reduce(function(a, b){ return a + b.count; }, 0)) + '건</span></li>';
+    }
+    return '<div class="dup-cap">지울 사본</div><ul class="dup-list">' + rows + '</ul>' +
+      '<p class="sheet-note">' + (plan.gidTotal
+        ? '지운 사본의 <b>구글 캘린더 일정도 함께 지웁니다</b>(반복 일정은 시리즈 1건). '
+        : '구글에 올라가지 않은 사본이라 구글 캘린더는 그대로입니다. ') +
+      (plan.skipped ? '구글에서 함께 지울 수 없는 사본 ' + plan.skipped + '건은 이 앱에서만 정리합니다. ' : '') +
+      '지운 직후 <b>되돌리기</b>가 있어요.</p>';
+  }
+
+  function gcalCleanup(){
+    var plan = C.gcalCleanupPlan(state.data);
+    if (!plan.total){ toast('정리할 중복 일정이 없어요'); renderGcal(); return; }
+    var desc = '같은 날·같은 분류·같은 제목의 일정이 ' + plan.groupsN + '묶음 있습니다. ' +
+      '묶음마다 하나만 남기고 사본 ' + plan.total + '건을 지웁니다.';
     openConfirm({
-      title: '겹치는 일정 정리',
-      desc: '같은 내용의 일정이 ' + plan.groups + '묶음 있습니다. 묶음마다 하나만 남기고 나머지 ' + plan.removeIds.length + '개를 지웁니다. 구글과 연결된 일정은 지우지 않으며, 지운 뒤에는 되돌릴 수 있습니다.',
-      confirmLabel: plan.removeIds.length + '개 정리',
+      title: '중복 일정 정리',
+      desc: desc,
+      bodyHtml: gcalCleanupListHtml(plan),
+      confirmLabel: plan.total + '건 정리',
       danger: true,
-      onConfirm: function(){
-        var removed = [];
-        for (var i = 0; i < plan.removeIds.length; i++){
-          var idx = C.indexOf(state.data, 'events', plan.removeIds[i]);
-          var item = C.removeItem(state.data, 'events', plan.removeIds[i]);
-          if (item) removed.push({ item: item, index: idx });
-        }
-        persist();
-        renderAll();
-        toast('겹친 일정 ' + removed.length + '개를 정리했어요', '되돌리기', function(){
-          for (var j = removed.length - 1; j >= 0; j--){
-            C.insertItemAt(state.data, 'events', removed[j].item, removed[j].index);
-          }
-          persist();
-          renderAll();
-          toast('되돌렸어요');
-        });
-      }
+      onConfirm: function(){ gcalCleanupRun(plan); }
     });
+  }
+
+  function gcalCleanupRun(plan){
+    var st = gcalSettings();
+    /* ① 구글 쪽 사본도 지우도록 대기열에 넣는다(반복은 머리 gid 하나) */
+    var queued = [];
+    for (var i = 0; i < plan.gids.length; i++){
+      var gid = plan.gids[i];
+      if (st.pendingDeletes.indexOf(gid) < 0){
+        st.pendingDeletes.push(gid);
+        queued.push(gid);
+      }
+    }
+    /* ② 재유입 방지 표시(tombstone) — 지운 사본이 다음 동기화에서 다시 들어오지 않게 */
+    var tombs = C.normalizeTwinTombstones(st.twinTombstones);
+    for (var j = 0; j < plan.removeIds.length; j++){
+      var rev = C.findItem(state.data, 'events', plan.removeIds[j]);
+      if (!rev) continue;
+      var tb = C.twinTombstone(rev);
+      if (tb) tombs.push(tb);
+    }
+    st.twinTombstones = C.normalizeTwinTombstones(tombs);
+    C.touchDomain(state.data, 'settings');
+    /* ③ 남기는 쪽에만 없는 메모를 옮긴다(사본에만 있던 내용을 잃지 않게) */
+    for (var m = 0; m < plan.groups.length; m++){
+      var grp = plan.groups[m];
+      if (!grp.memoFill) continue;
+      var kev = C.findItem(state.data, 'events', grp.keepId);
+      if (kev && !kev.memo) kev.memo = grp.memoFill;
+    }
+    /* ④ 로컬 사본 삭제 — 되돌리기용으로 항목·위치를 보관한다 */
+    var removed = [];
+    for (var k = 0; k < plan.removeIds.length; k++){
+      var idx = C.indexOf(state.data, 'events', plan.removeIds[k]);
+      var item = C.removeItem(state.data, 'events', plan.removeIds[k]);
+      if (item) removed.push({ item: item, index: idx });
+    }
+    C.touchDomain(state.data, 'events');
+    gcal.lastTwins = 0;
+    persist();
+    renderAll();
+    toast('중복 일정 ' + removed.length + '건을 정리했어요', '되돌리기', function(){
+      for (var r = removed.length - 1; r >= 0; r--){
+        C.insertItemAt(state.data, 'events', removed[r].item, removed[r].index);
+      }
+      var s2 = gcalSettings();
+      var keep = [], q = 0;
+      for (q = 0; q < s2.pendingDeletes.length; q++){
+        if (queued.indexOf(s2.pendingDeletes[q]) < 0) keep.push(s2.pendingDeletes[q]);
+      }
+      s2.pendingDeletes = keep;
+      /* 구글에서 이미 지워졌으면 연결만 끊어, 다음 동기화가 '구글에서 지운 일정'으로 또 지우지 않게 한다 */
+      for (q = 0; q < removed.length; q++){
+        var it = C.findItem(state.data, 'events', removed[q].item.id);
+        if (!it) continue;
+        if (it.googleEventId && keep.indexOf(it.googleEventId) < 0 && queued.indexOf(it.googleEventId) >= 0){
+          it.googleEventId = '';
+          it.googleUpdated = '';
+          it.googleSig = C.eventSig(it);
+        }
+      }
+      C.touchDomain(state.data, 'events');
+      persist();
+      renderAll();
+      toast('되돌렸어요');
+    });
+    if (queued.length) gcalScheduleSync(1200);
   }
 
   /* 여러 일정을 간격을 두고 올리고 진행률·실패를 보여 준다 */
@@ -8193,7 +8548,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'gcal-push-all': gcalPushAllLocal(); break;
       case 'gcal-retry-failed': gcalRetryFailed(); break;
       case 'gcal-skip-failed': gcalSkipFailed(); break;
-      case 'gcal-dedupe': gcalDedupe(); break;
+      case 'gcal-cleanup': gcalCleanup(); break;
       case 'export': exportJSON(); break;
       case 'import': var f = byId('importFile'); if (f) f.click(); break;
       case 'reset': openReset(); break;
@@ -10842,6 +11197,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       '<div class="sheet-head"><h2>' + C.esc(opts.title) + '</h2>' +
         '<button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<p class="sheet-note">' + C.esc(opts.desc) + '</p>' +
+      (opts.bodyHtml || '') +
       '<div class="btn-row">' +
         '<button class="btn ' + (opts.danger ? 'btn-danger-ghost' : 'btn-primary') + '" type="button" data-action="confirm-yes">' +
           C.esc(opts.confirmLabel || '확인') + '</button>' +
