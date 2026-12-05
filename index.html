@@ -312,8 +312,9 @@ html[data-theme="dark"] .row.selrow.is-sel{background:#171c33}
 .bulk-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .bulk-info{font-size:11.5px;font-weight:800;color:var(--muted);line-height:1.35;min-width:0}
 .bulk-info b{color:var(--text);font-variant-numeric:tabular-nums;font-size:13px}
-.bulk-acts{display:flex;gap:6px;margin-left:auto;flex:none}
-.bulk-acts .btn{height:40px;padding:0 11px;font-size:12.5px;flex:none;border-radius:12px;white-space:nowrap}
+.bulk-acts{display:flex;gap:6px;margin-left:auto;flex:none;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.bulk-acts::-webkit-scrollbar{display:none}
+.bulk-acts .btn{height:40px;padding:0 11px;font-size:12.5px;flex:none;border-radius:12px;white-space:nowrap;border-color:var(--cat,var(--line));color:var(--cat,var(--text));background:var(--cat-soft,var(--card))}
 .bulk-acts .btn-work{background:var(--accent-solid);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.22)}
 .bulk-acts .btn-personal{background:var(--pos);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(15,157,118,.22)}
 html[data-theme="dark"] .bulk-acts .btn-personal{color:#06281c}
@@ -324,8 +325,8 @@ body.sel-on #toast{bottom:calc(162px + env(safe-area-inset-bottom))}
 @media (max-width:560px){
   .bulk-inner{gap:8px}
   .bulk-info{flex:1 0 100%;font-size:11px}
-  .bulk-acts{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
-  .bulk-acts .btn{width:100%;padding:0 6px;font-size:12px}
+  .bulk-acts{margin-left:0;width:100%;display:flex;overflow-x:auto}
+  .bulk-acts .btn{flex:1 0 auto;padding:0 9px;font-size:12px}
 }
 /* 넓은 화면은 탭바가 위쪽으로 가므로 액션 바를 화면 아래에 붙인다 */
 @media (min-width:820px){
@@ -353,8 +354,9 @@ html[data-theme="dark"] .k-personal{background:rgba(52,211,153,.14);color:var(--
    업무=파랑 · 개인=초록 · 기념일=장미, 맞춤 분류는 고른 색. 색은 인라인 CSS 변수로 넘어온다. */
 .kind.k-cat{background:var(--cat-soft, var(--card-2));color:var(--cat, var(--text))}
 html[data-theme="dark"] .kind.k-cat{background:var(--cat-soft-d, var(--card-2));color:var(--cat-d, var(--text))}
-.seg-row{display:flex;margin:-1px 0 10px}
+.seg-row{display:flex;margin:-1px 0 10px;min-width:0}
 .seg-row .seg{flex:none}
+.seg-row .cat-tabs{flex:1;min-width:0;margin:0}
 .block-lbl .bks{font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
 
 /* ---------- calendar ---------- */
@@ -437,24 +439,20 @@ html[data-theme="dark"] .cal-chip.is-stripe .cs{background:var(--bar-d, #22347A)
 .hd-badge.is-hol{background:var(--anniv-soft);color:var(--anniv)}
 html[data-theme="dark"] .hd-badge.is-hol{background:rgba(251,113,133,.16);color:#fb7185}
 /* 달력 탭 전환: 전체(같이보기) | 업무 | 개인 | 기념일 (v1.9) */
-.seg.cal-seg{width:100%;max-width:520px;gap:4px;padding:4px;border-radius:14px;margin:0 0 12px}
-.seg.cal-seg button{height:47px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  padding:0 2px;border-radius:11px;font-size:14px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
-.seg.cal-seg button small{display:block;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:0}
-.seg.cal-seg button[data-evfilter="work"].on{background:#2E4BD8;color:#fff;box-shadow:0 3px 10px rgba(46,75,216,.32)}
-.seg.cal-seg button[data-evfilter="work"].on small{color:rgba(255,255,255,.82)}
-.seg.cal-seg button[data-evfilter="personal"].on{background:#0E7B55;color:#fff;box-shadow:0 3px 10px rgba(14,123,85,.30)}
-.seg.cal-seg button[data-evfilter="personal"].on small{color:rgba(255,255,255,.85)}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="work"].on{background:#22347A;color:#fff}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on{background:#14503E;color:#fff}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="personal"].on small{color:rgba(255,255,255,.8)}
-.seg.cal-seg button[data-evfilter="anniversary"].on{background:#B3375A;color:#fff;box-shadow:0 3px 10px rgba(179,55,90,.30)}
-.seg.cal-seg button[data-evfilter="anniversary"].on small{color:rgba(255,255,255,.85)}
-html[data-theme="dark"] .seg.cal-seg button[data-evfilter="anniversary"].on{background:#6B2138;color:#fff}
-/* 4칸(전체·업무·개인·기념일)이 360px 에서도 한 줄에 들어가도록 글자·여백을 줄인다 */
+/* v1.21: 달력 탭 — 분류 수만큼 늘고 넘치면 옆으로 민다. 고른 탭은 그 분류 색(sCategoryCss 의 --bar)으로. */
+.seg.cal-seg{width:100%;max-width:520px;gap:4px;padding:4px;border-radius:14px;margin:0 0 12px;
+  overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.seg.cal-seg::-webkit-scrollbar{display:none}
+.seg.cal-seg button{height:47px;flex:1 0 auto;min-width:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  padding:0 8px;border-radius:11px;font-size:14px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.seg.cal-seg button small{display:block;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:0;white-space:nowrap}
+.seg.cal-seg button.on{background:var(--bar,#2E4BD8);color:#fff;box-shadow:0 3px 10px rgba(16,24,40,.18)}
+.seg.cal-seg button.on small{color:rgba(255,255,255,.86)}
+html[data-theme="dark"] .seg.cal-seg button.on{background:var(--bar-d,#22347A);color:#fff}
+.seg.cal-seg button.cal-add{flex:0 0 42px;min-width:42px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:16px;box-shadow:none}
 @media (max-width:400px){
   .seg.cal-seg{gap:3px;padding:3px}
-  .seg.cal-seg button{font-size:12.5px;padding:0 1px;letter-spacing:-.04em}
+  .seg.cal-seg button{font-size:12.5px;padding:0 6px;min-width:62px;letter-spacing:-.04em}
   .seg.cal-seg button small{font-size:9px}
 }
 @media (max-width:360px){.cal-chip{font-size:8.5px;padding:0 3px;gap:0}.cal-cell .cal-more{font-size:8px}}
@@ -547,24 +545,22 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
 .seg.sm button{height:28px;font-size:12px;padding:0 9px}
 .page-head .seg{flex:none}
 /* v1.9: 일정 분류 필터 4종(전체·업무·개인·기념일) — 고른 칸은 그 분류 색으로 */
+/* v1.21: 일정 분류 탭은 .cat-tab — 분류 수만큼 늘고 넘치면 옆으로 민다(색은 c-<색> 클래스).
+   관리(＋)는 탭 줄 오른쪽에 고정해, 탭이 많아 넘쳐도 늘 보인다. */
+.cattab-row{display:flex;align-items:flex-start;gap:6px;margin:0 0 8px;min-width:0}
+.cattab-row .cat-tabs{flex:0 1 auto;min-width:0;width:auto;margin:0;padding:2px 0 6px}
+.cattab-row .cal-seg{flex:0 1 auto;min-width:0;width:auto;max-width:min(520px,100%);margin:0}
+.cattab-more{flex:none;width:36px;height:32px;border-radius:999px;border:1px dashed var(--line);background:var(--card);color:var(--accent);font-size:17px;font-weight:800;line-height:1;display:grid;place-items:center;margin-top:2px}
+.cattab-more:active{transform:scale(.96)}
+.cattab-more.tall{height:57px;width:42px;margin-top:0;border-radius:12px}
 #eventFilterSeg,#homeEventFilterSeg{width:100%;min-width:0}
-#eventFilterSeg button,#homeEventFilterSeg button{min-width:0;padding:0 6px;font-size:12px;letter-spacing:-.03em}
-.seg button.on[data-evfilter="work"]{color:#2E4BD8}
-.seg button.on[data-evfilter="personal"]{color:#0E7B55}
-.seg button.on[data-evfilter="anniversary"]{color:#B3375A}
-/* 일정 추가/수정 시트의 구분 버튼도 고른 분류 색으로 */
-#evKindSeg button.on[data-ekind="work"]{color:#2E4BD8}
-#evKindSeg button.on[data-ekind="personal"]{color:#0E7B55}
-#evKindSeg button.on[data-ekind="anniversary"]{color:#B3375A}
-#evKindSeg button[data-ekind="anniversary"]{min-width:0}
-html[data-theme="dark"] .seg button.on[data-evfilter="work"]{color:#A9BAFF}
-html[data-theme="dark"] .seg button.on[data-evfilter="personal"]{color:#7FD6B4}
-html[data-theme="dark"] .seg button.on[data-evfilter="anniversary"]{color:#FFA3B8}
-html[data-theme="dark"] #evKindSeg button.on[data-ekind="work"]{color:#A9BAFF}
-html[data-theme="dark"] #evKindSeg button.on[data-ekind="personal"]{color:#7FD6B4}
-html[data-theme="dark"] #evKindSeg button.on[data-ekind="anniversary"]{color:#FFA3B8}
+.cattab-row #eventFilterSeg{width:auto}
+#eventFilterSeg .cat-tab,#homeEventFilterSeg .cat-tab{font-size:12px;padding:0 10px}
+#homeEventFilterSeg{overflow-x:auto;flex-wrap:nowrap}
+/* 일정 추가/수정 시트의 분류 칩 */
+#evKindSeg .chip{height:30px}
 @media (max-width:400px){
-  #eventFilterSeg button,#homeEventFilterSeg button{padding:0 4px;font-size:11.5px}
+  #eventFilterSeg .cat-tab,#homeEventFilterSeg .cat-tab{padding:0 8px;font-size:11.5px}
 }
 
 /* chips */
@@ -880,7 +876,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 .memo-add .add-opts .btn{flex:none;padding:0 18px;height:38px}
 /* 분류 관리 시트 */
 .kind-list{list-style:none;margin:0;padding:0}
-.kind-row{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid var(--line)}
+.kind-row{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid var(--line);background:var(--card)}
 .kind-row:first-child{border-right:0;border-top:0}
 .kind-dot{width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--cat-soft);color:var(--cat);font-size:13px;font-weight:800}
 .kind-m{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
@@ -890,6 +886,14 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 .sheet-hint{font-size:11px;line-height:1.55;color:var(--muted);font-weight:600;margin:5px 0 0}
 .lbl-opt{font-weight:700;color:var(--muted);font-size:10.5px;margin-left:3px}
 .kind-prev{display:flex;align-items:center}
+/* v1.21: 일정 분류 관리 시트 — 순서 ▲▼ · 기본 배지 */
+.kind-ord{display:flex;flex-direction:column;gap:2px;flex:none}
+.kind-ord button{width:26px;height:19px;border-radius:6px;border:1px solid var(--line);background:var(--card-2);color:var(--muted);font-size:9px;line-height:1;display:grid;place-items:center;padding:0}
+.kind-ord button:disabled{opacity:.28}
+.kind-row .ibtn{width:28px;height:28px;padding:0}
+.kind-basic{font-size:9.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 6px;flex:none}
+.kind-row.drag-over{background:var(--accent-soft);border-radius:9px}
+.kind-grab{cursor:grab;color:var(--muted);font-size:13px;flex:none;letter-spacing:-2px;user-select:none}
 .swatches{display:flex;gap:9px;flex-wrap:wrap}
 .swatch{width:32px;height:32px;border-radius:10px;background:var(--cat);border:2px solid transparent;flex:none}
 .swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card)}
@@ -1072,13 +1076,17 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>
       </div>
     </div>
-    <div class="seg" id="eventFilterSeg" style="margin:0 0 12px"></div>
+    <!-- v1.21: 분류 탭 — 일정관리 v1.2.4 와 같은 분류 목록·순서·색. 오른쪽 ＋로 분류를 직접 관리한다. -->
+    <div class="cattab-row">
+      <div class="cat-tabs" id="eventFilterSeg" role="tablist" aria-label="일정 분류 전환"></div>
+      <button class="cattab-more" type="button" data-action="event-cat-manage" aria-label="일정 분류 관리" title="분류 추가·이름/색 수정·삭제·순서">＋</button>
+    </div>
     <div id="eventSelBar" class="sel-bar" hidden></div>
     <div class="stack">
       <section class="card">
         <div id="eventList"></div>
       </section>
-      <p class="foot-note">일정을 <b>업무</b>·<b>개인</b>·<b>기념일</b>로 나눠 두면 위의 <b>전체 / 업무 / 개인 / 기념일</b>로 골라 볼 수 있어요. 일정을 누르면 고치거나 지울 수 있고, <b>선택</b>을 누르면 여러 일정을 한 번에 골라 분류를 바꿀 수 있습니다.</p>
+      <p class="foot-note">일정을 분류로 나눠 두면 위의 <b>분류 탭</b>으로 골라 볼 수 있어요. 탭 오른쪽 <b>＋</b>를 누르면 분류를 <b>추가·이름/색 수정·삭제·순서 변경</b>할 수 있고, 바꾼 분류는 <b>일정관리 앱</b>과 클라우드로 함께 동기화됩니다. 일정을 누르면 고치거나 지울 수 있고, <b>선택</b>을 누르면 여러 일정을 한 번에 골라 분류를 바꿀 수 있습니다.</p>
     </div>
   </section>
 
@@ -1087,7 +1095,10 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
       <h1>달력</h1>
       <button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>
     </div>
-    <div class="seg cal-seg" id="calFilterSeg" role="tablist" aria-label="달력에서 볼 일정 전환"></div>
+    <div class="cattab-row">
+      <div class="seg cal-seg" id="calFilterSeg" role="tablist" aria-label="달력에서 볼 일정 전환"></div>
+      <button class="cattab-more tall" type="button" data-action="event-cat-manage" aria-label="일정 분류 관리" title="분류 추가·이름/색 수정·삭제·순서">＋</button>
+    </div>
     <div class="stack">
       <section class="card">
         <div id="calBody"></div>
@@ -1194,7 +1205,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.20</span>
+      <span class="page-sub">v1.21</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1227,6 +1238,12 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <p class="card-note">편집은 <b>홈 화면 자체</b>에서 합니다 — 설정창이 레이아웃을 가리지 않아요. 타일을 끌거나 <b>◀ ▲ ▼ ▶</b>로 옮기고, <b>넓게 ↔ 반반</b>·<b>숨김</b>·<b>빼기</b>를 바로 할 수 있습니다. 같은 타일을 여러 장 놓고 <b>업무 할 일 · 개인 할 일</b>처럼 분류를 따로 지정할 수 있어요.</p>
         <p class="card-note">타일 구성·순서·크기·타일별 분류·제목은 <b>이 기기(브라우저)에만</b> 저장됩니다. 폰·태블릿·PC에서 각각 다르게 맞춰도 되고, 클라우드 동기화로 다른 기기에 넘어가지 않습니다.</p>
       </section>
+      <section class="card" id="eventCatCard">
+        <div class="card-h"><h2>일정 분류</h2><span class="sub" id="eventCatSummary">—</span></div>
+        <p class="card-note">일정 탭·달력 탭·홈 타일의 분류를 직접 <b>추가 · 이름/색 수정 · 삭제 · 순서 변경</b>할 수 있어요. 기본 3분류(<b>업무·개인·기념일</b>)는 탭 맨 앞에 고정되고 이름·색만 바꿀 수 있으며 지울 수는 없습니다. 바꾼 내용은 <b>일정관리 앱</b>과 클라우드로 함께 동기화됩니다.</p>
+        <div id="eventCatMini" class="cat-tabs" style="margin-bottom:2px"></div>
+        <div class="btn-row"><button class="btn" type="button" data-action="event-cat-manage">일정 분류 관리</button></div>
+      </section>
       <section class="card" id="displayCard">
         <div class="card-h"><h2>일정 · 달력 표시</h2><span class="sub">이 기기에만</span></div>
         <div class="field"><div class="lbl">기념일 일정 표시</div>
@@ -1253,7 +1270,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.20</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.21</span></div>
       </section>
     </div>
   </section>
@@ -1277,7 +1294,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.20',
+  APP_VERSION: 'v1.21',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -1287,6 +1304,10 @@ var SECRETARY = {
   TODO_COLORS: ['green', 'blue', 'violet', 'amber', 'rose', 'teal'],
   TODO_CATEGORY_MAX: 12,
   TODO_CATEGORY_NAME_MAX: 12,
+  /* v1.21: 일정 분류 탭 — 일정관리 v1.2.4 와 같은 값(사용자 분류 20개·이름 12자·이모지 8자) */
+  EVENT_CATEGORY_MAX: 20,
+  EVENT_CATEGORY_NAME_MAX: 12,
+  EVENT_CATEGORY_COLORS: ['blue', 'green', 'rose', 'violet', 'amber', 'teal'],
   /* v1.14: 메모 맞춤 분류 — 이름 12자, 기본 2종을 뺀 사용자 분류 최대 20개(메모관리 v1.0.7 과 같다) */
   MEMO_KIND_MAX: 20,
   MEMO_KIND_NAME_MAX: 12,
@@ -2084,8 +2105,15 @@ function sNormalizeEventCategory(o){
     id: id, name: name, emoji: emoji, color: sNormalizeEventCategoryColor(o.color), createdAt: createdAt,
     updatedAt: sIsoOr(o.updatedAt, '')
   };
+  /* v1.21: 탭 순서는 **배열 순서**로만 적는다 — 일정관리 v1.2.4 와 같은 규칙이다(원소에 `order` 필드를 더하지 않는다).
+     앱이 분류를 저장할 때 아는 필드만 다시 쓰기 때문에, `order` 를 더하면 앱이 저장하는 순간 사라져
+     두 곳의 기준이 갈린다. 기본 세 분류가 앞에 오는 규칙도 같다. */
   if (o.deleted === true) out.deleted = true;
   return out;
+}
+function sEventDefaultIndex(id){
+  for (var i = 0; i < EVENT_CATEGORY_DEFAULTS.length; i++) if (EVENT_CATEGORY_DEFAULTS[i].id === id) return i;
+  return EVENT_CATEGORY_DEFAULTS.length;
 }
 /* 목록 정리 — id 중복은 앞의 것. 개수는 제한하지 않는다(앱이 적은 것을 지우지 않는다). */
 function sNormalizeEventCategories(list){
@@ -2105,7 +2133,11 @@ function sEventCategoriesStored(data){
 }
 /* v1.17: 두 기기의 일정 분류 목록 합치기 — 일정관리 Categories.merge 와 같은 규칙.
    id 로 합집합을 만들고 같은 id 는 `updatedAt` 이 더 새로운 쪽을 남긴다(같으면 원격).
-   지운 표시(tombstone)는 어느 쪽에 있든 이긴다 — 예전 목록을 올린 기기가 지운 분류를 되살리지 않게. */
+   지운 표시(tombstone)는 어느 쪽에 있든 이긴다 — 예전 목록을 올린 기기가 지운 분류를 되살리지 않게.
+   v1.21: 순서까지 합친다 — 두 목록 중 **살아 있는 원소의 updatedAt 이 가장 최근인 쪽**(orderStamp)의
+   배열 순서를 먼저 두고, 다른 쪽에만 있는 분류를 뒤에 붙인다(일정관리 Categories.merge 와 같은 규칙).
+   그래서 한쪽에서 탭 순서를 바꾸면(자리가 바뀐 원소의 updatedAt 갱신) 다른 쪽도 같은 순서가 된다.
+   두 쪽 시각이 같으면 지금까지처럼 원격 순서를 따른다. */
 function sMergeEventCategoryLists(localList, remoteList){
   var local = sNormalizeEventCategories(localList), remote = sNormalizeEventCategories(remoteList);
   var dead = {}, byId = {}, order = [], i, c;
@@ -2123,29 +2155,89 @@ function sMergeEventCategoryLists(localList, remoteList){
     if (dead[v.id] && v.deleted !== true) v = { id: v.id, name: v.name, emoji: v.emoji, color: v.color, createdAt: v.createdAt, updatedAt: v.updatedAt, deleted: true };
     out.push(v);
   }
+  sEventCategoryApplyOrder(out, local, remote);
   return sNormalizeEventCategories(out);
 }
-/* 화면에 쓸 목록 — 기본 세 분류를 앞에 두고, 저장된 맞춤 분류를 뒤에.
-   기본 분류의 이름·이모지도 앱이 바꿨으면 그 이름을 따른다(색은 웹의 기본 색 유지). */
+/* 합친 목록의 순서 — 살아 있는 원소의 updatedAt 이 가장 최근인 쪽의 배열 순서를 먼저, 나머지를 뒤에.
+   (일정관리 Categories.merge 의 orderStamp 규칙과 같다. 지운 표시는 순서에 넣지 않는다.) */
+function sEventCategoryApplyOrder(out, local, remote){
+  var base = sEventCategoryOrderBase(local, remote);
+  var other = (base === local) ? remote : local;
+  var idx = {}, i, k = 0;
+  for (i = 0; i < base.length; i++) if (!base[i].deleted && !(base[i].id in idx)) idx[base[i].id] = k++;
+  for (i = 0; i < other.length; i++) if (!other[i].deleted && !(other[i].id in idx)) idx[other[i].id] = k++;
+  out.sort(function(a, b){
+    var da = a.deleted ? 1 : 0, db = b.deleted ? 1 : 0;
+    if (da !== db) return da - db;              /* 살아 있는 분류가 앞, 지운 표시는 뒤 */
+    var ia = (idx[a.id] === undefined) ? 9999 : idx[a.id];
+    var ib = (idx[b.id] === undefined) ? 9999 : idx[b.id];
+    return ia - ib;
+  });
+}
+function sEventCategoryOrderBase(local, remote){
+  function stamp(list){
+    var m = '';
+    for (var i = 0; i < list.length; i++){
+      if (list[i].deleted) continue;
+      var v = String(list[i].updatedAt || '');
+      if (v > m) m = v;
+    }
+    return m;
+  }
+  var as = stamp(local), bs = stamp(remote);
+  if (as === bs) return remote;    /* 같으면 원격(두 번째 인자) 순서 — v1.17 규칙 그대로 */
+  return as > bs ? local : remote;
+}
+/* 화면에 쓸 목록 — 저장된 순서(없으면 기본 세 분류가 앞, 맞춤 분류가 뒤) 그대로.
+   기본 분류의 이름·이모지·색도 앱이 바꿨으면 그 값을 따른다.
+   v1.21: 다른 기기·앱이 만든 분류를 쓰는 일정이 있는데 목록에 없으면 그 분류를 더한다(화면에서 사라지지 않게). */
+var sEventRankCache = {};
 function sEventCategories(data){
   var stored = sEventCategoriesStored(data) || [];
-  var byId = {}, seen = {}, out = [], i;
-  for (i = 0; i < stored.length; i++) if (!stored[i].deleted) byId[stored[i].id] = stored[i];
+  var live = [], dead = {}, seen = {}, out = [], i;
+  for (i = 0; i < stored.length; i++){
+    if (stored[i].deleted && !sIsBuiltInEventKind(stored[i].id)){ dead[stored[i].id] = 1; continue; }
+    if (stored[i].deleted) continue;
+    live.push(stored[i]);
+  }
+  /* id 중복은 앞의 것 */
+  var uniq = [];
+  for (i = 0; i < live.length; i++){
+    if (seen[live[i].id]) continue;
+    seen[live[i].id] = 1;
+    uniq.push(live[i]);
+  }
+  live = uniq;
+  /* 기본 세 분류가 기본 순서로 앞(일정관리 v1.2.4 와 같다), 그다음 저장된 맞춤 분류(배열 순서) */
+  var byId = {};
+  for (i = 0; i < live.length; i++) byId[live[i].id] = live[i];
   for (i = 0; i < EVENT_CATEGORY_DEFAULTS.length; i++){
     var d = EVENT_CATEGORY_DEFAULTS[i];
-    var s = byId[d.id];
-    out.push(s
-      ? { id: d.id, name: s.name, emoji: s.emoji, color: s.color, createdAt: s.createdAt }
-      : { id: d.id, name: d.name, emoji: '', color: '', createdAt: '' });
-    seen[d.id] = 1;
+    if (dead[d.id]) continue;
+    out.push(byId[d.id] || { id: d.id, name: d.name, emoji: '', color: '', createdAt: '' });
   }
-  for (i = 0; i < stored.length; i++){
-    var c = stored[i];
-    if (seen[c.id] || c.deleted) continue;
-    seen[c.id] = 1;
-    out.push(c);
-  }
+  for (i = 0; i < live.length; i++) if (!sIsBuiltInEventKind(live[i].id)) out.push(live[i]);
+  out = out.concat(sImplicitEventCategories(data, out, dead));
+  sEventRankCache = {};
+  for (i = 0; i < out.length; i++) sEventRankCache[out[i].id] = i;
   return out;
+}
+/* 목록에 없는 분류 id 를 쓰는 일정이 있으면 `이름 = id` 인 분류를 더한다 — 일정관리 Categories.ensureKnown 과 같다.
+   저장은 하지 않는다(관리 화면에서 고치거나 분류를 저장할 때 함께 문서에 적힌다). */
+function sImplicitEventCategories(data, out, dead){
+  var known = {}, added = [], i, customs = 0;
+  for (i = 0; i < out.length; i++){ known[out[i].id] = 1; if (!sIsBuiltInEventKind(out[i].id)) customs += 1; }
+  var list = sList(data, 'events');
+  for (i = 0; i < list.length && customs + added.length < SECRETARY.EVENT_CATEGORY_MAX; i++){
+    var id = sNormalizeEventKind(list[i].kind);
+    if (known[id] || dead[id]) continue;
+    known[id] = 1;
+    added.push({
+      id: id, name: id.slice(0, SECRETARY.EVENT_CATEGORY_NAME_MAX), emoji: '',
+      color: EVENT_CATEGORY_PALETTE[(out.length + added.length) % EVENT_CATEGORY_PALETTE.length], createdAt: ''
+    });
+  }
+  return added;
 }
 function sEventCategoryOf(data, id){
   var list = sEventCategories(data);
@@ -2158,6 +2250,186 @@ function sEventKindLabel(k, data){
   if (cat) return cat.name;
   var def = sEventDefaultOf(v);
   return def ? def.name : '기타';
+}
+
+/* ------------------------------ v1.21: 일정 분류 직접 관리(추가·수정·삭제·순서) ------------------------------
+   일정관리 v1.2.4 의 Categories·CategoryEdits 와 같은 규칙을 웹에 옮겼다.
+   - id 는 동기화의 열쇠 — 만든 뒤 바꾸지 않는다(이름·색만 고친다).
+   - 기본 세 분류(work·personal·anniversary)는 **지울 수 없고**(id 를 다른 앱·위젯·구글 동기화가 쓴다),
+     이름·이모지·색·순서는 바꿀 수 있다.
+   - 지운 분류는 목록에서 빼지 않고 `deleted:true`(tombstone)로 남긴다 — 다른 기기의 예전 목록이 되살리지 않게.
+   - 지운 분류의 일정은 지우지 않고 `개인`(없으면 첫 분류)으로 옮긴다.
+   - 순서를 바꾸면 살아 있는 모든 분류의 `updatedAt` 을 갱신해 앱과 웹이 같은 순서를 갖는다. */
+function sCleanEventCategoryName(raw){
+  return sClean(raw, SECRETARY.EVENT_CATEGORY_NAME_MAX).replace(/\n+/g, ' ').trim();
+}
+function sEventCategoryDuplicateName(list, name, exceptId){
+  var v = sCleanEventCategoryName(name).toLowerCase();
+  if (!v) return false;
+  for (var i = 0; i < (list || []).length; i++){
+    var c = list[i];
+    if (!c || c.deleted || c.id === exceptId) continue;
+    if (String(c.name || '').toLowerCase() === v) return true;
+  }
+  return false;
+}
+function sLiveCustomEventCategoryCount(list){
+  var n = 0;
+  for (var i = 0; i < (list || []).length; i++) if (!list[i].deleted && !sIsBuiltInEventKind(list[i].id)) n += 1;
+  return n;
+}
+function sNextEventCategoryColor(list){
+  var used = {}, i;
+  for (i = 0; i < (list || []).length; i++) if (!list[i].deleted && list[i].color) used[list[i].color] = 1;
+  for (i = 0; i < EVENT_CATEGORY_PALETTE.length; i++) if (!used[EVENT_CATEGORY_PALETTE[i]]) return EVENT_CATEGORY_PALETTE[i];
+  return EVENT_CATEGORY_PALETTE[(list || []).length % EVENT_CATEGORY_PALETTE.length];
+}
+/* 문서에 목록을 쓴다 — **배열 순서가 곧 탭 순서**(일정관리 v1.2.4 와 같은 모양).
+   기본 세 분류가 앞, 맞춤 분류가 뒤, 지운 표시는 맨 뒤. 원소에는 아는 필드만 적는다. */
+function sSetEventCategories(data, list){
+  var normalized = sNormalizeEventCategories(list);
+  var builtin = [], custom = [], dead = [], i;
+  for (i = 0; i < normalized.length; i++){
+    if (normalized[i].deleted) dead.push(normalized[i]);
+    else if (sIsBuiltInEventKind(normalized[i].id)) builtin.push(normalized[i]);
+    else custom.push(normalized[i]);
+  }
+  builtin.sort(function(a, b){ return sEventDefaultIndex(a.id) - sEventDefaultIndex(b.id); });
+  var live = builtin.concat(custom), out = [];
+  for (i = 0; i < live.length; i++){
+    out.push({
+      id: live[i].id, name: live[i].name, emoji: live[i].emoji, color: live[i].color,
+      createdAt: live[i].createdAt || '', updatedAt: live[i].updatedAt || ''
+    });
+  }
+  for (i = 0; i < dead.length; i++){
+    out.push({
+      id: dead[i].id, name: dead[i].name, emoji: dead[i].emoji, color: dead[i].color,
+      createdAt: dead[i].createdAt || '', updatedAt: dead[i].updatedAt || '', deleted: true
+    });
+  }
+  data.eventCategories = out;
+  return live;
+}
+function sAddEventCategory(data, fields){
+  var f = fields || {};
+  var list = sEventCategories(data);
+  if (sLiveCustomEventCategoryCount(list) >= SECRETARY.EVENT_CATEGORY_MAX) return null;
+  var name = sCleanEventCategoryName(f.name);
+  if (!name) return null;
+  if (sEventCategoryDuplicateName(list, name, '')) return null;
+  var now = sNowIso();
+  var item = {
+    id: sUid('cat'),
+    name: name,
+    emoji: sCleanEmoji(f.emoji),
+    color: sNormalizeEventCategoryColor(f.color) || sNextEventCategoryColor(list),
+    createdAt: now, updatedAt: now
+  };
+  sSetEventCategories(data, list.concat([item]));
+  sTouch(data);
+  sTouchDomain(data, 'events');
+  return item;
+}
+function sUpdateEventCategory(data, id, fields){
+  var f = fields || {};
+  var list = sEventCategories(data).slice();
+  var index = -1, i;
+  for (i = 0; i < list.length; i++) if (list[i].id === id) index = i;
+  if (index < 0) return null;
+  var name = sCleanEventCategoryName(f.name);
+  if (!name) return null;
+  if (sEventCategoryDuplicateName(list, name, id)) return null;
+  list[index] = {
+    id: list[index].id,
+    name: name,
+    emoji: (f.emoji === undefined) ? list[index].emoji : sCleanEmoji(f.emoji),
+    color: sNormalizeEventCategoryColor(f.color) || list[index].color,
+    createdAt: list[index].createdAt || '',
+    updatedAt: sNowIso()
+  };
+  sSetEventCategories(data, list);
+  sTouch(data);
+  sTouchDomain(data, 'events');
+  return list[index];
+}
+/* 분류 지우기 — 기본 세 분류는 지울 수 없다(blocked:'builtin'). 일정은 `개인`(없으면 첫 분류)으로 옮긴다. */
+function sDeleteEventCategory(data, id){
+  if (sIsBuiltInEventKind(id)) return { blocked: 'builtin' };
+  var list = sEventCategories(data).slice();
+  var index = -1, i;
+  for (i = 0; i < list.length; i++) if (list[i].id === id) index = i;
+  if (index < 0) return null;
+  var removed = list[index];
+  var target = null;
+  for (i = 0; i < list.length; i++) if (list[i].id === 'personal' && list[i].id !== id){ target = list[i]; break; }
+  if (!target) for (i = 0; i < list.length; i++) if (list[i].id !== id){ target = list[i]; break; }
+  if (!target) return null;
+  var moved = 0;
+  var events = sList(data, 'events');
+  for (i = 0; i < events.length; i++){
+    if (sNormalizeEventKind(events[i].kind) === id){ events[i].kind = target.id; moved += 1; }
+  }
+  list[index] = {
+    id: removed.id, name: removed.name, emoji: removed.emoji, color: removed.color,
+    createdAt: removed.createdAt || '', updatedAt: sNowIso(), deleted: true
+  };
+  sSetEventCategories(data, list);
+  sTouch(data);
+  sTouchDomain(data, 'events');
+  return { removed: removed, moved: moved, movedTo: target, blocked: '' };
+}
+/* 탭 순서 바꾸기 — 맞춤 분류끼리만(기본 세 분류는 앞에 고정, 일정관리 v1.2.4 와 같다).
+   **자리가 실제로 바뀐 분류만** updatedAt 을 새로 찍는다 — 그래야 동기화가 이 순서를 최신으로 안다. */
+function sReorderEventCategories(data, orderedIds){
+  var list = sEventCategories(data).slice(), byId = {}, ordered = [], i;
+  var before = [];
+  for (i = 0; i < list.length; i++) before.push(list[i].id);
+  for (i = 0; i < list.length; i++) byId[list[i].id] = list[i];
+  for (i = 0; i < (orderedIds || []).length; i++){
+    var c = byId[orderedIds[i]];
+    if (!c) continue;
+    ordered.push(c);
+    delete byId[orderedIds[i]];
+  }
+  for (i = 0; i < list.length; i++) if (byId[list[i].id]){ ordered.push(list[i]); delete byId[list[i].id]; }
+  /* 기본 분류가 앞으로 정리된 뒤의 자리와 비교한다 */
+  var settled = sSetEventCategories(data, ordered);
+  var after = [];
+  for (i = 0; i < settled.length; i++) after.push(settled[i].id);
+  if (after.join('|') === before.join('|')) return settled;
+  var now = sNowIso(), changed = false;
+  for (i = 0; i < data.eventCategories.length; i++){
+    var cat = data.eventCategories[i];
+    if (cat.deleted) continue;
+    var from = before.indexOf(cat.id), to = after.indexOf(cat.id);
+    if (from >= 0 && to >= 0 && from !== to){ cat.updatedAt = now; changed = true; }
+  }
+  if (changed){ sTouch(data); sTouchDomain(data, 'events'); }
+  return settled;
+}
+/* 한 칸 옮기기 — 기본 세 분류는 서로 자리를 바꾸지 않는다(앱 v1.2.4 와 같다). */
+function sMoveEventCategory(data, id, delta){
+  var list = sEventCategories(data);
+  var index = -1, i;
+  for (i = 0; i < list.length; i++) if (list[i].id === id){ index = i; break; }
+  if (index < 0) return null;
+  var to = index + (delta < 0 ? -1 : 1);
+  if (to < 0 || to >= list.length) return null;
+  if (sIsBuiltInEventKind(id) || sIsBuiltInEventKind(list[to].id)) return null;
+  var ids = [];
+  for (i = 0; i < list.length; i++) ids.push(list[i].id);
+  var tmp = ids[index]; ids[index] = ids[to]; ids[to] = tmp;
+  return sReorderEventCategories(data, ids);
+}
+/* 분류별 일정 수(관리 화면·삭제 확인) */
+function sEventCategoryUsage(data){
+  var out = {}, list = sList(data, 'events');
+  for (var i = 0; i < list.length; i++){
+    var k = sNormalizeEventKind(list[i].kind);
+    out[k] = (out[k] || 0) + 1;
+  }
+  return out;
 }
 /* 행 배지·달력 칩에 붙는 CSS 클래스 — 맞춤 분류는 고른 색으로 칠하고, 모르는 색은 기본 배지 */
 var EVENT_CATEGORY_COLOR_CLASSES = ['green', 'blue', 'violet', 'amber', 'rose', 'teal'];
@@ -2254,10 +2526,11 @@ function sPillFill(hex){
 function sIsPillEvent(ev, spanDays){
   return (spanDays || 1) > 1 || !sIsTime(ev && ev.time);
 }
-/* 같은 날 여러 일정을 놓을 때의 순서: 업무 → 개인 → 기념일 → 맞춤 분류 */
+/* 같은 날 여러 일정을 놓을 때의 순서 — v1.21 부터는 분류 탭 순서를 그대로 따른다(모르면 뒤로). */
 function sEventKindRank(k){
   var v = sNormalizeEventKind(k);
-  return v === 'work' ? 0 : (v === 'personal' ? 1 : (v === 'anniversary' ? 2 : 3));
+  if (Object.prototype.hasOwnProperty.call(sEventRankCache, v)) return sEventRankCache[v];
+  return 99;
 }
 /* v1.16: 맞춤 일정 분류(cat_…)도 필터로 쓸 수 있다 — 홈 일정 타일에 '현장 일정'처럼 분류를 지정하기 위해.
    모르는 모양이면 전체('all') 로 돌린다. */
@@ -3299,24 +3572,40 @@ function sFilterEvents(data, filter){
     return k === f;
   });
 }
-/* v1.15: 탭 숫자도 화면에 보이는 건수에 맞춘다(업무 탭에 기념일이 섞이면 업무 칸에도 센다) */
+/* v1.15: 탭 숫자도 화면에 보이는 건수에 맞춘다(업무 탭에 기념일이 섞이면 업무 칸에도 센다)
+   v1.21: 탭이 늘어나 분류마다 `byTab`(그 탭에 보이는 건수)·`byKind`(그 분류 일정 수)를 함께 센다. */
+function sEventCategoryTabCounts(data, list){
+  var m = sAnniversaryMode();
+  var c = { all: 0, byKind: {}, byTab: {} };
+  for (var i = 0; i < list.length; i++){
+    var k = sNormalizeEventKind(list[i].kind);
+    c.all += 1;
+    c.byKind[k] = (c.byKind[k] || 0) + 1;
+  }
+  var ann = c.byKind['anniversary'] || 0;
+  var cats = sEventCategories(data);
+  for (var j = 0; j < cats.length; j++){
+    var id = cats[j].id;
+    c.byTab[id] = (c.byKind[id] || 0) + ((m === 'always' && id !== 'anniversary') ? ann : 0);
+  }
+  if (m === 'only') c.all = Math.max(0, c.all - ann);
+  return c;
+}
 function sApplyAnniversaryCounts(c){
   var m = sAnniversaryMode();
-  if (m === 'only') c.all = Math.max(0, c.all - c.anniversary);
-  else if (m === 'always'){ c.work += c.anniversary; c.personal += c.anniversary; }
+  var ann = c.anniversary || 0;
+  if (m === 'only') c.all = Math.max(0, c.all - ann);
+  else if (m === 'always'){ c.work += ann; c.personal += ann; }
   return c;
 }
 
 function sEventCounts(data){
-  /* v1.14: 맞춤 분류(`cat_...`)도 전체에는 세되, 업무/개인/기념일 칸은 건드리지 않는다 */
-  var c = { all: 0, work: 0, personal: 0, anniversary: 0 };
-  var list = sList(data, 'events');
-  for (var i = 0; i < list.length; i++){
-    c.all += 1;
-    var k = sNormalizeEventKind(list[i].kind);
-    if (k === 'work' || k === 'personal' || k === 'anniversary') c[k] += 1;
-  }
-  return sApplyAnniversaryCounts(c);
+  /* v1.14: 맞춤 분류(`cat_...`)도 전체에는 세고, v1.21 부터는 분류마다 탭 건수를 준다 */
+  var c = sEventCategoryTabCounts(data, sList(data, 'events'));
+  c.work = c.byTab.work || 0;
+  c.personal = c.byTab.personal || 0;
+  c.anniversary = c.byTab.anniversary || 0;
+  return c;
 }
 
 function sEventsOnDate(data, dateKey, filter){
@@ -3433,14 +3722,12 @@ function sRecurringBadge(e, index){
 /* 일정 탭 세그먼트 숫자 — 목록과 같은 묶음 기준(시리즈는 1건)으로 센다.
    달력 탭은 회차를 모두 그리므로 이 함수가 아니라 sEventCounts 를 쓴다. */
 function sEventCountsGrouped(data, todayKey){
-  var c = { all: 0, work: 0, personal: 0, anniversary: 0 };
   var list = sGroupRecurringEvents(sSortEvents(sList(data, 'events')), todayKey || sDateKey(new Date()));
-  for (var i = 0; i < list.length; i++){
-    c.all += 1;
-    var k = sNormalizeEventKind(list[i].kind);
-    if (k === 'work' || k === 'personal' || k === 'anniversary') c[k] += 1;
-  }
-  return sApplyAnniversaryCounts(c);
+  var c = sEventCategoryTabCounts(data, list);
+  c.work = c.byTab.work || 0;
+  c.personal = c.byTab.personal || 0;
+  c.anniversary = c.byTab.anniversary || 0;
+  return c;
 }
 
 function sEventBuckets(data, todayKey, filter, opts){
@@ -6237,6 +6524,18 @@ var SecretaryCore = {
   eventCategoriesStored: sEventCategoriesStored,
   normalizeEventCategories: sNormalizeEventCategories,
   eventCategoryOf: sEventCategoryOf,
+  /* v1.21: 일정 분류 직접 관리(추가·수정·삭제·순서) — 일정관리 v1.2.4 CategoryEdits 와 같은 규칙 */
+  liveEventCategory: function(data, id){ return sEventCategoryOf(data, id); },
+  eventCategoryUsage: sEventCategoryUsage,
+  eventCategoryDuplicateName: sEventCategoryDuplicateName,
+  cleanEventCategoryName: sCleanEventCategoryName,
+  nextEventCategoryColor: sNextEventCategoryColor,
+  addEventCategory: sAddEventCategory,
+  updateEventCategory: sUpdateEventCategory,
+  deleteEventCategory: sDeleteEventCategory,
+  reorderEventCategories: sReorderEventCategories,
+  moveEventCategory: sMoveEventCategory,
+  eventCategoryTabCounts: sEventCategoryTabCounts,
   eventKindLabel: sEventKindLabel,
   eventKindClass: sEventKindClass,
   isBuiltInEventKind: sIsBuiltInEventKind,
@@ -8350,6 +8649,19 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       updateTodoCatPreview();
       return;
     }
+    var evCatColor = t.closest('[data-evcatcolor]');
+    if (evCatColor){
+      var ec = evCatColor.getAttribute('data-evcatcolor');
+      var ecHid = byId('eventCatColor');
+      if (ecHid) ecHid.value = ec;
+      $$('#eventCatForm .swatch').forEach(function(b){
+        var on = b.getAttribute('data-evcatcolor') === ec;
+        if (b.classList) b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      updateEventCatPreview();
+      return;
+    }
     var kindColor = t.closest('[data-kindcolor]');
     if (kindColor){
       var kc = kindColor.getAttribute('data-kindcolor');
@@ -8518,6 +8830,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'todo-cat-add': openTodoCatEditor(null); break;
       case 'todo-cat-edit': openTodoCatEditor(id); break;
       case 'todo-cat-del': deleteTodoCategoryAction(id); break;
+      /* v1.21: 일정 분류 관리 */
+      case 'event-cat-manage': openEventCatSheet(); break;
+      case 'event-cat-add': openEventCatEditor(null); break;
+      case 'event-cat-edit': openEventCatEditor(id); break;
+      case 'event-cat-del': deleteEventCategoryAction(id); break;
+      case 'event-cat-up': moveEventCategoryAction(id, -1); break;
+      case 'event-cat-down': moveEventCategoryAction(id, 1); break;
       case 'memo-kind-manage': openMemoKindSheet(); break;
       case 'memo-kind-add': openMemoKindEditor(null); break;
       case 'memo-kind-edit': openMemoKindEditor(id); break;
@@ -8571,6 +8890,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (f.id === 'eventForm'){ ev.preventDefault(); saveEventForm(); return; }
     if (f.id === 'todoEditForm'){ ev.preventDefault(); saveTodoForm(); return; }
     if (f.id === 'todoCatForm'){ ev.preventDefault(); saveTodoCategoryForm(); return; }
+    if (f.id === 'eventCatForm'){ ev.preventDefault(); saveEventCategoryForm(); return; }
     if (f.id === 'memoKindForm'){ ev.preventDefault(); saveMemoKindForm(); return; }
     if (f.id === 'aiForm'){ ev.preventDefault(); saveAIForm(); return; }
     if (f.id === 'scForm'){ ev.preventDefault(); saveScForm(); return; }
@@ -8642,6 +8962,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (t.id === 'memoEditTitle'){ updateMemoEditHint(); return; }
     if (t.id === 'memoEditText'){ updateMemoEditHint(); return; }
     if (t.id === 'todoCatName' || t.id === 'todoCatEmoji'){ updateTodoCatPreview(); return; }
+    if (t.id === 'eventCatName' || t.id === 'eventCatEmoji'){ updateEventCatPreview(); return; }
     if (t.id === 'memoKindName' || t.id === 'memoKindEmoji'){ updateMemoKindPreview(); return; }
     if (t.id === 'packInput'){ updatePackPreview(); return; }
     if (t.id === 'packLen'){ state.packLen = t.value || 'normal'; updatePackPreview(); return; }
@@ -8823,7 +9144,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   /* ---------- 타일 카드 ---------- */
   function homeTileTabsHtml(t, f){
     if (!tileSortKind(t.type) || tileFilterOf(t) !== 'all') return '';
-    if (t.type === 'events') return eventFilterHtml(f, false, 'data-tefilter');
+    if (t.type === 'events') return eventFilterHtml(f, { counts: false, attr: 'data-tefilter', noManage: true });
     if (t.type === 'todos') return C.todoTabsHtml(state.data, f, { noManage: true, attr: 'data-tfilter' });
     return C.memoTabsHtml(state.data, f, { noManage: true, attr: 'data-tmfilter' });
   }
@@ -8859,7 +9180,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       '<div class="tile-body">' +
         '<div class="card-h"><h2>' + C.esc(tileTitleOf(t)) + '</h2>' + sub + actions + '</div>' +
         (tileSortKind(t.type) && tileFilterOf(t) === 'all'
-          ? '<div class="seg-row"><div class="seg sm" data-part="seg" role="tablist" aria-label="' + C.esc(def.name) + ' 분류 전환"></div></div>'
+          ? '<div class="seg-row"><div class="cat-tabs sm" data-part="seg" role="tablist" aria-label="' + C.esc(def.name) + ' 분류 전환"></div></div>'
           : '') +
         '<div data-part="list"></div>' +
       '</div>' +
@@ -9536,39 +9857,61 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* ---------- 일정 분류 필터 · 일정 목록 · 달력 ---------- */
-  function eventFilterHtml(filter, withCounts, attr){
-    /* 일정 탭 목록은 반복 시리즈를 1건으로 묶으므로 숫자도 묶음 기준으로 센다
-       (달력 탭은 회차를 모두 그리므로 아래 calFilterHtml 처럼 raw 개수를 쓴다) */
+  /* v1.21: 분류 탭 — `전체 | 💼 업무 3 | 🏠 개인 1 | 🏗 현장 2 | … | ＋`
+     분류 목록·순서·색은 문서 `eventCategories`(일정관리 v1.2.4 와 같은 영역)를 그대로 따른다.
+     일정 탭은 반복 시리즈를 1건으로 묶으므로 숫자도 묶음 기준(달력 탭은 raw 개수)이다. */
+  function eventFilterHtml(filter, opts){
+    var o = opts || {};
     var c = C.eventCountsGrouped(state.data, C.dateKey(new Date()));
-    var a = attr || 'data-evfilter';
-    function b(v, label){
-      return '<button type="button" ' + a + '="' + v + '"' + (filter === v ? ' class="on"' : '') + '>' + label + (withCounts ? ' ' + c[v] : '') + '</button>';
+    var cats = C.eventCategories(state.data);
+    var a = o.attr || 'data-evfilter';
+    var html = '<button type="button" class="cat-tab' + (filter === 'all' ? ' on' : '') + '" role="tab" aria-selected="' +
+      (filter === 'all' ? 'true' : 'false') + '" ' + a + '="all">전체' +
+      (o.counts === false ? '' : '<span class="cat-n">' + c.all + '</span>') + '</button>';
+    for (var i = 0; i < cats.length; i++){
+      var cat = cats[i], on = (filter === cat.id);
+      html += '<button type="button" class="cat-tab c-' + C.esc(C.eventCategoryColor(cat.id, state.data)) + (on ? ' on' : '') +
+        '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" ' + a + '="' + C.esc(cat.id) + '">' +
+        (cat.emoji ? '<span class="cat-em" aria-hidden="true">' + C.esc(cat.emoji) + '</span>' : '<i class="cat-dot" aria-hidden="true"></i>') +
+        C.esc(cat.name) + (o.counts === false ? '' : '<span class="cat-n">' + (c.byTab[cat.id] || 0) + '</span>') + '</button>';
     }
-    return b('all', '전체') + b('work', '업무') + b('personal', '개인') + b('anniversary', '기념일');
+    return html;
   }
 
-  /* 달력 탭 전용: 전체(같이보기) | 업무 | 개인 | 기념일 — 크게, 고른 쪽은 색으로 확실히 */
+  /* 달력 탭 전용: 전체(같이보기) | 각 분류 — 크게, 고른 쪽은 그 분류 색으로 확실히 */
   function calFilterHtml(filter){
     var c = C.eventCounts(state.data);
-    function b(v, label, sub){
+    var cats = C.eventCategories(state.data);
+    function b(v, label, sub, css){
       var on = (filter === v);
       return '<button type="button" data-evfilter="' + v + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"' +
-        (on ? ' class="on"' : '') + '><span class="cl">' + label + '</span><small>' + sub + '</small></button>';
+        (css ? ' style="' + css + '"' : '') + (on ? ' class="on"' : '') + '><span class="cl">' + label + '</span><small>' + sub + '</small></button>';
     }
-    return b('all', '전체', '같이보기') +
-      b('work', '업무', c.work + '건') +
-      b('personal', '개인', c.personal + '건') +
-      b('anniversary', '기념일', c.anniversary + '건');
+    var html = b('all', '전체', '같이보기');
+    for (var i = 0; i < cats.length; i++){
+      var cat = cats[i];
+      html += b(cat.id, (cat.emoji ? C.esc(cat.emoji) + ' ' : '') + C.esc(cat.name),
+        (c.byTab[cat.id] || 0) + '건', C.categoryCss(cat.id, state.data));
+    }
+    return html;
   }
 
   function renderEventFilter(){
     var f = C.normalizeEventFilter(state.eventFilter);
-    setHTML('eventFilterSeg', eventFilterHtml(f, true));
+    /* 다른 기기에서 지운 분류를 보고 있었다면 '전체'로 돌린다(탭도 목록도 같은 상태로) */
+    if (f !== 'all' && !C.eventCategoryOf(state.data, f)){ f = 'all'; state.eventFilter = 'all'; }
+    setHTML('eventFilterSeg', eventFilterHtml(f, { counts: true }));
     setHTML('calFilterSeg', calFilterHtml(f));
+    var mini = byId('eventCatMini');
+    if (mini) mini.innerHTML = eventFilterHtml(f, { counts: false, noManage: true });
+    var sum = byId('eventCatSummary');
+    if (sum) sum.textContent = C.eventCategories(state.data).length + '개 분류';
   }
 
   function setEventFilter(f){
-    state.eventFilter = C.normalizeEventFilter(f);
+    f = C.normalizeEventFilter(f);
+    if (f !== 'all' && !C.eventCategoryOf(state.data, f)) f = 'all';
+    state.eventFilter = f;
     /* 선택 중에 필터를 바꾸면 화면에 남는 일정만 선택에 남긴다(보이는 목록과 건수를 맞춘다) */
     if (state.selMode){
       var keep = {}, vis = C.visibleEventIds(state.data, C.dateKey(new Date()), state.eventFilter);
@@ -9692,23 +10035,26 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<span class="bulk-info">선택 <b>' + ids.length + '</b>개' +
             (total > ids.length ? '<br>반복 포함 <b>' + total + '</b>개 변경' : '') +
           '</span>' +
-          '<span class="bulk-acts">' +
-            '<button type="button" class="btn btn-work" data-action="bulk-kind" data-bulk-kind="work">업무로 변경</button>' +
-            '<button type="button" class="btn btn-personal" data-action="bulk-kind" data-bulk-kind="personal">개인으로 변경</button>' +
-            '<button type="button" class="btn btn-anniv" data-action="bulk-kind" data-bulk-kind="anniversary">기념일로 변경</button>' +
-          '</span></div>';
+          '<span class="bulk-acts">' + bulkKindButtonsHtml() + '</span></div>';
       }
     }
   }
 
-  /* '업무로' / '개인으로' / '기념일로' — 받침에 맞춘 조사 */
+  /* v1.21: 일괄 변경도 문서의 분류 목록 그대로 — 분류가 늘어나면 버튼도 함께 늘어난다 */
+  function bulkKindButtonsHtml(){
+    var cats = C.eventCategories(state.data), html = '';
+    for (var i = 0; i < cats.length; i++){
+      html += '<button type="button" class="btn c-' + C.esc(C.eventCategoryColor(cats[i].id, state.data)) + '" data-action="bulk-kind" data-bulk-kind="' +
+        C.esc(cats[i].id) + '">' + C.esc(cats[i].name) + ' 분류로</button>';
+    }
+    return html;
+  }
+  /* '업무 분류로' 처럼 — 분류 이름이 무엇이든 자연스럽게 */
   function kindRo(kind){
-    var v = C.normalizeEventKind(kind);
-    return v === 'personal' ? '개인으로' : (v === 'anniversary' ? '기념일로' : '업무로');
+    return C.eventKindLabel(kind, state.data) + ' 분류로';
   }
   function kindIs(kind){
-    var v = C.normalizeEventKind(kind);
-    return v === 'personal' ? '개인이에요' : (v === 'anniversary' ? '기념일이에요' : '업무예요');
+    return C.eventKindLabel(kind, state.data) + ' 분류예요';
   }
 
   /* 선택한 일정의 분류를 한 번에 바꾼다.
@@ -10257,8 +10603,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
      '전체'면 마지막으로 고른 구분으로 시작한다(처음이면 업무). */
   function defaultEventKind(){
     var f = C.normalizeEventFilter(state.eventFilter);
-    if (f !== 'all') return f;
-    return C.normalizeEventKind(state.eventKind);
+    if (f !== 'all' && C.eventCategoryOf(state.data, f)) return f;
+    var last = C.normalizeEventKind(state.eventKind);
+    return C.eventCategoryOf(state.data, last) ? last : 'work';
   }
 
   /* ---------- v1.12: 반복 설정 UI ---------- */
@@ -10457,11 +10804,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<div class="field"><div class="lbl">구분</div>' +
           (sIsBuiltInEventKind(dKind) ? '' :
             '<p class="sheet-hint" style="margin:0 0 6px">이 일정은 일정관리 앱의 <b>' + C.esc(C.eventKindLabel(dKind, state.data)) + '</b> 분류예요. 다른 분류를 고르지 않으면 그대로 둡니다.</p>') +
-          '<div class="seg sm" id="evKindSeg" style="width:100%">' +
-          '<button type="button" data-ekind="work"' + (dKind === 'work' ? ' class="on"' : '') + '>업무</button>' +
-          '<button type="button" data-ekind="personal"' + (dKind === 'personal' ? ' class="on"' : '') + '>개인</button>' +
-          '<button type="button" data-ekind="anniversary"' + (dKind === 'anniversary' ? ' class="on"' : '') + '>기념일</button>' +
-        '</div></div>' +
+          /* v1.21: 구분은 문서의 분류 목록 그대로 — 추가·수정·순서 변경이 이 폼에도 바로 반영된다 */
+          '<div class="chips cat-chips" id="evKindSeg">' + eventKindChipsHtml(dKind) + '</div></div>' +
         '<div class="form-grid">' +
           '<div class="field"><label for="evDate">시작 날짜</label><input class="input" type="date" id="evDate" value="' + C.esc(d.date) + '"></div>' +
           '<div class="field"><label for="evTime">시간 (선택)</label><input class="input" type="time" id="evTime" value="' + C.esc(d.time || '') + '"></div>' +
@@ -10660,7 +11004,19 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     );
   }
 
-  /* 일정 시트의 업무/개인/기념일 */
+  /* 일정 시트의 분류 칩 — `💼 업무 · 🏠 개인 · 🎉 기념일 · 🏗 현장 …` (문서의 목록·순서 그대로) */
+  function eventKindChipsHtml(selected){
+    var cats = C.eventCategories(state.data), html = '';
+    for (var i = 0; i < cats.length; i++){
+      var cat = cats[i], on = (selected === cat.id);
+      html += '<button type="button" class="chip cat c-' + C.esc(C.eventCategoryColor(cat.id, state.data)) + (on ? ' on' : '') +
+        '" data-ekind="' + C.esc(cat.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        (cat.emoji ? '<span class="c-emo" aria-hidden="true">' + C.esc(cat.emoji) + '</span>' : '') + C.esc(cat.name) + '</button>';
+    }
+    return html;
+  }
+
+  /* 일정 시트의 분류 칩 */
   function setEditKind(kind, el){
     var next = C.normalizeEventKind(kind);
     var form = (el && el.closest) ? el.closest('form') : null;
@@ -10668,7 +11024,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (hid) hid.value = next;
     var boxes = form ? Array.prototype.slice.call(form.querySelectorAll('[data-ekind]')) : $$('#todoEditForm [data-ekind]');
     boxes.forEach(function(b){
-      if (b.classList) b.classList.toggle('on', b.getAttribute('data-ekind') === next);
+      var on = b.getAttribute('data-ekind') === next;
+      if (b.classList) b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
 
@@ -10815,6 +11173,147 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         toast('‘' + res.removed.name + '’ 분류를 지웠어요 · 할 일 ' + res.moved + '개를 옮겼어요');
       }
     });
+  }
+
+  /* ---------- v1.21: 일정 분류 관리 (추가·이름/색 수정·삭제·순서) ----------
+     일정 탭 위의 ＋ · 달력 탭의 ＋ · 설정의 「일정 분류 관리」가 모두 이 시트를 연다.
+     저장은 C.addEventCategory/updateEventCategory/deleteEventCategory/moveEventCategory 가 문서에 하고,
+     persist() 가 로컬·클라우드(secretary_state)에 올린 뒤 renderAll() 이 모든 화면을 다시 그린다. */
+  var EVENT_CATEGORY_COLOR_LABELS = { blue: '파랑', green: '초록', rose: '분홍', violet: '보라', amber: '주황', teal: '청록' };
+
+  function eventCategoryLimitReached(){
+    var cats = C.eventCategories(state.data), n = 0;
+    for (var i = 0; i < cats.length; i++) if (!C.isBuiltInEventKind(cats[i].id)) n += 1;
+    return n >= 20;
+  }
+
+  function openEventCatSheet(){
+    state.editing = { kind: 'eventcat', id: null };
+    var cats = C.eventCategories(state.data);
+    var use = C.eventCategoryUsage(state.data);
+    var customIds = [];
+    for (var ci = 0; ci < cats.length; ci++) if (!C.isBuiltInEventKind(cats[ci].id)) customIds.push(cats[ci].id);
+    var html = '<div class="sheet-head"><h2>일정 분류</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
+      '<p class="sheet-note">일정 탭·달력 탭·홈 타일의 분류가 여기 <b>순서대로</b> 나타나요. <b>▲▼</b>로 순서를 바꾸고, <b>✎</b>로 이름·이모지·색을 고칩니다. <b>업무·개인·기념일</b>은 탭 맨 앞에 고정되고 이름·색만 바꿀 수 있어요(지울 수는 없어요). 바꾼 내용은 <b>일정관리 앱</b>과 클라우드로 함께 동기화됩니다.</p>' +
+      (eventCategoryLimitReached()
+        ? '<p class="sheet-hint" style="margin:0 0 10px">분류는 20개까지 만들 수 있어요.</p>'
+        : '<button type="button" class="btn btn-ghost kind-add" data-action="event-cat-add" style="margin:0 0 10px">＋ 새 분류 추가</button>') +
+      '<ul class="kind-list" id="eventCatList">';
+    for (var i = 0; i < cats.length; i++){
+      var cat = cats[i];
+      var n = use[cat.id] || 0;
+      var builtIn = C.isBuiltInEventKind(cat.id);
+      var pos = customIds.indexOf(cat.id);
+      var canUp = pos > 0;
+      var canDown = pos >= 0 && pos < customIds.length - 1;
+      var ordTip = builtIn ? ' title="기본 분류는 탭 맨 앞에 고정이에요 — 이름·색만 바꿀 수 있어요"' : '';
+      html += '<li class="kind-row c-' + C.esc(C.eventCategoryColor(cat.id, state.data)) + '" data-cat-id="' + C.esc(cat.id) + '">' +
+        '<span class="kind-dot">' + (cat.emoji ? C.esc(cat.emoji) : '<i class="cat-dot" aria-hidden="true"></i>') + '</span>' +
+        '<span class="kind-m"><span class="kind-n">' + C.esc(cat.name) + (builtIn ? ' <span class="kind-basic">기본</span>' : '') + '</span>' +
+          '<span class="kind-c">일정 ' + n + '건' + (builtIn ? ' · 앞에 고정' : '') + '</span></span>' +
+        '<span class="kind-ord"' + ordTip + '>' +
+          '<button type="button" data-action="event-cat-up" data-id="' + C.esc(cat.id) + '" aria-label="' + C.esc(cat.name) + ' 위로"' + (canUp ? '' : ' disabled') + '>▲</button>' +
+          '<button type="button" data-action="event-cat-down" data-id="' + C.esc(cat.id) + '" aria-label="' + C.esc(cat.name) + ' 아래로"' + (canDown ? '' : ' disabled') + '>▼</button>' +
+        '</span>' +
+        '<button type="button" class="ibtn" data-action="event-cat-edit" data-id="' + C.esc(cat.id) + '" aria-label="' + C.esc(cat.name) + ' 수정">✎</button>' +
+        (builtIn ? '' : '<button type="button" class="ibtn del" data-action="event-cat-del" data-id="' + C.esc(cat.id) + '" aria-label="' + C.esc(cat.name) + ' 삭제">✕</button>') +
+      '</li>';
+    }
+    html += '</ul>';
+    openSheet(html);
+  }
+
+  function openEventCatEditor(id){
+    var cats = C.eventCategories(state.data);
+    var cat = null;
+    for (var i = 0; i < cats.length; i++) if (cats[i].id === id) cat = cats[i];
+    var creating = !cat;
+    var color = cat ? (cat.color || C.eventCategoryColor(cat.id, state.data)) : C.nextEventCategoryColor(cats);
+    state.editing = { kind: 'eventcat', id: creating ? null : id };
+    var name = cat ? cat.name : '';
+    var emoji = cat ? cat.emoji : '';
+    var builtIn = !creating && C.isBuiltInEventKind(id);
+    openSheet(
+      '<div class="sheet-head"><h2>' + (creating ? '새 분류' : '분류 고치기') + '</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
+      '<form id="eventCatForm" autocomplete="off">' +
+        '<input type="hidden" id="eventCatColor" value="' + C.esc(color) + '">' +
+        '<div class="field"><label for="eventCatName">이름</label>' +
+          '<input class="input" id="eventCatName" maxlength="12" value="' + C.esc(name) + '" placeholder="예: 현장"></div>' +
+        '<div class="field"><label for="eventCatEmoji">이모지 <span class="lbl-opt">선택</span></label>' +
+          '<input class="input" id="eventCatEmoji" maxlength="8" value="' + C.esc(emoji) + '" placeholder="예: 🏗"></div>' +
+        '<div class="field"><div class="lbl">색</div>' + swatchesHtml(EVENT_CATEGORY_PALETTE, color, 'data-evcatcolor', EVENT_CATEGORY_COLOR_LABELS) + '</div>' +
+        '<div class="field"><div class="lbl">탭 미리보기</div>' +
+          '<div class="cat-tabs preview"><span class="cat-tab on c-' + C.esc(color) + '" id="eventCatPreview"><i class="cat-dot" aria-hidden="true"></i><span id="eventCatPreviewN">' + C.esc((emoji ? emoji + ' ' : '') + (name || '분류')) + '</span></span></div></div>' +
+        (builtIn ? '<p class="sheet-hint">기본 분류는 탭 맨 앞에 고정이고 이름·색만 바꿀 수 있어요. 기존 일정·위젯·구글 동기화가 이 분류 id 를 가리키기 때문입니다.</p>' : '') +
+        '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
+          ((!creating && !builtIn) ? '<button class="btn btn-danger-ghost" type="button" data-action="event-cat-del" data-id="' + C.esc(id) + '">삭제</button>' : '') +
+        '</div>' +
+      '</form>'
+    );
+  }
+
+  function updateEventCatPreview(){
+    var nameEl = byId('eventCatName'), emojiEl = byId('eventCatEmoji'), colorEl = byId('eventCatColor');
+    var prev = byId('eventCatPreview'), label = byId('eventCatPreviewN');
+    var emoji = emojiEl ? String(emojiEl.value || '').trim() : '';
+    if (label) label.textContent = (emoji ? emoji + ' ' : '') + ((nameEl && nameEl.value.trim()) || '분류');
+    if (prev && colorEl) prev.className = 'cat-tab on c-' + colorEl.value;
+  }
+
+  function saveEventCategoryForm(){
+    var nameEl = byId('eventCatName'), emojiEl = byId('eventCatEmoji'), colorEl = byId('eventCatColor');
+    var id = (state.editing && state.editing.kind === 'eventcat') ? state.editing.id : null;
+    var fields = { name: nameEl ? nameEl.value : '', emoji: emojiEl ? emojiEl.value : '', color: colorEl ? colorEl.value : '' };
+    if (!C.cleanEventCategoryName(fields.name)){ toast('분류 이름을 적어 주세요'); if (nameEl) nameEl.focus(); return; }
+    if (C.eventCategoryDuplicateName(C.eventCategories(state.data), fields.name, id || '')){
+      toast('같은 이름의 분류가 이미 있어요'); if (nameEl) nameEl.focus(); return;
+    }
+    var item = id ? C.updateEventCategory(state.data, id, fields) : C.addEventCategory(state.data, fields);
+    if (!item){ toast(id ? '분류를 저장하지 못했어요' : '분류를 더 만들 수 없어요(20개까지)'); return; }
+    persist();
+    renderAll();
+    openEventCatSheet();
+    toast('‘' + item.name + '’ 분류를 ' + (id ? '고쳤어요' : '만들었어요'));
+  }
+
+  function deleteEventCategoryAction(id){
+    var cats = C.eventCategories(state.data), cat = null, i;
+    for (i = 0; i < cats.length; i++) if (cats[i].id === id) cat = cats[i];
+    if (!cat) return;
+    if (C.isBuiltInEventKind(id)){
+      toast('기본 분류(업무·개인·기념일)는 지울 수 없어요. 이름·색·순서는 바꿀 수 있어요');
+      return;
+    }
+    var use = C.eventCategoryUsage(state.data);
+    var n = use[id] || 0;
+    var target = null;
+    for (i = 0; i < cats.length; i++) if (cats[i].id === 'personal' && cats[i].id !== id){ target = cats[i]; break; }
+    if (!target) for (i = 0; i < cats.length; i++) if (cats[i].id !== id){ target = cats[i]; break; }
+    openConfirm({
+      title: '‘' + cat.name + '’ 분류 지우기',
+      desc: '이 분류의 일정 ' + n + '건은 「' + (target ? target.name : '업무') + '」으로 옮겨지고 사라지지 않아요. 일정관리 앱에서도 함께 지워집니다.',
+      confirmLabel: '분류 지우기',
+      danger: true,
+      onConfirm: function(){
+        var res = C.deleteEventCategory(state.data, id);
+        if (!res || res.blocked){ toast('분류를 지우지 못했어요'); return; }
+        if (state.eventFilter === id) state.eventFilter = 'all';
+        if (state.eventKind === id) state.eventKind = 'work';
+        persist();
+        renderAll();
+        openEventCatSheet();
+        toast('‘' + res.removed.name + '’ 분류를 지웠어요' +
+          (res.moved ? ' · 일정 ' + res.moved + '건을 ' + res.movedTo.name + '(으)로 옮겼어요' : ''));
+      }
+    });
+  }
+
+  function moveEventCategoryAction(id, delta){
+    if (!C.moveEventCategory(state.data, id, delta)) return;
+    persist();
+    renderAll();
+    openEventCatSheet();
+    toast('분류 순서를 바꿨어요');
   }
 
   /* ---------- v1.14: 메모 분류 관리 ---------- */
