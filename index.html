@@ -404,6 +404,10 @@ html[data-theme="dark"] .kind.k-cat{background:var(--cat-soft-d, var(--card-2));
 .cal-cell .cal-d{font-size:12.5px;font-weight:700;line-height:1.15;letter-spacing:-.02em;display:block}
 .cal-cell.sun .cal-d{color:var(--neg)}
 .cal-cell.sat .cal-d{color:var(--accent)}
+/* v1.26: 달력 날짜 칸 더블터치·더블클릭 → 그 날짜로 새 일정.
+   `touch-action:manipulation` 은 **더블탭 확대만** 끄고 두 손가락 핀치 줌은 그대로 둔다
+   (user-scalable=no·maximum-scale=1·touch-action:none 은 쓰지 않는다 — 핀치 줌 유지). */
+.cal-cell{touch-action:manipulation}
 /* v1.15: 공휴일 날짜 숫자 + 이름 한 줄, 24절기 이름 */
 .cal-cell.is-holiday .cal-d{color:var(--neg)}
 .cal-cell.is-today.is-holiday .cal-d{color:var(--today-fg)}
@@ -1267,7 +1271,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.25</span>
+      <span class="page-sub">v1.26</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1332,7 +1336,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.25</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.26</span></div>
       </section>
     </div>
   </section>
@@ -1356,7 +1360,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.25',
+  APP_VERSION: 'v1.26',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -8955,6 +8959,19 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (dragGuard && Date.now() < dragGuard){ dragGuard = 0; return; }
     /* v1.23: 분류 탭 줄을 끌어 넘긴 직후의 클릭도 한 번 흘린다(끌다 만 칩이 골라지지 않게) */
     if (catsDragGuard && Date.now() < catsDragGuard){ catsDragGuard = 0; return; }
+    /* v1.26: 홈 달력 타일에서 넘어온 직후(300ms)의 두 번째 탭 = 타일 더블터치.
+       첫 탭이 이미 달력 탭으로 넘겼으므로, 두 번째 탭이 달력 화면 어느 곳을 치든
+       타일에서 누른 날짜를 시작·끝 날짜로 채운 새 일정 시트를 연다(그 탭의 다른 동작은 흘린다).
+       아래 탭 줄처럼 화면을 옮기는 탭은 그대로 진행한다. */
+    if (calTapLast.home && (Date.now() - calTapLast.homeAt) <= CAL_DBL_MS){
+      var homeDayKey = calTapLast.home;
+      var navTap = t.closest('.tabbar') || t.closest('[data-tab]');
+      calTapClear();
+      if (state.tab === 'calendar' && !navTap){
+        openEventSheet(null, homeDayKey, '', homeDayKey);
+        return;
+      }
+    }
 
     var actionEl = t.closest('[data-action]');
     if (actionEl && actionEl.getAttribute('data-action') === 'sheet-bg'){
@@ -9062,16 +9079,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var calDay = t.closest('[data-cal-day]');
     if (calDay){
       var dayKey = calDay.getAttribute('data-cal-day');
-      if (dayKey && C.parseDateKey(dayKey)){
-        state.calSelected = dayKey;
-        state.calMonth = dayKey.slice(0, 7);
-        renderCalendar();
-      }
+      if (dayKey && C.parseDateKey(dayKey)) calTapDay(dayKey);
       return;
     }
     var hcalDay = t.closest('[data-hcal-day]');
     if (hcalDay){
-      openCalendarOnDay(hcalDay.getAttribute('data-hcal-day'));
+      var hDayKey = hcalDay.getAttribute('data-hcal-day');
+      if (hDayKey && C.parseDateKey(hDayKey)) calTapHomeDay(hDayKey);
       return;
     }
     var ewd = t.closest('[data-ewd]');
@@ -10610,6 +10624,49 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     renderCalendar();
   }
 
+  /* ---------- v1.26: 달력 날짜 칸 더블터치·더블클릭 → 그 날짜로 새 일정 ----------
+     터치에서는 CSS `touch-action:manipulation`(.cal-cell)이 더블탭 확대를 끄고,
+     여기서는 click 두 번을 300ms 안에서 판별한다(클릭/터치 어느 쪽이든 click 으로 들어온다).
+     · 한 번 탭  = 예전 그대로 그 날짜를 고르고 아래 「이 날 일정」을 보여 준다.
+     · 같은 칸을 두 번 탭 = 그 날짜가 시작·끝 날짜로 채워진 채 새 일정 시트가 열린다.
+     · 홈 달력 타일은 첫 탭에 달력 탭으로 넘어가므로, 넘어온 직후(<300ms)의 두 번째 탭을
+       타일 더블터치로 보고 그 날짜의 새 일정 시트를 연다(아래 탭 줄을 누를 때만 그 탭으로 넘긴다). */
+  var CAL_DBL_MS = 300;
+  var calTapLast = { day: '', at: 0, home: '', homeAt: 0 };
+
+  function calTapClear(){
+    calTapLast.day = ''; calTapLast.at = 0;
+    calTapLast.home = ''; calTapLast.homeAt = 0;
+  }
+
+  function calTapDay(dayKey){
+    var now = Date.now();
+    /* 같은 날을 짧은 간격으로 두 번 → 새 일정(이미 첫 탭에서 그 날짜를 골라 두었다) */
+    if (calTapLast.day === dayKey && calTapLast.at && (now - calTapLast.at) <= CAL_DBL_MS){
+      calTapClear();
+      state.calSelected = dayKey;
+      state.calMonth = dayKey.slice(0, 7);
+      renderCalendar();
+      openEventSheet(null, dayKey, '', dayKey);
+      return;
+    }
+    calTapLast.day = dayKey;
+    calTapLast.at = now;
+    calTapLast.home = '';
+    calTapLast.homeAt = 0;
+    state.calSelected = dayKey;
+    state.calMonth = dayKey.slice(0, 7);
+    renderCalendar();
+  }
+
+  function calTapHomeDay(dayKey){
+    calTapLast.home = dayKey;
+    calTapLast.homeAt = Date.now();
+    calTapLast.day = '';
+    calTapLast.at = 0;
+    openCalendarOnDay(dayKey);
+  }
+
   function renderTodos(){
     ensureFilterKnown();
     setHTML('todoFilterSeg', C.todoTabsHtml(state.data, state.todoFilter));
@@ -11165,7 +11222,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     return html;
   }
 
-  function openEventSheet(id, presetDate, presetKind){
+  function openEventSheet(id, presetDate, presetKind, presetEnd){
     var clicked = id ? C.findItem(state.data, 'events', id) : null;
     if (id && !clicked) return;
     /* v1.12: 반복 시리즈의 회차를 눌러도 시리즈 머리(전체)를 연다 */
@@ -11178,7 +11235,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var preset = (typeof presetDate === 'string' && C.parseDateKey(presetDate)) ? presetDate : C.dateKey(new Date());
     /* v1.16: 분류를 지정한 홈 일정 타일에서 열면 그 분류가 기본값 */
     var kindPreset = (typeof presetKind === 'string' && presetKind) ? C.normalizeEventKind(presetKind) : '';
-    var d = ev || { date: preset, time: '', endDate: '', title: '', memo: '', important: false, reminder: '',
+    /* v1.26: 달력 날짜 칸을 더블터치해 열 때는 그 날짜가 **시작 날짜·끝 날짜** 칸에 함께 채워진다.
+       (같은 날짜를 그대로 저장하면 sNormalizeEndDate 가 하루 일정으로 다룬다.) */
+    var presetEndKey = (typeof presetEnd === 'string' && C.parseDateKey(presetEnd) && presetEnd >= preset) ? presetEnd : '';
+    var d = ev || { date: preset, time: '', endDate: presetEndKey, title: '', memo: '', important: false, reminder: '',
       kind: kindPreset || defaultEventKind() };
     var dKind = C.normalizeEventKind(d.kind);
     openSheet(
@@ -11202,7 +11262,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '</div>' +
         '<div class="field"><label for="evEndDate">끝 날짜 (여러 날 일정)</label>' +
           '<input class="input" type="date" id="evEndDate" value="' + C.esc(d.endDate || '') + '">' +
-          '<div class="hint">하루 일정이면 비워 두세요. 끝 날짜를 넣으면 달력에 이어지는 막대로 보입니다.</div></div>' +
+          '<div class="hint">' + ((d.endDate && d.endDate === d.date)
+            ? '시작과 같은 날짜면 하루 일정으로 저장됩니다. 여러 날이면 끝 날짜를 바꿔 주세요.'
+            : '하루 일정이면 비워 두세요. 끝 날짜를 넣으면 달력에 이어지는 막대로 보입니다.') + '</div></div>' +
         '<div class="field"><label for="evReminder">알림</label>' +
           '<select class="input" id="evReminder">' + reminderOptionsHtml(d.reminder) + '</select>' +
           '<div class="hint">일정관리 앱이 이 시각에 폰 알림으로 알려 줍니다. 구글 캘린더에는 알림 없이 일정만 올라갑니다.</div></div>' +
