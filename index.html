@@ -25,7 +25,8 @@ html{-webkit-text-size-adjust:100%}
   --text:#101828; --muted:#6b7280; --line:#e6e9ef;
   --accent:#4f46e5; --accent-2:#6366f1; --accent-soft:#eef0ff; --accent-solid:#4f46e5;
   /* v1.19: 달력의 '오늘'·'선택한 날' 표시 — 원색으로 채우지 않고 은은하게 구분한다 */
-  --today-fill:rgba(79,70,229,.17); --today-ring:rgba(79,70,229,.46); --today-fg:#3f35c9;
+  /* v1.22: 오늘은 숫자 원 대신 **칸 전체 파스텔 반투명 배경**(일정관리 v1.2.4 TodayStyle.FILL_ALPHA 20%) */
+  --today-fill:rgba(79,70,229,.20); --today-ring:rgba(79,70,229,.46); --today-fg:#3f35c9;
   --sel-fill:rgba(79,70,229,.075); --sel-ring:rgba(79,70,229,.55);
   --pos:#0f9d76; --neg:#e5473f;
   /* v1.9: 기념일 분류 — 업무(인디고)·개인(초록)과 구분되는 로즈/코랄
@@ -51,7 +52,7 @@ html[data-theme="dark"]{
   --text:#e7edf5; --muted:#94a3b8; --line:#1e2836;
   --accent:#8b93f8; --accent-2:#7c83f0; --accent-soft:#1d2140; --accent-solid:#4338ca;
   /* v1.19: 다크 모드 — 어두운 카드 위에서도 오늘은 은은한 반투명 원, 선택한 날은 얇은 링 */
-  --today-fill:rgba(139,147,248,.26); --today-ring:rgba(139,147,248,.52); --today-fg:#d3d6ff;
+  --today-fill:rgba(139,147,248,.20); --today-ring:rgba(139,147,248,.52); --today-fg:#d3d6ff;
   --sel-fill:rgba(139,147,248,.11); --sel-ring:rgba(139,147,248,.62);
   --pos:#34d399; --neg:#f87171;
   --anniv:#fb7185; --anniv-solid:#e11d48; --anniv-soft:rgba(251,113,133,.16);
@@ -360,23 +361,32 @@ html[data-theme="dark"] .kind.k-cat{background:var(--cat-soft-d, var(--card-2));
 .block-lbl .bks{font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
 
 /* ---------- calendar ---------- */
-.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
-.cal-title{font-size:15.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:7px;min-width:0}
-.cal-today{font-size:10.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 8px;letter-spacing:-.01em;flex:none}
-.cal-today:active{transform:scale(.96)}
-.cal-nav{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:17px;font-weight:800;display:grid;place-items:center;line-height:1;flex:none;padding-bottom:2px}
-.cal-nav:active{transform:scale(.96)}
-.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:3px}
-.cal-week span{text-align:center;font-size:10.5px;font-weight:800;color:var(--muted);padding:2px 0}
+/* v1.22: 일정관리 Android 앱 v1.2.4 의 `ui/MonthScreen.kt` 화면 구성을 그대로 옮겼다.
+   ① 연월·건수는 왼쪽, ‹ 오늘 › 은 오른쪽  ② 분류는 납작한 알약 탭  ③ 칸 26px·막대 15px·주 구분선
+   ④ 오늘은 칸 전체 파스텔 배경(테두리 없음), 고른 날은 한 단계 다른 채움 + 1px 테두리
+   ⑤ 아래는 날짜 머리(＋ 이 날 일정) + 시간·제목·분류·체크의 일정 줄. */
+.cal-head{display:flex;align-items:center;gap:8px;margin:0 0 4px;min-width:0}
+.cal-title{font-size:18px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;flex:none}
+.cal-count{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.01em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-ctrls{display:flex;align-items:center;gap:0;flex:none;margin-left:auto}
+.cal-today{height:30px;padding:0 11px;border-radius:999px;background:transparent;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:-.02em;flex:none}
+.cal-today:active{background:var(--accent-soft)}
+.cal-nav{width:31px;height:31px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:18px;font-weight:800;display:grid;place-items:center;line-height:1;flex:none;padding-bottom:2px}
+.cal-nav:active{background:var(--card-2)}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:0 0 1px}
+.cal-week span{text-align:center;font-size:10.5px;font-weight:800;color:var(--muted);padding:3px 0 4px}
 .cal-week span.sun{color:var(--neg)}
 .cal-week span.sat{color:var(--accent)}
 .cal-grid{display:block}
 /* 주(week) 한 줄 = 7칸 + 그 위에 얹히는 일정 막대(.cal-bars). 막대는 칸을 가로질러 이어진다. */
-.cal-week-row{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;--hdr:30px;--lh:15px;--lanes:1;
-  height:calc(var(--hdr) + var(--lanes) * var(--lh) + 13px);margin-bottom:2px}
-.cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;
-  padding:1px 0 0;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--text);min-width:0;overflow:hidden}
-.cal-cell .cal-d{font-size:12.5px;font-weight:800;line-height:1;letter-spacing:-.02em;display:grid;place-items:center;width:23px;height:23px;border-radius:50%}
+.cal-week-row{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;--hdr:26px;--lh:15px;--lanes:1;
+  height:calc(var(--hdr) + var(--lanes) * var(--lh) + 13px);margin:0;border-bottom:1px solid var(--line)}
+.cal-week-row:last-child{border-bottom:0}
+.cal-cell{position:relative;align-self:stretch;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:0;
+  padding:0;border:0;border-radius:7px;background:transparent;color:var(--text);min-width:0;overflow:visible}
+.cal-date{flex:none;height:var(--hdr);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  border-radius:7px;border:1px solid transparent;overflow:hidden;padding:0 1px}
+.cal-cell .cal-d{font-size:12.5px;font-weight:700;line-height:1.15;letter-spacing:-.02em;display:block}
 .cal-cell.sun .cal-d{color:var(--neg)}
 .cal-cell.sat .cal-d{color:var(--accent)}
 /* v1.15: 공휴일 날짜 숫자 + 이름 한 줄, 24절기 이름 */
@@ -393,16 +403,16 @@ html[data-theme="dark"] .cal-cell .cal-hn.is-hol{color:#fb7185}
   line-height:1.25;letter-spacing:-.01em;color:var(--muted);white-space:nowrap}
 html[data-theme="dark"] .cal-wn{color:#7c8798}
 .cal-cell.is-out{opacity:.36}
-/* v1.19: 오늘 — 진한 원색 대신 은은한 반투명 원 + 살짝 굵고 진한 숫자.
-   선택한 날(.is-sel)은 칸 전체의 연한 틴트 + 얇은 테두리라 모양부터 달라 섞이지 않는다. */
-.cal-cell.is-today .cal-d{background:var(--today-fill);color:var(--today-fg);font-weight:900;
-  box-shadow:inset 0 0 0 1px var(--today-ring)}
-.cal-cell.is-sel{background:var(--sel-fill);border-color:var(--sel-ring)}
-.cal-cell:active{transform:scale(.96)}
+/* v1.22: 오늘 = 칸 전체 파스텔 반투명 배경(테두리 없음) — 일정관리 v1.2.4 와 같은 규칙.
+   고른 날(.is-sel)은 한 단계 진한 채움 + 1px 테두리라, 오늘과 겹쳐도 모양으로 구분된다. */
+.cal-cell.is-today .cal-date{background:var(--today-fill)}
+.cal-cell.is-today .cal-d{color:var(--today-fg);font-weight:900}
+.cal-cell.is-sel .cal-date{background:var(--sel-fill);border-color:var(--sel-ring)}
+.cal-cell:active .cal-date{transform:scale(.96)}
 .cal-bars{position:absolute;inset:0;pointer-events:none}
 .cal-chip{position:absolute;top:calc(var(--hdr) + var(--lane) * var(--lh));height:calc(var(--lh) - 3px);
   left:calc(100% / 7 * var(--c0) + 2px);width:calc(100% / 7 * var(--cn) - 4px);box-sizing:border-box;
-  display:flex;align-items:center;justify-content:center;text-align:center;gap:3px;padding:0 4px;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;text-align:center;gap:3px;padding:0 4px;border-radius:4px;
   font-size:9.5px;font-weight:800;letter-spacing:-.03em;line-height:1.15;
   overflow:hidden;white-space:nowrap}
 /* v1.17: 일정관리 APK v1.2.0 과 같은 규칙 — 다일·종일은 둥근 색 막대(Pill), 시간 지정 1일은 | + 제목.
@@ -431,56 +441,81 @@ html[data-theme="dark"] .cal-chip.is-stripe .cs{background:var(--bar-d, #22347A)
 .cal-chip.c-r{border-top-right-radius:0;border-bottom-right-radius:0;width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-l.c-r{width:calc(100% / 7 * var(--cn))}
 .cal-chip.c-out{opacity:.5}
-.cal-cell .cal-more{position:absolute;left:0;right:0;bottom:0;height:9px;line-height:9px;text-align:center;font-size:8.5px;font-weight:800;color:var(--muted);letter-spacing:0}
+/* +N — 일정관리 앱처럼 막대 줄 아래 오른쪽에 작게(‘그 날 더 있음’) */
+.cal-cell .cal-more{position:absolute;left:0;right:0;top:calc(var(--hdr) + var(--lanes) * var(--lh) - 2px);height:10px;line-height:10px;text-align:right;padding-right:3px;font-size:8.5px;font-weight:800;color:var(--muted);letter-spacing:0}
 /* v1.15: 고른 날의 공휴일·절기 배지 (달력 아래 「이 날 일정」 옆) */
 .cal-dayhead .t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .hd-badge{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:800;
   letter-spacing:-.02em;background:var(--card-2);color:var(--muted);white-space:nowrap;vertical-align:1px}
 .hd-badge.is-hol{background:var(--anniv-soft);color:var(--anniv)}
 html[data-theme="dark"] .hd-badge.is-hol{background:rgba(251,113,133,.16);color:#fb7185}
-/* 달력 탭 전환: 전체(같이보기) | 업무 | 개인 | 기념일 (v1.9) */
-/* v1.21: 달력 탭 — 분류 수만큼 늘고 넘치면 옆으로 민다. 고른 탭은 그 분류 색(sCategoryCss 의 --bar)으로. */
-.seg.cal-seg{width:100%;max-width:520px;gap:4px;padding:4px;border-radius:14px;margin:0 0 12px;
-  overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.seg.cal-seg::-webkit-scrollbar{display:none}
-.seg.cal-seg button{height:47px;flex:1 0 auto;min-width:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  padding:0 8px;border-radius:11px;font-size:14px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
-.seg.cal-seg button small{display:block;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:0;white-space:nowrap}
-.seg.cal-seg button.on{background:var(--bar,#2E4BD8);color:#fff;box-shadow:0 3px 10px rgba(16,24,40,.18)}
-.seg.cal-seg button.on small{color:rgba(255,255,255,.86)}
-html[data-theme="dark"] .seg.cal-seg button.on{background:var(--bar-d,#22347A);color:#fff}
-.seg.cal-seg button.cal-add{flex:0 0 42px;min-width:42px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:16px;box-shadow:none}
-@media (max-width:400px){
-  .seg.cal-seg{gap:3px;padding:3px}
-  .seg.cal-seg button{font-size:12.5px;padding:0 6px;min-width:62px;letter-spacing:-.04em}
-  .seg.cal-seg button small{font-size:9px}
-}
+/* v1.22: 달력 분류 탭 — 일정관리 v1.2.4 `FilterRow` 의 납작한 알약 칩(v1.21 의 큰 블록 탭을 대체).
+   고른 칩: 전체 = 강조색 연한 바탕 + 강조 글자, 분류 = 회색 바탕(surfaceVariant) + 그 분류 글자색.
+   ＋는 v1.21 그대로 탭 줄 오른쪽에 고정되어 분류 관리 시트를 연다. */
+.cal-cats{display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 0 4px;margin:0;
+  min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cal-cats::-webkit-scrollbar{display:none}
+.cal-cat{display:inline-flex;align-items:center;gap:5px;height:31px;padding:0 11px;border-radius:999px;border:1px solid transparent;
+  background:transparent;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;flex:none}
+.cal-cat .cal-n{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
+.cal-cat.on{background:var(--card-2);color:var(--cat,var(--accent))}
+.cal-cat.on .cal-n{color:var(--cat,var(--accent));opacity:.9}
+.cal-cat.on[data-evfilter="all"]{background:var(--accent-soft);color:var(--accent)}
+.cal-cat.on[data-evfilter="all"] .cal-n{color:var(--accent)}
+.cal-cat:active{background:var(--card-2)}
+@media (max-width:360px){.cal-cat{font-size:11.5px;padding:0 9px;gap:4px}.cal-cat .cal-n{font-size:10px}}
 @media (max-width:360px){.cal-chip{font-size:8.5px;padding:0 3px;gap:0}.cal-cell .cal-more{font-size:8px}}
-.cal-dayhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 2px;padding-top:11px;border-top:1px solid var(--line)}
-.cal-dayhead .t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cal-dayhead .t small{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px;letter-spacing:0}
+.cal-dayhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:4px 0 2px;padding-top:13px;border-top:1px solid var(--line)}
+.cal-dayhead .t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;line-height:1.3}
+.cal-dayhead .t .cd-main{font-size:13.5px;font-weight:800;letter-spacing:-.02em}
+.cal-dayhead .t small{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0}
+.cal-dayhead .cal-day-sub{flex:0 0 100%;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-day-add{flex:none;height:30px;padding:0 9px;border-radius:999px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;margin-top:-2px}
+.cal-day-add:active{background:var(--accent-soft)}
+/* v1.22: 고른 날의 일정 줄 — 일정관리 v1.2.4 DayEventRow (색 세로바 · 시각 · 제목 · 분류 배지 · 완료 체크) */
+.cal-day-list{margin:0;padding:0}
+.row.cal-ev{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.rows .row.cal-ev:first-child{border-top:0;padding-top:7px}
+.cal-ev-bar{width:3px;height:34px;border-radius:2px;background:var(--cat,var(--accent));flex:none;align-self:center;display:block}
+.cal-ev-main{flex:1;min-width:0;padding-right:2px}
+.cal-ev-top{display:flex;align-items:center;gap:7px;min-width:0}
+.cal-ev-time{flex:none;width:58px;font-size:10.5px;font-weight:800;color:var(--cat,var(--accent));letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cal-ev-top .row-title{flex:1;font-size:14px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cal-ev-top .kind{flex:none;align-self:center}
+.cal-ev-sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:3px;padding-left:65px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.cal-ev .ck{width:26px;height:26px;border-radius:9px;margin:0;align-self:center;font-size:13px}
+/* 완료한 일정 — 일정관리 앱처럼 줄 배경은 그대로 두고 글자·바·배지만 흐리게 */
+.row.cal-ev.is-done{background:transparent;border-radius:0;padding:9px 0}
+html[data-theme="dark"] .row.cal-ev.is-done{background:transparent}
+.cal-empty{font-size:12px;font-weight:600;color:var(--muted);line-height:1.6;padding:8px 2px 14px}
+.cal-empty .link{color:var(--accent);font-weight:800;text-decoration:underline;text-underline-offset:2px}
 .cal-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 11px;margin-top:10px;font-size:10.5px;font-weight:700;color:var(--muted)}
 .cal-legend i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px;background:var(--cat, #2E4BD8)}
 .cal-legend .lg-note{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--muted)}
 .cal-legend .lg-vr{display:inline-block;width:2px;height:9px;border-radius:1px;background:var(--muted);vertical-align:-1px}
 /* v1.17: 홈 달력 타일 — 달력 탭과 같은 그리드를 조금 좁게 그린다(규칙·색은 같다) */
 .hcal{margin-top:1px}
-.hcal .cal-head{margin-bottom:7px}
-.hcal .cal-nav{width:29px;height:29px;border-radius:9px;font-size:15px}
+.hcal .cal-head{margin-bottom:6px}
 .hcal .cal-title{font-size:14px}
+.hcal .cal-count{font-size:10px}
+.hcal .cal-nav{width:26px;height:26px;border-radius:8px;font-size:15px}
+.hcal .cal-today{height:25px;padding:0 8px;font-size:11px}
 .hcal .cal-week span{font-size:10px;padding:1px 0}
-.hcal .cal-week-row{--hdr:26px;--lh:14px;height:calc(var(--hdr) + var(--lanes) * var(--lh) + 11px);margin-bottom:1px}
-.hcal .cal-cell .cal-d{width:20px;height:20px;font-size:11.5px}
+.hcal .cal-week-row{--hdr:24px;--lh:14px;height:calc(var(--hdr) + var(--lanes) * var(--lh) + 11px)}
+.hcal .cal-cell .cal-d{font-size:11.5px}
+.hcal .cal-date{border-radius:6px}
 .hcal .cal-cell .cal-hn{font-size:7px}
 .hcal .cal-chip{font-size:8.5px;padding:0 3px;gap:2px;letter-spacing:-.04em}
 .hcal .cal-chip.is-stripe{padding:0 1px;gap:2px}
-.hcal .cal-cell .cal-more{font-size:8px;height:8px;line-height:8px}
-@media (min-width:560px){.hcal .cal-week-row{--hdr:24px;--lh:15px}}
-@media (min-width:820px){.hcal .cal-week-row{--hdr:27px;--lh:17px}.hcal .cal-chip{font-size:9.5px}}
-@media (min-width:560px){.cal-week-row{--hdr:27px;--lh:16px}}
+.hcal .cal-cell .cal-more{font-size:8px;height:8px;line-height:8px;top:calc(var(--hdr) + var(--lanes) * var(--lh) - 1px)}
+@media (min-width:560px){.hcal .cal-week-row{--hdr:26px;--lh:15px}}
+@media (min-width:820px){.hcal .cal-week-row{--hdr:29px;--lh:17px}.hcal .cal-chip{font-size:9.5px}.hcal .cal-cell .cal-d{font-size:12.5px}}
+@media (min-width:560px){.cal-week-row{--hdr:29px;--lh:16px}}
 @media (min-width:820px){
-  .cal-week-row{--hdr:29px;--lh:19px;gap:3px}
-  .cal-cell .cal-d{width:25px;height:25px;font-size:13px}
+  .cal-week-row{--hdr:33px;--lh:19px;gap:3px}
+  .cal-date{width:100%;max-width:60px;margin:0 auto}
+  .cal-cell .cal-d{font-size:14px}
+  .cal-date{border-radius:9px}
   .cal-chip{font-size:11px;padding:0 5px}
   .cal-chip .ct{display:inline}
 }
@@ -549,10 +584,10 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
    관리(＋)는 탭 줄 오른쪽에 고정해, 탭이 많아 넘쳐도 늘 보인다. */
 .cattab-row{display:flex;align-items:flex-start;gap:6px;margin:0 0 8px;min-width:0}
 .cattab-row .cat-tabs{flex:0 1 auto;min-width:0;width:auto;margin:0;padding:2px 0 6px}
-.cattab-row .cal-seg{flex:0 1 auto;min-width:0;width:auto;max-width:min(520px,100%);margin:0}
-.cattab-more{flex:none;width:36px;height:32px;border-radius:999px;border:1px dashed var(--line);background:var(--card);color:var(--accent);font-size:17px;font-weight:800;line-height:1;display:grid;place-items:center;margin-top:2px}
+.cattab-row .cal-cats{flex:0 1 auto;min-width:0;width:auto;margin:0}
+.cattab-more{flex:none;width:34px;height:31px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:16px;font-weight:800;line-height:1;display:grid;place-items:center;margin-top:3px}
 .cattab-more:active{transform:scale(.96)}
-.cattab-more.tall{height:57px;width:42px;margin-top:0;border-radius:12px}
+.cattab-row .cal-cats + .cattab-more{margin-top:3px}
 #eventFilterSeg,#homeEventFilterSeg{width:100%;min-width:0}
 .cattab-row #eventFilterSeg{width:auto}
 #eventFilterSeg .cat-tab,#homeEventFilterSeg .cat-tab{font-size:12px;padding:0 10px}
@@ -1095,16 +1130,17 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
       <h1>달력</h1>
       <button class="mini-btn" type="button" data-action="event-add">＋ 일정</button>
     </div>
+    <!-- v1.22: 분류 탭 줄을 일정관리 v1.2.4 처럼 납작한 알약 칩으로. ＋(분류 관리 시트)는 v1.21 그대로. -->
     <div class="cattab-row">
-      <div class="seg cal-seg" id="calFilterSeg" role="tablist" aria-label="달력에서 볼 일정 전환"></div>
-      <button class="cattab-more tall" type="button" data-action="event-cat-manage" aria-label="일정 분류 관리" title="분류 추가·이름/색 수정·삭제·순서">＋</button>
+      <div class="cal-cats" id="calFilterSeg" role="tablist" aria-label="달력에서 볼 일정 전환"></div>
+      <button class="cattab-more" type="button" data-action="event-cat-manage" aria-label="일정 분류 관리" title="분류 추가·이름/색 수정·삭제·순서">＋</button>
     </div>
     <div class="stack">
       <section class="card">
         <div id="calBody"></div>
         <div class="cal-dayhead">
           <div class="t" id="calDayTitle">이 날 일정</div>
-          <button class="mini-btn" type="button" data-action="cal-add">＋ 이 날</button>
+          <button class="cal-day-add" type="button" data-action="cal-add">＋ 이 날 일정</button>
         </div>
         <div id="calDayList"></div>
         <div class="cal-legend" id="calLegend"></div>
@@ -1205,7 +1241,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.21</span>
+      <span class="page-sub">v1.22</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1270,7 +1306,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.21</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.22</span></div>
       </section>
     </div>
   </section>
@@ -1294,7 +1330,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.21',
+  APP_VERSION: 'v1.22',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -6252,7 +6288,8 @@ function sCalendarLayout(data, monthKey, filter, opts){
       }
       br.room = free;
     }
-    weeks.push({ cells: weekCells, bars: bars, counts: counts, overflow: overflow, lanes: Math.max(used, 1) });
+    /* v1.22: 일정이 없는 주는 막대 줄을 만들지 않는다(일정관리 MonthScreen 과 같은 높이 규칙) */
+    weeks.push({ cells: weekCells, bars: bars, counts: counts, overflow: overflow, lanes: used });
   }
   return weeks;
 }
@@ -6290,13 +6327,20 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
   var actPrev = home ? 'home-cal-prev' : 'cal-prev';
   var actNext = home ? 'home-cal-next' : 'cal-next';
   var actToday = home ? 'home-cal-today' : 'cal-today';
-  var hdr = home ? ((showHol || showTerm) ? 33 : 24) : ((showHol || showTerm) ? 40 : 30);   /* 날짜 숫자 한 줄이 들어갈 높이(홈 타일은 더 좁게) */
+  var hdr = home ? ((showHol || showTerm) ? 32 : 24) : ((showHol || showTerm) ? 38 : 26);   /* 날짜 숫자 한 줄이 들어갈 높이(홈 타일은 더 좁게) */
+  /* v1.22: 일정관리 v1.2.4 MonthScreen 의 머리 — 연월·건수는 왼쪽, ‹ 오늘 › 은 오른쪽 */
+  var monthCount = 0, wi, ci;
+  for (wi = 0; wi < weeks.length; wi++){
+    for (ci = 0; ci < weeks[wi].counts.length; ci++) monthCount += weeks[wi].counts[ci] || 0;
+  }
   var html = '<div class="cal-head">' +
-      '<button type="button" class="cal-nav" data-action="' + actPrev + '" aria-label="이전 달">‹</button>' +
-      '<div class="cal-title">' + sEsc(sMonthLabel(monthKey)) +
-        (monthKey === String(todayKey || '').slice(0, 7) ? '' : '<button type="button" class="cal-today" data-action="' + actToday + '">오늘</button>') +
+      '<div class="cal-title">' + sEsc(sMonthLabel(monthKey)) + '</div>' +
+      '<span class="cal-count">' + ((!home && monthCount > 0) ? '일정 ' + monthCount : '') + '</span>' +
+      '<div class="cal-ctrls">' +
+        '<button type="button" class="cal-nav" data-action="' + actPrev + '" aria-label="이전 달">‹</button>' +
+        '<button type="button" class="cal-today" data-action="' + actToday + '">오늘</button>' +
+        '<button type="button" class="cal-nav" data-action="' + actNext + '" aria-label="다음 달">›</button>' +
       '</div>' +
-      '<button type="button" class="cal-nav" data-action="' + actNext + '" aria-label="다음 달">›</button>' +
     '</div>' +
     '<div class="cal-week' + (showWeek ? ' has-wn' : '') + '"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>' +
     '<div class="cal-grid' + (showWeek ? ' has-wn' : '') + '">';
@@ -6313,8 +6357,10 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
         (c.key === todayKey ? ' is-today' : '') + (c.key === selectedKey ? ' is-sel' : '');
       html += '<button type="button" class="' + cls + '" ' + dayAttr + '="' + sEsc(c.key) + '" aria-label="' +
         sEsc((c.month + 1) + '월 ' + c.day + '일' + (mark ? ' · ' + mark.name : '') + ' · 일정 ' + wk.counts[i] + '개') + '">' +
-        '<span class="cal-d">' + c.day + '</span>' +
-        (mark ? '<span class="cal-hn' + (mark.kind === 'holiday' ? ' is-hol' : '') + '">' + sEsc(mark.name) + '</span>' : '') +
+        '<span class="cal-date">' +
+          '<span class="cal-d">' + c.day + '</span>' +
+          (mark ? '<span class="cal-hn' + (mark.kind === 'holiday' ? ' is-hol' : '') + '">' + sEsc(mark.name) + '</span>' : '') +
+        '</span>' +
         (wk.overflow[i] ? '<span class="cal-more">+' + wk.overflow[i] + '</span>' : '') +
       '</button>';
     }
@@ -6347,6 +6393,44 @@ function sCalendarLegendHtml(data){
   }
   html += '<span class="lg-note"><i class="lg-vr" aria-hidden="true"></i> = 시간 지정 · 둥근 막대 = 여러 날·종일</span>';
   return html;
+}
+
+/* v1.22: 고른 날의 일정 — 일정관리 v1.2.4 `DayEventRow` 구성.
+   색 세로바 · 시각(없으면 종일) · 제목 · 분류 배지 · 완료 체크. 줄을 누르면 고치기(별·삭제는 고치기 시트에 있다). */
+function sRenderCalDayEvents(data, dateKey, todayKey, filter){
+  var list = sEventsOnDate(data, dateKey, filter);
+  if (!list.length){
+    return '<div class="cal-empty">이 날은 일정이 없어요. ‘＋ 이 날 일정’으로 적어 보세요.</div>';
+  }
+  var idx = sSeriesIndex(data);
+  var html = '<ul class="rows cal-day-list">';
+  for (var i = 0; i < list.length; i++) html += sCalDayRow(list[i], todayKey, idx, data);
+  html += '</ul>';
+  return html;
+}
+
+function sCalDayRow(e, todayKey, seriesIndex, data){
+  var kind = sNormalizeEventKind(e.kind);
+  var rng = sEventRange(e);
+  var sub = [];
+  if (rng.end && rng.end !== rng.start) sub.push(sFormatShortDay(rng.start) + '~' + sFormatShortDay(rng.end));
+  if (e.memo) sub.push(String(e.memo).replace(/\n/g, ' '));
+  if (sNormalizeReminder(e.reminder) !== '') sub.push('🔔 ' + sReminderLabel(e.reminder));
+  var rep = sRecurringBadge(e, seriesIndex);
+  return '<li class="row cal-ev' + (e.done ? ' is-done' : '') + '" data-id="' + sEsc(e.id) + '" style="' + sCategoryCss(kind, data) + '">' +
+    '<i class="cal-ev-bar" aria-hidden="true"></i>' +
+    '<div class="row-main cal-ev-main" data-action="event-edit" data-id="' + sEsc(e.id) + '">' +
+      '<div class="cal-ev-top">' +
+        '<span class="cal-ev-time">' + sEsc(sIsTime(e.time) ? sFormatTime(e.time) : '종일') + '</span>' +
+        '<span class="row-title">' + (e.important ? '<span class="star-on">★</span> ' : '') + sEsc(e.title) + '</span>' +
+        sEventKindBadge(kind, data) +
+      '</div>' +
+      ((sub.length || rep) ? '<div class="cal-ev-sub">' + rep + (sub.length ? sEsc(sub.join(' · ')) : '') + '</div>' : '') +
+    '</div>' +
+    '<button type="button" class="ck' + (e.done ? ' on' : '') + '" data-action="event-toggle" data-id="' + sEsc(e.id) +
+      '" aria-pressed="' + (e.done ? 'true' : 'false') + '" title="' + (e.done ? '완료 취소' : '완료로 표시') +
+      '" aria-label="' + (e.done ? '완료 취소' : '일정 완료 표시') + '">✓</button>' +
+  '</li>';
 }
 
 function sRenderDayEvents(data, dateKey, todayKey, filter){
@@ -6713,6 +6797,7 @@ var SecretaryCore = {
   renderHomeCalendar: sRenderHomeCalendar,
   calendarLegend: sCalendarLegendHtml,
   renderDayEvents: sRenderDayEvents,
+  renderCalDayEvents: sRenderCalDayEvents,
   renderCalendarTodos: sRenderCalendarTodos,
   renderHomeTodos: sRenderHomeTodos,
   renderHomeMemos: sRenderHomeMemos,
@@ -9878,20 +9963,20 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     return html;
   }
 
-  /* 달력 탭 전용: 전체(같이보기) | 각 분류 — 크게, 고른 쪽은 그 분류 색으로 확실히 */
+  /* 달력 탭 전용: 일정관리 v1.2.4 `FilterRow` 와 같은 납작한 알약 칩 — `전체 12건 | 💼 업무 3건 | …`
+     v1.21 의 `＋`(분류 관리 시트)는 탭 줄 오른쪽에 고정해 그대로 둔다. */
   function calFilterHtml(filter){
     var c = C.eventCounts(state.data);
     var cats = C.eventCategories(state.data);
-    function b(v, label, sub, css){
-      var on = (filter === v);
-      return '<button type="button" data-evfilter="' + v + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"' +
-        (css ? ' style="' + css + '"' : '') + (on ? ' class="on"' : '') + '><span class="cl">' + label + '</span><small>' + sub + '</small></button>';
-    }
-    var html = b('all', '전체', '같이보기');
+    var html = '<button type="button" class="cal-cat' + (filter === 'all' ? ' on' : '') + '" data-evfilter="all" role="tab" aria-selected="' +
+      (filter === 'all' ? 'true' : 'false') + '">전체<span class="cal-n">' + c.all + '건</span></button>';
     for (var i = 0; i < cats.length; i++){
-      var cat = cats[i];
-      html += b(cat.id, (cat.emoji ? C.esc(cat.emoji) + ' ' : '') + C.esc(cat.name),
-        (c.byTab[cat.id] || 0) + '건', C.categoryCss(cat.id, state.data));
+      var cat = cats[i], on = (filter === cat.id);
+      html += '<button type="button" class="cal-cat' + (on ? ' on' : '') +
+        '" data-evfilter="' + C.esc(cat.id) + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '"' +
+        ' style="' + C.categoryCss(cat.id, state.data) + '">' +
+        (cat.emoji ? '<span class="cat-em" aria-hidden="true">' + C.esc(cat.emoji) + '</span>' : '<i class="cat-dot" aria-hidden="true"></i>') +
+        C.esc(cat.name) + '<span class="cal-n">' + (c.byTab[cat.id] || 0) + '건</span></button>';
     }
     return html;
   }
@@ -10167,13 +10252,18 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       { maxLanes: calMaxLanes(), showHolidays: device.holidays, showTerms: device.terms, weekNumbers: device.weekNumbers }));
     setHTML('calLegend', C.calendarLegend(state.data));
     var d = C.parseDateKey(state.calSelected);
-    var label = state.calSelected === today ? '오늘' : (d ? C.formatShortDay(state.calSelected) : state.calSelected);
     var n = C.eventsOnDate(state.data, state.calSelected, state.eventFilter).length;
     var mark = C.dayMark(state.calSelected, device.holidays, device.terms);
-    setHTML('calDayTitle', C.esc(label) + ' 일정 <small>' + n + '건</small>' +
+    /* v1.22: 일정관리 v1.2.4 처럼 `12월 5일 (토) · 오늘` + 건수, 오늘이 아니면 D-day 를 작게 */
+    var label = d ? ((d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + ')') : state.calSelected;
+    if (state.calSelected === today) label += ' · 오늘';
+    var dday = (state.calSelected === today || !d) ? '' : ((C.dday(state.calSelected, today) || {}).label || '');
+    setHTML('calDayTitle', '<span class="cd-main">' + C.esc(label) + '</span>' +
+      '<small>' + n + '건</small>' +
       (mark ? ' <span class="hd-badge' + (mark.kind === 'holiday' ? ' is-hol' : '') + '">' +
-        (mark.kind === 'holiday' ? '🎉 ' : '🌱 ') + C.esc(mark.name) + '</span>' : ''));
-    setHTML('calDayList', C.renderDayEvents(state.data, state.calSelected, today, state.eventFilter));
+        (mark.kind === 'holiday' ? '🎉 ' : '🌱 ') + C.esc(mark.name) + '</span>' : '') +
+      (dday ? '<span class="cal-day-sub">' + C.esc(dday) + '</span>' : ''));
+    setHTML('calDayList', C.renderCalDayEvents(state.data, state.calSelected, today, state.eventFilter));
     setHTML('calTodos', C.renderCalendarTodos(state.data, state.eventFilter));
   }
 
