@@ -365,14 +365,29 @@ html[data-theme="dark"] .kind.k-cat{background:var(--cat-soft-d, var(--card-2));
    ① 연월·건수는 왼쪽, ‹ 오늘 › 은 오른쪽  ② 분류는 납작한 알약 탭  ③ 칸 26px·막대 15px·주 구분선
    ④ 오늘은 칸 전체 파스텔 배경(테두리 없음), 고른 날은 한 단계 다른 채움 + 1px 테두리
    ⑤ 아래는 날짜 머리(＋ 이 날 일정) + 시간·제목·분류·체크의 일정 줄. */
-.cal-head{display:flex;align-items:center;gap:8px;margin:0 0 4px;min-width:0}
-.cal-title{font-size:18px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;flex:none}
-.cal-count{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.01em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cal-ctrls{display:flex;align-items:center;gap:0;flex:none;margin-left:auto}
-.cal-today{height:30px;padding:0 11px;border-radius:999px;background:transparent;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:-.02em;flex:none}
-.cal-today:active{background:var(--accent-soft)}
-.cal-nav{width:31px;height:31px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:18px;font-weight:800;display:grid;place-items:center;line-height:1;flex:none;padding-bottom:2px}
+/* v1.23: 김진현 님이 최종 확정한 시안(월간 위젯 v3) — 한 줄에 `<  2026년 12월  >   오늘   ↻`.
+   ① 화살표에 둥근 사각형 바탕 없이 글자만 ② `>` 는 줄의 66% 지점까지 오른쪽으로
+   ③ 연월은 `<`·`>` 사이 정중앙 ④ `↻` 는 맨 오른쪽(기존 클라우드 동기화) ⑤ `오늘` 은 `>` 끝과 `↻` 사이 정중앙.
+   칸 폭이 좁아지면 연월 글자만 말줄임되고 화살표·오늘·동기화 자리는 그대로 남는다. */
+.cal-head{display:grid;grid-template-columns:minmax(0,66%) minmax(0,1fr) auto;align-items:center;gap:0;
+  margin:0 0 4px;min-width:0;position:relative;--nav-w:34px}
+.cal-left{display:grid;grid-template-columns:var(--nav-w) minmax(0,1fr) var(--nav-w);align-items:center;min-width:0}
+.cal-title{font-size:18px;font-weight:800;letter-spacing:-.03em;line-height:1.25;color:var(--text);
+  justify-self:center;text-align:center;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 건수는 v1.22 처럼 머리에 두되, 시안의 한 줄 머리를 해치지 않도록 화면에는 띄지 않고 낭독기용으로만 남긴다
+   (같은 값은 바로 아래 분류 탭의 `전체 N건` 에 그대로 보인다) */
+.cal-count{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.cal-today{justify-self:center;width:34px;height:34px;padding:0;border-radius:10px;border:1.6px solid currentColor;background:transparent;
+  color:var(--text);font-size:15.5px;font-weight:800;letter-spacing:0;line-height:1;display:grid;place-items:center;flex:none}
+.cal-today .cal-today-n{display:block;transform:translateY(-.3px)}
+.cal-today:active{background:var(--card-2)}
+.cal-nav{width:var(--nav-w);height:var(--nav-w);border-radius:999px;border:0;background:transparent;color:var(--text);
+  font-size:20px;font-weight:800;display:grid;place-items:center;line-height:1;flex:none;padding:0}
 .cal-nav:active{background:var(--card-2)}
+.cal-sync{width:var(--nav-w);height:var(--nav-w);border-radius:999px;border:0;background:transparent;color:var(--text);
+  display:grid;place-items:center;flex:none;padding:0}
+.cal-sync svg{width:20px;height:20px;display:block}
+.cal-sync:active{background:var(--card-2)}
 .cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:0 0 1px}
 .cal-week span{text-align:center;font-size:10.5px;font-weight:800;color:var(--muted);padding:3px 0 4px}
 .cal-week span.sun{color:var(--neg)}
@@ -452,18 +467,20 @@ html[data-theme="dark"] .hd-badge.is-hol{background:rgba(251,113,133,.16);color:
 /* v1.22: 달력 분류 탭 — 일정관리 v1.2.4 `FilterRow` 의 납작한 알약 칩(v1.21 의 큰 블록 탭을 대체).
    고른 칩: 전체 = 강조색 연한 바탕 + 강조 글자, 분류 = 회색 바탕(surfaceVariant) + 그 분류 글자색.
    ＋는 v1.21 그대로 탭 줄 오른쪽에 고정되어 분류 관리 시트를 연다. */
-.cal-cats{display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 0 4px;margin:0;
-  min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cal-cats{display:flex;align-items:center;gap:7px;overflow-x:auto;overflow-y:hidden;padding:3px 0 5px;margin:0;
+  min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;cursor:grab}
 .cal-cats::-webkit-scrollbar{display:none}
-.cal-cat{display:inline-flex;align-items:center;gap:5px;height:31px;padding:0 11px;border-radius:999px;border:1px solid transparent;
-  background:transparent;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;flex:none}
-.cal-cat .cal-n{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
+/* v1.23: 분류 탭 줄을 v1.22(31px)보다 1.2배 — 칩 높이 37px · 글자 14.5px · 건수 12.5px · 좌우 여백 13px.
+   탭이 넘치면 이 줄 안에서 좌우로 밀어(가로 스크롤) 모두 볼 수 있고, `＋`(분류 관리)는 줄 밖에 그대로 선다. */
+.cal-cat{display:inline-flex;align-items:center;gap:6px;height:37px;padding:0 13px;border-radius:999px;border:1px solid transparent;
+  background:transparent;color:var(--muted);font-size:14.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;flex:none;touch-action:pan-x}
+.cal-cat .cal-n{font-size:12.5px;font-weight:800;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
 .cal-cat.on{background:var(--card-2);color:var(--cat,var(--accent))}
 .cal-cat.on .cal-n{color:var(--cat,var(--accent));opacity:.9}
 .cal-cat.on[data-evfilter="all"]{background:var(--accent-soft);color:var(--accent)}
 .cal-cat.on[data-evfilter="all"] .cal-n{color:var(--accent)}
 .cal-cat:active{background:var(--card-2)}
-@media (max-width:360px){.cal-cat{font-size:11.5px;padding:0 9px;gap:4px}.cal-cat .cal-n{font-size:10px}}
+@media (max-width:360px){.cal-cat{font-size:13.8px;padding:0 11px;gap:5px}.cal-cat .cal-n{font-size:12px}}
 @media (max-width:360px){.cal-chip{font-size:8.5px;padding:0 3px;gap:0}.cal-cell .cal-more{font-size:8px}}
 .cal-dayhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:4px 0 2px;padding-top:13px;border-top:1px solid var(--line)}
 .cal-dayhead .t{font-size:13.5px;font-weight:800;letter-spacing:-.02em;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;line-height:1.3}
@@ -495,11 +512,11 @@ html[data-theme="dark"] .row.cal-ev.is-done{background:transparent}
 .cal-legend .lg-vr{display:inline-block;width:2px;height:9px;border-radius:1px;background:var(--muted);vertical-align:-1px}
 /* v1.17: 홈 달력 타일 — 달력 탭과 같은 그리드를 조금 좁게 그린다(규칙·색은 같다) */
 .hcal{margin-top:1px}
-.hcal .cal-head{margin-bottom:6px}
-.hcal .cal-title{font-size:14px}
-.hcal .cal-count{font-size:10px}
-.hcal .cal-nav{width:26px;height:26px;border-radius:8px;font-size:15px}
-.hcal .cal-today{height:25px;padding:0 8px;font-size:11px}
+.hcal .cal-head{margin-bottom:6px;--nav-w:28px}
+.hcal .cal-title{font-size:14.5px}
+.hcal .cal-nav{font-size:17px}
+.hcal .cal-today{width:28px;height:28px;border-radius:8px;border-width:1.4px;font-size:12.5px}
+.hcal .cal-sync svg{width:17px;height:17px}
 .hcal .cal-week span{font-size:10px;padding:1px 0}
 .hcal .cal-week-row{--hdr:24px;--lh:14px;height:calc(var(--hdr) + var(--lanes) * var(--lh) + 11px)}
 .hcal .cal-cell .cal-d{font-size:11.5px}
@@ -585,9 +602,9 @@ html[data-theme="dark"] .seg button.on{background:#1c2736;color:#fff;box-shadow:
 .cattab-row{display:flex;align-items:flex-start;gap:6px;margin:0 0 8px;min-width:0}
 .cattab-row .cat-tabs{flex:0 1 auto;min-width:0;width:auto;margin:0;padding:2px 0 6px}
 .cattab-row .cal-cats{flex:0 1 auto;min-width:0;width:auto;margin:0}
-.cattab-more{flex:none;width:34px;height:31px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:16px;font-weight:800;line-height:1;display:grid;place-items:center;margin-top:3px}
+.cattab-more{flex:none;width:41px;height:37px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:19px;font-weight:800;line-height:1;display:grid;place-items:center;margin-top:4px}
 .cattab-more:active{transform:scale(.96)}
-.cattab-row .cal-cats + .cattab-more{margin-top:3px}
+.cattab-row .cal-cats + .cattab-more{margin-top:4px}
 #eventFilterSeg,#homeEventFilterSeg{width:100%;min-width:0}
 .cattab-row #eventFilterSeg{width:auto}
 #eventFilterSeg .cat-tab,#homeEventFilterSeg .cat-tab{font-size:12px;padding:0 10px}
@@ -1241,7 +1258,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.22</span>
+      <span class="page-sub">v1.23</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1306,7 +1323,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.22</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.23</span></div>
       </section>
     </div>
   </section>
@@ -1330,7 +1347,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.22',
+  APP_VERSION: 'v1.23',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -6314,6 +6331,14 @@ function sCalendarChipHtml(bar, data){
   '</div>';
 }
 
+/* v1.23: `오늘` 자리에 오늘 날짜의 **일(day) 숫자**를 둥근 사각형 테두리 안에 보여 준다(시안 [5] 아이콘).
+   오늘이 바뀌면 그날 숫자로 자동으로 바뀌고(달력을 그릴 때마다 계산), 누르면 오늘로 돌아가는 동작은 그대로다. */
+function sTodayDayNumber(todayKey){
+  var m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(todayKey || ''));
+  if (m) return String(parseInt(m[2], 10));
+  return String(new Date().getDate());
+}
+
 function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
   var weeks = sCalendarLayout(data, monthKey, filter, opts);
   if (!weeks.length) return '';
@@ -6328,19 +6353,24 @@ function sRenderCalendar(data, monthKey, selectedKey, todayKey, filter, opts){
   var actNext = home ? 'home-cal-next' : 'cal-next';
   var actToday = home ? 'home-cal-today' : 'cal-today';
   var hdr = home ? ((showHol || showTerm) ? 32 : 24) : ((showHol || showTerm) ? 38 : 26);   /* 날짜 숫자 한 줄이 들어갈 높이(홈 타일은 더 좁게) */
-  /* v1.22: 일정관리 v1.2.4 MonthScreen 의 머리 — 연월·건수는 왼쪽, ‹ 오늘 › 은 오른쪽 */
+  /* v1.22: 일정관리 v1.2.4 MonthScreen 의 머리 → v1.23: 최종 확정 시안 `< 2026년 12월 > 오늘 ↻` 한 줄 */
   var monthCount = 0, wi, ci;
   for (wi = 0; wi < weeks.length; wi++){
     for (ci = 0; ci < weeks[wi].counts.length; ci++) monthCount += weeks[wi].counts[ci] || 0;
   }
   var html = '<div class="cal-head">' +
-      '<div class="cal-title">' + sEsc(sMonthLabel(monthKey)) + '</div>' +
-      '<span class="cal-count">' + ((!home && monthCount > 0) ? '일정 ' + monthCount : '') + '</span>' +
-      '<div class="cal-ctrls">' +
+      '<div class="cal-left">' +
         '<button type="button" class="cal-nav" data-action="' + actPrev + '" aria-label="이전 달">‹</button>' +
-        '<button type="button" class="cal-today" data-action="' + actToday + '">오늘</button>' +
+        '<div class="cal-title">' + sEsc(sMonthLabel(monthKey)) + '</div>' +
         '<button type="button" class="cal-nav" data-action="' + actNext + '" aria-label="다음 달">›</button>' +
       '</div>' +
+      '<button type="button" class="cal-today" data-action="' + actToday + '" aria-label="오늘" title="오늘">' +
+        '<span class="cal-today-n">' + sTodayDayNumber(todayKey) + '</span>' +
+      '</button>' +
+      '<button type="button" class="cal-sync" data-action="sync-now" aria-label="지금 동기화" title="지금 동기화">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -8,8s3.58,8 8,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z"/></svg>' +
+      '</button>' +
+      '<span class="cal-count">' + ((!home && monthCount > 0) ? '일정 ' + monthCount : '') + '</span>' +
     '</div>' +
     '<div class="cal-week' + (showWeek ? ' has-wn' : '') + '"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>' +
     '<div class="cal-grid' + (showWeek ? ' has-wn' : '') + '">';
@@ -8618,8 +8648,44 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* =============================== 이벤트 =============================== */
+  /* v1.23: 분류 탭 줄(.cal-cats) — 탭이 줄보다 길면 **끌어서(드래그)** 옆으로 넘긴다.
+     터치는 CSS(touch-action:pan-x · overflow-x:auto)가 그대로 처리하고, 마우스만 여기서 돈다. */
+  var catsDrag = null, catsDragGuard = 0;
+  function onCatsDragStart(ev){
+    if (ev.pointerType === 'touch') return;
+    if (ev.button !== undefined && ev.button !== 0) return;
+    var t = ev.target;
+    var row = t && t.closest ? t.closest('.cal-cats') : null;
+    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
+    catsDrag = { row: row, x: ev.clientX, left: row.scrollLeft, moved: false, id: ev.pointerId };
+  }
+  function onCatsDragMove(ev){
+    if (!catsDrag || ev.pointerId !== catsDrag.id) return;
+    var dx = ev.clientX - catsDrag.x;
+    if (!catsDrag.moved){
+      if (Math.abs(dx) < 5) return;
+      catsDrag.moved = true;
+      catsDrag.row.classList.add('is-dragging');
+      try { catsDrag.row.setPointerCapture(ev.pointerId); } catch (e) {}
+    }
+    catsDrag.row.scrollLeft = catsDrag.left - dx;
+    ev.preventDefault();
+  }
+  function onCatsDragEnd(ev){
+    if (!catsDrag) return;
+    var d = catsDrag;
+    catsDrag = null;
+    d.row.classList.remove('is-dragging');
+    if (d.moved) catsDragGuard = Date.now() + 300;
+  }
+
   function bind(){
     document.addEventListener('click', onClick);
+    /* v1.23: 분류 탭 줄 끌어 넘기기 */
+    document.addEventListener('pointerdown', onCatsDragStart, true);
+    document.addEventListener('pointermove', onCatsDragMove, true);
+    document.addEventListener('pointerup', onCatsDragEnd, true);
+    document.addEventListener('pointercancel', onCatsDragEnd, true);
     /* v1.16: 홈 타일 끌어서 옮기기 — 마우스·터치·펜을 한 번에(Pointer Events) */
     document.addEventListener('pointerdown', onTileDragStart);
     document.addEventListener('submit', onSubmit);
@@ -8661,6 +8727,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!t || typeof t.closest !== 'function') return;
     /* v1.16: 타일을 끌어 옮긴 직후의 클릭은 한 번 흘린다 */
     if (dragGuard && Date.now() < dragGuard){ dragGuard = 0; return; }
+    /* v1.23: 분류 탭 줄을 끌어 넘긴 직후의 클릭도 한 번 흘린다(끌다 만 칩이 골라지지 않게) */
+    if (catsDragGuard && Date.now() < catsDragGuard){ catsDragGuard = 0; return; }
 
     var actionEl = t.closest('[data-action]');
     if (actionEl && actionEl.getAttribute('data-action') === 'sheet-bg'){
