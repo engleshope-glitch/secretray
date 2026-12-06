@@ -912,7 +912,9 @@ html[data-theme="dark"] .c-mint{--cat:#6fd3a8;--cat-soft:rgba(111,211,168,.18);-
 .cat-em{font-size:12px;line-height:1}
 .cat-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cat, var(--accent));flex:none}
 /* 전체 보기의 분류 섹션 머리 — 색 점 + 이모지 이름 + 남은/완료 */
-.todo-sec{display:flex;align-items:center;gap:6px;margin:12px 0 2px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:var(--text)}
+.todo-sec{display:flex;align-items:center;gap:6px;margin:12px 0 2px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:var(--text);background:none}
+/* v1.27: 위 `background:none` 은 AI 아이콘용 `.c-blue`·`.c-amber`·`.c-rose` 그라데이션이
+   분류 색 클래스로도 붙어 섹션 머리에 색 띠가 깔리던 것을 막는다(분류 색이 blue·amber·rose 일 때). */
 .todo-sec:first-child{margin-top:0}
 .todo-sec .todo-sec-c{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:0}
 .card .todo-sec + ul.rows{margin-top:2px}
@@ -959,6 +961,45 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 .swatches{display:flex;gap:9px;flex-wrap:wrap}
 .swatch{width:32px;height:32px;border-radius:10px;background:var(--cat);border:2px solid transparent;flex:none}
 .swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card)}
+
+/* ============================================================================
+   v1.27: 통합 검색 — 상단 돋보기 한 번으로 일정·할 일·메모를 한 시트에서 찾는다.
+   · 결과 줄은 목록(.row)과 같은 모양이라 색·여백·다크 모드가 그대로 맞는다.
+   · 검색어가 들어간 자리는 <mark class="hit"> 로 표시한다.
+   ========================================================================== */
+.search-box{position:relative;display:flex;align-items:center;margin:8px 0 2px;height:46px;min-height:46px}
+.search-box .search-ico{position:absolute;left:12px;width:17px;height:17px;color:var(--muted);pointer-events:none}
+/* v1.27: 검색어를 넣기 전에도 × 자리를 늘 비워 둔다 — 입력 전후 검색창 높이가 달라지지 않는다 */
+.search-input{height:46px;min-height:46px;line-height:46px;padding-left:37px;padding-right:40px;font-size:14.5px;-webkit-appearance:none;appearance:none}
+.search-input::-webkit-search-cancel-button,.search-input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.search-clear{position:absolute;right:5px;top:50%;margin-top:-16px;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--muted);font-size:13px;font-weight:700;background:var(--card-2)}
+.search-clear.is-off{visibility:hidden;pointer-events:none}
+.search-clear:active{transform:scale(.95)}
+.search-tabs{margin:10px 0 0;padding:0 0 6px}
+.search-tabs .cat-tab{height:30px;font-size:11.5px;padding:0 10px}
+.search-tabs .cat-tab .cat-n{font-size:10px;padding:0 5px;min-width:16px}
+/* 좁은 폰(360)에서는 네 칩이 한 줄에 다 들어가지 않는다 — 옆으로 밀리는 대신 두 줄로 접어 준다 */
+@media (max-width:380px){
+  .search-tabs{flex-wrap:wrap;overflow:visible;row-gap:6px}
+}
+.search-sum{font-size:11.5px;font-weight:700;color:var(--muted);padding:9px 0 0}
+.search-sum b{color:var(--accent);font-weight:800}
+.search-grp{margin-top:12px}
+.sres .row-sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+.sres .row-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.sres-state{font-size:10px;font-weight:800;color:var(--pos);margin-left:3px}
+.sres-state:empty{display:none}
+mark.hit{background:rgba(79,70,229,.18);color:inherit;border-radius:3px;padding:0 1px;font-weight:800}
+html[data-theme="dark"] mark.hit{background:rgba(129,140,248,.30);color:#fff}
+.search-hint{display:flex;flex-direction:column;gap:4px;padding:20px 6px 8px;text-align:center}
+.search-hint b{font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+.search-hint span{font-size:11.8px;font-weight:600;color:var(--muted);line-height:1.6}
+.search-hint .search-total{margin-top:4px;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:800}
+/* 검색 결과에서 건너온 항목을 잠깐 밝혀 준다 */
+.row.is-flash{animation:rowflash 2.2s ease}
+@keyframes rowflash{0%,26%{background:rgba(79,70,229,.20)}100%{background:transparent}}
+html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
+@keyframes rowflash-d{0%,26%{background:rgba(129,140,248,.22)}100%{background:transparent}}
 
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
@@ -1045,6 +1086,10 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
       </div>
     </div>
     <div class="top-actions">
+      <!-- v1.27: 어느 탭에서든 상단 돋보기 한 번으로 일정·할 일·메모를 함께 찾는다 -->
+      <button class="icon-btn" type="button" id="searchBtn" data-action="open-search" aria-label="일정·할 일·메모 검색" title="검색">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6L20.5 20.5"/></svg>
+      </button>
       <button class="sync-pill" type="button" id="syncPill" data-action="open-sync" aria-label="클라우드 동기화 상태">
         <span class="sp-dot"></span><span class="sp-t" id="syncPillText">로컬 저장</span>
       </button>
@@ -1271,7 +1316,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.26</span>
+      <span class="page-sub">v1.27</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1336,7 +1381,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.26</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.27</span></div>
       </section>
     </div>
   </section>
@@ -1360,7 +1405,7 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.26',
+  APP_VERSION: 'v1.27',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
   /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
@@ -6246,6 +6291,342 @@ function sRenderTodoList(data, filter){
   return html;
 }
 
+/* ============================ v1.27: 통합 검색 ============================
+   일정 · 할 일 · 메모를 한 곳에서 찾는다.
+   · 저장된 모든 항목에서 찾는다 — 화면의 분류 탭·완료 숨김과 상관없다(완료한 할 일도 함께 나온다).
+   · 검색어는 공백으로 나눠 **모두** 들어 있는 항목만 남긴다(AND). 영문은 대소문자를 가리지 않는다.
+   · 점수 — 제목 3 · 본문/메모 2 · 분류 이름·이모지 1. 점수가 높은 항목이 먼저,
+     같은 점수면 오늘에서 가까운 날짜(일정)·최근에 적은 것(할 일·메모) 먼저.
+   · 반복 일정은 같은 시리즈를 한 줄로 묶어 보여 준다(일정 탭과 같은 규칙).
+   · 화면은 여기서 만든 HTML 을 그대로 넣기만 한다(DOM 은 건드리지 않는다). */
+var SEARCH_TYPES = [
+  { key: 'all',    label: '전체',  emoji: '🔎' },
+  { key: 'events', label: '일정',  emoji: '📋' },
+  { key: 'todos',  label: '할 일', emoji: '✅' },
+  { key: 'memos',  label: '메모',  emoji: '📝' }
+];
+var SEARCH_MAX_PER_TYPE = 40;
+
+function sNormalizeSearchType(type){
+  var t = String(type === undefined || type === null ? '' : type);
+  return (t === 'events' || t === 'todos' || t === 'memos') ? t : 'all';
+}
+
+/* 검색어 → 토큰(소문자, 중복 제거, 최대 8개) */
+function sSearchTokens(query){
+  var q = String(query === undefined || query === null ? '' : query).replace(/\s+/g, ' ').trim();
+  if (!q) return [];
+  var parts = q.toLowerCase().split(' '), out = [], seen = {};
+  for (var i = 0; i < parts.length && out.length < 8; i++){
+    if (!parts[i] || seen[parts[i]]) continue;
+    seen[parts[i]] = 1;
+    out.push(parts[i]);
+  }
+  return out;
+}
+
+/* fields: [[문자열, 점수], …] — 모든 토큰이 어딘가에 있어야 하고, 토큰마다 가장 높은 점수를 더한다 */
+function sSearchFieldsScore(fields, tokens){
+  var score = 0;
+  for (var i = 0; i < tokens.length; i++){
+    var t = tokens[i], best = 0;
+    for (var j = 0; j < fields.length; j++){
+      var text = fields[j][0];
+      if (!text) continue;
+      if (String(text).toLowerCase().indexOf(t) >= 0 && fields[j][1] > best) best = fields[j][1];
+    }
+    if (!best) return 0;
+    score += best;
+  }
+  return score;
+}
+
+/* 검색어를 <mark class="hit"> 로 감싼 HTML — 먼저 이스케이프한 뒤 토큰 자리만 표시한다 */
+function sSearchMark(text, tokens){
+  var s = (text === undefined || text === null) ? '' : String(text);
+  if (!s || !tokens || !tokens.length) return sEsc(s);
+  var low = s.toLowerCase(), ranges = [], i, from, at;
+  for (i = 0; i < tokens.length; i++){
+    from = 0;
+    while (from < low.length){
+      at = low.indexOf(tokens[i], from);
+      if (at < 0) break;
+      ranges.push([at, at + tokens[i].length]);
+      from = at + tokens[i].length;
+      if (ranges.length > 40) break;
+    }
+  }
+  if (!ranges.length) return sEsc(s);
+  ranges.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; });
+  var merged = [], cur = ranges[0];
+  for (i = 1; i < ranges.length; i++){
+    var r = ranges[i];
+    if (r[0] <= cur[1]){ if (r[1] > cur[1]) cur[1] = r[1]; }
+    else { merged.push(cur); cur = r; }
+  }
+  merged.push(cur);
+  var html = '', pos = 0;
+  for (i = 0; i < merged.length; i++){
+    var a = merged[i][0], b = merged[i][1];
+    if (a > pos) html += sEsc(s.slice(pos, a));
+    html += '<mark class="hit">' + sEsc(s.slice(a, b)) + '</mark>';
+    pos = b;
+  }
+  if (pos < s.length) html += sEsc(s.slice(pos));
+  return html;
+}
+
+/* 일정 한 건 — 제목 · 메모 · 분류 이름/이모지에서 찾는다 */
+function sSearchEventScore(e, tokens, data){
+  if (!e) return 0;
+  var cat = sEventCategoryOf(data, sNormalizeEventKind(e.kind));
+  return sSearchFieldsScore([
+    [e.title, 3],
+    [e.memo, 2],
+    [cat ? cat.name : '', 1],
+    [cat ? cat.emoji : '', 1]
+  ], tokens);
+}
+/* 할 일 한 건 — 내용 · 분류 이름/이모지 */
+function sSearchTodoScore(t, tokens, data){
+  if (!t) return 0;
+  var cat = sTodoCategoryOf(sEnsureKnownTodoCategories(data), sNormalizeTodoKind(t.kind));
+  return sSearchFieldsScore([
+    [t.text, 3],
+    [cat ? cat.name : '', 1],
+    [cat ? cat.emoji : '', 1]
+  ], tokens);
+}
+/* 메모 한 건 — 제목 · 본문 · 분류 이름/이모지 */
+function sSearchMemoScore(m, tokens, data){
+  if (!m) return 0;
+  var def = sMemoKindOf(sMemoKinds(data), sNormalizeMemoKind(m.kind));
+  return sSearchFieldsScore([
+    [sMemoDisplayTitle(m), 3],
+    [m.title, 3],
+    [m.body, 2],
+    [m.text, 2],
+    [def ? def.name : '', 1],
+    [def ? def.emoji : '', 1]
+  ], tokens);
+}
+
+function sSearchDayDistance(dateKey, todayKey){
+  var d = sDayDiff(todayKey, dateKey);
+  return d === null ? 9999 : Math.abs(d);
+}
+
+/* 검색 결과 — { query, tokens, type, events: [{item, score}], todos, memos, counts, more, total } */
+function sSearchData(data, query, type){
+  var tokens = sSearchTokens(query);
+  var out = {
+    query: String(query === undefined || query === null ? '' : query),
+    tokens: tokens,
+    type: sNormalizeSearchType(type),
+    events: [], todos: [], memos: [],
+    counts: { events: 0, todos: 0, memos: 0 },
+    more: { events: 0, todos: 0, memos: 0 },
+    total: 0
+  };
+  if (!tokens.length) return out;
+  var today = sDateKey(new Date());
+  var i, j;
+
+  /* 일정 — 점수 → 오늘에서 가까운 날짜 → 날짜 → id */
+  var evRows = [], evList = sList(data, 'events');
+  for (i = 0; i < evList.length; i++){
+    var ev = evList[i], evScore = sSearchEventScore(ev, tokens, data);
+    if (evScore > 0) evRows.push({ item: ev, score: evScore });
+  }
+  evRows.sort(function(a, b){
+    if (a.score !== b.score) return b.score - a.score;
+    var ad = sSearchDayDistance(a.item.date, today), bd = sSearchDayDistance(b.item.date, today);
+    if (ad !== bd) return ad - bd;
+    var ak = a.item.date || '', bk = b.item.date || '';
+    if (ak !== bk) return ak < bk ? -1 : 1;
+    return String(a.item.id) < String(b.item.id) ? -1 : 1;
+  });
+  /* 반복 일정은 같은 시리즈를 한 줄로 — 점수가 가장 높고 오늘에 가까운 회차를 남긴다 */
+  var seenSeries = {}, evOut = [];
+  for (i = 0; i < evRows.length; i++){
+    var rid = sSeriesKeyOf(evRows[i].item);
+    if (rid){
+      if (seenSeries[rid]) continue;
+      seenSeries[rid] = 1;
+    }
+    evOut.push(evRows[i]);
+  }
+  out.events = evOut;
+  out.counts.events = evOut.length;
+
+  /* 할 일 — 완료한 일도 그대로 찾는다. 점수 → 남은 일 먼저 → 최근에 적은 것 */
+  var todoRows = [], todoList = sList(data, 'todos');
+  for (i = 0; i < todoList.length; i++){
+    var td = todoList[i], tdScore = sSearchTodoScore(td, tokens, data);
+    if (tdScore > 0) todoRows.push({ item: td, score: tdScore });
+  }
+  todoRows.sort(function(a, b){
+    if (a.score !== b.score) return b.score - a.score;
+    if (!!a.item.done !== !!b.item.done) return a.item.done ? 1 : -1;
+    if (!!a.item.pinned !== !!b.item.pinned) return a.item.pinned ? -1 : 1;
+    var ac = a.item.createdAt || '', bc = b.item.createdAt || '';
+    if (ac !== bc) return ac < bc ? 1 : -1;
+    return String(a.item.id) < String(b.item.id) ? 1 : -1;
+  });
+  out.todos = todoRows;
+  out.counts.todos = todoRows.length;
+
+  /* 메모 — 제목·본문. 점수 → 고정 먼저 → 최근에 적은 것 */
+  var memoRows = [], memoList = sMemoList(data);
+  for (i = 0; i < memoList.length; i++){
+    var mm = memoList[i], mmScore = sSearchMemoScore(mm, tokens, data);
+    if (mmScore > 0) memoRows.push({ item: mm, score: mmScore });
+  }
+  memoRows.sort(function(a, b){
+    if (a.score !== b.score) return b.score - a.score;
+    if (!!a.item.pinned !== !!b.item.pinned) return a.item.pinned ? -1 : 1;
+    var ac = a.item.createdAt || '', bc = b.item.createdAt || '';
+    if (ac !== bc) return ac < bc ? 1 : -1;
+    return String(a.item.id) < String(b.item.id) ? 1 : -1;
+  });
+  out.memos = memoRows;
+  out.counts.memos = memoRows.length;
+
+  out.total = out.counts.events + out.counts.todos + out.counts.memos;
+  for (j = 0; j < 3; j++){
+    var k = ['events', 'todos', 'memos'][j];
+    if (out[k].length > SEARCH_MAX_PER_TYPE){
+      out.more[k] = out[k].length - SEARCH_MAX_PER_TYPE;
+      out[k] = out[k].slice(0, SEARCH_MAX_PER_TYPE);
+    }
+  }
+  return out;
+}
+
+/* 검색 대상 칩 — `전체 6 | 📋 일정 3 | ✅ 할 일 2 | 📝 메모 1` */
+function sSearchTabsHtml(res, type){
+  var t = sNormalizeSearchType(type);
+  var counts = { all: (res && res.total) || 0, events: (res && res.counts.events) || 0,
+                 todos: (res && res.counts.todos) || 0, memos: (res && res.counts.memos) || 0 };
+  var hasQuery = !!(res && res.tokens && res.tokens.length);
+  var html = '<div class="cat-tabs search-tabs" id="searchTabs" role="tablist" aria-label="검색 대상">';
+  for (var i = 0; i < SEARCH_TYPES.length; i++){
+    var d = SEARCH_TYPES[i], on = (t === d.key);
+    html += '<button type="button" class="cat-tab search-tab' + (on ? ' on' : '') + '" role="tab" aria-selected="' +
+      (on ? 'true' : 'false') + '" data-action="search-type" data-type="' + d.key + '">' +
+      '<span class="cat-em" aria-hidden="true">' + d.emoji + '</span>' + sEsc(d.label) +
+      (hasQuery ? '<span class="cat-n">' + counts[d.key] + '</span>' : '') + '</button>';
+  }
+  return html + '</div>';
+}
+
+/* 결과 한 줄 — 일정 */
+function sSearchEventRowHtml(e, data, tokens, today){
+  var kind = sNormalizeEventKind(e.kind);
+  var dd = sDday(e.date, today);
+  var rng = sEventRange(e);
+  var sub = [];
+  sub.push(sFormatShortDay(rng.start) + ((rng.end && rng.end !== rng.start) ? '~' + sFormatShortDay(rng.end) : ''));
+  if (sIsTime(e.time)) sub.push(sFormatTime(e.time));
+  if (e.memo) sub.push(String(e.memo).replace(/\n/g, ' '));
+  var rep = sSeriesKeyOf(e) ? '🔁 반복  ' : '';
+  return '<li class="row sres sres-ev' + (e.done ? ' is-done' : '') + '" data-id="' + sEsc(e.id) + '">' +
+    '<span class="dday t-' + dd.tone + '">' + sEsc(dd.label) + '</span>' +
+    '<div class="row-main" data-action="search-open-event" data-id="' + sEsc(e.id) + '" role="link" tabindex="0" aria-label="' + sEsc(e.title) + ' — 달력에서 보기">' +
+      '<div class="row-top">' + (e.important ? '<span class="star-on">★</span>' : '') +
+        sEventKindBadge(kind, data) +
+        '<span class="row-title">' + sSearchMark(e.title, tokens) + '</span></div>' +
+      '<div class="row-sub">' + rep + sSearchMark(sub.join(' · '), tokens) + '</div>' +
+    '</div>' +
+    '<button type="button" class="ibtn" data-action="search-detail-event" data-id="' + sEsc(e.id) + '" aria-label="일정 상세 보기" title="일정 상세">✎</button>' +
+  '</li>';
+}
+
+/* 결과 한 줄 — 할 일(체크로 바로 완료/취소, ✎ 로 고치기) */
+function sSearchTodoRowHtml(t, data, tokens){
+  var kind = sNormalizeTodoKind(t.kind);
+  return '<li class="row trow sres sres-todo' + (t.done ? ' is-done' : '') + '" data-id="' + sEsc(t.id) + '">' +
+    '<button type="button" class="ck' + (t.done ? ' on' : '') + '" data-action="search-todo-toggle" data-id="' + sEsc(t.id) +
+      '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="' + (t.done ? '완료 취소' : '완료 표시') + '">✓</button>' +
+    '<div class="row-main" data-action="search-open-todo" data-id="' + sEsc(t.id) + '" role="link" tabindex="0" aria-label="' + sEsc(t.text) + ' — 할 일에서 보기">' +
+      '<div class="row-title">' + (t.pinned ? '<span class="pin-on">📌</span>' : '') + sSearchMark(t.text, tokens) + '</div>' +
+      '<div class="row-sub">' + sTodoKindBadge(data, kind) +
+        '<span class="sres-state">' + (t.done ? '완료' : '') + '</span></div>' +
+    '</div>' +
+    '<button type="button" class="ibtn" data-action="search-edit-todo" data-id="' + sEsc(t.id) + '" aria-label="할 일 고치기" title="할 일 고치기">✎</button>' +
+  '</li>';
+}
+
+/* 결과 한 줄 — 메모(누르면 그 메모가 바로 열린다) */
+function sSearchMemoRowHtml(m, data, tokens){
+  var kind = sNormalizeMemoKind(m.kind);
+  var title = sMemoDisplayTitle(m);
+  var body = sMemoSummary(m);
+  var stamp = sMemoStampFull(m);
+  var sub = [];
+  if (body) sub.push(String(body).replace(/\n/g, ' '));
+  if (stamp) sub.push(stamp);
+  return '<li class="row sres sres-memo' + (m.pinned ? ' is-pin' : '') + '" data-id="' + sEsc(m.id) + '">' +
+    '<div class="row-main" data-action="search-open-memo" data-id="' + sEsc(m.id) + '" role="link" tabindex="0" aria-label="' + sEsc(title) + ' — 메모 열기">' +
+      '<div class="row-top">' + (m.pinned ? '<span class="pin-on">📌</span>' : '') + sMemoKindBadge(data, kind) +
+        '<span class="row-title">' + sSearchMark(title, tokens) + '</span></div>' +
+      (sub.length ? '<div class="row-sub">' + sSearchMark(sub.join(' · '), tokens) + '</div>' : '') +
+    '</div>' +
+  '</li>';
+}
+
+function sSearchGroupHtml(key, rows, more, data, tokens, today){
+  if (!rows || !rows.length) return '';
+  var def = SEARCH_TYPES[0];
+  for (var i = 0; i < SEARCH_TYPES.length; i++) if (SEARCH_TYPES[i].key === key) def = SEARCH_TYPES[i];
+  var html = '<div class="block-lbl search-grp">' + def.emoji + ' ' + sEsc(def.label) +
+    ' <span class="cnt">' + (rows.length + (more || 0)) + '</span></div><ul class="rows search-rows">';
+  for (var j = 0; j < rows.length; j++){
+    if (key === 'events') html += sSearchEventRowHtml(rows[j].item, data, tokens, today);
+    else if (key === 'todos') html += sSearchTodoRowHtml(rows[j].item, data, tokens);
+    else html += sSearchMemoRowHtml(rows[j].item, data, tokens);
+  }
+  html += '</ul>';
+  if (more) html += '<div class="more-note">' + more + '개 더 있어요 — 검색어를 더 좁히면 찾기 쉬워요</div>';
+  return html;
+}
+
+/* 검색 결과 HTML — 검색어가 비면 안내, 결과가 없으면 빈 안내 */
+function sRenderSearchResults(data, query, type, opts){
+  var o = opts || {};
+  var today = o.today || sDateKey(new Date());
+  var res = o.result || sSearchData(data, query, type);
+  var t = sNormalizeSearchType(type);
+  if (!res.tokens.length){
+    return '<div class="search-hint">' +
+      '<b>일정 · 할 일 · 메모를 한 번에 찾아요</b>' +
+      '<span>제목은 물론 메모·본문·분류 이름까지 함께 뒤집니다.<br>완료한 할 일도 함께 나와요.</span>' +
+      '<span class="search-total">일정 ' + sList(data, 'events').length + ' · 할 일 ' + sList(data, 'todos').length +
+        ' · 메모 ' + sMemoList(data).length + '</span>' +
+    '</div>';
+  }
+  if (!res.total){
+    return '<div class="search-hint">' +
+      '<b>‘' + sEsc(res.query.replace(/\s+/g, ' ').trim()) + '’에 맞는 항목이 없어요</b>' +
+      '<span>다른 낱말로 찾아보거나, 분류 이름(예: 업무)으로도 찾아보세요.</span>' +
+    '</div>';
+  }
+  var html = '<div class="search-sum">‘' + sEsc(res.query.replace(/\s+/g, ' ').trim()) + '’ <b>' + res.total + '건</b></div>';
+  if (t === 'all'){
+    html += sSearchGroupHtml('events', res.events, res.more.events, data, res.tokens, today);
+    html += sSearchGroupHtml('todos', res.todos, res.more.todos, data, res.tokens, today);
+    html += sSearchGroupHtml('memos', res.memos, res.more.memos, data, res.tokens, today);
+  } else if (!res[t].length){
+    var only = SEARCH_TYPES[0];
+    for (var j = 0; j < SEARCH_TYPES.length; j++) if (SEARCH_TYPES[j].key === t) only = SEARCH_TYPES[j];
+    html += '<div class="search-hint"><b>‘' + sEsc(only.label) + '’에서는 찾지 못했어요</b>' +
+      '<span>「전체」로 바꾸면 다른 일정·할 일·메모도 볼 수 있어요.</span></div>';
+  } else {
+    html += sSearchGroupHtml(t, res[t], res.more[t], data, res.tokens, today);
+  }
+  return html;
+}
+
 /* ---------- 달력 ---------- */
 /* ---- 달력 한 주 배치 ----
    여러 날 일정은 날짜 칸들을 가로지르는 하나의 막대(bar)로 놓고, 주 경계에서 잘라 다음 주로 잇는다.
@@ -6872,6 +7253,15 @@ var SecretaryCore = {
   renderHomeAI: sRenderHomeAI,
   renderHomeShortcuts: sRenderHomeShortcuts,
   renderTodoList: sRenderTodoList,
+  /* v1.27: 통합 검색(일정·할 일·메모) */
+  SEARCH_TYPES: SEARCH_TYPES,
+  SEARCH_MAX_PER_TYPE: SEARCH_MAX_PER_TYPE,
+  normalizeSearchType: sNormalizeSearchType,
+  searchTokens: sSearchTokens,
+  searchMark: sSearchMark,
+  searchData: sSearchData,
+  searchTabsHtml: sSearchTabsHtml,
+  renderSearchResults: sRenderSearchResults,
   renderAIGrid: sRenderAIGrid,
   renderShortcuts: sRenderShortcuts,
   renderPackChips: sRenderPackChips
@@ -6925,7 +7315,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     pastOpenHome: false,   /* v1.9: 홈 '지난 일정' 펼침 상태 */
     pastOpenEvents: false,  /* v1.9: 일정 탭 '지난 일정' 펼침 상태 */
     memoFilter: 'all',     /* v1.11: 메모 목록 필터(전체/업무/개인) */
-    memoKind: 'work'       /* v1.11: 빠른 입력의 분류 */
+    memoKind: 'work',      /* v1.11: 빠른 입력의 분류 */
+    searchQuery: '',       /* v1.27: 통합 검색어(저장하지 않는다 — 시트를 닫으면 사라짐) */
+    searchType: 'all'      /* v1.27: 검색 대상(전체/일정/할 일/메모) */
   };
   var lastUndo = null;
   var toastTimer = null;
@@ -9129,6 +9521,16 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     switch (action){
       case 'toggle-theme': toggleTheme(); break;
       case 'go-settings': setTab('settings'); break;
+      /* v1.27: 통합 검색 — 상단 돋보기·결과 줄 */
+      case 'open-search': openSearch(); break;
+      case 'search-clear': searchClear(); break;
+      case 'search-type': setSearchType(el.getAttribute('data-type')); break;
+      case 'search-open-event': searchOpenEvent(id); break;
+      case 'search-detail-event': searchOpenEvent(id, true); break;
+      case 'search-open-todo': searchOpenTodo(id); break;
+      case 'search-edit-todo': searchEditTodo(id); break;
+      case 'search-todo-toggle': searchToggleTodo(id); break;
+      case 'search-open-memo': searchOpenMemo(id); break;
       /* v1.16: 이 기기만의 홈 화면 — 홈 자체를 편집 모드로 */
       case 'home-edit': enterHomeEdit(); break;
       case 'home-edit-add':
@@ -9310,6 +9712,15 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       }
     }
     if (!t || !t.id) return;
+    /* v1.27: 통합 검색 — 글자를 칠 때마다 결과·칩 숫자를 바로 맞춘다.
+       `change`(칸에서 포커스가 빠질 때)에는 다시 그리지 않는다 — 결과 줄을 누를 때
+       pointerdown 과 click 사이에 DOM 이 갈리면 그 탭이 먹히기 때문이다. */
+    if (t.id === 'searchInput'){
+      if (ev.type !== 'input') return;
+      state.searchQuery = t.value || '';
+      renderSearchResults();
+      return;
+    }
     if (t.id === 'evRepeat'){
       readRepeatDom();
       evRepeatState.mode = t.value;
@@ -9453,6 +9864,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     renderSettings();
     renderSync();
     renderGcal();
+    /* v1.27: 검색 시트가 열려 있으면 결과도 지금 내용으로 다시 그린다(동기화·다른 창 변경) */
+    if (byId('searchResults')) renderSearchResults();
   }
 
   function tick(){
@@ -10738,6 +11151,136 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     state.memoFilter = known ? v : 'all';
     if (state.memoFilter !== 'all') state.memoKind = state.memoFilter;
     renderMemos();
+  }
+
+  /* ---------- v1.27: 통합 검색 ----------
+     상단 돋보기(어느 탭에서든) → 한 시트에서 일정·할 일·메모를 함께 찾는다.
+     · 검색어·대상은 state 에만 둔다(저장하지 않는다) — 시트를 닫으면 사라진다.
+     · 결과 줄을 누르면 그 항목이 있는 곳으로 간다(일정=달력 그 날, 할 일=할 일 탭, 메모=메모 시트).
+     · 할 일은 결과 줄의 ✓로 바로 완료/취소, ✎로 고치기 — 시트를 닫지 않고도 된다. */
+  function searchSheetHtml(){
+    return '<div class="sheet-head"><h2>검색</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
+      '<div class="search-box">' +
+        '<svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.6 15.6L20.5 20.5"/></svg>' +
+        '<input class="input search-input" id="searchInput" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="' + C.esc(state.searchQuery) + '" placeholder="일정 · 할 일 · 메모에서 찾기" aria-label="일정·할 일·메모 검색어">' +
+        '<button type="button" class="search-clear' + (state.searchQuery ? '' : ' is-off') + '" data-action="search-clear" aria-label="검색어 지우기">✕</button>' +
+      '</div>' +
+      '<div id="searchTabsSlot"></div>' +
+      '<div id="searchResults" class="search-results" aria-live="polite"></div>';
+  }
+
+  function renderSearchResults(){
+    var res = C.searchData(state.data, state.searchQuery, state.searchType);
+    setHTML('searchTabsSlot', C.searchTabsHtml(res, state.searchType));
+    setHTML('searchResults', C.renderSearchResults(state.data, state.searchQuery, state.searchType, { result: res }));
+    var clear = $('#modalRoot .search-clear');
+    if (clear && clear.classList) clear.classList.toggle('is-off', !String(state.searchQuery || '').length);
+  }
+
+  function openSearch(){
+    state.searchQuery = '';
+    state.searchType = 'all';
+    openSheet(searchSheetHtml());
+    renderSearchResults();
+  }
+
+  function setSearchType(type){
+    state.searchType = C.normalizeSearchType(type);
+    renderSearchResults();
+  }
+
+  function searchClear(){
+    state.searchQuery = '';
+    var inp = byId('searchInput');
+    if (inp) inp.value = '';
+    renderSearchResults();
+    if (inp && inp.focus){ try { inp.focus(); } catch (e) {} }
+  }
+
+  /* 검색 결과에서 건너온 줄을 화면 가운데로 데려와 잠깐 밝혀 준다 */
+  function flashSearchRow(scopeSel, id){
+    var el = null;
+    try { el = document.querySelector(scopeSel + ' li[data-id="' + id + '"]'); } catch (e) { el = null; }
+    if (!el) return false;
+    try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+    if (el.classList) el.classList.add('is-flash');
+    setTimeout(function(){ try { el.classList.remove('is-flash'); } catch (e) {} }, 2400);
+    return true;
+  }
+
+  /* 일정 결과 — 그 날짜로 달력 이동(+ 목록에서 밝혀 주기). ✎는 상세(고치기) 시트까지 바로 */
+  function searchOpenEvent(id, detail){
+    var ev = C.findItem(state.data, 'events', id);
+    if (!ev){ toast('일정을 찾지 못했어요'); return; }
+    closeSheet();
+    if (ev.date){ state.calMonth = ev.date.slice(0, 7); state.calSelected = ev.date; }
+    /* 지금 고른 분류가 그 일정을 숨기고 있으면 '전체'로 돌린다 */
+    var vis = C.eventsOnDate(state.data, ev.date, state.eventFilter), found = false;
+    for (var i = 0; i < vis.length; i++) if (vis[i].id === id) found = true;
+    if (!found) state.eventFilter = 'all';
+    setTab('calendar');
+    renderCalendar();
+    if (detail){ openEventSheet(id); return; }
+    setTimeout(function(){ flashSearchRow('#calDayList', id); }, 40);
+  }
+
+  /* 할 일 결과 — 할 일 탭에서 그 줄로(완료한 일은 접힌 '완료' 구역을 펼쳐서) */
+  function searchOpenTodo(id){
+    var t = C.findItem(state.data, 'todos', id);
+    if (!t){ toast('할 일을 찾지 못했어요'); return; }
+    closeSheet();
+    if (state.todoFilter !== 'all' && C.normalizeTodoKind(t.kind) !== state.todoFilter) state.todoFilter = 'all';
+    setTab('todos');
+    renderTodos();
+    if (t.done){
+      var det = null;
+      try { det = document.querySelector('#todoList details.past'); } catch (e) { det = null; }
+      if (det && !det.open) det.open = true;
+    }
+    setTimeout(function(){ flashSearchRow('#todoList', id); }, 40);
+  }
+
+  function searchEditTodo(id){
+    var t = C.findItem(state.data, 'todos', id);
+    if (!t){ toast('할 일을 찾지 못했어요'); return; }
+    closeSheet();
+    openTodoSheet(id);
+  }
+
+  /* 결과 줄의 ✓ — 검색 시트를 닫지 않고 그 자리에서 완료/취소(순서·스크롤 그대로) */
+  function searchToggleTodo(id){
+    var t = C.toggleTodoDone(state.data, id);
+    if (!t){ toast('할 일을 찾지 못했어요'); return; }
+    persist();
+    var li = null;
+    try { li = document.querySelector('#searchResults li[data-id="' + id + '"]'); } catch (e) { li = null; }
+    if (li){
+      if (li.classList) li.classList.toggle('is-done', !!t.done);
+      var ck = li.querySelector('.ck');
+      if (ck){
+        if (ck.classList) ck.classList.toggle('on', !!t.done);
+        ck.setAttribute('aria-pressed', t.done ? 'true' : 'false');
+        ck.setAttribute('aria-label', t.done ? '완료 취소' : '완료 표시');
+      }
+      var st = li.querySelector('.sres-state');
+      if (st) st.textContent = t.done ? '완료' : '';
+    } else {
+      renderSearchResults();
+    }
+    renderTodos();
+    renderHome();
+    toast(t.done ? '완료로 표시했어요' : '완료를 취소했어요');
+  }
+
+  /* 메모 결과 — 그 메모를 바로 연다(닫으면 메모 탭) */
+  function searchOpenMemo(id){
+    var m = C.findItem(state.data, 'memos', id);
+    if (!m){ toast('메모를 찾지 못했어요'); return; }
+    closeSheet();
+    if (state.memoFilter !== 'all' && C.normalizeMemoKind(m.kind) !== state.memoFilter) state.memoFilter = 'all';
+    setTab('memos');
+    renderMemos();
+    openMemoSheet(id);
   }
 
   function addMemoQuick(){
