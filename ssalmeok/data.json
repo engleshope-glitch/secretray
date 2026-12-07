@@ -1,0 +1,110 @@
+{
+  "app": "ssalmeok-dashboard",
+  "version": "1.0.0",
+  "exportedAt": "2026-12-07T03:58:00.000Z",
+  "state": {
+    "version": "1.0.0",
+    "updatedAt": "2026-12-07T03:58:00.000Z",
+    "incomes": [],
+    "giveaways": [
+      {
+        "id": "gw-20261207-yongin",
+        "event": "2026 용인시산업진흥원 SNS채널 이용 만족도 조사",
+        "prize": "3단 자동 양우산 (20명)",
+        "value": 15000,
+        "deadline": "2026-12-07",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/70yOcgoA4jy",
+        "status": "응모완료",
+        "memo": "도로명주소 포함 제출 완료 (당첨 발표일: 기관 공고)",
+        "incomeId": "",
+        "createdAt": "2026-12-07T03:48:00.000Z",
+        "updatedAt": "2026-12-07T03:48:00.000Z"
+      },
+      {
+        "id": "gw-20261207-nl",
+        "event": "2026 국립중앙도서관 하반기 대표 누리집 만족도 조사",
+        "prize": "커피음료 교환권 1매 (100명)",
+        "value": 4500,
+        "deadline": "2026-12-07",
+        "announceDate": "",
+        "link": "https://www.nl.go.kr/NL/contents/N41000000000.do?schM=surveyreg&svIdx=840",
+        "status": "응모완료",
+        "memo": "제출 완료 (당첨 발표일: 기관 공고)",
+        "incomeId": "",
+        "createdAt": "2026-12-07T03:48:00.000Z",
+        "updatedAt": "2026-12-07T03:48:00.000Z"
+      },
+      {
+        "id": "gw-20261207-chungnam",
+        "event": "충남관광 2026 SNS 만족도 조사 이벤트",
+        "prize": "올리브영 모바일상품권 1만 원권 (30명)",
+        "value": 10000,
+        "deadline": "2026-12-07",
+        "announceDate": "",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLScWMDySrOg7SNa28C9fub9WEPRtAwtWl_4DtwIQRVXCCVGo5g/viewform",
+        "status": "응모완료",
+        "memo": "제출 완료 (인스타 아이디 '없음' 기재, 연락처 발송)",
+        "incomeId": "",
+        "createdAt": "2026-12-07T03:48:00.000Z",
+        "updatedAt": "2026-12-07T03:48:00.000Z"
+      },
+      {
+        "id": "gw-20261207-gwcf",
+        "event": "2026 강원문화재단 고객만족도 조사",
+        "prize": "커피 쿠폰 (100명)",
+        "value": 4500,
+        "deadline": "2026-12-08",
+        "announceDate": "",
+        "link": "https://forms.gle/YoSjWPHdbXJTMw3k6",
+        "status": "응모완료",
+        "memo": "제출 완료 (당첨 발표일: 기관 공고)",
+        "incomeId": "",
+        "createdAt": "2026-12-07T03:44:00.000Z",
+        "updatedAt": "2026-12-07T03:44:00.000Z"
+      },
+      {
+        "id": "gw-20261207-govsns",
+        "event": "2026 정부 디지털 소통 활동 온라인 평가",
+        "prize": "온누리상품권 3만 원·커피 (500명)",
+        "value": 30000,
+        "deadline": "2026-12-13",
+        "announceDate": "",
+        "link": "https://forms.gle/XoJ7o7KW8g9xLQ2Q7",
+        "status": "응모완료",
+        "memo": "제출 완료 (당첨 발표일: 기관 공고)",
+        "incomeId": "",
+        "createdAt": "2026-12-07T03:44:00.000Z",
+        "updatedAt": "2026-12-07T03:44:00.000Z"
+      }
+    ],
+    "panels": [],
+    "routines": [
+      {
+        "id": "rt-daily-giveaway",
+        "title": "매일 11:00 공공·대기업 경품 탐색 및 응모",
+        "cycle": "daily",
+        "memo": "피클이 로그인 없는 웹 폼 이벤트 찾아서 자동 응모",
+        "createdAt": "2026-12-07T03:37:00.000Z",
+        "updatedAt": "2026-12-07T03:37:00.000Z"
+      },
+      {
+        "id": "rt-daily-survey",
+        "title": "매일 18:30 설문 패널·대시보드 점검",
+        "cycle": "daily",
+        "memo": "설문 패널 출석·대시보드 데이터 동기화",
+        "createdAt": "2026-12-07T03:37:00.000Z",
+        "updatedAt": "2026-12-07T03:37:00.000Z"
+      }
+    ],
+    "routineLogs": {
+      "2026-12-07": ["rt-daily-giveaway"]
+    },
+    "deletedIds": {},
+    "settings": {
+      "theme": "auto",
+      "chartRange": 14,
+      "lastBackupAt": null
+    }
+  }
+}

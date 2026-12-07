@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="쌀먹 대시보드">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16a34a"/>
+      <stop offset="1" stop-color="#0c7a37"/>
+    </linearGradient>
+    <clipPath id="round"><rect width="512" height="512" rx="112" ry="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <ellipse cx="256" cy="-40" rx="360" ry="230" fill="#ffffff" opacity="0.08"/>
+    <g>
+      <ellipse cx="256" cy="244" rx="110" ry="86" fill="#fffcee"/>
+      <ellipse cx="256" cy="201" rx="80" ry="75" fill="#fffef6"/>
+      <g fill="none" stroke="#e7dfbe" stroke-width="3">
+        <ellipse cx="212" cy="204" rx="20" ry="12"/>
+        <ellipse cx="258" cy="186" rx="22" ry="13"/>
+        <ellipse cx="304" cy="204" rx="20" ry="12"/>
+        <ellipse cx="236" cy="232" rx="22" ry="12"/>
+        <ellipse cx="282" cy="232" rx="22" ry="12"/>
+      </g>
+    </g>
+    <path d="M98 276 h316 v87 a158 111 0 0 1 -316 0 z" fill="#ffffff"/>
+    <rect x="80" y="246" width="352" height="36" rx="18" fill="#ffffff"/>
+    <rect x="80" y="264" width="352" height="18" rx="9" fill="#ecf4ef"/>
+    <rect x="214" y="456" width="84" height="18" rx="9" fill="#eef6f1"/>
+    <g>
+      <circle cx="372" cy="136" r="64" fill="#fbbf24" stroke="#d69308" stroke-width="5"/>
+      <circle cx="372" cy="136" r="50" fill="none" stroke="#fff0b2" stroke-width="3"/>
+      <text x="372" y="137" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" font-size="58" font-weight="800" fill="#764806">₩</text>
+    </g>
+  </g>
+</svg>
