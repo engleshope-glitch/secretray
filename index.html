@@ -814,25 +814,61 @@ html[data-theme="dark"] #memoFilterSeg button.on[data-mfilter="work"]{color:#aab
 
 /* ---------- v1.14: 할 일·메모 맞춤 분류 ----------
    분류 색은 클래스 하나로 점·탭·배지·칩이 같은 색을 쓰게 한다.
-   할 일은 6색(할일관리 CategoryColor), 메모는 파스텔 5색(메모관리 MemoColor) — 같은 클래스 이름을 공유한다. */
+   v1.30: 색은 24색 하나의 이름표(COLOR_PALETTE)를 쓴다 — DesktopCalendar v1.0.21·일정관리·할일관리·
+   메모관리와 **같은 ID**라 Supabase 동기화에서 색이 기본값으로 떨어지지 않는다.
+   일정 색의 여섯 톤(blue·green·rose·violet·amber·teal)은 v1.29 의 일정관리/DesktopCalendar 톤을 그대로 두고,
+   나머지 18색은 대표 색 값을 쓴다(예전 파스텔 이름 yellow·sky·mint·pink 도 대표 색으로 맞췄다). */
 .c-green{--cat:#0e8f62;--cat-soft:rgba(14,143,98,.12);--cat-fg:#fff}
 .c-blue{--cat:#2f6fe4;--cat-soft:rgba(47,111,228,.12);--cat-fg:#fff}
 .c-violet{--cat:#7a5af8;--cat-soft:rgba(122,90,248,.13);--cat-fg:#fff}
 .c-amber{--cat:#a86400;--cat-soft:rgba(178,106,0,.14);--cat-fg:#fff}
 .c-rose{--cat:#c7355f;--cat-soft:rgba(209,67,107,.12);--cat-fg:#fff}
 .c-teal{--cat:#00797f;--cat-soft:rgba(0,121,127,.12);--cat-fg:#fff}
-.c-yellow{--cat:#946200;--cat-soft:rgba(200,150,10,.16);--cat-fg:#fff}
-.c-sky{--cat:#2f6fe4;--cat-soft:rgba(47,111,228,.12);--cat-fg:#fff}
-.c-mint{--cat:#0f8f6c;--cat-soft:rgba(15,143,108,.12);--cat-fg:#fff}
-.c-pink{--cat:#c7355f;--cat-soft:rgba(209,67,107,.12);--cat-fg:#fff}
+.c-yellow{--cat:#8D7017;--cat-soft:rgba(141,112,23,.14);--cat-fg:#fff}
+.c-sky{--cat:#3976BE;--cat-soft:rgba(57,118,190,.14);--cat-fg:#fff}
+.c-mint{--cat:#2C8267;--cat-soft:rgba(44,130,103,.14);--cat-fg:#fff}
+.c-pink{--cat:#B8437E;--cat-soft:rgba(184,67,126,.14);--cat-fg:#fff}
 .c-lavender{--cat:#7a5af8;--cat-soft:rgba(122,90,248,.13);--cat-fg:#fff}
 html[data-theme="dark"] .c-green{--cat:#6fd3a8;--cat-soft:rgba(111,211,168,.18);--cat-fg:#06281c}
-html[data-theme="dark"] .c-blue,html[data-theme="dark"] .c-sky{--cat:#8fb0ff;--cat-soft:rgba(143,176,255,.18);--cat-fg:#0a1630}
+html[data-theme="dark"] .c-blue{--cat:#8fb0ff;--cat-soft:rgba(143,176,255,.18);--cat-fg:#0a1630}
 html[data-theme="dark"] .c-violet,html[data-theme="dark"] .c-lavender{--cat:#b9a6ff;--cat-soft:rgba(185,166,255,.18);--cat-fg:#150f33}
-html[data-theme="dark"] .c-amber,html[data-theme="dark"] .c-yellow{--cat:#f2b45a;--cat-soft:rgba(242,180,90,.18);--cat-fg:#2a1c02}
-html[data-theme="dark"] .c-rose,html[data-theme="dark"] .c-pink{--cat:#ff9cb4;--cat-soft:rgba(255,156,180,.18);--cat-fg:#320a16}
+html[data-theme="dark"] .c-amber{--cat:#f2b45a;--cat-soft:rgba(242,180,90,.18);--cat-fg:#2a1c02}
+html[data-theme="dark"] .c-rose{--cat:#ff9cb4;--cat-soft:rgba(255,156,180,.18);--cat-fg:#320a16}
 html[data-theme="dark"] .c-teal{--cat:#6fd8de;--cat-soft:rgba(111,216,222,.18);--cat-fg:#032628}
-html[data-theme="dark"] .c-mint{--cat:#6fd3a8;--cat-soft:rgba(111,211,168,.18);--cat-fg:#06281c}
+html[data-theme="dark"] .c-mint{--cat:#359D7C;--cat-soft:rgba(53,157,124,.18);--cat-fg:#0B1D18}
+html[data-theme="dark"] .c-yellow{--cat:#A7851B;--cat-soft:rgba(167,133,27,.18);--cat-fg:#221B07}
+html[data-theme="dark"] .c-sky{--cat:#588ECD;--cat-soft:rgba(88,142,205,.18);--cat-fg:#0B141E}
+html[data-theme="dark"] .c-pink{--cat:#C96A9A;--cat-soft:rgba(201,106,154,.18);--cat-fg:#1D0C14}
+/* v1.30: 새 열여덟 색 — 값은 DesktopCalendar v1.0.21 의 대표 색과 같다(예전 파스텔 이름 yellow·sky·mint·pink 도 위에서 이 값으로 맞췄다).
+   라이트는 대표 색을 글자·점에, 다크는 같은 색조를 밝힌 값을 쓴다(어두운 카드에서 4.5:1 이상). */
+.c-red{--cat:#C0392B;--cat-soft:rgba(192,57,43,.14);--cat-fg:#fff}
+.c-coral{--cat:#BC563A;--cat-soft:rgba(188,86,58,.14);--cat-fg:#fff}
+.c-orange{--cat:#AC6019;--cat-soft:rgba(172,96,25,.14);--cat-fg:#fff}
+.c-lime{--cat:#637C1F;--cat-soft:rgba(99,124,31,.14);--cat-fg:#fff}
+.c-forest{--cat:#2E7A4E;--cat-soft:rgba(46,122,78,.14);--cat-fg:#fff}
+.c-aqua{--cat:#237E84;--cat-soft:rgba(35,126,132,.14);--cat-fg:#fff}
+.c-indigo{--cat:#4A4EA8;--cat-soft:rgba(74,78,168,.14);--cat-fg:#fff}
+.c-navy{--cat:#2B3A6B;--cat-soft:rgba(43,58,107,.14);--cat-fg:#fff}
+.c-purple{--cat:#7A4AA8;--cat-soft:rgba(122,74,168,.14);--cat-fg:#fff}
+.c-plum{--cat:#8E3F86;--cat-soft:rgba(142,63,134,.14);--cat-fg:#fff}
+.c-magenta{--cat:#A83A99;--cat-soft:rgba(168,58,153,.14);--cat-fg:#fff}
+.c-brown{--cat:#8A5A34;--cat-soft:rgba(138,90,52,.14);--cat-fg:#fff}
+.c-slate{--cat:#5A667A;--cat-soft:rgba(90,102,122,.14);--cat-fg:#fff}
+.c-gray{--cat:#70747B;--cat-soft:rgba(112,116,123,.14);--cat-fg:#fff}
+html[data-theme="dark"] .c-red{--cat:#DB695D;--cat-soft:rgba(219,105,93,.18);--cat-fg:#200B09}
+html[data-theme="dark"] .c-coral{--cat:#CC7158;--cat-soft:rgba(204,113,88,.18);--cat-fg:#1E0F0B}
+html[data-theme="dark"] .c-orange{--cat:#D0741E;--cat-soft:rgba(208,116,30,.18);--cat-fg:#221407}
+html[data-theme="dark"] .c-lime{--cat:#779425;--cat-soft:rgba(119,148,37,.18);--cat-fg:#191F09}
+html[data-theme="dark"] .c-forest{--cat:#3B9B63;--cat-soft:rgba(59,155,99,.18);--cat-fg:#0C1D13}
+html[data-theme="dark"] .c-aqua{--cat:#2A99A0;--cat-soft:rgba(42,153,160,.18);--cat-fg:#0A1E1F}
+html[data-theme="dark"] .c-indigo{--cat:#8184C8;--cat-soft:rgba(129,132,200,.18);--cat-fg:#0D0E1C}
+html[data-theme="dark"] .c-navy{--cat:#7689C8;--cat-soft:rgba(118,137,200,.18);--cat-fg:#0D101C}
+html[data-theme="dark"] .c-purple{--cat:#A07AC4;--cat-soft:rgba(160,122,196,.18);--cat-fg:#150D1C}
+html[data-theme="dark"] .c-plum{--cat:#BF6FB7;--cat-soft:rgba(191,111,183,.18);--cat-fg:#1B0D1A}
+html[data-theme="dark"] .c-magenta{--cat:#CA65BC;--cat-soft:rgba(202,101,188,.18);--cat-fg:#1D0B1B}
+html[data-theme="dark"] .c-brown{--cat:#BB7C4A;--cat-soft:rgba(187,124,74,.18);--cat-fg:#1D130C}
+html[data-theme="dark"] .c-slate{--cat:#808CA1;--cat-soft:rgba(128,140,161,.18);--cat-fg:#121417}
+html[data-theme="dark"] .c-gray{--cat:#878B92;--cat-soft:rgba(135,139,146,.18);--cat-fg:#141415}
 
 /* 분류 탭 줄 — 탭이 화면보다 많으면 옆으로 민다(스크롤바는 숨긴다) */
 .cat-tabs{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 9px;margin:0 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -896,9 +932,14 @@ html[data-theme="dark"] .memo-k.mk{color:var(--cat);background:var(--cat-soft)}
 .kind-basic{font-size:9.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 6px;flex:none}
 .kind-row.drag-over{background:var(--accent-soft);border-radius:9px}
 .kind-grab{cursor:grab;color:var(--muted);font-size:13px;flex:none;letter-spacing:-2px;user-select:none}
-.swatches{display:flex;gap:9px;flex-wrap:wrap}
+/* v1.30: 색 24개 — 8칸 × 3줄 그리드. 시트 폭이 좁아도(320px) 한 칸이 26px 아래로 내려가지 않는다. */
+.swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;max-width:356px}
+.swatches .swatch{width:auto;height:auto;aspect-ratio:1;border-radius:10px;min-width:0;position:relative;padding:0}
 .swatch{width:32px;height:32px;border-radius:10px;background:var(--cat);border:2px solid transparent;flex:none}
 .swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card)}
+/* 고른 색에는 가운데 점을 찍어, border 색만으로도 놓치지 않게 한다 */
+.swatches .swatch.on::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.swatches .swatch:active{transform:scale(.93)}
 
 /* ============================================================================
    v1.27: 통합 검색 — 상단 돋보기 한 번으로 일정·할 일·메모를 한 시트에서 찾는다.
@@ -1208,7 +1249,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.29</span>
+      <span class="page-sub">v1.30</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1273,7 +1314,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.29</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.30</span></div>
       </section>
     </div>
   </section>
@@ -1294,24 +1335,48 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
      어댑터를 넣고 같은 인터페이스(load/save/clear/mode)만 맞추면 된다.
    ========================================================================= */
 
+var SECRETARY_COLOR_PALETTE = [
+  'blue', 'green', 'rose', 'violet', 'amber', 'teal',
+  'red', 'coral', 'orange', 'yellow', 'lime', 'mint', 'forest', 'aqua',
+  'sky', 'indigo', 'navy', 'purple', 'plum', 'magenta', 'pink', 'brown', 'slate', 'gray'
+];
+/* 분류 색의 한국어 이름 — 색 고르는 그리드의 aria-label·title 에 쓴다 */
+var SECRETARY_COLOR_LABELS = {
+  blue: '파랑', green: '초록', rose: '분홍', violet: '보라', amber: '주황', teal: '청록',
+  red: '빨강', coral: '산호', orange: '오렌지', yellow: '노랑', lime: '라임', mint: '민트',
+  forest: '숲색', aqua: '물빛', sky: '하늘', indigo: '남보라', navy: '남색', purple: '자주',
+  plum: '자두', magenta: '자홍', pink: '연분홍', brown: '갈색', slate: '슬레이트', gray: '회색'
+};
+
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.29',
+  APP_VERSION: 'v1.30',
   STORAGE_KEY: 'jinhyun.secretary.v1',
+  /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
+     앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
+     예전 저장분과 Supabase 문서가 그대로 읽힌다. 새 색을 골라도 다른 앱이 기본색으로 되돌리지 않는다. */
+  COLOR_PALETTE: SECRETARY_COLOR_PALETTE,
+  COLOR_LABELS: SECRETARY_COLOR_LABELS,
   /* v1.29: AI 화면은 없어졌지만, 예전에 저장된 AI 카드의 색 값을 읽어 보존할 때 쓴다(새 저장 필드 아님) */
   AI_COLORS: ['indigo', 'blue', 'emerald', 'amber', 'rose', 'slate'],
-  /* v1.10: 포스트잇 메모 색 — 파스텔 5색. 화면에서는 CSS 변수(--mb 바탕 / --mf 글자)로 쓴다.
-     v1.14: 사용자가 만든 메모 분류의 배지 색도 이 5색에서 고른다(메모관리 v1.0.7 과 같은 값). */
-  MEMO_COLORS: ['yellow', 'sky', 'mint', 'pink', 'lavender'],
-  /* v1.14: 할 일 분류 색 — 할일관리 v1.0.5 의 CategoryColor 와 같은 값·순서 */
-  TODO_COLORS: ['green', 'blue', 'violet', 'amber', 'rose', 'teal'],
+  /* v1.10: 메모 분류 색 — 예전 파스텔 다섯 이름(yellow·sky·mint·pink·lavender)을 그대로 쓴다.
+     v1.14: 사용자가 만든 메모 분류의 배지 색도 이 이름들에서 골랐다.
+     v1.30: 새로 고르는 색은 24색 전체. yellow·sky·mint·pink 값은 24색 대표 색으로 맞췄고,
+     lavender 는 이름표에 없지만 예전 저장분을 읽기 위해 뒤에 하나 남겨 둔다. */
+  MEMO_COLORS: SECRETARY_COLOR_PALETTE.concat(['lavender']),
+  /* 새 메모 분류에 차례로 배정하는 색 — 예전처럼 파스텔 5색부터 */
+  MEMO_DEFAULT_COLORS: ['yellow', 'sky', 'mint', 'pink', 'lavender'],
+  /* v1.14: 할 일 분류 색 — 앞 여섯은 할일관리 v1.0.5 의 CategoryColor 와 같은 값·순서, 그 뒤에 24색의 나머지 */
+  TODO_COLORS: ['green', 'blue', 'violet', 'amber', 'rose', 'teal',
+                'red', 'coral', 'orange', 'yellow', 'lime', 'mint', 'forest', 'aqua',
+                'sky', 'indigo', 'navy', 'purple', 'plum', 'magenta', 'pink', 'brown', 'slate', 'gray'],
   TODO_CATEGORY_MAX: 12,
   TODO_CATEGORY_NAME_MAX: 12,
   /* v1.21: 일정 분류 탭 — 일정관리 v1.2.4 와 같은 값(사용자 분류 20개·이름 12자·이모지 8자) */
   EVENT_CATEGORY_MAX: 20,
   EVENT_CATEGORY_NAME_MAX: 12,
-  EVENT_CATEGORY_COLORS: ['blue', 'green', 'rose', 'violet', 'amber', 'teal'],
+  EVENT_CATEGORY_COLORS: SECRETARY_COLOR_PALETTE,
   /* v1.14: 메모 맞춤 분류 — 이름 12자, 기본 2종을 뺀 사용자 분류 최대 20개(메모관리 v1.0.7 과 같다) */
   MEMO_KIND_MAX: 20,
   MEMO_KIND_NAME_MAX: 12,
@@ -2432,16 +2497,19 @@ function sEventCategoryUsage(data){
   return out;
 }
 /* 행 배지·달력 칩에 붙는 CSS 클래스 — 맞춤 분류는 고른 색으로 칠하고, 모르는 색은 기본 배지 */
-var EVENT_CATEGORY_COLOR_CLASSES = ['green', 'blue', 'violet', 'amber', 'rose', 'teal'];
+var EVENT_CATEGORY_COLOR_CLASSES = SECRETARY_COLOR_PALETTE.slice();
 
 /* ------------------------------ v1.17: 일정관리 APK v1.2.0 과 같은 색·막대 규칙 ------------------------------
    `deliverables/calendar-app` 의 core/CategoryColor.kt·ui/theme/Theme.kt(KindColors)·core/BarStyle.kt 를
    그대로 옮겼다. 색 이름 여섯 가지의 **순서·값·라이트/다크 짝**이 앱과 같아서, 같은 분류는 웹에서도
    같은 색으로 보인다(색은 `eventCategories[].color` 로 동기화된다).
 
+   v1.30: 이름표를 24색으로 넓혔다 — 앞 여섯 색은 위의 값을 **그대로** 두고, 새 열여덟 색은
+   DesktopCalendar v1.0.21 의 대표 색을 라이트 글자·막대 값으로, 다크는 같은 색조를 밝힌 값을 쓴다.
+
    [{"id":"work","name":"업무","color":"blue"}, …] — 색 이름이 없거나 모르는 값이면 앱과 같은 기본값
    (업무=blue · 개인=green · 기념일=rose, 맞춤 분류는 팔레트 순서)을 쓴다. */
-var EVENT_CATEGORY_PALETTE = ['blue', 'green', 'rose', 'violet', 'amber', 'teal'];
+var EVENT_CATEGORY_PALETTE = SECRETARY_COLOR_PALETTE.slice();
 var EVENT_CATEGORY_DEFAULT_COLOR = { work: 'blue', personal: 'green', anniversary: 'rose' };
 /* 일정관리 ui/theme/Theme.kt 의 lightKindColors·darkKindColors — 글자(fg) · 배경 알약(soft) · 달력 막대(bar) */
 var EVENT_CATEGORY_TONES = {
@@ -2451,7 +2519,25 @@ var EVENT_CATEGORY_TONES = {
     rose:   { fg: '#B3375A', soft: '#FBE1E8', bar: '#B3375A' },
     violet: { fg: '#5B3FD6', soft: '#EAE4FF', bar: '#5B3FD6' },
     amber:  { fg: '#8A5200', soft: '#FBEFD9', bar: '#8A5200' },
-    teal:   { fg: '#00676E', soft: '#D9F2F3', bar: '#00676E' }
+    teal:   { fg: '#00676E', soft: '#D9F2F3', bar: '#00676E' },
+    red:    { fg: '#C0392B', soft: '#F9EBEA', bar: '#C0392B' },
+    coral:  { fg: '#BC563A', soft: '#F8EEEB', bar: '#BC563A' },
+    orange: { fg: '#AC6019', soft: '#F7EFE8', bar: '#AC6019' },
+    yellow: { fg: '#8D7017', soft: '#F4F1E8', bar: '#8D7017' },
+    lime:   { fg: '#637C1F', soft: '#EFF2E9', bar: '#637C1F' },
+    mint:   { fg: '#2C8267', soft: '#EAF2F0', bar: '#2C8267' },
+    forest: { fg: '#2E7A4E', soft: '#EAF2ED', bar: '#2E7A4E' },
+    aqua:   { fg: '#237E84', soft: '#E9F2F3', bar: '#237E84' },
+    sky:    { fg: '#3976BE', soft: '#EBF1F8', bar: '#3976BE' },
+    indigo: { fg: '#4A4EA8', soft: '#EDEDF6', bar: '#4A4EA8' },
+    navy:   { fg: '#2B3A6B', soft: '#EAEBF0', bar: '#2B3A6B' },
+    purple: { fg: '#7A4AA8', soft: '#F2EDF6', bar: '#7A4AA8' },
+    plum:   { fg: '#8E3F86', soft: '#F4ECF3', bar: '#8E3F86' },
+    magenta:{ fg: '#A83A99', soft: '#F6EBF5', bar: '#A83A99' },
+    pink:   { fg: '#B8437E', soft: '#F8ECF2', bar: '#B8437E' },
+    brown:  { fg: '#8A5A34', soft: '#F3EEEB', bar: '#8A5A34' },
+    slate:  { fg: '#5A667A', soft: '#EEF0F2', bar: '#5A667A' },
+    gray:   { fg: '#70747B', soft: '#F1F1F2', bar: '#70747B' }
   },
   dark: {
     blue:   { fg: '#A9BAFF', soft: '#26346F', bar: '#22347A' },
@@ -2459,7 +2545,25 @@ var EVENT_CATEGORY_TONES = {
     rose:   { fg: '#FFA3B8', soft: '#54202E', bar: '#6B2138' },
     violet: { fg: '#C4B0FF', soft: '#322A5C', bar: '#3B2B87' },
     amber:  { fg: '#F2B45A', soft: '#4A3210', bar: '#5C3A08' },
-    teal:   { fg: '#6FD8DE', soft: '#123C40', bar: '#0C4247' }
+    teal:   { fg: '#6FD8DE', soft: '#123C40', bar: '#0C4247' },
+    red:    { fg: '#DB695D', soft: '#2E1719', bar: '#C0392B' },
+    coral:  { fg: '#CC7158', soft: '#2E1C1C', bar: '#BC563A' },
+    orange: { fg: '#D0741E', soft: '#2A1E16', bar: '#AC6019' },
+    yellow: { fg: '#A7851B', soft: '#242215', bar: '#8D7017' },
+    lime:   { fg: '#779425', soft: '#1C2417', bar: '#637C1F' },
+    mint:   { fg: '#359D7C', soft: '#112525', bar: '#2C8267' },
+    forest: { fg: '#3B9B63', soft: '#112420', bar: '#2E7A4E' },
+    aqua:   { fg: '#2A99A0', soft: '#0F242B', bar: '#237E84' },
+    sky:    { fg: '#588ECD', soft: '#132337', bar: '#3976BE' },
+    indigo: { fg: '#8184C8', soft: '#171B32', bar: '#4A4EA8' },
+    navy:   { fg: '#7689C8', soft: '#111726', bar: '#2B3A6B' },
+    purple: { fg: '#A07AC4', soft: '#201A32', bar: '#7A4AA8' },
+    plum:   { fg: '#BF6FB7', soft: '#24182C', bar: '#8E3F86' },
+    magenta:{ fg: '#CA65BC', soft: '#2A172F', bar: '#A83A99' },
+    pink:   { fg: '#C96A9A', soft: '#2D192A', bar: '#B8437E' },
+    brown:  { fg: '#BB7C4A', soft: '#241D1B', bar: '#8A5A34' },
+    slate:  { fg: '#808CA1', soft: '#1A2029', bar: '#5A667A' },
+    gray:   { fg: '#878B92', soft: '#1E2229', bar: '#70747B' }
   }
 };
 /* 분류 id → 색 이름. 저장된 색이 아는 이름이면 그 색, 아니면 앱과 같은 기본값. */
@@ -2725,7 +2829,8 @@ function sNormalizeTodoFilter(f){
 /* ------------------------------ v1.10: 포스트잇 메모 ------------------------------
    분류는 기본 업무(work)·개인(personal) 2종 + v1.14 부터 사용자가 만든 `k_...`,
    색은 정해진 파스텔 5색(사용자 분류의 배지 색도 이 5색). */
-var SECRETARY_MEMO_COLORS = ['yellow', 'sky', 'mint', 'pink', 'lavender'];
+/* v1.30: 고를 수 있는 색은 24색 전체 + 예전 저장분의 lavender(읽기 호환용) */
+var SECRETARY_MEMO_COLORS = SECRETARY.COLOR_PALETTE.concat(['lavender']);
 var SECRETARY_MEMO_KINDS = ['work', 'personal'];
 var MEMO_KIND_DEFAULTS = [
   { id: 'work', name: '업무', emoji: '', color: 'sky' },
@@ -2734,7 +2839,13 @@ var MEMO_KIND_DEFAULTS = [
 function sNormalizeMemoColor(c){ return SECRETARY_MEMO_COLORS.indexOf(c) >= 0 ? c : 'yellow'; }
 function sMemoColorLabel(c){
   var v = sNormalizeMemoColor(c);
-  return v === 'sky' ? '하늘' : (v === 'mint' ? '연두' : (v === 'pink' ? '분홍' : (v === 'lavender' ? '연보라' : '노랑')));
+  /* v1.30: 24색 이름표를 그대로 쓰고, 예전 파스텔 이름만 지난 판과 같게 둔다 */
+  if (v === 'lavender') return '연보라';
+  if (v === 'sky') return '하늘';
+  if (v === 'mint') return '연두';
+  if (v === 'pink') return '분홍';
+  if (v === 'yellow') return '노랑';
+  return SECRETARY.COLOR_LABELS[v] || '노랑';
 }
 function sNormalizeMemoKind(k){ return sCleanKindId(k) || 'work'; }
 function sNormalizeMemoFilter(f){
@@ -2882,8 +2993,10 @@ function sAddMemoKind(data, fields){
 function sNextMemoKindColor(stored){
   var used = {};
   for (var i = 0; i < (stored || []).length; i++) if (!stored[i].deleted) used[stored[i].color] = 1;
-  for (var j = 0; j < SECRETARY.MEMO_COLORS.length; j++) if (!used[SECRETARY.MEMO_COLORS[j]]) return SECRETARY.MEMO_COLORS[j];
-  return SECRETARY.MEMO_COLORS[((stored || []).length) % SECRETARY.MEMO_COLORS.length];
+  /* v1.30: 새 분류에 차례로 주는 색은 예전처럼 파스텔 5색부터 — 팔레트가 24색이 되어도 첫 메모 분류의 색이 바뀌지 않는다 */
+  var order = SECRETARY.MEMO_DEFAULT_COLORS;
+  for (var j = 0; j < order.length; j++) if (!used[order[j]]) return order[j];
+  return order[((stored || []).length) % order.length];
 }
 /* 이름·이모지·색 고치기 — 그 분류를 쓰는 메모의 kindName 사본도 새 이름으로 맞춘다 */
 function sUpdateMemoKind(data, id, fields){
@@ -6667,6 +6780,9 @@ var SecretaryCore = {
   VERSION: SECRETARY.VERSION,
   APP_VERSION: SECRETARY.APP_VERSION,
   STORAGE_KEY: SECRETARY.STORAGE_KEY,
+  /* v1.30: 분류 색 24색 이름표 — 화면·검사·다른 앱과 같은 ID */
+  COLOR_PALETTE: SECRETARY.COLOR_PALETTE.slice(),
+  COLOR_LABELS: SECRETARY.COLOR_LABELS,
   MEMO_COLORS: SECRETARY.MEMO_COLORS,
   MEMO_KINDS: SECRETARY_MEMO_KINDS.slice(),
   TODO_COLORS: SECRETARY.TODO_COLORS.slice(),
@@ -11654,12 +11770,17 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* ---------- v1.14: 할 일 분류 관리 ---------- */
-  var TODO_COLOR_LABELS = { green: '초록', blue: '파랑', violet: '보라', amber: '주황', rose: '분홍', teal: '청록' };
+  /* v1.30: 색 24개 그리드 — 이름표(COLOR_LABELS)를 aria-label·title 로 달고,
+     예전 색(lavender)을 쓰던 분류를 고칠 때는 그 색을 맨 뒤에 하나 더 보여 준다. */
+  var TODO_COLOR_LABELS = C.COLOR_LABELS;
   function swatchesHtml(colors, selected, action, labels){
+    var list = colors.slice();
+    if (selected && list.indexOf(selected) < 0) list.push(selected);
     var html = '<div class="swatches">';
-    for (var i = 0; i < colors.length; i++){
-      var c = colors[i];
-      html += '<button type="button" class="swatch c-' + sEscSafe(c) + (c === selected ? ' on' : '') + '" ' + action + '="' + sEscSafe(c) + '" aria-label="' + sEscSafe((labels || {})[c] || c) + '" aria-pressed="' + (c === selected ? 'true' : 'false') + '"></button>';
+    for (var i = 0; i < list.length; i++){
+      var c = list[i];
+      var label = (labels || C.COLOR_LABELS)[c] || c;
+      html += '<button type="button" class="swatch c-' + sEscSafe(c) + (c === selected ? ' on' : '') + '" ' + action + '="' + sEscSafe(c) + '" aria-label="' + sEscSafe(label) + '" title="' + sEscSafe(label) + '" aria-pressed="' + (c === selected ? 'true' : 'false') + '"></button>';
     }
     return html + '</div>';
   }
@@ -11707,7 +11828,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<input class="input" id="todoCatName" maxlength="12" value="' + C.esc(name) + '" placeholder="예: 현장"></div>' +
         '<div class="field"><label for="todoCatEmoji">이모지 <span class="lbl-opt">선택</span></label>' +
           '<input class="input" id="todoCatEmoji" maxlength="8" value="' + C.esc(emoji) + '" placeholder="예: 🏗"></div>' +
-        '<div class="field"><div class="lbl">색</div>' + swatchesHtml(C.TODO_COLORS, color, 'data-catcolor', TODO_COLOR_LABELS) + '</div>' +
+        '<div class="field"><div class="lbl">색 <span class="lbl-opt">24색</span></div>' + swatchesHtml(C.COLOR_PALETTE, color, 'data-catcolor', TODO_COLOR_LABELS) + '</div>' +
         '<div class="field"><div class="lbl">탭 미리보기</div>' +
           '<div class="cat-tabs preview"><span class="cat-tab on c-' + C.esc(color) + '" id="todoCatPreview"><i class="cat-dot" aria-hidden="true"></i><span id="todoCatPreviewN">' + C.esc((emoji ? emoji + ' ' : '') + (name || '분류')) + '</span></span></div></div>' +
         '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
@@ -11775,7 +11896,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
      일정 탭 머리의 ＋ · 월간 보기의 「이 날 일정」 ＋ · 설정의 「일정 분류 관리」가 모두 이 시트를 연다.
      저장은 C.addEventCategory/updateEventCategory/deleteEventCategory/moveEventCategory 가 문서에 하고,
      persist() 가 로컬·클라우드(secretary_state)에 올린 뒤 renderAll() 이 모든 화면을 다시 그린다. */
-  var EVENT_CATEGORY_COLOR_LABELS = { blue: '파랑', green: '초록', rose: '분홍', violet: '보라', amber: '주황', teal: '청록' };
+  var EVENT_CATEGORY_COLOR_LABELS = C.COLOR_LABELS;
 
   function eventCategoryLimitReached(){
     var cats = C.eventCategories(state.data), n = 0;
@@ -11837,7 +11958,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<input class="input" id="eventCatName" maxlength="12" value="' + C.esc(name) + '" placeholder="예: 현장"></div>' +
         '<div class="field"><label for="eventCatEmoji">이모지 <span class="lbl-opt">선택</span></label>' +
           '<input class="input" id="eventCatEmoji" maxlength="8" value="' + C.esc(emoji) + '" placeholder="예: 🏗"></div>' +
-        '<div class="field"><div class="lbl">색</div>' + swatchesHtml(EVENT_CATEGORY_PALETTE, color, 'data-evcatcolor', EVENT_CATEGORY_COLOR_LABELS) + '</div>' +
+        '<div class="field"><div class="lbl">색 <span class="lbl-opt">24색</span></div>' + swatchesHtml(EVENT_CATEGORY_PALETTE, color, 'data-evcatcolor', EVENT_CATEGORY_COLOR_LABELS) + '</div>' +
         '<div class="field"><div class="lbl">탭 미리보기</div>' +
           '<div class="cat-tabs preview"><span class="cat-tab on c-' + C.esc(color) + '" id="eventCatPreview"><i class="cat-dot" aria-hidden="true"></i><span id="eventCatPreviewN">' + C.esc((emoji ? emoji + ' ' : '') + (name || '분류')) + '</span></span></div></div>' +
         (builtIn ? '<p class="sheet-hint">기본 분류는 탭 맨 앞에 고정이고 이름·색만 바꿀 수 있어요. 기존 일정·위젯·구글 동기화가 이 분류 id 를 가리키기 때문입니다.</p>' : '') +
@@ -11962,7 +12083,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<input class="input" id="memoKindName" maxlength="12" value="' + C.esc(name) + '" placeholder="예: 현장"></div>' +
         '<div class="field"><label for="memoKindEmoji">이모지 <span class="lbl-opt">선택</span></label>' +
           '<input class="input" id="memoKindEmoji" maxlength="8" value="' + C.esc(emoji) + '" placeholder="예: 🏗"></div>' +
-        '<div class="field"><div class="lbl">색</div>' + swatchesHtml(C.MEMO_COLORS, color, 'data-kindcolor', null) + '</div>' +
+        '<div class="field"><div class="lbl">색 <span class="lbl-opt">24색</span></div>' + swatchesHtml(C.COLOR_PALETTE, color, 'data-kindcolor', C.COLOR_LABELS) + '</div>' +
         '<div class="field"><div class="lbl">배지 미리보기</div><div class="kind-prev">' +
           '<span class="memo-k mk c-' + C.esc(color) + '" id="memoKindPrev">' + C.esc((emoji ? emoji + ' ' : '') + (name || '분류')) + '</span></div></div>' +
         '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
