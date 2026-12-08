@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.1</title>
+<title>원판 재고 · v1.0.2</title>
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cg fill='%23fff'%3E%3Crect x='12' y='14' width='40' height='8' rx='2'/%3E%3Crect x='12' y='28' width='40' height='8' rx='2' opacity='.8'/%3E%3Crect x='12' y='42' width='26' height='8' rx='2' opacity='.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -368,7 +368,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.1</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.2</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -429,13 +429,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.1  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.2  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.1';
+  var VERSION = '1.0.2';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -623,7 +623,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var Sync = {
     status: 'local', label: '로컬', err: '', lastPull: 0, busy: false,
     ws: null, wsTimer: null, wsRetry: 0, pushTimer: null, pullTimer: null,
-    lastRemoteJson: '', tableMissing: false,
+    lastRemoteJson: '', tableMissing: false, permErr: false,
     schedulePush: function () { },
     boot: function () { }, shutdown: function () { }, pull: function () { }, push: function () { }
   };
@@ -1089,7 +1089,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.1
+   원판 재고 관리 v1.0.2
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -1631,7 +1631,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.0
+   원판 재고 관리 v1.0.2
    파트 3 — Supabase 동기화 · 엑셀 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -1765,13 +1765,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     Sync.busy = true;
     if (!opts.silent) setStatus('syncing', '동기화 중');
     try {
-      var token = await tokenOK();
       var url = CFG.URL + '/rest/v1/' + CFG.TABLE + '?select=user_id,data,updated_at&user_id=eq.' + encodeURIComponent(S.auth.user_id);
-      var res = await withTimeout(fetch(url, { headers: authHeaders(token) }), 15000);
-      if (!res.ok) {
-        var t = await res.text();
-        throw new Error(tableErr(res.status, t));
-      }
+      var res = await restRequest(url, {});
       var arr = await res.json();
       var remote = (Array.isArray(arr) && arr[0]) ? P.normalizeDoc(arr[0].data) : null;
       var remoteUpdated = (Array.isArray(arr) && arr[0]) ? arr[0].updated_at : '';
@@ -1795,6 +1790,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       }
       Sync.lastPull = Date.now();
       Sync.tableMissing = false;
+      Sync.permErr = false;
       Sync.err = '';
       setStatus('synced', '동기화됨 · ' + fmtNow());
     } catch (e) {
@@ -1811,21 +1807,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     Sync.busy = true;
     setStatus('saving', '저장 중');
     try {
-      var token = await tokenOK();
       var body = [{ user_id: S.auth.user_id, data: S.doc, updated_at: nowIso() }];
-      var res = await withTimeout(fetch(CFG.URL + '/rest/v1/' + CFG.TABLE + '?on_conflict=user_id', {
+      await restRequest(CFG.URL + '/rest/v1/' + CFG.TABLE + '?on_conflict=user_id', {
         method: 'POST',
-        headers: Object.assign(authHeaders(token), {
+        headers: {
           'Content-Type': 'application/json',
           Prefer: 'resolution=merge-duplicates,return=minimal'
-        }),
+        },
         body: JSON.stringify(body)
-      }), 15000);
-      if (!res.ok) {
-        var t = await res.text();
-        throw new Error(tableErr(res.status, t));
-      }
+      });
       Sync.lastPull = Date.now();
+      Sync.permErr = false;
       Sync.err = '';
       setStatus('synced', '저장됨 · ' + fmtNow());
     } catch (e) {
@@ -1836,14 +1828,46 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
   }
 
+  /* 권한(GRANT/RLS) 부족 — 토큰 문제가 아니라 SQL 설정 문제다.
+     42501(insufficient_privilege) · permission denied · row-level security 안내문이 오면 이쪽으로 본다. */
+  var PERM_TEXT = 'Supabase 테이블 권한(GRANT/RLS)이 부족합니다. SQL 파일의 GRANT 문까지 실행해 주세요.';
+  function isPermErr(text) {
+    return /42501|permission denied|row-level security|insufficient_privilege/i.test(String(text || ''));
+  }
   function tableErr(status, text) {
     var t = String(text || '');
     if (status === 404 || /42P01|PGRST205|Could not find the table|does not exist/i.test(t)) {
       Sync.tableMissing = true;
       return '서버에 panel_inventory_state 테이블이 아직 없어요. SQL을 한 번 실행해 주세요.';
     }
-    if (status === 401 || status === 403) return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    if (status === 401 || status === 403) {
+      if (isPermErr(t)) { Sync.permErr = true; return PERM_TEXT; }
+      return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    }
     return '서버 오류 (' + status + ')';
+  }
+
+  /* REST 호출 — 실제 토큰 만료(401, 권한 오류 아님)면 refreshSession()을 1회만 시도하고 같은 요청을 다시 보낸다.
+     권한(42501/RLS) 오류는 토큰을 새로 받아도 풀리지 않으므로 갱신하지 않고 원인을 그대로 안내한다. */
+  async function restRequest(url, init) {
+    init = init || {};
+    var send = function (tk) {
+      return withTimeout(fetch(url, {
+        method: init.method || 'GET',
+        headers: Object.assign(authHeaders(tk), init.headers || {}),
+        body: init.body
+      }), 15000);
+    };
+    var res = await send(await tokenOK());
+    if (res.ok) return res;
+    var t = await res.text();
+    if (res.status === 401 && !isPermErr(t) && S.auth && S.auth.refresh_token) {
+      var fresh = await refreshSession();   /* 1회만 — 실패하면 그대로 던져 '다시 로그인' 안내 */
+      res = await send(fresh.access_token);
+      if (res.ok) return res;
+      t = await res.text();
+    }
+    throw new Error(tableErr(res.status, t));
   }
   function fmtNow() {
     var d = new Date();
@@ -1933,11 +1957,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (S.auth) {
       html = P.modalHead('계정 · 동기화', S.auth.email || '') +
         '<div class="sync-info" style="margin-bottom:12px">' +
-        '<b>' + (Sync.tableMissing ? '테이블 준비 필요' : '실시간 동기화 사용 중') + '</b><br>' +
+        '<b>' + (Sync.tableMissing ? '테이블 준비 필요' : Sync.permErr ? '테이블 권한 설정 필요' : '실시간 동기화 사용 중') + '</b><br>' +
         '마지막 확인 ' + (Sync.lastPull ? new Date(Sync.lastPull).toLocaleTimeString('ko-KR') : '—') +
         (Sync.err ? '<br><span style="color:var(--danger)">' + esc(Sync.err) + '</span>' : '') +
         '</div>' +
         (Sync.tableMissing ? '<div class="sync-info" style="margin-bottom:12px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn)">Supabase SQL Editor에서 <b>panel-inventory-supabase.sql</b>을 한 번 실행하면 동기화가 켜져요.</div>' : '') +
+        (Sync.permErr ? '<div class="sync-info" style="margin-bottom:12px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn)">테이블 권한이 부족해요. SQL Editor에서 <b>panel-inventory-supabase.sql</b>의 <b>GRANT</b> 문까지 실행해 주세요.</div>' : '') +
         '<div class="form-actions" style="flex-direction:column"><button class="btn primary block" data-act="syncnow">지금 동기화</button>' +
         '<button class="btn block" data-act="clearauth">로그아웃</button></div>';
       P.openModal(html);

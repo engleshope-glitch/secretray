@@ -1,4 +1,4 @@
-const CACHE = 'panel-inventory-v1.0.1';
+const CACHE = 'panel-inventory-v1.0.2';
 const ASSETS = ['./', './index.html', './sw.js'];
 
 self.addEventListener('install', (e) => {
