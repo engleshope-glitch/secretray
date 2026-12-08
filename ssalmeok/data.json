@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-07T03:58:00.000Z",
+  "exportedAt": "2026-12-08T02:25:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-07T03:58:00.000Z",
+    "updatedAt": "2026-12-08T02:25:00.000Z",
     "incomes": [],
     "giveaways": [
       {
@@ -76,6 +76,76 @@
         "incomeId": "",
         "createdAt": "2026-12-07T03:44:00.000Z",
         "updatedAt": "2026-12-07T03:44:00.000Z"
+      },
+      {
+        "id": "gw-20261208-mois",
+        "event": "착한가격업소 및 홈페이지 이용자 만족도 설문조사",
+        "prize": "아이스크림 1만원(3명)·편의점 5천원(100명)",
+        "value": 5000,
+        "deadline": "2026-12-16",
+        "announceDate": "",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLSc99EdUa6fRDl_CaspD-U_s2aanCI6pKRCewkIMXSikVtxFAQ/viewform",
+        "status": "응모완료",
+        "memo": "제출 완료 (당첨자: 착한가격업소 홈페이지 커뮤니티 공지)",
+        "incomeId": "",
+        "createdAt": "2026-12-08T02:25:00.000Z",
+        "updatedAt": "2026-12-08T02:25:00.000Z"
+      },
+      {
+        "id": "gw-20261208-nier",
+        "event": "2026년 국립환경과학원 대표홈페이지 서비스 만족도 조사",
+        "prize": "기프티콘 (50명)",
+        "value": 5000,
+        "deadline": "2026-12-13",
+        "announceDate": "2026-12-14",
+        "link": "https://form.naver.com/response/AzVRgpv7cus",
+        "status": "응모완료",
+        "memo": "제출 완료. 발표 12/14~20, 당첨 시 닉네임 \"김진현0207\"로 본인 확인",
+        "incomeId": "",
+        "createdAt": "2026-12-08T02:25:00.000Z",
+        "updatedAt": "2026-12-08T02:25:00.000Z"
+      },
+      {
+        "id": "gw-20261208-uctf",
+        "event": "(재)울산문화관광재단 고객 만족도조사",
+        "prize": "투썸플레이스 5천원 (200명)",
+        "value": 5000,
+        "deadline": "2026-12-13",
+        "announceDate": "",
+        "link": "https://d1xj9jnsghsoar.cloudfront.net/?addr=1",
+        "status": "응모완료",
+        "memo": "제출 완료 (당첨 발표: 기관 공고)",
+        "incomeId": "",
+        "createdAt": "2026-12-08T02:25:00.000Z",
+        "updatedAt": "2026-12-08T02:25:00.000Z"
+      },
+      {
+        "id": "gw-20261208-at",
+        "event": "aT 2026년 중장기경영전략 2차 설문조사",
+        "prize": "커피 쿠폰 (100명)",
+        "value": 5000,
+        "deadline": "2026-12-08",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/4DA5ieRG7qo",
+        "status": "응모완료",
+        "memo": "제출 완료 (당첨 발표: 기관 공고)",
+        "incomeId": "",
+        "createdAt": "2026-12-08T02:25:00.000Z",
+        "updatedAt": "2026-12-08T02:25:00.000Z"
+      },
+      {
+        "id": "gw-20261208-iiac",
+        "event": "인천국제공항공사 사회공헌 전략 설문조사",
+        "prize": "기프티콘 1만원 상당 (300명)",
+        "value": 10000,
+        "deadline": "2026-12-09",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/4eB7DF26rdL",
+        "status": "응모완료",
+        "memo": "제출 완료. 12월 중 공사 홈페이지 당첨 공지·개별 발송",
+        "incomeId": "",
+        "createdAt": "2026-12-08T02:25:00.000Z",
+        "updatedAt": "2026-12-08T02:25:00.000Z"
       }
     ],
     "panels": [],
@@ -98,7 +168,12 @@
       }
     ],
     "routineLogs": {
-      "2026-12-07": ["rt-daily-giveaway"]
+      "2026-12-07": [
+        "rt-daily-giveaway"
+      ],
+      "2026-12-08": [
+        "rt-daily-giveaway"
+      ]
     },
     "deletedIds": {},
     "settings": {
