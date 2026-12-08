@@ -591,6 +591,21 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .chkline{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none}
 .chkline input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+/* v1.31: 일정 시트의 `종일` 스위치 — 일정관리 앱·DesktopCalendar 와 같은 자리(시간 칸 라벨 줄)에 둔다.
+   켜면 시간 칸이 잠기고 `time: ""`(종일)로 저장된다. 칸 폭 320px 에서도 라벨과 겹치지 않게 납작하게. */
+.lbl-row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex-wrap:nowrap}
+.lbl-row > label,.lbl-row > .lbl{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swtog{display:inline-flex;align-items:center;gap:5px;flex:none;height:20px;padding:0 0 0 1px;border:0;background:transparent;
+  color:var(--muted);font-size:11px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.swtog-track{position:relative;display:inline-block;width:28px;height:16px;border-radius:999px;background:var(--card-2);
+  border:1px solid var(--line);transition:background .15s,border-color .15s}
+.swtog-knob{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.swtog.on{color:var(--accent)}
+.swtog.on .swtog-track{background:var(--accent-solid);border-color:transparent}
+.swtog.on .swtog-knob{transform:translateX(12px);background:#fff}
+.swtog:focus-visible{outline:none}
+.swtog:focus-visible .swtog-track{box-shadow:0 0 0 3px rgba(79,70,229,.25)}
+.input[disabled]{opacity:.5;color:var(--muted);background:var(--card-2);cursor:not-allowed}
 .hint{font-size:11px;color:var(--muted);font-weight:600;line-height:1.5}
 .add-row{display:flex;gap:8px;align-items:center}
 .add-row .input{flex:1;min-width:0}
@@ -1249,7 +1264,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.30</span>
+      <span class="page-sub">v1.31</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1314,7 +1329,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.30</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.31</span></div>
       </section>
     </div>
   </section>
@@ -1351,7 +1366,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.30',
+  APP_VERSION: 'v1.31',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -9379,6 +9394,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         if (C.toggleMemoPin(state.data, id)){ persist(); renderAll(); }
         break;
       case 'event-add': openEventSheet(null); break;
+      case 'event-allday': toggleEventAllDay(); break;
       case 'cal-add': openEventSheet(null, state.calSelected); break;
       case 'cal-prev': shiftMonth(-1); break;
       case 'home-cal-prev': shiftHomeMonth(-1); break;
@@ -11501,6 +11517,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var d = ev || { date: preset, time: '', endDate: presetEndKey, title: '', memo: '', important: false, reminder: '',
       kind: kindPreset || defaultEventKind() };
     var dKind = C.normalizeEventKind(d.kind);
+    /* v1.31: 종일 여부 — 시간이 비어 있는 일정은 `종일` 켜짐으로, 시간이 있으면 꺼짐+그 시간으로 연다.
+       새 일정도 일정관리 앱·DesktopCalendar 처럼 종일로 시작하고, 시간이 필요할 때만 스위치를 끈다. */
+    var evTimeValue = (typeof d.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time)) ? d.time : '';
+    var allDay = !evTimeValue;
     openSheet(
       '<div class="sheet-head"><h2>' + (ev ? (ev.rrule ? '반복 일정 수정' : '일정 수정') : '일정 추가') + '</h2>' +
         '<button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
@@ -11518,8 +11538,15 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<div class="chips cat-chips" id="evKindSeg">' + eventKindChipsHtml(dKind) + '</div></div>' +
         '<div class="form-grid">' +
           '<div class="field"><label for="evDate">시작 날짜</label><input class="input" type="date" id="evDate" value="' + C.esc(d.date) + '"></div>' +
-          '<div class="field"><label for="evTime">시간 (선택)</label><input class="input" type="time" id="evTime" value="' + C.esc(d.time || '') + '"></div>' +
+          '<div class="field"><div class="lbl-row"><label for="evTime" id="evTimeLbl">시간</label>' +
+            /* v1.31: `종일` 스위치 — 일정관리 앱·DesktopCalendar 와 같은 규칙. 켜면 시간 칸을 잠그고 종일(time "")로 저장한다. */
+            '<button class="swtog' + (allDay ? ' on' : '') + '" type="button" id="evAllDay" role="switch" aria-checked="' +
+              (allDay ? 'true' : 'false') + '" title="종일 일정(시간 없이 저장)" data-action="event-allday">' +
+              '<span class="swtog-track" aria-hidden="true"><span class="swtog-knob"></span></span><span class="swtog-txt">종일</span></button></div>' +
+            '<input class="input" type="time" id="evTime" value="' + C.esc(evTimeValue) + '"' + (allDay ? ' disabled' : '') + '></div>' +
         '</div>' +
+        /* v1.31: 종일이면 무슨 일이 일어나는지 한 줄로 알린다(두 칸 그리드 아래 전폭 — 좁은 화면에서도 단어가 끊기지 않게). */
+        '<div class="hint" id="evTimeHint"' + (allDay ? '' : ' hidden') + ' style="margin-top:6px">종일 일정은 시간 없이 저장됩니다.</div>' +
         '<div class="field"><label for="evEndDate">끝 날짜 (여러 날 일정)</label>' +
           '<input class="input" type="date" id="evEndDate" value="' + C.esc(d.endDate || '') + '">' +
           '<div class="hint">' + ((d.endDate && d.endDate === d.date)
@@ -11544,16 +11571,51 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '</div>' +
       '</form>'
     );
+    applyEventAllDay(allDay);
     renderEventRepeatOpts();
   }
+
+  /* v1.31: 일정 시트 `종일` 스위치 — 일정관리 앱·DesktopCalendar 와 같은 동작.
+     켜짐: 시간 칸을 잠그고 값을 비워 종일(time "")로 저장 / 꺼짐: 시간 칸을 열고 값이 없으면 09:00 을 넣는다.
+     켜기 전에 골라 둔 시간은 data-keep 에 잠시 두었다가 다시 끄면 되살린다(입력이 사라지지 않게). */
+  var EV_DEFAULT_TIME = '09:00';
+  function eventAllDayOn(){
+    var b = byId('evAllDay');
+    return !b || b.getAttribute('aria-checked') === 'true';
+  }
+  function applyEventAllDay(on){
+    var b = byId('evAllDay'), t = byId('evTime'), hint = byId('evTimeHint');
+    if (b){
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (b.classList) b.classList.toggle('on', !!on);
+    }
+    if (t){
+      if (on){
+        if (t.value) t.setAttribute('data-keep', t.value);
+        t.value = '';
+        t.disabled = true;
+      } else {
+        t.disabled = false;
+        if (!t.value){
+          var keep = t.getAttribute('data-keep');
+          t.value = keep || EV_DEFAULT_TIME;
+        }
+        t.removeAttribute('data-keep');
+      }
+    }
+    if (hint) hint.hidden = !on;
+  }
+  function toggleEventAllDay(){ applyEventAllDay(!eventAllDayOn()); }
 
   function saveEventForm(){
     var title = byId('evTitle'), date = byId('evDate'), time = byId('evTime'), end = byId('evEndDate');
     var memo = byId('evMemo'), imp = byId('evImp'), kindEl = byId('evKind'), remEl = byId('evReminder');
+    /* v1.31: `종일` 이 켜져 있으면 시간 칸 값을 쓰지 않고 time: "" 로 저장한다(종일 일정 형식 그대로). */
+    var allDay = eventAllDayOn();
     var fields = {
       title: title ? title.value : '',
       date: date ? date.value : '',
-      time: time ? time.value : '',
+      time: allDay ? '' : (time ? time.value : ''),
       endDate: end ? end.value : '',
       kind: kindEl ? kindEl.value : 'work',
       memo: memo ? memo.value : '',
@@ -11562,6 +11624,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     };
     if (!fields.title.trim()){ toast('제목을 적어 주세요'); if (title) title.focus(); return; }
     if (!C.parseDateKey(fields.date)){ toast('날짜를 골라 주세요'); if (date) date.focus(); return; }
+    if (!allDay && !fields.time){ toast('시간을 골라 주세요'); if (time) time.focus(); return; }
     if (fields.endDate && fields.endDate < fields.date){ toast('끝 날짜는 시작 날짜와 같거나 뒤로 골라 주세요'); if (end) end.focus(); return; }
 
     var locked = !!(state.editing && state.editing.repeatLocked);
