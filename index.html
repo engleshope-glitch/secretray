@@ -605,6 +605,20 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 .swtog.on .swtog-knob{transform:translateX(12px);background:#fff}
 .swtog:focus-visible{outline:none}
 .swtog:focus-visible .swtog-track{box-shadow:0 0 0 3px rgba(79,70,229,.25)}
+/* v1.32: 일정 시트 2열(시작 날짜 | 시간+종일)의 두 라벨 줄 높이와 두 입력창의 위·아래 선을 1px 오차 없이 맞춘다.
+   ① `.lbl-row` 안의 `시간` 라벨은 `.field > label` 선택자 밖이라 15px·줄높이 21.75px 로 커져 있었고(그래서 시간 칸이 5px 내려갔다),
+   ② `종일` 스위치(20px)가 오른쪽 라벨 줄만 20px 로 끌어올렸다. 두 라벨 줄을 같은 20px 로 고정하고 가운데 정렬하며,
+   라벨 글자는 왼쪽 `시작 날짜` 와 같은 11.5px·800·muted 로 맞춘다. 입력창은 `.input`(44px·border-box) 그대로라 높이도 같다. */
+.form-grid.dt-row > .field > label,
+.form-grid.dt-row > .field > .lbl,
+.form-grid.dt-row > .field > .lbl-row{display:flex;align-items:center;height:20px;min-height:20px;margin:0;
+  font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:-.01em;line-height:16px}
+.form-grid.dt-row > .field > .lbl-row > label,
+.form-grid.dt-row > .field > .lbl-row > .lbl{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:-.01em;line-height:16px}
+.form-grid.dt-row > .field > .lbl-row > .swtog{height:20px;max-height:20px;margin:0}
+/* 좁은 화면(320px)에서 날짜 칸의 고유 너비(min-content) 때문에 두 열 폭이 153/125px 로 갈라지던 것을 막아
+   두 칸을 정확히 반으로 나눈다 — 입력창 폭까지 같아져 위·아래 선이 더 또렷하게 맞는다. */
+.form-grid.dt-row > .field{min-width:0}
 .input[disabled]{opacity:.5;color:var(--muted);background:var(--card-2);cursor:not-allowed}
 .hint{font-size:11px;color:var(--muted);font-weight:600;line-height:1.5}
 .add-row{display:flex;gap:8px;align-items:center}
@@ -1264,7 +1278,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.31</span>
+      <span class="page-sub">v1.32</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1329,7 +1343,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.31</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.32</span></div>
       </section>
     </div>
   </section>
@@ -1366,7 +1380,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.31',
+  APP_VERSION: 'v1.32',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -11536,7 +11550,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
             '<p class="sheet-hint" style="margin:0 0 6px">이 일정은 일정관리 앱의 <b>' + C.esc(C.eventKindLabel(dKind, state.data)) + '</b> 분류예요. 다른 분류를 고르지 않으면 그대로 둡니다.</p>') +
           /* v1.21: 구분은 문서의 분류 목록 그대로 — 추가·수정·순서 변경이 이 폼에도 바로 반영된다 */
           '<div class="chips cat-chips" id="evKindSeg">' + eventKindChipsHtml(dKind) + '</div></div>' +
-        '<div class="form-grid">' +
+        '<div class="form-grid dt-row">' +
           '<div class="field"><label for="evDate">시작 날짜</label><input class="input" type="date" id="evDate" value="' + C.esc(d.date) + '"></div>' +
           '<div class="field"><div class="lbl-row"><label for="evTime" id="evTimeLbl">시간</label>' +
             /* v1.31: `종일` 스위치 — 일정관리 앱·DesktopCalendar 와 같은 규칙. 켜면 시간 칸을 잠그고 종일(time "")로 저장한다. */
