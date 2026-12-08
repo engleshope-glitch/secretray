@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-08T02:25:00.000Z",
+  "exportedAt": "2026-12-08T02:35:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-08T02:25:00.000Z",
+    "updatedAt": "2026-12-08T02:35:00.000Z",
     "incomes": [],
     "giveaways": [
       {
@@ -146,6 +146,20 @@
         "incomeId": "",
         "createdAt": "2026-12-08T02:25:00.000Z",
         "updatedAt": "2026-12-08T02:25:00.000Z"
+      },
+      {
+        "id": "gw-20261208-drought",
+        "event": "국가가뭄정보포털 사용자 만족도 조사 이벤트",
+        "prize": "갤럭시 버즈4 프로·에어팟5·스타벅스 1만원 (103명)",
+        "value": 10000,
+        "deadline": "2026-12-09",
+        "announceDate": "",
+        "link": "https://www.drought.go.kr/menu/surv/satisfactionSurv.do",
+        "status": "응모완료",
+        "memo": "제출 완료 (당첨 발표: 기후에너지환경부 공고)",
+        "incomeId": "",
+        "createdAt": "2026-12-08T02:35:00.000Z",
+        "updatedAt": "2026-12-08T02:35:00.000Z"
       }
     ],
     "panels": [],
