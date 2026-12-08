@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.0</title>
+<title>원판 재고 · v1.0.1</title>
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cg fill='%23fff'%3E%3Crect x='12' y='14' width='40' height='8' rx='2'/%3E%3Crect x='12' y='28' width='40' height='8' rx='2' opacity='.8'/%3E%3Crect x='12' y='42' width='26' height='8' rx='2' opacity='.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -235,6 +235,27 @@ table.tbl .muted{color:var(--muted)}
 .form-grid .full{grid-column:1/-1}
 .field label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
 .field label .req{color:var(--danger)}
+
+/* 자주 쓰는 값(프리셋) */
+.preset-box{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;margin:0 0 12px}
+.ps-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.ps-head b{font-weight:600;color:var(--muted);opacity:.65}
+.ps-manage-btn{font-size:12px;font-weight:700;color:var(--accent-text);padding:3px 6px;border-radius:7px;background:transparent;flex:none}
+.ps-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px}
+.ps-k{flex:none;width:38px;font-size:11px;color:var(--muted);letter-spacing:-.2px}
+.ps-chip{height:27px;max-width:132px;padding:0 9px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center}
+.ps-chip:active{transform:scale(.97);border-color:var(--accent)}
+.ps-chip.add{width:27px;padding:0;justify-content:center;font-weight:800;color:var(--accent-text);border-style:dashed;max-width:none}
+.ps-none{font-size:11.5px;color:var(--line);padding:0 2px}
+.field input.filled{animation:psflash .5s ease-out}
+@keyframes psflash{0%{box-shadow:0 0 0 3px var(--accent-soft);border-color:var(--accent)}100%{box-shadow:none}}
+.ps-manage{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+.ps-m-kind{font-size:11px;font-weight:700;color:var(--muted);margin:6px 0 5px}
+.ps-m-kind:first-child{margin-top:0}
+.ps-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.ps-row input{height:34px;flex:1;min-width:0;font-size:13px}
+.ps-row .btn{height:34px;flex:none;padding:0 10px;font-size:12px;border-radius:8px}
+.ps-row .btn.ps-x{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 30%,transparent);background:var(--danger-soft)}
 .field input,.field textarea,.field select{height:42px}
 .field textarea{height:auto;min-height:60px}
 .form-actions{display:flex;gap:8px;margin-top:16px}
@@ -303,6 +324,9 @@ table.tbl .muted{color:var(--muted)}
 /* login */
 .auth-box{display:flex;flex-direction:column;gap:9px}
 .auth-box .btn{height:44px}
+.auth-tabs{display:flex;gap:4px;padding:4px;background:var(--card2);border:1px solid var(--line);border-radius:11px;margin-bottom:12px}
+.auth-tab{flex:1;height:32px;border-radius:8px;font-size:13px;font-weight:700;color:var(--muted);background:transparent}
+.auth-tab.on{background:var(--card);color:var(--accent-text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .sync-info{font-size:12px;color:var(--muted);background:var(--card2);border-radius:10px;padding:9px 11px;line-height:1.5}
 .sync-info b{color:var(--text2)}
 
@@ -344,7 +368,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.0</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.1</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -405,13 +429,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.0  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.1  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -441,6 +465,45 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     ['2026-12-07', '대한알미늄', '', '대명화성', '실버', 1250, 4000, 1, '사이즈 체크 필요']
   ];
   var SEED_AT = '2026-12-08T04:00:00.000Z';
+
+  /* ---------- 자주 쓰는 값(프리셋) ---------- */
+  var PRESET_KINDS = [
+    ['company', '업체명'],
+    ['vendor', '판업체명'],
+    ['color', '색상'],
+    ['width', '폭']
+  ];
+  var PRESET_LABEL = {};
+  PRESET_KINDS.forEach(function (k) { PRESET_LABEL[k[0]] = k[1]; });
+  /* 초기 실행 · v1.0.0에서 올라온 문서: 시드 14건에서 많이 쓰인 값을 기본 프리셋으로 */
+  function defaultPresets() {
+    var out = [];
+    PRESET_KINDS.forEach(function (pair) {
+      var kind = pair[0], m = {};
+      SEED.forEach(function (r) {
+        var v = String(kind === 'width' ? r[5] : kind === 'company' ? r[1] : kind === 'vendor' ? r[3] : r[4] || '').trim();
+        if (v) m[v] = (m[v] || 0) + 1;
+      });
+      Object.keys(m).sort(function (a, b) { return m[b] - m[a] || a.localeCompare(b, 'ko'); }).forEach(function (v) {
+        out.push({ kind: kind, value: v, createdAt: SEED_AT, updatedAt: SEED_AT });
+      });
+    });
+    return out;
+  }
+  function presetKey(kind, value) { return kind + '|' + norm(value); }
+  function normPresets(list) {
+    var seen = {}, out = [];
+    (Array.isArray(list) ? list : []).forEach(function (p) {
+      if (!p || PRESET_LABEL[p.kind] === undefined) return;
+      var v = String(p.value === null || p.value === undefined ? '' : p.value).trim();
+      if (!v) return;
+      var k = presetKey(p.kind, v);
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push({ kind: p.kind, value: v, createdAt: p.createdAt || p.updatedAt || '', updatedAt: p.updatedAt || p.createdAt || '' });
+    });
+    return out;
+  }
 
   /* ---------- 유틸 ---------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -565,7 +628,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     boot: function () { }, shutdown: function () { }, pull: function () { }, push: function () { }
   };
 
-  function emptyDoc() { return { v: 1, items: [], history: [], deleted: {}, meta: { updatedAt: '' } }; }
+  function emptyDoc() { return { v: 1, items: [], history: [], deleted: {}, presets: [], presetDeleted: {}, meta: { updatedAt: '' } }; }
+
+  function seedPresets() { return defaultPresets(); }
 
   function seedItems() {
     var out = [];
@@ -599,6 +664,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return { id: String(h.id), ts: h.ts || '', type: h.type || 'edit', itemId: h.itemId || '', label: h.label || '', qty: h.qty || 0, memo: h.memo || '', data: h.data || null };
     });
     out.deleted = (d.deleted && typeof d.deleted === 'object') ? d.deleted : {};
+    /* presets가 아예 없는 문서(v1.0.0에서 올라온 저장분)는 기본 프리셋으로 채운다.
+       빈 배열로 저장된 경우(사용자가 모두 지운 경우)는 그대로 둔다. */
+    out.presets = normPresets(Array.isArray(d.presets) ? d.presets : defaultPresets());
+    out.presetDeleted = (d.presetDeleted && typeof d.presetDeleted === 'object') ? d.presetDeleted : {};
     out.meta = { updatedAt: (d.meta && d.meta.updatedAt) || '' };
     return out;
   }
@@ -608,7 +677,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function docStamp(d) {
     var t = (d.meta && d.meta.updatedAt) || '';
     (d.items || []).forEach(function (it) { if (tsOf(it) > t) t = tsOf(it); });
+    (d.presets || []).forEach(function (p) { if (tsOf(p) > t) t = tsOf(p); });
     Object.keys(d.deleted || {}).forEach(function (k) { if (d.deleted[k] > t) t = d.deleted[k]; });
+    Object.keys(d.presetDeleted || {}).forEach(function (k) { if (d.presetDeleted[k] > t) t = d.presetDeleted[k]; });
     (d.history || []).forEach(function (h) { if (h.ts > t) t = h.ts; });
     return t || nowIso();
   }
@@ -635,6 +706,29 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       out.items.push(it);
     });
     out.deleted = del;
+    /* 프리셋 — kind|값 단위로 최신 updatedAt 채택, 삭제 표시가 더 최신이면 제외 */
+    var pmap = {}, pdel = {};
+    [a.presetDeleted, b.presetDeleted].forEach(function (o) {
+      Object.keys(o || {}).forEach(function (k) { if (!pdel[k] || o[k] > pdel[k]) pdel[k] = o[k]; });
+    });
+    a.presets.concat(b.presets).forEach(function (p) {
+      var k = presetKey(p.kind, p.value);
+      var cur = pmap[k];
+      if (!cur || tsOf(p) > tsOf(cur)) pmap[k] = p;
+    });
+    var pOrder = {};
+    a.presets.forEach(function (p, i) { pOrder[presetKey(p.kind, p.value)] = i; });
+    out.presets = Object.keys(pmap)
+      .filter(function (k) { return !(pdel[k] && pdel[k] >= tsOf(pmap[k])); })
+      .map(function (k) { return pmap[k]; })
+      .sort(function (x, y) {
+        var ix = pOrder[presetKey(x.kind, x.value)], iy = pOrder[presetKey(y.kind, y.value)];
+        if (ix === undefined && iy === undefined) return 0;
+        if (ix === undefined) return 1;
+        if (iy === undefined) return -1;
+        return ix - iy;
+      });
+    out.presetDeleted = pdel;
     var hmap = {};
     a.history.concat(b.history).forEach(function (h) {
       var cur = hmap[h.id];
@@ -643,7 +737,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     out.history = Object.keys(hmap).map(function (k) { return hmap[k]; })
       .sort(function (x, y) { return (x.ts || '') < (y.ts || '') ? -1 : 1; });
     if (out.history.length > 600) out.history = out.history.slice(-600);
-    out.meta.updatedAt = docStamp({ items: out.items, deleted: out.deleted, history: [], meta: { updatedAt: '' } });
+    out.meta.updatedAt = docStamp({ items: out.items, deleted: out.deleted, presets: out.presets, presetDeleted: out.presetDeleted, history: [], meta: { updatedAt: '' } });
     return out;
   }
 
@@ -687,6 +781,54 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function findItem(id) {
     for (var i = 0; i < S.doc.items.length; i++) if (S.doc.items[i].id === id) return S.doc.items[i];
     return null;
+  }
+
+  /* ---------- 자주 쓰는 값(프리셋) 다루기 ---------- */
+  function presetsOf(kind) {
+    return (S.doc.presets || []).filter(function (p) { return p.kind === kind; }).map(function (p) { return p.value; });
+  }
+  function hasPreset(kind, value) {
+    var k = presetKey(kind, value);
+    return (S.doc.presets || []).some(function (p) { return presetKey(p.kind, p.value) === k; });
+  }
+  function addPreset(kind, value) {
+    var v = String(value === null || value === undefined ? '' : value).trim();
+    if (!v) return 'empty';
+    if (PRESET_LABEL[kind] === undefined) return 'badkind';
+    if (hasPreset(kind, v)) return 'dup';
+    var ts = nowIso();
+    S.doc.presets = S.doc.presets || [];
+    S.doc.presets.push({ kind: kind, value: v, createdAt: ts, updatedAt: ts });
+    delete (S.doc.presetDeleted || {})[presetKey(kind, v)];
+    commit();
+    return 'ok';
+  }
+  function removePreset(kind, value) {
+    var k = presetKey(kind, value);
+    var before = (S.doc.presets || []).length;
+    S.doc.presets = (S.doc.presets || []).filter(function (p) { return presetKey(p.kind, p.value) !== k; });
+    if (S.doc.presets.length === before) return 'missing';
+    S.doc.presetDeleted = S.doc.presetDeleted || {};
+    S.doc.presetDeleted[k] = nowIso();
+    commit();
+    return 'ok';
+  }
+  function renamePreset(kind, oldValue, newValue) {
+    var v = String(newValue === null || newValue === undefined ? '' : newValue).trim();
+    if (!v) return 'empty';
+    if (presetKey(kind, oldValue) === presetKey(kind, v)) return 'same';
+    if (hasPreset(kind, v)) return 'dup';
+    var ts = nowIso();
+    var hit = false;
+    (S.doc.presets || []).forEach(function (p) {
+      if (presetKey(p.kind, p.value) === presetKey(kind, oldValue)) {
+        (S.doc.presetDeleted || {})[presetKey(p.kind, p.value)] = ts;
+        p.value = v; p.updatedAt = ts; hit = true;
+      }
+    });
+    if (!hit) return 'missing';
+    commit();
+    return 'ok';
   }
 
   /* ---------- 필터 ---------- */
@@ -935,7 +1077,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     $: $, $$: $$, esc: esc, uid: uid, nowIso: nowIso, todayStr: todayStr, parseDate: parseDate,
     num: num, fmtDate: fmtDate, fmtDateKo: fmtDateKo, fmtStamp: fmtStamp, norm: norm,
     qtyOf: qtyOf, dimText: dimText, fmtNum: fmtNum, colorSw: colorSw, isOld: isOld, monthsSince: monthsSince,
-    emptyDoc: emptyDoc, normalizeDoc: normalizeDoc, seedItems: seedItems, mergeDocs: mergeDocs, docStamp: docStamp,
+    emptyDoc: emptyDoc, normalizeDoc: normalizeDoc, seedItems: seedItems, seedPresets: seedPresets, mergeDocs: mergeDocs, docStamp: docStamp,
+    PRESET_KINDS: PRESET_KINDS, PRESET_LABEL: PRESET_LABEL, presetsOf: presetsOf, hasPreset: hasPreset,
+    addPreset: addPreset, removePreset: removePreset, renamePreset: renamePreset,
     tsOf: tsOf, saveLocal: saveLocal, loadLocal: loadLocal, saveUI: saveUI, loadUI: loadUI,
     commit: commit, addHistory: addHistory, findItem: findItem, filtered: filtered, counts: counts, Sync: Sync,
     activeFilterCount: activeFilterCount, renderAll: renderAll, renderStats: renderStats,
@@ -945,7 +1089,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.0
+   원판 재고 관리 v1.0.1
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -1039,6 +1183,55 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       (h.memo ? '<div class="memo">' + esc(h.memo) + '</div>' : '') + '</div>';
   }
 
+  /* ---------- 자주 쓰는 값(프리셋) ---------- */
+  function presetManageHtml() {
+    return P.PRESET_KINDS.map(function (pair) {
+        var kind = pair[0], label = pair[1];
+        var vals = P.presetsOf(kind);
+        return '<div class="ps-m-kind">' + esc(label) + '</div>' +
+          (vals.length ? vals.map(function (v) {
+            return '<div class="ps-row"><input class="psEdit" data-kind="' + kind + '" data-old="' + esc(v) + '" value="' + esc(v) + '" aria-label="' + esc(label) + ' 값">' +
+              '<button type="button" class="btn ps-x" data-act="psdel" data-kind="' + kind + '" data-v="' + esc(v) + '">삭제</button></div>';
+          }).join('') : '<div class="ps-none" style="margin-bottom:6px">저장된 값이 없어요.</div>') +
+          '<div class="ps-row"><input class="psNew" data-kind="' + kind + '" placeholder="새 ' + esc(label) + ' 추가" aria-label="새 ' + esc(label) + '">' +
+          '<button type="button" class="btn" data-act="psadd" data-kind="' + kind + '">추가</button></div>';
+      }).join('') +
+      '<div class="hint" style="margin-top:4px">값을 고치고 다른 곳을 누르면 바로 저장돼요. 폰·PC와 함께 맞춰집니다.</div>';
+  }
+  function presetBoxHtml(openManage) {
+    var lines = P.PRESET_KINDS.map(function (pair) {
+      var kind = pair[0], label = pair[1];
+      var vals = P.presetsOf(kind);
+      return '<div class="ps-line">' +
+        '<span class="ps-k">' + esc(label.replace('명', '')) + '</span>' +
+        (vals.length ? vals.map(function (v) {
+          return '<button type="button" class="ps-chip" data-act="psfill" data-kind="' + kind + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+        }).join('') : '<span class="ps-none">없음</span>') +
+        '<button type="button" class="ps-chip add" data-act="pssave" data-kind="' + kind + '" title="지금 입력한 값을 저장" aria-label="' + esc(label) + ' 지금 입력한 값 저장">＋</button>' +
+        '</div>';
+    }).join('');
+    var manage = '<div class="ps-manage"' + (openManage ? '' : ' hidden') + '>' + presetManageHtml() + '</div>';
+    return '<div class="preset-box" id="presetBox">' +
+      '<div class="ps-head"><span>자주 쓰는 값 <b>한 번 눌러 입력</b></span>' +
+      '<button type="button" class="ps-manage-btn" data-act="pstoggle">' + (openManage ? '접기' : '관리') + '</button></div>' +
+      lines + manage + '</div>';
+  }
+  function refreshPresetBox(openManage) {
+    var box = document.getElementById('presetBox');
+    if (!box) return;
+    if (openManage === undefined) {
+      var m = box.querySelector('.ps-manage');
+      openManage = !!m && !m.hidden;
+    }
+    box.outerHTML = presetBoxHtml(openManage);
+  }
+  function openPresetManage() {
+    var html = head('자주 쓰는 값 관리', '입고·수정할 때 한 번 눌러 넣을 값을 미리 저장해 두세요.') +
+      '<div class="preset-box" id="presetBox" style="margin-top:2px">' + presetManageHtml() + '</div>' +
+      '<div class="form-actions"><button class="btn primary block" data-act="close">확인</button></div>';
+    openModal(html);
+  }
+
   /* ---------- 입고 / 수정 폼 ---------- */
   function openItemForm(id) {
     var it = id ? findItem(id) : null;
@@ -1046,6 +1239,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var v = it || { date: todayStr(), company: '', site: '', vendor: '', color: '', width: '', length: '', qty: 1, note: '' };
     var html = head(isEdit ? '원판 수정' : '원판 입고', isEdit ? '내용을 고치면 기록이 남아요.' : '새로 들어온 원판을 등록해요.') +
       '<form id="itemForm" autocomplete="off">' +
+      presetBoxHtml(false) +
       '<div class="form-grid">' +
       '<div class="field full"><label>날짜 <span class="req">*</span></label><input type="date" name="date" value="' + esc(v.date) + '" required></div>' +
       '<div class="field"><label>판업체명 <span class="req">*</span></label><input name="vendor" list="dl-vendor" value="' + esc(v.vendor) + '" placeholder="예: 네오스텍" required data-autofocus></div>' +
@@ -1053,7 +1247,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '<div class="field"><label>폭 (mm) <span class="req">*</span></label><input name="width" type="number" inputmode="numeric" min="1" value="' + esc(v.width) + '" placeholder="예: 1250" required></div>' +
       '<div class="field"><label>길이 (mm) <span class="req">*</span></label><input name="length" type="number" inputmode="numeric" min="1" value="' + esc(v.length) + '" placeholder="예: 3940" required></div>' +
       '<div class="field"><label>수량 (장) <span class="req">*</span></label><input name="qty" type="number" inputmode="numeric" min="1" step="1" value="' + esc(v.qty) + '" required></div>' +
-      '<div class="field"><label>업체명</label><input name="company" list="dl-company" value="' + esc(v.company) + '" placeholder="예: 대호"></div>' +
+      '<div class="field"><label>업체명 <span class="req">*</span></label><input name="company" list="dl-company" value="' + esc(v.company) + '" placeholder="예: 대호" required></div>' +
       '<div class="field full"><label>현장명</label><input name="site" list="dl-site" value="' + esc(v.site) + '" placeholder="예: 안동현장"></div>' +
       '<div class="field full"><label>비고</label><input name="note" list="dl-note" value="' + esc(v.note) + '" placeholder="예: 샘플제작 사용 / 사이즈 체크 필요"></div>' +
       '</div>' +
@@ -1068,14 +1262,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           var f = e.target;
           var date = parseDate(f.date.value) || f.date.value;
           var vendor = f.vendor.value.trim();
+          var company = f.company.value.trim();
           var color = f.color.value.trim();
           var w = num(f.width.value), l = num(f.length.value), q = Math.round(num(f.qty.value));
           if (!date) return toast('날짜를 확인해 주세요.');
           if (!vendor) return toast('판업체명을 입력해 주세요.');
+          if (!company) return toast('업체명을 입력해 주세요.');
           if (!color) return toast('색상을 입력해 주세요.');
           if (!(w > 0) || !(l > 0)) return toast('폭과 길이를 숫자로 입력해 주세요.');
           if (!(q > 0)) return toast('수량은 1장 이상이어야 해요.');
-          var data = { date: date, vendor: vendor, color: color, company: f.company.value.trim(), site: f.site.value.trim(), width: w, length: l, qty: q, note: f.note.value.trim() };
+          var data = { date: date, vendor: vendor, color: color, company: company, site: f.site.value.trim(), width: w, length: l, qty: q, note: f.note.value.trim() };
           if (isEdit) {
             var diffs = [];
             [['date', '날짜'], ['vendor', '판업체명'], ['color', '색상'], ['company', '업체명'], ['site', '현장명'], ['width', '폭'], ['length', '길이'], ['qty', '수량'], ['note', '비고']].forEach(function (p) {
@@ -1381,6 +1577,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '<button class="menu-item" data-act="export"><span class="mi">📤</span><span class="mm"><b>엑셀로 내보내기</b><small>.xlsx · 재고 9칸 형식</small></span></button>' +
       '<button class="menu-item" data-act="import"><span class="mi">📥</span><span class="mm"><b>엑셀 불러오기</b><small>기존 재고 현황 파일을 그대로</small></span></button>' +
       '<button class="menu-item" data-act="history"><span class="mi">🕘</span><span class="mm"><b>사용 내역</b><small>출고·재단·수정 기록</small></span></button>' +
+      '<button class="menu-item" data-act="psmanage"><span class="mi">📌</span><span class="mm"><b>자주 쓰는 값 관리</b><small>업체·판업체·색상·폭 프리셋</small></span></button>' +
       '<div class="menu-sep"></div>' +
       '<button class="menu-item" data-act="bulkold"><span class="mi">🗑️</span><span class="mm"><b>1년 경과 원판 폐기</b><small>오래된 장기 재고를 골라서 정리</small></span></button>' +
       '<button class="menu-item" data-act="reseed"><span class="mi">📦</span><span class="mm"><b>초기 데이터 14건 불러오기</b><small>2026-10-28 ~ 12-07 엑셀 내역</small></span></button>' +
@@ -1425,6 +1622,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   P.openHistory = openHistory;
   P.openMenu = openMenu;
   P.openHelp = openHelp;
+  P.openPresetManage = openPresetManage;
+  P.presetBoxHtml = presetBoxHtml;
+  P.refreshPresetBox = refreshPresetBox;
   P.isModalOpen = function () { return modalOpen; };
   P.TYPE_LABEL = TYPE_LABEL;
   P.tlHtml = tlHtml;
@@ -1470,8 +1670,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (status === 429 || m.indexOf('rate limit') >= 0) return '시도가 너무 잦아요. 잠시 뒤 다시 시도해 주세요.';
     if (m.indexOf('invalid login') >= 0 || m.indexOf('invalid credentials') >= 0) return '이메일 또는 비밀번호가 맞지 않아요.';
     if (m.indexOf('email not confirmed') >= 0) return '이메일 인증이 아직 안 됐어요. 메일함의 인증 링크를 먼저 눌러 주세요.';
+    if (m.indexOf('already registered') >= 0 || m.indexOf('already been registered') >= 0 || m.indexOf('user already') >= 0) return '이미 가입된 이메일이에요. 로그인해 주세요.';
     if (m.indexOf('signup') >= 0 && m.indexOf('disabled') >= 0) return '새 가입은 지원하지 않아요. 쓰던 계정으로 로그인해 주세요.';
     if (m.indexOf('invalid email') >= 0) return '이메일 주소를 확인해 주세요.';
+    if (m.indexOf('password') >= 0 && (m.indexOf('weak') >= 0 || m.indexOf('6') >= 0 || m.indexOf('short') >= 0)) return '비밀번호는 6자 이상으로 정해 주세요.';
     if (m.indexOf('failed to fetch') >= 0 || m === 'timeout') return '인터넷 연결을 확인해 주세요. (오프라인도 앱은 그대로 쓸 수 있어요)';
     return msg || '로그인하지 못했어요.';
   }
@@ -1487,11 +1689,31 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!res.ok || !j || !j.access_token) {
       throw new Error(authErrorText(res.status, (j && (j.error_description || j.msg || j.error || j.message)) || ''));
     }
+    return sessionOf(j, email);
+  }
+
+  function sessionOf(j, email) {
     return {
       access_token: j.access_token, refresh_token: j.refresh_token || '',
       expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
       user_id: (j.user && j.user.id) || '', email: (j.user && j.user.email) || email
     };
+  }
+
+  /* 회원가입 — 인증 메일이 꺼진 환경이면 응답에 세션이 바로 와서 그대로 로그인된다 */
+  async function signUp(email, password) {
+    var res = await withTimeout(fetch(CFG.URL + '/auth/v1/signup', {
+      method: 'POST',
+      headers: { apikey: CFG.KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password, data: { app: 'panel_inventory' } })
+    }), 15000);
+    var j = null;
+    try { j = await res.json(); } catch (e) { }
+    if (!res.ok) {
+      throw new Error(authErrorText(res.status, (j && (j.error_description || j.msg || j.error || j.message)) || ''));
+    }
+    if (j && j.access_token) return sessionOf(j, email);
+    return null; /* 인증 메일 대기 상태 */
   }
 
   async function refreshSession() {
@@ -1532,7 +1754,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var items = (doc.items || []).slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; })
       .map(function (it) { return it.id + ':' + P.tsOf(it) + ':' + it.qty + ':' + it.width + 'x' + it.length + ':' + it.status; }).join('|');
     var del = Object.keys(doc.deleted || {}).sort().map(function (k) { return k + ':' + doc.deleted[k]; }).join('|');
-    return items + '#' + del;
+    var ps = (doc.presets || []).slice().sort(function (a, b) { return (a.kind + '|' + a.value) < (b.kind + '|' + b.value) ? -1 : 1; })
+      .map(function (p) { return p.kind + '|' + p.value + ':' + P.tsOf(p); }).join('|');
+    return items + '#' + del + '@' + ps;
   }
 
   async function pull(opts) {
@@ -1703,7 +1927,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   P.setSyncStatus = setStatus;
 
   /* ==================== 로그인 / 계정 모달 ==================== */
-  function openAuth() {
+  var AUTH_MODE = 'login';
+  function openAuth(mode) {
     var html;
     if (S.auth) {
       html = P.modalHead('계정 · 동기화', S.auth.email || '') +
@@ -1718,13 +1943,22 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       P.openModal(html);
       return;
     }
-    html = P.modalHead('로그인', '일정수첩·가계부와 같은 계정으로 로그인해요.') +
+    AUTH_MODE = mode === 'signup' ? 'signup' : 'login';
+    var su = AUTH_MODE === 'signup';
+    html = P.modalHead(su ? '회원가입' : '로그인', su ? '회사 계정을 새로 만들면 폰·PC가 함께 맞춰져요.' : '일정수첩·가계부와 같은 계정으로 로그인해요.') +
+      '<div class="auth-tabs">' +
+      '<button type="button" class="auth-tab' + (su ? '' : ' on') + '" data-act="authtab" data-mode="login">로그인</button>' +
+      '<button type="button" class="auth-tab' + (su ? ' on' : '') + '" data-act="authtab" data-mode="signup">회원가입</button>' +
+      '</div>' +
       '<form id="authForm" class="auth-box" autocomplete="on">' +
       '<div class="field"><label>이메일</label><input name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required data-autofocus></div>' +
-      '<div class="field"><label>비밀번호</label><input name="password" type="password" autocomplete="current-password" placeholder="비밀번호" required></div>' +
+      '<div class="field"><label>비밀번호</label><input name="password" type="password" autocomplete="' + (su ? 'new-password' : 'current-password') + '" placeholder="' + (su ? '6자 이상' : '비밀번호') + '" required' + (su ? ' minlength="6"' : '') + '></div>' +
+      (su ? '<div class="field"><label>비밀번호 확인</label><input name="password2" type="password" autocomplete="new-password" placeholder="같은 비밀번호 한 번 더" required minlength="6"></div>' : '') +
       '<div id="authMsg" class="hint"></div>' +
-      '<button type="submit" class="btn primary block" id="authSubmit">로그인</button>' +
-      '<p class="hint">로그인하지 않아도 이 기기에 저장되고, 나중에 로그인하면 그때 합쳐져요.</p>' +
+      '<button type="submit" class="btn primary block" id="authSubmit">' + (su ? '가입하고 시작' : '로그인') + '</button>' +
+      '<p class="hint">' + (su
+        ? '가입하면 바로 로그인되고 동기화가 시작돼요. 인증 메일을 쓰는 설정이면 메일의 링크를 먼저 눌러 주세요.'
+        : '로그인하지 않아도 이 기기에 저장되고, 나중에 로그인하면 그때 합쳐져요.') + '</p>' +
       '</form>';
     P.openModal(html, {
       after: function (m) {
@@ -1732,18 +1966,39 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           e.preventDefault();
           var btn = m.querySelector('#authSubmit'), msg = m.querySelector('#authMsg');
           var email = e.target.email.value.trim(), pw = e.target.password.value;
+          var isSignup = AUTH_MODE === 'signup';
           if (!email || !pw) { msg.textContent = '이메일과 비밀번호를 입력해 주세요.'; return; }
-          btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 로그인 중';
+          if (isSignup) {
+            if (pw.length < 6) { msg.textContent = '비밀번호는 6자 이상으로 정해 주세요.'; return; }
+            if (e.target.password2 && pw !== e.target.password2.value) { msg.textContent = '두 비밀번호가 달라요.'; return; }
+          }
+          btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + (isSignup ? '가입 중' : '로그인 중');
           msg.textContent = '';
           try {
+            if (isSignup) {
+              var sn = await signUp(email, pw);
+              if (!sn) {
+                /* 인증 메일 대기 상태 — 로그인으로 안내 */
+                openAuth('login');
+                var m2 = document.querySelector('#authMsg');
+                if (m2) m2.textContent = '가입은 됐어요. 메일함의 인증 링크를 누른 뒤 로그인해 주세요.';
+                toast('가입 확인 메일을 보냈어요.');
+                return;
+              }
+              S.auth = sn; saveAuth(sn);
+              P.closeModal();
+              toast('가입하고 로그인했어요. 동기화를 시작합니다.');
+              bootSync();
+              return;
+            }
             var a = await signIn(email, pw);
             S.auth = a; saveAuth(a);
             P.closeModal();
             toast('로그인했어요. 동기화를 시작합니다.');
             bootSync();
           } catch (err) {
-            msg.textContent = err.message || '로그인하지 못했어요.';
-            btn.disabled = false; btn.textContent = '로그인';
+            msg.textContent = err.message || (isSignup ? '가입하지 못했어요.' : '로그인하지 못했어요.');
+            btn.disabled = false; btn.textContent = isSignup ? '가입하고 시작' : '로그인';
           }
         });
       }
@@ -1896,11 +2151,21 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       vals.vendor = raw.vendor ? String(raw.vendor).trim() : '';
       vals.color = raw.color ? String(raw.color).trim() : '';
       if (fill) {
+        /* 빈 칸 이월 — "이어지는 그룹 행"에만 적용한다.
+           ① 날짜가 비어 있는 줄: 바로 위 줄의 이어짐(그룹) 행이라 날짜·업체·현장·판업체·색상을 그대로 받음
+           ② 날짜가 있는 줄: 바로 위 줄과 날짜·판업체가 같을 때만 빈 칸을 받음
+           그 밖의 빈칸은 빈칸으로 둔다 — 내보낸 파일을 그대로 다시 불러도 비어 있던 칸이 유지된다. */
+        var cont = !vals.date && !!last.date;
+        var sameGroup = !cont && !!vals.date && !!last.date && vals.date === last.date;
+        if (sameGroup && vals.vendor && last.vendor && vals.vendor !== last.vendor) sameGroup = false;
         fields.forEach(function (f) {
+          if (f === 'date') return;
+          if (!cont && !sameGroup) { last[f] = vals[f] || ''; return; }
           if (!vals[f]) { vals[f] = last[f]; if (last[f]) filled.push(f); }
-          else if (f !== 'date') last[f] = vals[f];
-          if (f === 'date' && vals.date) last.date = vals.date;
+          else last[f] = vals[f];
         });
+        if (cont) { vals.date = last.date; filled.push('date'); }
+        last.date = vals.date || '';
       } else {
         fields.forEach(function (f) { if (vals[f] && f !== 'date') last[f] = vals[f]; if (f === 'date' && vals.date) last.date = vals.date; });
       }
@@ -2068,6 +2333,67 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     renderAll();
   }
 
+  function presetValueFrom(kind) {
+    var f = $('#itemForm');
+    if (!f) return '';
+    var el = f.querySelector('[name="' + (kind === 'width' ? 'width' : kind) + '"]');
+    return el ? String(el.value || '').trim() : '';
+  }
+  function refreshPresetUI() {
+    if ($('#itemForm')) return P.refreshPresetBox();
+    if ($('#presetBox') && P.isModalOpen()) return P.openPresetManage();
+  }
+  function presetAct(act, a) {
+    var kind = a.getAttribute('data-kind'), v = a.getAttribute('data-v');
+    if (act === 'psfill') {
+      var f = $('#itemForm');
+      if (!f) return;
+      var el = f.querySelector('[name="' + (kind === 'width' ? 'width' : kind) + '"]');
+      if (!el) return;
+      el.value = v;
+      el.focus({ preventScroll: true });
+      el.classList.add('filled');
+      setTimeout(function () { el.classList.remove('filled'); }, 500);
+      return;
+    }
+    if (act === 'pssave') {
+      var cur = presetValueFrom(kind);
+      if (!cur) return P.toast(P.PRESET_LABEL[kind] + '을(를) 먼저 입력해 주세요.');
+      var r = P.addPreset(kind, cur);
+      if (r === 'dup') return P.toast('이미 자주 쓰는 값에 있어요.');
+      if (r !== 'ok') return;
+      refreshPresetUI();
+      return P.toast(cur + ' — 자주 쓰는 값에 저장했어요.');
+    }
+    if (act === 'pstoggle') {
+      var box = $('#presetBox'), m = box && box.querySelector('.ps-manage');
+      if (!m) return;
+      m.hidden = !m.hidden;
+      var btn = box.querySelector('.ps-manage-btn');
+      if (btn) btn.textContent = m.hidden ? '관리' : '접기';
+      if (!m.hidden) { var ni = m.querySelector('.psNew'); if (ni) ni.focus({ preventScroll: true }); }
+      return;
+    }
+    if (act === 'psadd') {
+      var inp = document.querySelector('.psNew[data-kind="' + kind + '"]');
+      var val = inp ? String(inp.value || '').trim() : '';
+      if (!val) { if (inp) inp.focus(); return P.toast('추가할 값을 입력해 주세요.'); }
+      var r2 = P.addPreset(kind, val);
+      if (r2 === 'dup') return P.toast('이미 저장된 값이에요.');
+      if (r2 !== 'ok') return;
+      refreshPresetUI();
+      return P.toast(val + ' — 자주 쓰는 값에 추가했어요.');
+    }
+    if (act === 'psdel') {
+      P.removePreset(kind, v);
+      refreshPresetUI();
+      return P.toast(v + ' — 자주 쓰는 값에서 지웠어요.');
+    }
+    if (act === 'psmanage') {
+      return P.openPresetManage();
+    }
+  }
+
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-act]');
     if (!a) {
@@ -2102,11 +2428,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       case 'import': openImportPicker(); break;
       case 'doimport': doImport(); break;
       case 'history': P.openHistory(); break;
+      case 'psmanage': case 'psfill': case 'pssave': case 'pstoggle': case 'psadd': case 'psdel': presetAct(act, a); break;
       case 'bulkold': P.openBulkOld(); break;
       case 'reseed': reseed(); break;
       case 'theme': cycleTheme(); break;
       case 'help': P.openHelp(); break;
       case 'auth': openAuth(); break;
+      case 'authtab': openAuth(a.getAttribute('data-mode')); break;
       case 'logout': logout(); break;
       case 'clearauth': logout(); break;
       case 'syncnow': pull({}); if (Sync.tableMissing) { } break;
@@ -2114,10 +2442,31 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   });
 
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'sortSel') { S.ui.sort = e.target.value; P.saveUI(); P.renderList(); P.renderStats(); }
+    if (e.target.id === 'sortSel') { S.ui.sort = e.target.value; P.saveUI(); P.renderList(); P.renderStats(); return; }
+    if (e.target.classList && e.target.classList.contains('psEdit')) {
+      var kind = e.target.getAttribute('data-kind'), old = e.target.getAttribute('data-old') || '';
+      var nv = String(e.target.value || '').trim();
+      if (!nv) {
+        P.toast('값을 비울 수는 없어요. 지우려면 삭제를 눌러 주세요.');
+        e.target.value = old;
+        return;
+      }
+      if (nv === old) return;
+      var r = P.renamePreset(kind, old, nv);
+      if (r === 'dup') { P.toast('이미 저장된 값이에요.'); e.target.value = old; return; }
+      if (r !== 'ok') { e.target.value = old; return; }
+      refreshPresetUI();
+      P.toast('자주 쓰는 값을 고쳤어요.');
+    }
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('psNew')) {
+      e.preventDefault();
+      var b = e.target.parentNode && e.target.parentNode.querySelector('[data-act="psadd"]');
+      if (b) b.click();
+      return;
+    }
     if (e.key === 'Escape' && P.isModalOpen()) P.closeModal();
     if (e.key === '/' && !P.isModalOpen() && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
       e.preventDefault(); $('#q').focus();
@@ -2157,9 +2506,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var local = P.loadLocal();
     if (local) {
       S.doc = local;
+      /* v1.0.0 저장분에 없던 프리셋 등 새 칸을 바로 기록해 둔다 */
+      if (!(JSON.parse(localStorage.getItem(P.LS.doc) || '{}') || {}).presets) P.saveLocal();
     } else {
       S.doc = P.emptyDoc();
       S.doc.items = P.seedItems();
+      S.doc.presets = P.seedPresets();
       S.doc.meta.updatedAt = P.SEED_AT;
       addHistory({ type: 'seed', label: '초기 데이터', qty: S.doc.items.length, data: { detail: '엑셀 2026-10-28 ~ 12-07 · 14건' } });
       P.saveLocal();
