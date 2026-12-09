@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-09T02:24:34.000Z",
+  "exportedAt": "2026-12-09T09:32:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-09T02:24:34.000Z",
+    "updatedAt": "2026-12-09T09:32:00.000Z",
     "incomes": [],
     "giveaways": [
       {
@@ -259,7 +259,8 @@
         "rt-daily-giveaway"
       ],
       "2026-12-09": [
-        "rt-daily-giveaway"
+        "rt-daily-giveaway",
+        "rt-daily-survey"
       ]
     },
     "deletedIds": {},
