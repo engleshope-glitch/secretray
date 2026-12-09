@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-08T02:35:00.000Z",
+  "exportedAt": "2026-12-09T02:24:34.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-08T02:35:00.000Z",
+    "updatedAt": "2026-12-09T02:24:34.000Z",
     "incomes": [],
     "giveaways": [
       {
@@ -160,6 +160,76 @@
         "incomeId": "",
         "createdAt": "2026-12-08T02:35:00.000Z",
         "updatedAt": "2026-12-08T02:35:00.000Z"
+      },
+      {
+        "id": "gw-20261209-kdca",
+        "event": "질병관리청 국민 제안 캠페인 「건강 궁금증 톡(Talk)」",
+        "prize": "모바일 커피 쿠폰 2만원권 (50명)",
+        "value": 20000,
+        "deadline": "2026-12-09",
+        "announceDate": "2026-12-16",
+        "link": "https://form.naver.com/response/A9ez79gXKd2",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 건강 궁금증 주관식 3문항 작성",
+        "incomeId": "",
+        "createdAt": "2026-12-09T02:24:34.000Z",
+        "updatedAt": "2026-12-09T02:24:34.000Z"
+      },
+      {
+        "id": "gw-20261209-ggac",
+        "event": "2026년도 경기아트센터 SNS 채널 이용자 만족도 조사",
+        "prize": "굽네치킨 세트(5명)·메가커피(195명)",
+        "value": 5000,
+        "deadline": "2026-12-09",
+        "announceDate": "2026-12-23",
+        "link": "https://form.naver.com/response/K03kpNT3INE",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 이용 경험 없는 항목은 중립 응답",
+        "incomeId": "",
+        "createdAt": "2026-12-09T02:24:34.000Z",
+        "updatedAt": "2026-12-09T02:24:34.000Z"
+      },
+      {
+        "id": "gw-20261209-daeguopera",
+        "event": "2026 대구오페라하우스 SNS 만족도 조사",
+        "prize": "배민 1만원·투썸 (40명)",
+        "value": 10000,
+        "deadline": "2026-12-13",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/FJiuGBYjWI0",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 만족도 전 항목 '보통'",
+        "incomeId": "",
+        "createdAt": "2026-12-09T02:24:34.000Z",
+        "updatedAt": "2026-12-09T02:24:34.000Z"
+      },
+      {
+        "id": "gw-20261209-ssal",
+        "event": "2026 쌀력고사 듣기평가 이벤트",
+        "prize": "네이버페이 포인트 5,000원권 (1,000명)",
+        "value": 5000,
+        "deadline": "2026-12-14",
+        "announceDate": "2026-12-17",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLScVgzYVYTmpSyla-bxb2UA_U5S-Ai56IBkhIax4LRGH6ChbVA/viewform",
+        "status": "응모완료",
+        "memo": "100점 만점 제출·응모 선택. 당첨자에 한해 12/17 개별 기프티콘 발송",
+        "incomeId": "",
+        "createdAt": "2026-12-09T02:24:34.000Z",
+        "updatedAt": "2026-12-09T02:24:34.000Z"
+      },
+      {
+        "id": "gw-20261209-mucli",
+        "event": "국립현대미술관 뉴스레터 뮤클리 2026 설문조사",
+        "prize": "아티제 모바일금액권 1만원권 (63명)",
+        "value": 10000,
+        "deadline": "2026-12-10",
+        "announceDate": "2026-12-14",
+        "link": "https://form.naver.com/response/9V12TYkBCm7",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 18문항, 만족도는 '보통'",
+        "incomeId": "",
+        "createdAt": "2026-12-09T02:24:34.000Z",
+        "updatedAt": "2026-12-09T02:24:34.000Z"
       }
     ],
     "panels": [],
@@ -186,6 +256,9 @@
         "rt-daily-giveaway"
       ],
       "2026-12-08": [
+        "rt-daily-giveaway"
+      ],
+      "2026-12-09": [
         "rt-daily-giveaway"
       ]
     },
