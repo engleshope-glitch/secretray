@@ -1,6 +1,6 @@
-/* 완성자재 출고현황 웹앱 v1.0.2 — Network-first 서비스 워커
+/* 완성자재 출고현황 웹앱 v1.0.3 — Network-first 서비스 워커
    온라인: 항상 네트워크에서 받아 캐시를 갱신한다. 오프라인: 캐시로 연다. */
-const CACHE = 'finished-outbound-v1.0.2';
+const CACHE = 'finished-outbound-v1.0.3';
 const ASSETS = [
   './',
   './index.html',

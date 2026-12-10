@@ -514,6 +514,7 @@ input.inp[type=date],input.inp[type=month]{padding-right:10px}
 .mtag.src{background:#e8f5ee;color:#0b7a55;border:1px solid #cfe9dc}
 .mtag.basic{background:#f1f4f8;color:#6b7482}
 .mtag.user{background:#fdf2e3;color:#a4600c}
+.mtag.cns{background:#fff1e0;color:#a1520a;border:1px solid #f6dcbe}
 .more{text-align:center;font-size:11px;color:var(--tx3);font-weight:700;padding:12px 0 2px;display:block;width:100%}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -749,7 +750,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
             <div class="warnbox" id="stockWarn"><span>⚠</span><span id="stockWarnText"></span></div>
             <div class="errline" id="formErr"></div>
             <button class="btn mt12" id="btnSave" data-testid="save-doc">전표 등록</button>
-            <div class="note mt12"><i class="i">i</i><span><b>저장하면 자재 재고 앱에 출고로 반영됩니다.</b> 품목마다 한 줄씩 출고 기록이 생기고 재고에서 차감됩니다. 수정·삭제도 함께 반영됩니다.</span></div>
+            <div class="note mt12"><i class="i">i</i><span><b>저장하면 자재 관리에 출고로 반영됩니다.</b> 자사 품목은 출고 기록이 생기고 재고에서 차감되며, <b>사급 품목</b>은 맡긴 거래처의 사급재고에서 차감됩니다. 수정·삭제도 함께 반영됩니다.</span></div>
           </div>
         </div>
 
@@ -858,7 +859,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   완성자재 출고현황 웹앱 v1.0.2
+   완성자재 출고현황 웹앱 v1.0.3
    - 발주날짜 · 업체명 · 출고날짜 · 출고품목(다품목 행 추가) · 무게/면적/길이 3방향 환산
    - 자재 재고 기록 웹앱(material-inventory:data:v1)과 localStorage 연동
      · 출고 입력/수정/삭제 → outbounds 멱등 upsert / 갱신 / 제거 (재고 자동 차감·복원)
@@ -866,17 +867,20 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
    - SyncAdapter 자리(추후 Supabase 확장)
    - .xlsx 내보내기 (외부 라이브러리 없이 생성)
    - v1.0.2: 품목 입력 UI를 자재관리와 통일(칩 · 3방향 환산) · 품목별 현재고 · 기본 샘플 제품 정리 · 실시간 자동 동기화
+   - v1.0.3: 자재관리의 사급재고(맡긴 거래처별) 품목도 골라 출고 — 품목 선택에 `자사 / 사급 · 업체명`
+     구분 표시, 사급 잔량(kg · ㎡ · m)과 출고 후 잔량 표시, 저장하면 자재관리 사급재고에서 자동 차감
+     (전표 수정·삭제 시 차감분 복원). 사급 출고는 일반(자사) 재고에 절대 섞이지 않는다.
    ======================================================================== */
 
 const APP_ID = 'finished-outbound';
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'finished-outbound:data:v1';
 const LS_UI = 'finished-outbound:ui:v1';
 const LS_INV_CACHE = 'finished-outbound:inventory-cache:v1';
 
 const INV_APP = 'material-inventory';
-const INV_VERSION_EXPECT = '1.0.2';
+const INV_VERSION_EXPECT = '1.0.9';
 const INV_KEY = 'material-inventory:data:v1';
 const CH_INV = 'material-inventory:sync';
 const CH_APP = 'finished-outbound:sync';
@@ -962,6 +966,7 @@ function normalizeLine(l) {
     productKey: '', productSource: '', productId: '', productName: '',
     materialId: '', materialCode: '', materialName: '', specificGravity: 0,
     trackingMode: 'converted', unit: null,
+    stockType: 'own', consignPartner: '',
     thickness: null, color: '', widthMm: null,
     inputQty: null, inputUnit: 'kg',
     netWeightKg: 0, areaM2: 0, lengthM: 0, quantity: null,
@@ -1099,7 +1104,7 @@ function normalizeInv(raw) {
   if (!raw) return null;
   const d = raw.data && raw.data.materials ? raw.data : raw;
   if (!d || typeof d !== 'object') return null;
-  ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'consignmentEntries'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   return d;
 }
 
@@ -1162,6 +1167,99 @@ const Inv = {
     const r = this.read();
     if (r.ok) return { ok: true, products: (r.data.products || []).length, outbounds: (r.data.outbounds || []).length, materials: (r.data.materials || []).length };
     return { ok: false, reason: r.reason };
+  }
+};
+
+/* ========================================================================
+   사급재고 (자재 관리 앱 consignmentEntries) 읽기
+   · 사급 = 맡긴 거래처(업체)가 맡긴 자재. 일반(자사) 재고와 완전히 따로 계산한다.
+   · 잔량 = 사급 입고 − 사급 사용 (출고관리에서 출고한 사급 사용 포함)
+   ======================================================================== */
+function consignRecords() {
+  const r = Inv.read();
+  if (!r.ok) return [];
+  return Array.isArray(r.data.consignmentEntries) ? r.data.consignmentEntries : [];
+}
+
+const Consign = {
+  hasAny() { return consignRecords().length > 0; },
+  /* 맡긴 거래처 + 품목 규격(key) 잔량 — 출고일까지의 사급 입고 − 사급 사용. */
+  balance(partner, key, asOf, opts) {
+    opts = opts || {};
+    if (!partner || !key) return null;
+    const rows = consignRecords();
+    let kg = 0, m2 = 0, qty = 0;
+    const skip = rec => opts.excludeOrderId && rec.source === 'finished-outbound' && rec.externalOrderId === opts.excludeOrderId;
+    rows.forEach(rec => {
+      if (!rec || rec.partner !== partner || rec.key !== key) return;
+      if (asOf && rec.date && rec.date > asOf) return;
+      if (skip(rec)) return;
+      const sign = rec.type === 'out' ? -1 : 1;
+      kg += sign * (+rec.netWeightKg || 0); m2 += sign * (+rec.areaM2 || 0); qty += sign * (+rec.quantity || 0);
+    });
+    return { kg: r3(kg), m2: r3(m2), qty: r3(qty) };
+  },
+  /* 품목 선택기에 올릴 사급 품목 — 맡긴 거래처 + 품목 단위로 묶는다. */
+  items() {
+    const rows = consignRecords();
+    if (!rows.length) return [];
+    const map = new Map();
+    rows.forEach(rec => {
+      if (!rec || !rec.partner) return;
+      const qtyMode = (rec.trackingMode || 'converted') === 'quantity';
+      const t = qtyMode ? 0 : (+rec.thickness || 0);
+      const c = qtyMode ? '' : (rec.color || '');
+      const pid = rec.productId || ('fo_' + norm(rec.productName || '').replace(/[^a-z0-9가-힣]+/g, '-').slice(0, 40));
+      const key = 'cns:' + encodeURIComponent(rec.partner) + ':' + (qtyMode ? 'q' : 'c') + ':' + pid;
+      let it = map.get(key);
+      if (!it) {
+        it = {
+          key: key, source: 'consign', productId: pid, name: rec.productName || '',
+          materialId: rec.materialId || '', materialCode: rec.materialCode || '', materialName: rec.materialName || '',
+          sg: +rec.specificGravity || 0, thicknesses: [], colors: [], widths: [],
+          trackingMode: qtyMode ? 'quantity' : 'converted', unit: qtyMode ? (rec.unit || 'EA') : null,
+          partner: rec.partner, inKg: 0, inM2: 0, outKg: 0, outM2: 0, inQty: 0, outQty: 0
+        };
+        map.set(key, it);
+      }
+      if (!it.sg && +rec.specificGravity) it.sg = +rec.specificGravity;
+      if (!it.materialName && rec.materialName) {
+        it.materialName = rec.materialName; it.materialCode = rec.materialCode || ''; it.materialId = rec.materialId || '';
+      }
+      if (!qtyMode) {
+        if (t > 0 && it.thicknesses.indexOf(t) < 0) it.thicknesses.push(t);
+        if (c && it.colors.indexOf(c) < 0) it.colors.push(c);
+        if (+rec.widthMm > 0 && it.widths.indexOf(+rec.widthMm) < 0) it.widths.push(+rec.widthMm);
+      }
+      if (rec.type === 'out') { it.outKg += +rec.netWeightKg || 0; it.outM2 += +rec.areaM2 || 0; it.outQty += +rec.quantity || 0; }
+      else { it.inKg += +rec.netWeightKg || 0; it.inM2 += +rec.areaM2 || 0; it.inQty += +rec.quantity || 0; }
+    });
+    const out = Array.from(map.values());
+    out.forEach(it => {
+      it.thicknesses.sort((a, b) => a - b);
+      it.widths.sort((a, b) => a - b);
+      it.stockKg = r3(it.inKg - it.outKg);
+      it.stockM2 = r3(it.inM2 - it.outM2);
+      it.stockQty = r3(it.inQty - it.outQty);
+    });
+    /* 자재관리 제품 정보는 재질 · 비중 표시용으로만 보탠다.
+       규격(두께·색상·판폭)은 사급 기록에 있는 것만 고를 수 있게 둔다 — 사급 잔량이 있는 규격만 나온다. */
+    const inv = invCatalog();
+    if (inv.ok) {
+      out.forEach(it => {
+        const p = inv.products.find(x => x.productId === it.productId);
+        if (!p) return;
+        if (it.trackingMode !== 'quantity' && (!it.thicknesses.length || !it.colors.length)) {
+          /* 사급 기록에 규격이 비어 있는 예외(예전 기록)만 제품 기준을 빌린다. */
+          if (!it.thicknesses.length) it.thicknesses = p.thicknesses.slice();
+          if (!it.colors.length) it.colors = p.colors.slice();
+          if (!it.widths.length) it.widths = p.widths.slice();
+        }
+        if (!it.materialName) { it.materialName = p.materialName; it.materialCode = p.materialCode; it.materialId = p.materialId; }
+        if (!it.sg) it.sg = p.sg || 0;
+      });
+    }
+    return out.sort((a, b) => (a.partner + a.name).localeCompare(b.partner + b.name, 'ko'));
   }
 };
 
@@ -1262,6 +1360,7 @@ function catalog() {
   if (catalogCache && now - catalogAt < 900) return catalogCache;
   const inv = invCatalog();
   const user = userCatalog();
+  const cns = inv.ok ? Consign.items() : [];
   const seen = new Set();
   const all = [];
   const add = p => {
@@ -1270,8 +1369,10 @@ function catalog() {
     seen.add(k); all.push(p);
   };
   user.forEach(add);      // 직접 등록을 먼저 (사용자가 만든 기준 우선)
-  inv.products.forEach(add);   // 자재관리 연동
-  catalogCache = { all, inv: inv.products, builtin: [], user, linked: inv.ok, source: inv.source, imported: !!inv.imported };
+  inv.products.forEach(add);   // 자재관리 연동 (자사 재고)
+  /* 사급은 같은 제품이라도 맡긴 거래처마다 잔량이 달라 거래처별로 모두 올린다. */
+  cns.forEach(p => { all.push(p); });
+  catalogCache = { all, inv: inv.products, builtin: [], user, cns, linked: inv.ok, source: inv.source, imported: !!inv.imported };
   catalogAt = now;
   return catalogCache;
 }
@@ -1287,8 +1388,30 @@ function lineProduct(line) {
     name: line.productName || '', materialId: line.materialId || '', materialCode: line.materialCode || '',
     materialName: line.materialName || '', sg: +line.specificGravity || 0,
     thicknesses: [], colors: [], widths: [],
-    trackingMode: line.trackingMode || 'converted', unit: line.unit || null
+    trackingMode: line.trackingMode || 'converted', unit: line.unit || null,
+    partner: line.consignPartner || '', stockType: line.stockType || 'own'
   };
+}
+
+/* 이 품목 줄이 사급(맡긴 거래처) 재고를 쓰는지 */
+function lineIsConsign(line) { return (line && line.stockType) === 'consign'; }
+
+/* 사급재고 키 — 자재관리와 같은 규칙(productId|두께|색상) */
+function lineStockKey(line) {
+  const q = (line.trackingMode || 'converted') === 'quantity';
+  const pid = line.productId || ('fo_' + norm(line.productName || '').replace(/[^a-z0-9가-힣]+/g, '-').slice(0, 40));
+  return pid + '|' + (q ? 0 : (+line.thickness || 0)) + '|' + (q ? '' : (line.color || ''));
+}
+
+/* 이 품목 줄이 빠지는 재고 — 자사면 자재관리 입·출고, 사급이면 거래처별 사급 잔량 */
+function lineBalance(line, asOf) {
+  asOf = asOf || FORM.date || todayStr();
+  const exclude = { excludeOrderId: FORM.editId };
+  if (lineIsConsign(line)) {
+    return { isConsign: true, key: lineStockKey(line), bal: Consign.balance(line.consignPartner, lineStockKey(line), asOf, exclude) };
+  }
+  const rec = buildOutbound({ id: FORM.editId || 'draft', slipId: '', date: asOf, orderDate: FORM.orderDate, company: FORM.company, memo: FORM.memo, createdAt: nowISO(), updatedAt: nowISO() }, line, 0);
+  return { isConsign: false, key: rec.key, bal: Inv.balance(rec.key, asOf, exclude) };
 }
 
 /* ========================================================================
@@ -1425,6 +1548,7 @@ function desiredOutbounds() {
     if (!doc || doc.deletedAt) return;
     (doc.lines || []).forEach((line, i) => {
       if (!line.productName) return;
+      if (lineIsConsign(line)) return;   /* 사급 출고는 자사(일반) 재고에 넣지 않는다. */
       if (!line.trackingMode || line.trackingMode !== 'quantity') {
         if (!(+line.thickness > 0) || !(+line.widthMm > 0) || !(+line.netWeightKg > 0)) return;
       } else if (!(+line.quantity > 0)) return;
@@ -1432,6 +1556,99 @@ function desiredOutbounds() {
     });
   });
   return out;
+}
+
+/* ========================================================================
+   사급 사용 — 사급 품목을 출고하면 자재관리 `consignmentEntries`에
+   `사급 사용(type: out)` 기록을 같은 방식(멱등 upsert)으로 남긴다.
+   · 자사 재고(outbounds)와 완전히 분리된 배열만 건드린다.
+   · 전표 수정 → 그 줄의 기록을 새 값으로 갱신 / 전표 삭제 → 기록 제거(잔량 복원)
+   ======================================================================== */
+const CS_MANAGED = ['type', 'date', 'partner', 'materialId', 'materialCode', 'materialName', 'specificGravity',
+  'productId', 'productName', 'trackingMode', 'unit', 'quantity', 'thickness', 'color', 'widthMm',
+  'netWeightKg', 'areaM2', 'lengthM', 'key', 'memo', 'source', 'externalOrderId', 'externalSlipId', 'externalLineId', 'lineIndex'];
+
+function buildConsignUse(doc, line, idx) {
+  const p = lineProduct(line);
+  const qty = (line.trackingMode || 'converted') === 'quantity';
+  const pid = line.productId || p.productId || ('fo_' + norm(line.productName || '').replace(/[^a-z0-9가-힣]+/g, '-').slice(0, 40));
+  const t = qty ? 0 : (+line.thickness || 0);
+  const c = qty ? '' : (line.color || '');
+  const net = qty ? 0 : (+line.netWeightKg || 0);
+  const created = line.createdAt || doc.createdAt || nowISO();
+  return {
+    id: 'cns_' + line.id,
+    type: 'out',
+    date: doc.date,
+    partner: line.consignPartner || '',
+    materialId: line.materialId || p.materialId || '',
+    materialCode: line.materialCode || p.materialCode || '',
+    materialName: line.materialName || p.materialName || '',
+    specificGravity: +(line.specificGravity || p.sg || 0),
+    productId: pid, productName: line.productName || '',
+    trackingMode: qty ? 'quantity' : 'converted',
+    unit: qty ? (line.unit || 'EA') : null,
+    quantity: qty ? (+line.quantity || 0) : null,
+    thickness: t, color: c, widthMm: qty ? 0 : (+line.widthMm || 0),
+    grossWeightKg: net, coreWeightKg: 0, netWeightKg: net, weightKg: net,
+    areaM2: qty ? 0 : (+line.areaM2 || 0), lengthM: qty ? 0 : (+line.lengthM || 0),
+    key: pid + '|' + t + '|' + c,
+    memo: [doc.slipNo, doc.company].filter(Boolean).join(' · '),
+    source: 'finished-outbound', externalApp: APP_ID,
+    externalRefId: doc.id, externalOrderId: doc.id, externalSlipId: doc.slipId || '',
+    externalLineId: line.id, lineIndex: idx,
+    createdAt: created, updatedAt: doc.updatedAt || nowISO()
+  };
+}
+
+function desiredConsignUses() {
+  const out = [];
+  (db.docs || []).forEach(doc => {
+    if (!doc || doc.deletedAt) return;
+    (doc.lines || []).forEach((line, i) => {
+      if (!line || !line.productName || line.deletedAt) return;
+      if (!lineIsConsign(line)) return;
+      if (!String(line.consignPartner || '').trim()) return;
+      if ((line.trackingMode || 'converted') === 'quantity') {
+        if (!(+line.quantity > 0)) return;
+      } else {
+        if (!(+line.thickness > 0) || !(+line.netWeightKg > 0)) return;
+      }
+      out.push(buildConsignUse(doc, line, i));
+    });
+  });
+  return out;
+}
+
+function sameConsignUse(a, b) {
+  for (const k of CS_MANAGED) {
+    const av = a[k] === undefined ? null : a[k];
+    const bv = b[k] === undefined ? null : b[k];
+    if (typeof av === 'number' || typeof bv === 'number') { if (Math.abs((+av || 0) - (+bv || 0)) > 0.001) return false; }
+    else if (String(av == null ? '' : av) !== String(bv == null ? '' : bv)) return false;
+  }
+  return true;
+}
+
+/* 자재관리 문서(inv)의 사급 사용 기록을 이 앱의 전표와 맞춘다. */
+function reconcileConsignList(inv) {
+  if (!inv) return { created: 0, updated: 0, removed: 0 };
+  if (!Array.isArray(inv.consignmentEntries)) inv.consignmentEntries = [];
+  const want = new Map();
+  desiredConsignUses().forEach(rec => want.set(rec.externalLineId, rec));
+  let created = 0, updated = 0, removed = 0;
+  const out = [];
+  inv.consignmentEntries.forEach(rec => {
+    if (!rec || rec.source !== 'finished-outbound') { out.push(rec); return; }
+    const d = want.get(rec.externalLineId);
+    if (!d) { removed++; return; }
+    if (sameConsignUse(rec, d)) { out.push(rec); }
+    else { updated++; out.push(Object.assign({}, d, { id: rec.id || d.id, createdAt: rec.createdAt || d.createdAt })); }
+    want.delete(rec.externalLineId);
+  });
+  want.forEach(d => { out.push(d); created++; });
+  inv.consignmentEntries = out;
+  return { created, updated, removed };
 }
 
 const OB_MANAGED = ['type', 'date', 'orderDate', 'partner', 'materialId', 'materialCode', 'materialName', 'specificGravity',
@@ -1489,10 +1706,13 @@ function reconcileInventory(opts) {
     want.delete(rec.externalLineId);
   });
   want.forEach(d => { out.push(d); created++; });
+  inv.outbounds = out;
 
-  const changed = created + updated + removed;
+  /* 사급 사용 — 자사 재고와 별개로 consignmentEntries만 맞춘다. */
+  const cs = reconcileConsignList(inv);
+
+  const changed = created + updated + removed + cs.created + cs.updated + cs.removed;
   if (changed) {
-    inv.outbounds = out;
     inv.updatedAt = nowISO();
     if (!inv.version) inv.version = INV_VERSION_EXPECT;
     try {
@@ -1507,11 +1727,11 @@ function reconcileInventory(opts) {
     postChannel(CH_INV, { type: 'finished-outbound:sync', at: nowISO(), created, updated, removed });
     postChannel(CH_APP, { type: 'finished-outbound:sync', at: nowISO(), created, updated, removed });
   }
-  const res = { ok: true, mode: 'localStorage', created, updated, removed, unchanged, total: out.filter(x => x && x.source === 'finished-outbound').length };
+  const res = { ok: true, mode: 'localStorage', created, updated, removed, unchanged, consign: cs, total: out.filter(x => x && x.source === 'finished-outbound').length };
   setSyncResult(res);
   if (!opts.silent) {
     toast(changed
-      ? '자재 재고에 반영했습니다 · 신규 ' + created + ' · 수정 ' + updated + ' · 삭제 ' + removed + '건'
+      ? '자재 재고에 반영했습니다 · 출고 신규 ' + created + ' · 수정 ' + updated + ' · 삭제 ' + removed + '건 · 사급 사용 ' + (cs.created + cs.updated + cs.removed) + '건'
       : '자재 재고와 이미 같습니다 · ' + res.total + '건 연동됨');
   }
   return res;
@@ -1561,12 +1781,13 @@ function renderLinkStatus() {
   if (card) {
     if (st.mode === 'cloud' || st.mode === 'local') {
       const recs = Inv.ourRecords(st.data);
+      const cnsRecs = (st.data.consignmentEntries || []).filter(r => r && r.source === 'finished-outbound');
       const last = db.sync && db.sync.at ? new Date(db.sync.at) : null;
-      card.innerHTML = '<div class="linkmini"><i class="dot ok"></i><div><b>재고 앱과 연결됨</b><span>제품 ' + st.count + '개 · 연동 출고 ' + recs.length + '건</span></div></div>' +
+      card.innerHTML = '<div class="linkmini"><i class="dot ok"></i><div><b>재고 앱과 연결됨</b><span>제품 ' + st.count + '개 · 연동 출고 ' + recs.length + '건 · 사급 사용 ' + cnsRecs.length + '건</span></div></div>' +
         '<div class="l3" style="margin-top:9px"><div><span>마지막 동기화</span><b style="font-size:12.5px">' + (last ? pad2(last.getMonth() + 1) + '-' + pad2(last.getDate()) + ' ' + pad2(last.getHours()) + ':' + pad2(last.getMinutes()) : '—') + '</b></div>' +
         '<div><span>대기 중</span><b style="font-size:12.5px">' + (st.pending ? '있음' : '없음') + '</b></div>' +
         '<div><span>모드</span><b style="font-size:12.5px">자동</b></div></div>' +
-        '<div class="hintline" style="margin-top:8px">전표를 저장하면 자재 재고 앱 출고판에 바로 반영되고 재고가 차감됩니다.</div>';
+        '<div class="hintline" style="margin-top:8px">전표를 저장하면 자재 재고 앱의 출고판 · 사급재고에 바로 반영되고 잔량이 차감됩니다.</div>';
       if (st.mode === 'cloud') card.querySelector('.hintline').textContent = '클라우드에 저장된 자재 재고와 출고를 기준으로 재고를 보여 줍니다. 전표를 저장하면 동기화할 때 자재 재고 앱 출고판에 반영됩니다.';
     } else if (st.mode === 'file') {
       card.innerHTML = '<div class="linkmini"><i class="dot warn"></i><div><b>불러온 JSON으로 연결</b><span>제품 ' + st.count + '개 · ' + (st.name ? esc(st.name) : '자재 재고 백업') + '</span></div></div>' +
@@ -1779,31 +2000,34 @@ function convKfHtml(line, i, u, label, unit) {
       ' inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(shown) + '"></div>';
 }
 
-/* 품목별 현재고 — 자재관리 연동 재고(입고 − 출고)를 이 품목 규격 그대로 보여 준다. */
+/* 품목별 현재고 — 자사는 자재관리 재고(입고 − 출고), 사급은 맡긴 거래처별 사급 잔량을 보여 준다. */
 function lineStockBody(line) {
-  const dim = txt => '<div class="lsrow"><span class="k">현재고</span><span class="v dim">' + txt + '</span></div>';
-  if (!line.productName) return dim('제품을 고르면 현재고가 표시됩니다.');
-  if (!invSource().ok) return dim('자재관리 데이터를 연결하면 현재고가 표시됩니다.');
+  const cns = lineIsConsign(line);
+  const label = cns ? '사급 잔량' : '현재고';
+  const dim = txt => '<div class="lsrow"><span class="k">' + label + '</span><span class="v dim">' + txt + '</span></div>';
+  if (!line.productName) return dim(cns ? '사급 품목을 고르면 잔량이 표시됩니다.' : '제품을 고르면 현재고가 표시됩니다.');
+  if (!invSource().ok) return dim('자재관리 데이터를 연결하면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
   const qtyType = (line.trackingMode || 'converted') === 'quantity';
-  if (!qtyType && !(+line.thickness > 0 || +line.widthMm > 0)) return dim('두께 · 판폭을 고르면 현재고가 표시됩니다.');
-  if (!qtyType && !line.color) return dim('색상을 고르면 현재고가 표시됩니다.');
-  if (!qtyType && !(+line.widthMm > 0)) return dim('판폭을 고르면 현재고가 표시됩니다.');
-  const rec = buildOutbound({ id: FORM.editId || 'draft', slipId: '', date: FORM.date || todayStr(), orderDate: FORM.orderDate, company: FORM.company, memo: FORM.memo, createdAt: nowISO(), updatedAt: nowISO() }, line, 0);
-  const bal = Inv.balance(rec.key, FORM.date || todayStr(), { excludeOrderId: FORM.editId });
-  if (!bal) return dim('현재고를 계산하지 못했습니다.');
+  if (!qtyType && !(+line.thickness > 0 || +line.widthMm > 0)) return dim('두께 · 판폭을 고르면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
+  if (!qtyType && !line.color) return dim('색상을 고르면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
+  if (!qtyType && !(+line.widthMm > 0)) return dim('판폭을 고르면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
+  if (cns && !line.consignPartner) return dim('맡긴 거래처가 없습니다. 제품을 다시 선택하세요.');
+  const { bal } = lineBalance(line);
+  if (!bal) return dim((cns ? '사급 잔량' : '현재고') + '를 계산하지 못했습니다.');
+  const who = cns ? '<div class="lsrow"><span class="k">사급처</span><span class="v">' + esc(line.consignPartner || '') + '</span></div>' : '';
   if (qtyType) {
     const unit = lineUnitLabel(line);
     const out = +line.quantity || 0;
     const after = r3(bal.qty - out);
-    return '<div class="lsrow"><span class="k">현재고</span><span class="v">' + fmtKg(bal.qty) + ' ' + esc(unit) + '</span></div>' +
-      (out > 0 ? '<div class="lsrow"><span class="k">출고 후</span><span class="v after' + (after < 0 ? ' neg' : '') + '">' + fmtKg(after) + ' ' + esc(unit) + (after < 0 ? ' · 재고보다 많음' : '') + '</span></div>' : '');
+    return who + '<div class="lsrow"><span class="k">' + label + '</span><span class="v">' + fmtKg(bal.qty) + ' ' + esc(unit) + '</span></div>' +
+      (out > 0 ? '<div class="lsrow"><span class="k">출고 후</span><span class="v after' + (after < 0 ? ' neg' : '') + '">' + fmtKg(after) + ' ' + esc(unit) + (after < 0 ? ' · ' + (cns ? '사급 잔량' : '재고') + '보다 많음' : '') + '</span></div>' : '');
   }
   const wM = (+line.widthMm || 0) / 1000;
-  const lenM = (bal.m2 || 0) / (wM || 1) * (wM ? 1 : 0);
+  const lenM = wM > 0 ? r3((bal.m2 || 0) / wM) : null;
   const outKg = +line.netWeightKg || 0, outM2 = +line.areaM2 || 0, outM = +line.lengthM || 0;
-  const aKg = r3(bal.kg - outKg), aM2 = r3(bal.m2 - outM2), aM = r3(lenM - outM);
-  return '<div class="lsrow"><span class="k">현재고</span><span class="v">' + fmtKg(bal.kg) + ' kg · ' + fmtM2(bal.m2) + ' ㎡ · ' + fmtM(lenM) + ' m</span></div>' +
-    (outKg > 0 ? '<div class="lsrow"><span class="k">출고 후</span><span class="v after' + (aKg < 0 ? ' neg' : '') + '">' + fmtKg(aKg) + ' kg · ' + fmtM2(aM2) + ' ㎡ · ' + fmtM(aM) + ' m' + (aKg < 0 ? ' · 재고보다 많음' : '') + '</span></div>' : '');
+  const aKg = r3(bal.kg - outKg), aM2 = r3(bal.m2 - outM2), aM = lenM === null ? null : r3(lenM - outM);
+  return who + '<div class="lsrow"><span class="k">' + label + '</span><span class="v">' + fmtKg(bal.kg) + ' kg · ' + fmtM2(bal.m2) + ' ㎡ · ' + (lenM === null ? '—' : fmtM(lenM) + ' m') + '</span></div>' +
+    (outKg > 0 ? '<div class="lsrow"><span class="k">출고 후</span><span class="v after' + (aKg < 0 ? ' neg' : '') + '">' + fmtKg(aKg) + ' kg · ' + fmtM2(aM2) + ' ㎡ · ' + (aM === null ? '—' : fmtM(aM) + ' m') + (aKg < 0 ? ' · ' + (cns ? '사급 잔량' : '재고') + '보다 많음' : '') + '</span></div>' : '');
 }
 
 function lineStockHtml(line, i) {
@@ -1817,15 +2041,21 @@ function renderLines() {
     const p = lineProduct(line);
     const hasProduct = !!line.productName;
     const qtyType = line.trackingMode === 'quantity';
-    const srcTag = p.source === 'inventory' ? '<i class="mtag src">연동</i>'
+    const cns = lineIsConsign(line);
+    const srcTag = cns ? '<i class="mtag cns" data-testid="line' + i + '-src">사급 · ' + esc(line.consignPartner || '거래처 미지정') + '</i>'
+      : p.source === 'inventory' ? '<i class="mtag src" data-testid="line' + i + '-src">자사</i>'
       : p.source === 'builtin' ? '<i class="mtag basic">기존</i>'
         : p.source === 'user' ? '<i class="mtag user">직접</i>' : '';
     const sgTxt = hasProduct ? (p.materialName + (p.sg ? ' · 비중 ' + p.sg : '')) : '';
     const matHint = !hasProduct
       ? '제품을 고르면 재질 · 비중이 자동으로 적용됩니다.'
-      : (p.materialName
-        ? '연결된 재질 <b>' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + '</b> · 비중 ' + esc(p.sg) + ' · 제품 · 규격은 자재관리에서 관리'
-        : '이 제품에 연결된 재질이 없습니다. 자재관리의 재질 기준을 확인하세요.');
+      : cns
+        ? (p.materialName
+          ? '사급 재고 · 맡긴 거래처 <b>' + esc(line.consignPartner || '') + '</b> · ' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + ' · 비중 ' + esc(p.sg) + ' · 저장하면 자재관리의 사급재고에서 자동 차감됩니다'
+          : '사급 품목입니다. 연결된 재질이 없어 무게 · 면적 · 길이 환산이 되지 않습니다.')
+        : (p.materialName
+          ? '연결된 재질 <b>' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + '</b> · 비중 ' + esc(p.sg) + ' · 제품 · 규격은 자재관리에서 관리'
+          : '이 제품에 연결된 재질이 없습니다. 자재관리의 재질 기준을 확인하세요.');
     const colorRt = hasProduct
       ? ((p.colors || []).length + '색 · ' + ((p.colors || []).slice(0, 3).join(' · ') || '—') + ((p.colors || []).length > 3 ? ' 외' : ''))
       : '제품에 등록된 색상';
@@ -1836,7 +2066,8 @@ function renderLines() {
       ? ['EA', 'BOX', 'ROLL', '포', '개'].map(u => '<option value="' + u + '"' + ((line.unit || 'EA') === u ? ' selected' : '') + '>' + u + '</option>').join('')
       : '';
     const customW = (+line.widthMm > 0 && !(p.widths || []).some(w => +w === +line.widthMm)) ? String(line.widthMm) : '';
-    return '<div class="linecard' + (line.id === lastFreshLineId ? ' fresh' : '') + '" data-linecard="' + line.id + '" data-testid="line-' + i + '">' +
+    return '<div class="linecard' + (line.id === lastFreshLineId ? ' fresh' : '') + '" data-linecard="' + line.id + '" data-testid="line-' + i + '" data-src="' + (cns ? 'consign' : 'own') + '"' +
+      (cns ? ' data-partner="' + esc(line.consignPartner || '') + '"' : '') + '>' +
       '<div class="lc-h">' +
         '<span class="ln">품목 <b>' + (i + 1) + '</b></span>' +
         '<span class="nm' + (hasProduct ? '' : ' ph') + '">' + (hasProduct ? srcTag + esc(line.productName) : '제품을 선택하세요') + '</span>' +
@@ -1987,20 +2218,23 @@ function renderStockPreview() {
     return '<div class="hintline" style="margin-top:9px">자재 재고 앱 데이터를 연결하면 <b>출고 후 재고</b>까지 표시됩니다. (⚙ 설정 › 연동)</div>';
   }
   const rows = ready.map(l => {
-    const rec = buildOutbound({ id: FORM.editId || 'draft', slipId: '', date: FORM.date || todayStr(), orderDate: FORM.orderDate, company: FORM.company, memo: FORM.memo, createdAt: nowISO(), updatedAt: nowISO() }, l, 0);
-    const bal = Inv.balance(rec.key, FORM.date || todayStr(), { excludeOrderId: FORM.editId });
+    const cns = lineIsConsign(l);
+    const { bal } = lineBalance(l);
     if (!bal) return '';
     if (l.trackingMode === 'quantity') {
       const after = r3(bal.qty - (+l.quantity || 0));
-      return '<div class="strow"><span class="n">' + esc(l.productName) + ' <i class="tag">' + esc(l.unit || 'EA') + '</i></span>' +
+      return '<div class="strow"><span class="n">' + esc(l.productName) + ' <i class="tag">' + esc(l.unit || 'EA') + '</i>' +
+        (cns ? ' <i class="tag">사급 ' + esc(l.consignPartner || '') + '</i>' : '') + '</span>' +
         '<span class="q">' + fmtKg(bal.qty) + '<span class="arr">→</span><span class="after' + (after < 0 ? ' minus' : '') + '">' + fmtKg(after) + '</span></span></div>';
     }
     const after = r3(bal.kg - (+l.netWeightKg || 0));
-    return '<div class="strow"><span class="n">' + esc(l.productName) + ' ' + fmtT(l.thickness) + 'T ' + esc(l.color) + '</span>' +
+    return '<div class="strow"><span class="n">' + esc(l.productName) + ' ' + fmtT(l.thickness) + 'T ' + esc(l.color) +
+      (cns ? ' <i class="tag">사급 ' + esc(l.consignPartner || '') + '</i>' : '') + '</span>' +
       '<span class="q">' + fmtKg(bal.kg) + ' kg<span class="arr">→</span><span class="after' + (after < 0 ? ' minus' : '') + '">' + fmtKg(after) + ' kg</span></span></div>' +
-      (after < 0 ? '<div class="strow" style="padding-top:0"><span class="n"></span><span class="q"><i class="tag minus">재고보다 많음</i></span></div>' : '');
+      (after < 0 ? '<div class="strow" style="padding-top:0"><span class="n"></span><span class="q"><i class="tag minus">' + (cns ? '사급 잔량보다 많음' : '재고보다 많음') + '</i></span></div>' : '');
   }).join('');
-  return '<div class="stocklist"><div class="strow" style="padding-bottom:2px"><span class="n" style="font-size:10px;color:#8a93a2;font-weight:800;letter-spacing:.2px">현재고 → 출고 후</span></div>' + rows + '</div>';
+  return '<div class="stocklist"><div class="strow" style="padding-bottom:2px"><span class="n" style="font-size:10px;color:#8a93a2;font-weight:800;letter-spacing:.2px">' +
+    (ready.some(lineIsConsign) ? '현재고(자사 · 사급) → 출고 후' : '현재고 → 출고 후') + '</span></div>' + rows + '</div>';
 }
 
 function renderStockWarn() {
@@ -2010,17 +2244,16 @@ function renderStockWarn() {
   const over = [];
   FORM.lines.forEach(l => {
     if (!l.productName) return;
+    const cns = lineIsConsign(l);
     if (l.trackingMode === 'quantity') {
       if (!(+l.quantity > 0)) return;
-      const rec = buildOutbound({ id: FORM.editId || 'draft', slipId: '', date: FORM.date || todayStr(), orderDate: FORM.orderDate, company: FORM.company, memo: FORM.memo, createdAt: nowISO(), updatedAt: nowISO() }, l, 0);
-      const bal = Inv.balance(rec.key, FORM.date || todayStr(), { excludeOrderId: FORM.editId });
-      if (bal && bal.qty - (+l.quantity || 0) < 0) over.push(l.productName + ' ' + l.unit);
+      const b = lineBalance(l);
+      if (b.bal && b.bal.qty - (+l.quantity || 0) < 0) over.push(l.productName + ' ' + l.unit + (cns ? ' (사급)' : ''));
       return;
     }
     if (!(+l.netWeightKg > 0)) return;
-    const rec = buildOutbound({ id: FORM.editId || 'draft', slipId: '', date: FORM.date || todayStr(), orderDate: FORM.orderDate, company: FORM.company, memo: FORM.memo, createdAt: nowISO(), updatedAt: nowISO() }, l, 0);
-    const bal = Inv.balance(rec.key, FORM.date || todayStr(), { excludeOrderId: FORM.editId });
-    if (bal && bal.kg - (+l.netWeightKg || 0) < 0) over.push(l.productName + ' ' + fmtT(l.thickness) + 'T ' + l.color);
+    const b = lineBalance(l);
+    if (b.bal && b.bal.kg - (+l.netWeightKg || 0) < 0) over.push(l.productName + ' ' + fmtT(l.thickness) + 'T ' + l.color + (cns ? ' (사급)' : ''));
   });
   if (over.length) {
     txt.innerHTML = '<b>재고보다 많이 출고됩니다:</b> ' + esc(over.slice(0, 3).join(', ')) + (over.length > 3 ? ' 외 ' + (over.length - 3) + '개' : '') + '. 그래도 저장할 수 있습니다.';
@@ -2053,20 +2286,39 @@ function openProductPicker(lineId) {
   const cat = catalog();
   const line = FORM.lines.find(l => l.id === lineId);
   const curKey = line ? line.productKey : '';
+  const cnsGroups = new Map();
+  (cat.cns || []).forEach(it => {
+    if (!cnsGroups.has(it.partner)) cnsGroups.set(it.partner, []);
+    cnsGroups.get(it.partner).push(it);
+  });
   const groups = [
-    { key: 'inventory', label: '자재관리 제품', items: cat.inv, tag: '연동', cls: 'src' },
+    { key: 'inventory', label: '자재관리 제품 · 자사 재고', items: cat.inv, tag: '자사', cls: 'src' }
+  ].concat(Array.from(cnsGroups.entries()).map(([partner, items]) => ({
+    key: 'consign:' + partner, label: '사급재고 · ' + partner + ' (맡긴 거래처)', items: items, tag: '사급', cls: 'cns'
+  }))).concat([
     { key: 'user', label: '직접 등록', items: cat.user, tag: '직접', cls: 'user' }
-  ];
+  ]);
+  const itemMeta = p => {
+    if (p.source === 'consign') {
+      const stockTxt = p.trackingMode === 'quantity'
+        ? fmtKg(p.stockQty) + ' ' + (p.unit || 'EA')
+        : fmtKg(p.stockKg) + ' kg · ' + fmtM2(p.stockM2) + ' ㎡';
+      return '사급 · ' + (p.materialName || '재질 없음') + ' · 비중 ' + p.sg + ' · 잔량 ' + stockTxt;
+    }
+    return (p.materialName || '') + ' · 비중 ' + p.sg + ' · 두께 ' + ((p.thicknesses || []).length ? (p.thicknesses || []).length + '종' : '—');
+  };
   const body =
     '<div class="searchbox"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17" stroke-linecap="round"/></svg>' +
-    '<input id="prodSearch" data-testid="product-search" placeholder="제품명 · 재질 · 색상 검색"></div>' +
+    '<input id="prodSearch" data-testid="product-search" placeholder="제품명 · 재질 · 색상 · 사급 거래처 검색"></div>' +
     '<button class="opt act" data-new-product="1" data-testid="new-product">＋ 새 제품 직접 등록</button>' +
     '<div id="prodGroups">' + groups.map(g => {
       if (!g.items.length) return '';
-      return '<div class="grouplbl">' + g.label + ' <span class="ln"></span>' + (g.key === 'inventory' ? '<span style="color:#0b7a55">' + g.items.length + '</span>' : '') + '</div>' +
-        g.items.map(p => '<button class="opt' + (p.key === curKey ? ' on' : '') + '" data-pick-product="' + esc(p.key) + '" data-testid="prod-' + esc(p.key) + '" data-hay="' + esc((p.name + ' ' + p.materialName + ' ' + (p.colors || []).join(' ')).toLowerCase()) + '">' +
+      return '<div class="grouplbl">' + esc(g.label) + ' <span class="ln"></span>' + '<span style="color:' + (g.key === 'inventory' ? '#0b7a55' : g.key === 'user' ? '#a4600c' : '#a1520a') + '">' + g.items.length + '</span></div>' +
+        g.items.map(p => '<button class="opt' + (p.key === curKey ? ' on' : '') + '" data-pick-product="' + esc(p.key) + '" data-src="' + esc(p.source || '') + '"' +
+          (p.partner ? ' data-partner="' + esc(p.partner) + '"' : '') +
+          ' data-testid="prod-' + esc(p.key) + '" data-hay="' + esc((p.name + ' ' + p.materialName + ' ' + (p.colors || []).join(' ') + ' ' + (p.partner || '')).toLowerCase()) + '">' +
           '<span class="c">' + g.tag + '</span>' +
-          '<span class="n"><b>' + esc(p.name) + '</b><span>' + esc(p.materialName) + ' · 비중 ' + p.sg + ' · 두께 ' + (p.thicknesses.length ? p.thicknesses.length + '종' : '—') + '</span></span>' +
+          '<span class="n"><b>' + esc(p.name) + '</b><span>' + esc(itemMeta(p)) + '</span></span>' +
           (p.key === curKey ? '<span style="color:#2563eb;font-weight:800">✓</span>' : '') +
         '</button>').join('');
     }).join('') + '</div>' +
@@ -2074,7 +2326,7 @@ function openProductPicker(lineId) {
 
   const w = openSheet({
     title: '제품 선택',
-    sub: cat.linked ? '자재관리 연동 제품 · 직접 등록' : '직접 등록 (자재관리 미연결)',
+    sub: cat.linked ? '자사 재고 · 사급재고(맡긴 거래처) · 직접 등록' : '직접 등록 (자재관리 미연결)',
     body: body,
     onMount(node) {
       const search = node.querySelector('#prodSearch');
@@ -2105,6 +2357,9 @@ function applyProductToLine(key) {
   const line = FORM.lines.find(l => l.id === pickTargetLineId);
   const p = productByKey(key);
   if (!line || !p) return;
+  const cns = p.source === 'consign';
+  line.stockType = cns ? 'consign' : 'own';
+  line.consignPartner = cns ? (p.partner || '') : '';
   line.productKey = p.key;
   line.productSource = p.source;
   line.productId = p.productId;
@@ -2123,6 +2378,12 @@ function applyProductToLine(key) {
     if (line.thickness !== null && !p.thicknesses.some(t => +t === +line.thickness)) line.thickness = null;
     if (line.color && !p.colors.some(c => c === line.color)) line.color = '';
     if (line.widthMm !== null && !p.widths.some(w => +w === +line.widthMm)) line.widthMm = null;
+    /* 사급 품목은 보통 규격이 한 가지뿐 — 비어 있으면 그 규격을 바로 고른다. */
+    if (cns) {
+      if (line.thickness === null && p.thicknesses.length === 1) line.thickness = p.thicknesses[0];
+      if (!line.color && p.colors.length === 1) line.color = p.colors[0];
+      if (line.widthMm === null && p.widths.length === 1) line.widthMm = p.widths[0];
+    }
   }
   recalcLine(line);
   renderLines();
@@ -2141,6 +2402,7 @@ function validateForm() {
     const l = FORM.lines[i];
     const n = i + 1;
     if (!l.productName) return '품목 ' + n + ': 제품을 선택하세요.';
+    if (lineIsConsign(l) && !String(l.consignPartner || '').trim()) return '품목 ' + n + ': 사급 품목의 맡긴 거래처가 없습니다. 제품을 다시 선택하세요.';
     if ((l.trackingMode || 'converted') === 'quantity') {
       if (!(num(l.inputQty) > 0)) return '품목 ' + n + ': 출고 수량을 입력하세요.';
       continue;
@@ -3155,7 +3417,7 @@ function openSchemaSheet() {
     '}';
   openSheet({
     title: '연동 스키마',
-    sub: '자재 재고 앱 v1.0.2 outbounds 레코드',
+    sub: '자재 재고 앱 v1.0.9 outbounds · consignmentEntries 레코드',
     body: '<div class="sec-d">전표 1건은 자재 재고의 출고 <b>품목 수만큼</b> 레코드가 됩니다. 같은 <b>externalLineId</b>가 있으면 새로 만들지 않고 값을 갱신하고, 없어지면 삭제해 재고를 복원합니다.</div>' +
       '<div class="codebox">' + esc(code) + '</div>' +
       '<div class="helpbox"><b>추후 Supabase</b> — 같은 레코드 모양을 그대로 테이블 한 줄로 옮길 수 있게 <b>SyncAdapter</b> 자리를 두었습니다. (localStorage / fileJson / supabase) 동기화 함수는 <b>desiredOutbounds()</b>가 만든 레코드 집합을 대상 저장소에 맞추는 방식이라, 클라우드로 바꿔도 전표·품목 로직은 그대로입니다.</div>' +
@@ -3524,7 +3786,8 @@ window.__FIN = {
   set db(v) { db = v; },
   APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
   normalizeDB, saveDB, renderAll, renderSoft, toast, esc, nowISO,
-  desiredOutbounds, sameOutbound,
+  desiredOutbounds, sameOutbound, desiredConsignUses, sameConsignUse, reconcileConsignList, buildConsignUse,
+  lineIsConsign, lineStockKey,
   invalidate() { catalogCache = null; catalogAt = 0; Inv.invalidate(); }
 };
 
@@ -3534,7 +3797,7 @@ else boot();
 })();
 </script>
 <script>
-/* ===== Supabase 클라우드 동기화 (완성자재 출고현황 v1.0.2) =====
+/* ===== Supabase 클라우드 동기화 (완성자재 출고현황 v1.0.3) =====
    - 원판 재고(panel-inventory)와 같은 Supabase 프로젝트 · 같은 계정을 쓴다.
    - 테이블: finished_outbound_state(이 앱), material_inventory_state(자재 재고 앱)
    - 로그인 전에는 지금처럼 localStorage만 쓰고, 로그인하면 병합해서 올린다. */
@@ -3799,9 +4062,10 @@ else boot();
     });
     want.forEach(function (d) { out.push(d); created++; });
     inv.outbounds = out;
+    var cs = FIN.reconcileConsignList(inv);
     Cloud.invData = inv;
     FIN.invalidate();
-    var changed = created + updated + removed;
+    var changed = created + updated + removed + cs.created + cs.updated + cs.removed;
     FIN.db.sync = Object.assign({ at: FIN.nowISO(), ok: true, mode: 'cloud', created: created, updated: updated, removed: removed, msg: '' }, { unchanged: unchanged });
     FIN.saveDB(true);
     FIN.renderAll();
