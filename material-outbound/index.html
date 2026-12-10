@@ -515,6 +515,9 @@ input.inp[type=date],input.inp[type=month]{padding-right:10px}
 .mtag.basic{background:#f1f4f8;color:#6b7482}
 .mtag.user{background:#fdf2e3;color:#a4600c}
 .mtag.cns{background:#fff1e0;color:#a1520a;border:1px solid #f6dcbe}
+.mtag.free{background:#eceff5;color:#4b5563;border:1px solid #d9e0ea}
+.qbox .u{font-size:12px;font-weight:800;color:var(--blue-d);white-space:nowrap;flex:none}
+.freebox{background:#f7f8fb;border:1px dashed #d6dde8;border-radius:13px;padding:10px}
 .more{text-align:center;font-size:11px;color:var(--tx3);font-weight:700;padding:12px 0 2px;display:block;width:100%}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -750,7 +753,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
             <div class="warnbox" id="stockWarn"><span>⚠</span><span id="stockWarnText"></span></div>
             <div class="errline" id="formErr"></div>
             <button class="btn mt12" id="btnSave" data-testid="save-doc">전표 등록</button>
-            <div class="note mt12"><i class="i">i</i><span><b>저장하면 자재 관리에 출고로 반영됩니다.</b> 자사 품목은 출고 기록이 생기고 재고에서 차감되며, <b>사급 품목</b>은 맡긴 거래처의 사급재고에서 차감됩니다. 수정·삭제도 함께 반영됩니다.</span></div>
+            <div class="note mt12"><i class="i">i</i><span><b>저장하면 자재 관리에 출고로 반영됩니다.</b> 자사 품목은 출고 기록이 생기고 재고에서 차감되며, <b>사급 품목</b>은 맡긴 거래처의 사급재고에서 차감됩니다. 수정·삭제도 함께 반영됩니다. <b>재고 미연동(출고전용)</b> 품목은 이 앱에만 기록되고 자재관리는 건드리지 않습니다.</span></div>
           </div>
         </div>
 
@@ -844,7 +847,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
         <div class="card-h">
           <div><div class="t">요약 읽는 법</div></div>
         </div>
-        <div class="note" style="margin-top:4px"><i class="i">i</i><span>출고량은 품목별 <b>무게(kg)</b> 합계이고, 면적(㎡)과 길이(m)는 두께·판폭·비중으로 환산한 값입니다. 선택한 달의 업체별 표는 <b>위 필터의 기간과 무관하게</b> 그 달 전체를 셉니다.</span></div>
+        <div class="note" style="margin-top:4px"><i class="i">i</i><span>출고량은 품목별 <b>무게(kg)</b> 합계이고, 면적(㎡)과 길이(m)는 두께·판폭·비중으로 환산한 값입니다. <b>재고 미연동(출고전용)</b> 품목은 무게 합계에서 빠지고 입력한 ㎡ · m · EA(장)로만 집계됩니다. 선택한 달의 업체별 표는 <b>위 필터의 기간과 무관하게</b> 그 달 전체를 셉니다.</span></div>
       </div>
     </section>
   </main>
@@ -859,7 +862,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   완성자재 출고현황 웹앱 v1.0.3
+   완성자재 출고현황 웹앱 v1.0.4
    - 발주날짜 · 업체명 · 출고날짜 · 출고품목(다품목 행 추가) · 무게/면적/길이 3방향 환산
    - 자재 재고 기록 웹앱(material-inventory:data:v1)과 localStorage 연동
      · 출고 입력/수정/삭제 → outbounds 멱등 upsert / 갱신 / 제거 (재고 자동 차감·복원)
@@ -870,10 +873,14 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
    - v1.0.3: 자재관리의 사급재고(맡긴 거래처별) 품목도 골라 출고 — 품목 선택에 `자사 / 사급 · 업체명`
      구분 표시, 사급 잔량(kg · ㎡ · m)과 출고 후 잔량 표시, 저장하면 자재관리 사급재고에서 자동 차감
      (전표 수정·삭제 시 차감분 복원). 사급 출고는 일반(자사) 재고에 절대 섞이지 않는다.
+   - v1.0.4: `재고 미연동(출고 기록 전용)` 품목 구분 추가 — 자재관리 입고판·출고판·집계판·사급재고·
+     적재대 실사 어디에도 취합·차감되지 않는 출고 기록 전용 품목(기본 예시 `복합판넬` · `컴포즈`).
+     단위는 ㎡(기본) · m · EA(장) 중 선택 입력, 품목은 ⚙ 설정 › 재고 미연동 품목에서 추가·수정·삭제.
+     같은 전표에 자사 · 사급 · 출고전용 품목을 섞거나 단독으로 넣을 수 있다.
    ======================================================================== */
 
 const APP_ID = 'finished-outbound';
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'finished-outbound:data:v1';
 const LS_UI = 'finished-outbound:ui:v1';
@@ -949,9 +956,11 @@ function newDB() {
     createdAt: t, updatedAt: t, changedAt: t,
     settings: { autoSync: true },
     products: [],
+    freeProducts: [],
     docs: [],
     trash: [],
     productTombstones: {},
+    freeTombstones: {},
     migrations: {},
     sync: { at: null, ok: null, mode: null, created: 0, updated: 0, removed: 0, msg: '' }
   };
@@ -966,7 +975,7 @@ function normalizeLine(l) {
     productKey: '', productSource: '', productId: '', productName: '',
     materialId: '', materialCode: '', materialName: '', specificGravity: 0,
     trackingMode: 'converted', unit: null,
-    stockType: 'own', consignPartner: '',
+    stockType: 'own', consignPartner: '', spec: '', sheetM2: null,
     thickness: null, color: '', widthMm: null,
     inputQty: null, inputUnit: 'kg',
     netWeightKg: 0, areaM2: 0, lengthM: 0, quantity: null,
@@ -979,6 +988,8 @@ function normalizeLine(l) {
   else line.thickness = null;
   if (line.widthMm !== null && line.widthMm !== undefined && line.widthMm !== '') line.widthMm = +line.widthMm;
   else line.widthMm = null;
+  if (line.sheetM2 !== null && line.sheetM2 !== undefined && line.sheetM2 !== '') line.sheetM2 = +line.sheetM2;
+  else line.sheetM2 = null;
   return line;
 }
 
@@ -1014,17 +1025,67 @@ function normalizeDB(raw) {
     id: uid('fpr'), name: '', materialName: '', materialCode: '', specificGravity: 0,
     thicknesses: [], colors: [], widths: [], enabled: true, createdAt: nowISO()
   }, p));
+  if (!Array.isArray(d.freeProducts)) d.freeProducts = [];
+  d.freeProducts = d.freeProducts.filter(p => p && p.name).map(normalizeFreeProduct);
+  d.freeTombstones = Object.assign({}, d.freeTombstones || {});
+  seedFreeProducts(d);
   return d;
 }
+
+/* ========================================================================
+   재고 미연동(출고 기록 전용) 품목
+   · 자재관리 입고판 · 출고판 · 집계판 · 사급재고 · 적재대 실사 어디에도 넣지 않는다.
+   · 이 앱 안에서만 쓰는 품목이라 단위(㎡ · m · EA(장))와 규격을 직접 정한다.
+   ======================================================================== */
+const FREE_UNIT_LABEL = { area: '㎡', length: 'm', qty: 'EA(장)' };
+const FREE_UNIT_OPTIONS = [['area', '㎡'], ['length', 'm'], ['qty', 'EA(장)']];
+const FREE_DEFAULT_PRODUCTS = [
+  { id: 'ffp_panel', name: '복합판넬', defaultUnit: 'm2' },
+  { id: 'ffp_compo', name: '컴포즈', defaultUnit: 'm2' }
+];
+const FREE_DEFAULT_UNIT = { m2: 'area', m: 'length', ea: 'qty' };
+
+function normalizeFreeProduct(p) {
+  const src = Object.assign({}, p || {});
+  let unit = src.defaultUnit || src.unit || 'm2';
+  unit = (unit === 'length' || unit === 'm') ? 'm' : (unit === 'qty' || unit === 'ea' || unit === 'EA') ? 'ea' : 'm2';
+  return {
+    id: String(src.id || uid('ffp')), name: String(src.name || ''),
+    defaultUnit: unit,
+    widthMm: (+src.widthMm > 0 ? +src.widthMm : null),
+    sheetM2: (+src.sheetM2 > 0 ? +src.sheetM2 : null),
+    memo: String(src.memo || ''), enabled: src.enabled !== false,
+    createdAt: src.createdAt || nowISO(), updatedAt: src.updatedAt || src.createdAt || nowISO()
+  };
+}
+
+/* 처음 한 번만 기본 예시(복합판넬 · 컴포즈)를 넣는다. 사용자가 지우면 다시 들어오지 않는다. */
+function seedFreeProducts(d) {
+  d = d || db;
+  if (!d || (d.migrations && d.migrations.freeProductsV104)) return 0;
+  if (!Array.isArray(d.freeProducts)) d.freeProducts = [];
+  const have = new Set(d.freeProducts.map(p => norm(p && p.name)));
+  let added = 0;
+  FREE_DEFAULT_PRODUCTS.forEach(def => {
+    if (have.has(norm(def.name))) return;
+    if ((d.freeTombstones || {})[def.id]) return;
+    d.freeProducts.push(normalizeFreeProduct({ id: def.id, name: def.name, defaultUnit: def.defaultUnit }));
+    added++;
+  });
+  d.migrations = Object.assign({}, d.migrations || {}, { freeProductsV104: nowISO() });
+  return added;
+}
+
+function freeProductById(id) { return (db.freeProducts || []).find(p => p.id === id) || null; }
 
 function loadDB() {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return newDB();
+    if (!raw) return normalizeDB(null);
     return normalizeDB(JSON.parse(raw));
   } catch (e) {
     console.warn('저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
-    return newDB();
+    return normalizeDB(null);
   }
 }
 
@@ -1355,12 +1416,26 @@ function userCatalog() {
 }
 
 let catalogCache = null, catalogAt = 0;
+
+/* 재고 미연동(출고 기록 전용) 품목 — 이 앱에만 있고 자재관리에는 없음 */
+function freeCatalog() {
+  return (db.freeProducts || []).filter(p => p && p.enabled !== false).map(p => ({
+    key: 'free:' + p.id, source: 'free', productId: p.id, name: p.name,
+    materialId: '', materialCode: '', materialName: '', sg: 0,
+    thicknesses: [], colors: [], widths: [],
+    trackingMode: 'free', unit: FREE_DEFAULT_UNIT[p.defaultUnit] || 'area',
+    defaultUnit: p.defaultUnit || 'm2', freeWidthMm: +p.widthMm || 0, freeSheetM2: +p.sheetM2 || 0,
+    memo: p.memo || ''
+  }));
+}
+
 function catalog() {
   const now = Date.now();
   if (catalogCache && now - catalogAt < 900) return catalogCache;
   const inv = invCatalog();
   const user = userCatalog();
   const cns = inv.ok ? Consign.items() : [];
+  const free = freeCatalog();
   const seen = new Set();
   const all = [];
   const add = p => {
@@ -1372,7 +1447,9 @@ function catalog() {
   inv.products.forEach(add);   // 자재관리 연동 (자사 재고)
   /* 사급은 같은 제품이라도 맡긴 거래처마다 잔량이 달라 거래처별로 모두 올린다. */
   cns.forEach(p => { all.push(p); });
-  catalogCache = { all, inv: inv.products, builtin: [], user, cns, linked: inv.ok, source: inv.source, imported: !!inv.imported };
+  /* 재고 미연동은 자재관리 제품과 이름이 겹쳐도 따로 고를 수 있어야 하므로 항상 올린다. */
+  free.forEach(p => { all.push(p); });
+  catalogCache = { all, inv: inv.products, builtin: [], user, cns, free, linked: inv.ok, source: inv.source, imported: !!inv.imported };
   catalogAt = now;
   return catalogCache;
 }
@@ -1389,12 +1466,27 @@ function lineProduct(line) {
     materialName: line.materialName || '', sg: +line.specificGravity || 0,
     thicknesses: [], colors: [], widths: [],
     trackingMode: line.trackingMode || 'converted', unit: line.unit || null,
-    partner: line.consignPartner || '', stockType: line.stockType || 'own'
+    partner: line.consignPartner || '', stockType: line.stockType || 'own',
+    spec: line.spec || '', freeWidthMm: +line.widthMm || 0, freeSheetM2: +line.sheetM2 || 0
   };
 }
 
 /* 이 품목 줄이 사급(맡긴 거래처) 재고를 쓰는지 */
 function lineIsConsign(line) { return (line && line.stockType) === 'consign'; }
+/* 이 품목 줄이 재고 미연동(출고 기록 전용)인지 — 자재관리에 절대 넣지 않는다. */
+function lineIsFree(line) { return (line && line.stockType) === 'free'; }
+function freeUnitKey(line) {
+  const u = line && line.inputUnit;
+  return (u === 'length' || u === 'qty') ? u : 'area';
+}
+function freeUnitLabel(line) { return FREE_UNIT_LABEL[freeUnitKey(line)]; }
+/* 품목 줄의 재고 구분 — 자사 / 사급 / 출고전용 */
+function lineStockType(line) {
+  if (lineIsFree(line)) return 'free';
+  if (lineIsConsign(line)) return 'consign';
+  return 'own';
+}
+const STOCK_TYPE_LABEL = { own: '자사', consign: '사급', free: '출고전용' };
 
 /* 사급재고 키 — 자재관리와 같은 규칙(productId|두께|색상) */
 function lineStockKey(line) {
@@ -1407,6 +1499,7 @@ function lineStockKey(line) {
 function lineBalance(line, asOf) {
   asOf = asOf || FORM.date || todayStr();
   const exclude = { excludeOrderId: FORM.editId };
+  if (lineIsFree(line)) return { isFree: true, isConsign: false, key: '', bal: null };
   if (lineIsConsign(line)) {
     return { isConsign: true, key: lineStockKey(line), bal: Consign.balance(line.consignPartner, lineStockKey(line), asOf, exclude) };
   }
@@ -1439,6 +1532,7 @@ function recalcLine(line) {
     line.quantity = (line.inputUnit === 'qty' || !line.inputUnit) ? (num(line.inputQty) || null) : null;
     return;
   }
+  if (lineIsFree(line)) { recalcFreeLine(line); return; }
   const b = lineBasis(line);
   const q = num(line.inputQty);
   if (!b || q === null || q <= 0) { line.netWeightKg = 0; line.areaM2 = 0; line.lengthM = 0; return; }
@@ -1449,18 +1543,70 @@ function recalcLine(line) {
 }
 
 function lineUnitLabel(line) {
+  if (lineIsFree(line)) return freeUnitLabel(line);
   return line.trackingMode === 'quantity' ? (line.unit || 'EA') : 'kg';
 }
+/* 재고 미연동 — 무게 없이 면적(㎡) · 길이(m) · 수량(EA) 만 쓴다.
+   판폭(mm)이 있으면 ㎡ ↔ m, 장당 면적(㎡)이 있으면 ㎡ ↔ EA(장) 이 서로 환산된다. */
+function recalcFreeLine(line) {
+  line.netWeightKg = 0;
+  const q = num(line.inputQty);
+  const wM = (+line.widthMm || 0) / 1000;
+  const per = +line.sheetM2 || 0;
+  if (q === null || q <= 0) { line.areaM2 = 0; line.lengthM = 0; line.quantity = null; return; }
+  const u = freeUnitKey(line);
+  if (u === 'length') {
+    line.lengthM = r3(q);
+    line.areaM2 = wM > 0 ? r3(q * wM) : 0;
+    line.quantity = (per > 0 && line.areaM2 > 0) ? r3(line.areaM2 / per) : null;
+  } else if (u === 'qty') {
+    line.quantity = r3(q);
+    line.areaM2 = per > 0 ? r3(q * per) : 0;
+    line.lengthM = (wM > 0 && line.areaM2 > 0) ? r3(line.areaM2 / wM) : 0;
+  } else {
+    line.areaM2 = r3(q);
+    line.lengthM = wM > 0 ? r3(q / wM) : 0;
+    line.quantity = per > 0 ? r3(q / per) : null;
+  }
+}
 function lineQtyText(line) {
+  if (lineIsFree(line)) return fmtKg(line.inputQty) + ' ' + freeUnitLabel(line);
   if (line.trackingMode === 'quantity') return (line.quantity ? fmtKg(line.quantity) : '0') + ' ' + lineUnitLabel(line);
   return fmtKg(line.netWeightKg) + ' kg · ' + fmtM2(line.areaM2) + ' ㎡ · ' + fmtM(line.lengthM) + ' m';
 }
 
+/* 목록·상세에서 쓰는 구분 배지 · 규격 · 수량 표기 */
+function lineBadgeHtml(l) {
+  if (lineIsFree(l)) return '<i class="mtag free">출고전용</i>';
+  if (lineIsConsign(l)) return '<i class="mtag cns">사급 ' + esc(l.consignPartner || '') + '</i>';
+  return '';
+}
+function lineSpecText(l) {
+  if (lineIsFree(l)) return (l.spec || freeUnitLabel(l) + ' 기준');
+  if (l.trackingMode === 'quantity') return '수량형 · ' + (l.unit || 'EA');
+  return fmtT(l.thickness) + 'T · ' + (l.color || '');
+}
+function lineMainQtyText(l) {
+  if (lineIsFree(l)) return fmtKg(l.inputQty) + ' ' + freeUnitLabel(l);
+  if (l.trackingMode === 'quantity') return fmtKg(l.quantity) + ' ' + (l.unit || 'EA');
+  return fmtKg(l.netWeightKg) + 'kg';
+}
+
 function docTotals(doc) {
-  const t = { kg: 0, m2: 0, m: 0, qty: 0, lines: 0, qtyUnits: {} };
+  const t = { kg: 0, m2: 0, m: 0, qty: 0, lines: 0, freeLines: 0, qtyUnits: {} };
   (doc.lines || []).forEach(l => {
     if (!l.productName) return;
     t.lines++;
+    if (lineIsFree(l)) {
+      /* 출고전용은 무게 합계에서 빠지고 면적 · 길이 · 수량으로만 잡힌다. */
+      t.freeLines++;
+      t.m2 += +l.areaM2 || 0; t.m += +l.lengthM || 0;
+      if (freeUnitKey(l) === 'qty') {
+        const u = FREE_UNIT_LABEL.qty;
+        t.qtyUnits[u] = (t.qtyUnits[u] || 0) + (+l.quantity || 0);
+      }
+      return;
+    }
     if (l.trackingMode === 'quantity') { t.qtyUnits[l.unit || 'EA'] = (t.qtyUnits[l.unit || 'EA'] || 0) + (+l.quantity || 0); }
     else { t.kg += +l.netWeightKg || 0; t.m2 += +l.areaM2 || 0; t.m += +l.lengthM || 0; }
   });
@@ -1549,6 +1695,7 @@ function desiredOutbounds() {
     (doc.lines || []).forEach((line, i) => {
       if (!line.productName) return;
       if (lineIsConsign(line)) return;   /* 사급 출고는 자사(일반) 재고에 넣지 않는다. */
+      if (lineIsFree(line)) return;      /* 재고 미연동(출고전용)은 자재관리에 아무것도 쓰지 않는다. */
       if (!line.trackingMode || line.trackingMode !== 'quantity') {
         if (!(+line.thickness > 0) || !(+line.widthMm > 0) || !(+line.netWeightKg > 0)) return;
       } else if (!(+line.quantity > 0)) return;
@@ -1782,8 +1929,9 @@ function renderLinkStatus() {
     if (st.mode === 'cloud' || st.mode === 'local') {
       const recs = Inv.ourRecords(st.data);
       const cnsRecs = (st.data.consignmentEntries || []).filter(r => r && r.source === 'finished-outbound');
+      const freeRecs = linesFlat(db.docs).filter(x => lineIsFree(x.line)).length;
       const last = db.sync && db.sync.at ? new Date(db.sync.at) : null;
-      card.innerHTML = '<div class="linkmini"><i class="dot ok"></i><div><b>재고 앱과 연결됨</b><span>제품 ' + st.count + '개 · 연동 출고 ' + recs.length + '건 · 사급 사용 ' + cnsRecs.length + '건</span></div></div>' +
+      card.innerHTML = '<div class="linkmini"><i class="dot ok"></i><div><b>재고 앱과 연결됨</b><span>제품 ' + st.count + '개 · 연동 출고 ' + recs.length + '건 · 사급 사용 ' + cnsRecs.length + '건' + (freeRecs ? ' · 출고전용 ' + freeRecs + '줄(연동 제외)' : '') + '</span></div></div>' +
         '<div class="l3" style="margin-top:9px"><div><span>마지막 동기화</span><b style="font-size:12.5px">' + (last ? pad2(last.getMonth() + 1) + '-' + pad2(last.getDate()) + ' ' + pad2(last.getHours()) + ':' + pad2(last.getMinutes()) : '—') + '</b></div>' +
         '<div><span>대기 중</span><b style="font-size:12.5px">' + (st.pending ? '있음' : '없음') + '</b></div>' +
         '<div><span>모드</span><b style="font-size:12.5px">자동</b></div></div>' +
@@ -2003,6 +2151,9 @@ function convKfHtml(line, i, u, label, unit) {
 /* 품목별 현재고 — 자사는 자재관리 재고(입고 − 출고), 사급은 맡긴 거래처별 사급 잔량을 보여 준다. */
 function lineStockBody(line) {
   const cns = lineIsConsign(line);
+  if (lineIsFree(line)) {
+    return '<div class="lsrow"><span class="k">재고</span><span class="v dim">미연동 · 출고 기록만 남습니다 (자재관리 재고는 바뀌지 않음)</span></div>';
+  }
   const label = cns ? '사급 잔량' : '현재고';
   const labelGa = cns ? '이' : '가';
   const dim = txt => '<div class="lsrow"><span class="k">' + label + '</span><span class="v dim">' + txt + '</span></div>';
@@ -2035,6 +2186,35 @@ function lineStockHtml(line, i) {
   return '<div class="lstock" data-lstock="' + line.id + '" data-testid="line' + i + '-stock">' + lineStockBody(line) + '</div>';
 }
 
+/* ---------- 재고 미연동 품목 입력 — 단위(㎡ · m · EA(장))를 골라 수량을 넣는다 ---------- */
+function freeBodyHtml(line, i) {
+  const unit = freeUnitKey(line);
+  const chips = FREE_UNIT_OPTIONS.map(o =>
+    '<button type="button" class="chip' + (unit === o[0] ? ' on' : '') + '" data-line-freeunit="' + line.id + '" data-u="' + o[0] + '" data-testid="line' + i + '-funit-' + o[0] + '">' + o[1] + '</button>').join('');
+  const val = (line.inputQty === null || line.inputQty === undefined) ? '' : esc(String(line.inputQty));
+  return '<div class="fgrp"><div class="lbl"><span>규격</span><span class="rt">선택 · 전표에 함께 기록</span></div>' +
+      '<input class="inp" data-line="' + line.id + '" data-f="spec" data-testid="line' + i + '-spec" autocomplete="off" placeholder="예: 50T 백색 (선택)" style="height:40px;font-size:13px" value="' + esc(line.spec || '') + '"></div>' +
+    '<div class="fgrp"><div class="lbl"><span>단위</span><span class="rt">면적 · 길이 · 장</span></div>' +
+      '<div class="chips">' + chips + '</div></div>' +
+    '<div class="fgrp"><div class="lbl"><span>출고량</span><span class="rt">' + esc(freeUnitLabel(line)) + ' 기준</span></div>' +
+      '<div class="qbox"><input data-line="' + line.id + '" data-f="freeqty" data-testid="line' + i + '-qty" inputmode="decimal" autocomplete="off" placeholder="0" value="' + val + '"><span class="u">' + esc(freeUnitLabel(line)) + '</span></div>' +
+      '<div class="hintline" data-freefx="' + line.id + '">' + freeFxHtml(line) + '</div></div>';
+}
+
+function freeFxHtml(line) {
+  const wMm = +line.widthMm || 0, per = +line.sheetM2 || 0;
+  const parts = [];
+  if (+line.areaM2 > 0) parts.push(fmtM2(line.areaM2) + ' ㎡');
+  if (+line.lengthM > 0) parts.push(fmtM(line.lengthM) + ' m');
+  if (+line.quantity > 0) parts.push(fmtKg(line.quantity) + ' ' + FREE_UNIT_LABEL.qty);
+  const shown = parts.length ? '= ' + parts.join(' = ') : '';
+  const basis = [];
+  if (wMm) basis.push('판폭 ' + nf(wMm) + 'mm');
+  if (per) basis.push('장당 ' + nf(per, 3) + '㎡');
+  if (!basis.length) return shown + (shown ? ' · ' : '') + '판폭이나 장당 면적을 정하면 m · ' + FREE_UNIT_LABEL.qty + '으로도 환산됩니다 (⚙ 설정 › 재고 미연동 품목).';
+  return shown + (shown ? ' · ' : '') + basis.join(' · ');
+}
+
 function renderLines() {
   const box = $('#lines');
   if (!box) return;
@@ -2043,31 +2223,39 @@ function renderLines() {
     const hasProduct = !!line.productName;
     const qtyType = line.trackingMode === 'quantity';
     const cns = lineIsConsign(line);
-    const srcTag = cns ? '<i class="mtag cns" data-testid="line' + i + '-src">사급 · ' + esc(line.consignPartner || '거래처 미지정') + '</i>'
+    const free = lineIsFree(line);
+    const srcTag = free ? '<i class="mtag free" data-testid="line' + i + '-src">출고전용</i>'
+      : cns ? '<i class="mtag cns" data-testid="line' + i + '-src">사급 · ' + esc(line.consignPartner || '거래처 미지정') + '</i>'
       : p.source === 'inventory' ? '<i class="mtag src" data-testid="line' + i + '-src">자사</i>'
       : p.source === 'builtin' ? '<i class="mtag basic">기존</i>'
         : p.source === 'user' ? '<i class="mtag user">직접</i>' : '';
-    const sgTxt = hasProduct ? (p.materialName + (p.sg ? ' · 비중 ' + p.sg : '')) : '';
+    const sgTxt = free
+      ? [line.spec, '기본 ' + (FREE_UNIT_LABEL[FREE_DEFAULT_UNIT[(p.defaultUnit || 'm2')]] || '㎡')].filter(Boolean).join(' · ')
+      : hasProduct ? (p.materialName + (p.sg ? ' · 비중 ' + p.sg : '')) : '';
     const matHint = !hasProduct
       ? '제품을 고르면 재질 · 비중이 자동으로 적용됩니다.'
-      : cns
-        ? (p.materialName
-          ? '사급 재고 · 맡긴 거래처 <b>' + esc(line.consignPartner || '') + '</b> · ' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + ' · 비중 ' + esc(p.sg) + ' · 저장하면 자재관리의 사급재고에서 자동 차감됩니다'
-          : '사급 품목입니다. 연결된 재질이 없어 무게 · 면적 · 길이 환산이 되지 않습니다.')
-        : (p.materialName
-          ? '연결된 재질 <b>' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + '</b> · 비중 ' + esc(p.sg) + ' · 제품 · 규격은 자재관리에서 관리'
-          : '이 제품에 연결된 재질이 없습니다. 자재관리의 재질 기준을 확인하세요.');
+      : free
+        ? '재고 미연동(출고 기록 전용) 품목입니다 · 자재관리의 입고판 · 출고판 · 집계판 · 사급재고 · 적재대 실사 <b>어디에도 반영되지 않습니다</b>.'
+        : cns
+          ? (p.materialName
+            ? '사급 재고 · 맡긴 거래처 <b>' + esc(line.consignPartner || '') + '</b> · ' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + ' · 비중 ' + esc(p.sg) + ' · 저장하면 자재관리의 사급재고에서 자동 차감됩니다'
+            : '사급 품목입니다. 연결된 재질이 없어 무게 · 면적 · 길이 환산이 되지 않습니다.')
+          : (p.materialName
+            ? '연결된 재질 <b>' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + '</b> · 비중 ' + esc(p.sg) + ' · 제품 · 규격은 자재관리에서 관리'
+            : '이 제품에 연결된 재질이 없습니다. 자재관리의 재질 기준을 확인하세요.');
     const colorRt = hasProduct
       ? ((p.colors || []).length + '색 · ' + ((p.colors || []).slice(0, 3).join(' · ') || '—') + ((p.colors || []).length > 3 ? ' 외' : ''))
       : '제품에 등록된 색상';
-    const prodRt = hasProduct
-      ? (srcTag.replace(/<[^>]+>/g, '') + ' · 두께 ' + ((p.thicknesses || []).length ? (p.thicknesses || []).length + '종' : '—') + ' · 색상 ' + ((p.colors || []).length ? (p.colors || []).length + '색' : '—'))
-      : '제품 기준';
+    const prodRt = free
+      ? ('출고전용 · 기본 단위 ' + (FREE_UNIT_LABEL[FREE_DEFAULT_UNIT[(p.defaultUnit || 'm2')]] || '㎡'))
+      : hasProduct
+        ? (srcTag.replace(/<[^>]+>/g, '') + ' · 두께 ' + ((p.thicknesses || []).length ? (p.thicknesses || []).length + '종' : '—') + ' · 색상 ' + ((p.colors || []).length ? (p.colors || []).length + '색' : '—'))
+        : '제품 기준';
     const unitOpts = qtyType
       ? ['EA', 'BOX', 'ROLL', '포', '개'].map(u => '<option value="' + u + '"' + ((line.unit || 'EA') === u ? ' selected' : '') + '>' + u + '</option>').join('')
       : '';
     const customW = (+line.widthMm > 0 && !(p.widths || []).some(w => +w === +line.widthMm)) ? String(line.widthMm) : '';
-    return '<div class="linecard' + (line.id === lastFreshLineId ? ' fresh' : '') + '" data-linecard="' + line.id + '" data-testid="line-' + i + '" data-src="' + (cns ? 'consign' : 'own') + '"' +
+    return '<div class="linecard' + (line.id === lastFreshLineId ? ' fresh' : '') + '" data-linecard="' + line.id + '" data-testid="line-' + i + '" data-src="' + lineStockType(line) + '"' +
       (cns ? ' data-partner="' + esc(line.consignPartner || '') + '"' : '') + '>' +
       '<div class="lc-h">' +
         '<span class="ln">품목 <b>' + (i + 1) + '</b></span>' +
@@ -2079,11 +2267,11 @@ function renderLines() {
         '<div class="lbl"><span>제품</span><span class="rt">' + esc(prodRt) + '</span></div>' +
         '<button class="field" data-line-pick="' + line.id + '" data-testid="line' + i + '-product">' +
           '<span class="val' + (hasProduct ? '' : ' ph') + '">' + (hasProduct ? esc(line.productName) : '제품을 선택하세요') + '</span>' +
-          (hasProduct ? '<span class="hint">' + esc((p.materialName || '재질 없음') + (p.sg ? ' · 비중 ' + p.sg : '')) + '</span>' : '') +
+          (hasProduct ? '<span class="hint">' + esc(free ? ('단위 ' + freeUnitLabel(line)) : ((p.materialName || '재질 없음') + (p.sg ? ' · 비중 ' + p.sg : ''))) + '</span>' : '') +
           '<span class="chev"></span></button>' +
         '<div class="hintline">' + matHint + '</div>' +
       '</div>' +
-      (qtyType
+      (free ? freeBodyHtml(line, i) : qtyType
         ? '<div class="fgrp"><div class="lbl"><span>수량</span><span class="rt">단순 수량 · 환산 없음</span></div>' +
             '<div class="qbox"><input data-line="' + line.id + '" data-f="qty" data-testid="line' + i + '-qty" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (line.inputQty === null || line.inputQty === undefined ? '' : esc(String(line.inputQty))) + '">' +
               '<select data-line="' + line.id + '" data-f="unit" data-testid="line' + i + '-unit">' + unitOpts + '</select></div>' +
@@ -2120,6 +2308,13 @@ function updateLineConv(line) {
   const card = $('[data-linecard="' + line.id + '"]');
   if (!card) return;
   updateLineStock(line);
+  if (lineIsFree(line)) {
+    const fin = card.querySelector('[data-f="freeqty"]');
+    if (fin && document.activeElement !== fin) fin.value = (line.inputQty === null || line.inputQty === undefined || line.inputQty === '') ? '' : String(line.inputQty);
+    const ffx = card.querySelector('[data-freefx]');
+    if (ffx) ffx.innerHTML = freeFxHtml(line);
+    return;
+  }
   if ((line.trackingMode || 'converted') === 'quantity') return;
   card.querySelectorAll('[data-f="conv"]').forEach(inp => {
     const u = inp.dataset.u;
@@ -2191,8 +2386,9 @@ function renderDocSummary() {
   const box = $('#docSummary');
   if (!box) return;
   const t = docTotals(docDraft());
-  const conv = FORM.lines.filter(l => l.productName && l.trackingMode !== 'quantity').length;
+  const conv = FORM.lines.filter(l => l.productName && l.trackingMode !== 'quantity' && !lineIsFree(l)).length;
   const qtyLines = FORM.lines.filter(l => l.productName && l.trackingMode === 'quantity');
+  const freeLines = FORM.lines.filter(l => l.productName && lineIsFree(l));
   const parts = [];
   parts.push('<div class="sumbig"><div><div class="k">전표 합계</div><div class="v">' + fmtKg(t.kg) + '<i>kg</i></div></div>' +
     '<div class="c">' + (FORM.company ? esc(FORM.company) : '업체 미입력') + '<br>' + (FORM.date ? dateParts(FORM.date).md + ' 출고' : '출고일 미입력').replace(/</g, '&lt;') + '</div></div>');
@@ -2207,14 +2403,23 @@ function renderDocSummary() {
     parts.push('<div class="l3" style="margin-top:7px"><div style="grid-column:1/-1"><span>수량형 품목</span><b style="font-size:13.5px">' +
       Object.keys(byUnit).map(u => fmtKg(byUnit[u]) + ' ' + u).join(' · ') + '</b></div></div>');
   }
+  if (freeLines.length) {
+    const freeParts = freeLines.map(l => fmtKg(l.inputQty) + ' ' + freeUnitLabel(l));
+    const freeQty = freeLines.filter(l => freeUnitKey(l) === 'qty').reduce((s, l) => s + (+l.quantity || 0), 0);
+    parts.push('<div class="l3" style="margin-top:7px"><div style="grid-column:1/-1"><span>출고전용 (재고 미연동)</span><b style="font-size:13.5px">' +
+      esc(freeParts.join(' · ')) + (freeQty > 0 ? ' <i class="tag">' + fmtKg(r3(freeQty)) + ' ' + FREE_UNIT_LABEL.qty + '</i>' : '') + '</b></div></div>');
+  }
   parts.push(renderStockPreview());
   box.innerHTML = parts.join('');
   renderStockWarn();
 }
 
 function renderStockPreview() {
-  const ready = FORM.lines.filter(l => l.productName && ((l.trackingMode === 'quantity' && +l.quantity > 0) || (+l.netWeightKg > 0)));
-  if (!ready.length) return '<div class="hintline" style="margin-top:9px">품목과 출고량을 넣으면 재고에서 얼마가 빠지는지 표시됩니다.</div>';
+  const ready = FORM.lines.filter(l => l.productName && !lineIsFree(l) && ((l.trackingMode === 'quantity' && +l.quantity > 0) || (+l.netWeightKg > 0)));
+  if (!ready.length) return '<div class="hintline" style="margin-top:9px">' +
+    (FORM.lines.some(l => l.productName && lineIsFree(l))
+      ? '출고전용 품목은 재고에서 빠지는 양이 없습니다(재고 미연동).'
+      : '품목과 출고량을 넣으면 재고에서 얼마가 빠지는지 표시됩니다.') + '</div>';
   if (!invSource().ok) {
     return '<div class="hintline" style="margin-top:9px">자재 재고 앱 데이터를 연결하면 <b>출고 후 재고</b>까지 표시됩니다. (⚙ 설정 › 연동)</div>';
   }
@@ -2245,6 +2450,7 @@ function renderStockWarn() {
   const over = [];
   FORM.lines.forEach(l => {
     if (!l.productName) return;
+    if (lineIsFree(l)) return;   /* 재고 미연동은 잔량 경고가 없다. */
     const cns = lineIsConsign(l);
     if (l.trackingMode === 'quantity') {
       if (!(+l.quantity > 0)) return;
@@ -2297,9 +2503,18 @@ function openProductPicker(lineId) {
   ].concat(Array.from(cnsGroups.entries()).map(([partner, items]) => ({
     key: 'consign:' + partner, label: '사급재고 · ' + partner + ' (맡긴 거래처)', items: items, tag: '사급', cls: 'cns'
   }))).concat([
+    { key: 'free', label: '재고 미연동 · 출고 기록 전용', items: cat.free || [], tag: '출고전용', cls: 'free' },
     { key: 'user', label: '직접 등록', items: cat.user, tag: '직접', cls: 'user' }
   ]);
   const itemMeta = p => {
+    if (p.source === 'free') {
+      const bits = ['재고 미연동', '기본 ' + (FREE_UNIT_LABEL[FREE_DEFAULT_UNIT[(p.defaultUnit || 'm2')]] || '㎡')];
+      const wMm = +p.freeWidthMm || 0, per = +p.freeSheetM2 || 0;
+      if (wMm) bits.push('판폭 ' + nf(wMm) + 'mm');
+      if (per) bits.push('장당 ' + nf(per, 3) + '㎡');
+      if (p.memo) bits.push(p.memo);
+      return bits.join(' · ');
+    }
     if (p.source === 'consign') {
       const stockTxt = p.trackingMode === 'quantity'
         ? fmtKg(p.stockQty) + ' ' + (p.unit || 'EA')
@@ -2312,12 +2527,13 @@ function openProductPicker(lineId) {
     '<div class="searchbox"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17" stroke-linecap="round"/></svg>' +
     '<input id="prodSearch" data-testid="product-search" placeholder="제품명 · 재질 · 색상 · 사급 거래처 검색"></div>' +
     '<button class="opt act" data-new-product="1" data-testid="new-product">＋ 새 제품 직접 등록</button>' +
+    '<button class="opt act" data-manage-free="1" data-testid="manage-free">＋ 재고 미연동 품목 관리</button>' +
     '<div id="prodGroups">' + groups.map(g => {
       if (!g.items.length) return '';
-      return '<div class="grouplbl">' + esc(g.label) + ' <span class="ln"></span>' + '<span style="color:' + (g.key === 'inventory' ? '#0b7a55' : g.key === 'user' ? '#a4600c' : '#a1520a') + '">' + g.items.length + '</span></div>' +
+      return '<div class="grouplbl">' + esc(g.label) + ' <span class="ln"></span>' + '<span style="color:' + (g.key === 'inventory' ? '#0b7a55' : g.key === 'user' ? '#a4600c' : g.key === 'free' ? '#4b5563' : '#a1520a') + '">' + g.items.length + '</span></div>' +
         g.items.map(p => '<button class="opt' + (p.key === curKey ? ' on' : '') + '" data-pick-product="' + esc(p.key) + '" data-src="' + esc(p.source || '') + '"' +
           (p.partner ? ' data-partner="' + esc(p.partner) + '"' : '') +
-          ' data-testid="prod-' + esc(p.key) + '" data-hay="' + esc((p.name + ' ' + p.materialName + ' ' + (p.colors || []).join(' ') + ' ' + (p.partner || '')).toLowerCase()) + '">' +
+          ' data-testid="prod-' + esc(p.key) + '" data-hay="' + esc((p.name + ' ' + p.materialName + ' ' + (p.colors || []).join(' ') + ' ' + (p.partner || '') + ' ' + (p.memo || '') + ' ' + (p.source === 'free' ? '출고전용 재고 미연동' : '')).toLowerCase()) + '">' +
           '<span class="c">' + g.tag + '</span>' +
           '<span class="n"><b>' + esc(p.name) + '</b><span>' + esc(itemMeta(p)) + '</span></span>' +
           (p.key === curKey ? '<span style="color:#2563eb;font-weight:800">✓</span>' : '') +
@@ -2327,7 +2543,7 @@ function openProductPicker(lineId) {
 
   const w = openSheet({
     title: '제품 선택',
-    sub: cat.linked ? '자사 재고 · 사급재고(맡긴 거래처) · 직접 등록' : '직접 등록 (자재관리 미연결)',
+    sub: cat.linked ? '자사 재고 · 사급재고(맡긴 거래처) · 재고 미연동 · 직접 등록' : '재고 미연동 · 직접 등록 (자재관리 미연결)',
     body: body,
     onMount(node) {
       const search = node.querySelector('#prodSearch');
@@ -2346,7 +2562,9 @@ function openProductPicker(lineId) {
         const pick = e.target.closest('[data-pick-product]');
         if (pick) { applyProductToLine(pick.dataset.pickProduct); closeSheet(node); return; }
         const np = e.target.closest('[data-new-product]');
-        if (np) { closeSheet(node); openNewProduct(); }
+        if (np) { closeSheet(node); openNewProduct(); return; }
+        const mf = e.target.closest('[data-manage-free]');
+        if (mf) { closeSheet(node); openFreeProductSheet(); return; }
       });
       setTimeout(() => search.focus(), 60);
     }
@@ -2359,7 +2577,9 @@ function applyProductToLine(key) {
   const p = productByKey(key);
   if (!line || !p) return;
   const cns = p.source === 'consign';
-  line.stockType = cns ? 'consign' : 'own';
+  const free = p.source === 'free';
+  const wasFree = lineIsFree(line);
+  line.stockType = free ? 'free' : cns ? 'consign' : 'own';
   line.consignPartner = cns ? (p.partner || '') : '';
   line.productKey = p.key;
   line.productSource = p.source;
@@ -2371,11 +2591,20 @@ function applyProductToLine(key) {
   line.specificGravity = p.sg;
   line.trackingMode = p.trackingMode;
   line.unit = p.unit || (p.trackingMode === 'quantity' ? 'EA' : null);
-  if (p.trackingMode === 'quantity') {
+  if (free) {
+    /* 재고 미연동 — 무게 · 규격이 없고 단위만 쓴다. 기본 단위로 시작한다. */
+    line.thickness = null; line.color = '';
+    line.inputUnit = (p.unit === 'length' || p.unit === 'qty') ? p.unit : 'area';
+    line.widthMm = (+p.freeWidthMm > 0) ? +p.freeWidthMm : null;
+    line.sheetM2 = (+p.freeSheetM2 > 0) ? +p.freeSheetM2 : null;
+    if (!line.spec) line.spec = '';
+  } else if (p.trackingMode === 'quantity') {
     line.inputUnit = 'qty';
-    line.thickness = null; line.color = ''; line.widthMm = null;
+    line.thickness = null; line.color = ''; line.widthMm = null; line.sheetM2 = null; line.spec = '';
   } else {
-    if (line.inputUnit === 'qty') line.inputUnit = 'kg';
+    line.sheetM2 = null; line.spec = '';
+    if (line.inputUnit === 'qty' || (!wasFree && line.inputUnit === 'ea')) line.inputUnit = 'kg';
+    if (wasFree) line.inputUnit = 'kg';
     if (line.thickness !== null && !p.thicknesses.some(t => +t === +line.thickness)) line.thickness = null;
     if (line.color && !p.colors.some(c => c === line.color)) line.color = '';
     if (line.widthMm !== null && !p.widths.some(w => +w === +line.widthMm)) line.widthMm = null;
@@ -2404,6 +2633,10 @@ function validateForm() {
     const n = i + 1;
     if (!l.productName) return '품목 ' + n + ': 제품을 선택하세요.';
     if (lineIsConsign(l) && !String(l.consignPartner || '').trim()) return '품목 ' + n + ': 사급 품목의 맡긴 거래처가 없습니다. 제품을 다시 선택하세요.';
+    if (lineIsFree(l)) {
+      if (!(num(l.inputQty) > 0)) return '품목 ' + n + ': 출고량을 입력하세요 (' + freeUnitLabel(l) + ').';
+      continue;
+    }
     if ((l.trackingMode || 'converted') === 'quantity') {
       if (!(num(l.inputQty) > 0)) return '품목 ' + n + ': 출고 수량을 입력하세요.';
       continue;
@@ -2511,7 +2744,7 @@ async function deleteDoc(id) {
   const ok = await confirmSheet({
     title: '전표 삭제',
     text: esc(doc.company || '업체 미지정') + ' · ' + esc(doc.date) + ' · 품목 ' + t.lines + '개 ' + fmtKg(t.kg) + 'kg<br><br>' +
-      '이 전표의 <b>자재 재고 앱 출고 기록도 함께 지워져 재고가 복원</b>됩니다.',
+      '이 전표의 <b>자재 재고 앱 출고 기록도 함께 지워져 재고가 복원</b>됩니다.<br>재고 미연동(출고전용) 품목은 재고 변동이 없어 함께 사라지기만 합니다.',
     ok: '삭제', danger: true
   });
   if (!ok) return;
@@ -2530,19 +2763,21 @@ async function deleteDoc(id) {
    ======================================================================== */
 function defaultFilters() {
   const ym = monthStr();
-  return { preset: 'month', from: firstDay(ym), to: lastDay(ym), company: '', product: '', thicknesses: [], colors: [] };
+  return { preset: 'month', from: firstDay(ym), to: lastDay(ym), company: '', product: '', stockTypes: [], thicknesses: [], colors: [] };
 }
 
 function loadUI() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(LS_UI) || '{}') || {}; } catch (e) { saved = {}; }
+  const filters = Object.assign(defaultFilters(), saved.filters || {});
+  ['thicknesses', 'colors', 'stockTypes'].forEach(k => { if (!Array.isArray(filters[k])) filters[k] = []; });
   return {
     tab: saved.tab || 'input',
     view: saved.view === 'line' ? 'line' : 'doc',
     q: '',
     openDoc: saved.openDoc || '',
     sumMonth: saved.sumMonth || monthStr(),
-    filters: Object.assign(defaultFilters(), saved.filters || {})
+    filters: filters
   };
 }
 function saveUI() {
@@ -2552,6 +2787,7 @@ function saveUI() {
 }
 
 function lineMatch(line, f) {
+  if (f.stockTypes && f.stockTypes.length && !f.stockTypes.includes(lineStockType(line))) return false;
   if (f.product && line.productName !== f.product) return false;
   if (f.thicknesses && f.thicknesses.length && !f.thicknesses.some(t => +t === +line.thickness)) return false;
   if (f.colors && f.colors.length && !f.colors.some(c => c === line.color)) return false;
@@ -2583,6 +2819,7 @@ function activeFilterCount(f) {
   if (f.preset !== 'month') n++;
   if (f.company) n++;
   if (f.product) n++;
+  if (f.stockTypes && f.stockTypes.length) n++;
   if (f.thicknesses.length) n++;
   if (f.colors.length) n++;
   return n;
@@ -2601,6 +2838,7 @@ function presetLabel(f) {
 function filterChips(f) {
   const out = [];
   out.push({ k: 'range', label: f.preset === 'all' ? '전체 기간' : ((f.from || '—') + ' ~ ' + (f.to || '—')) });
+  if (f.stockTypes && f.stockTypes.length) out.push({ k: 'stockTypes', label: f.stockTypes.map(x => STOCK_TYPE_LABEL[x] || x).join(' · ') });
   if (f.company) out.push({ k: 'company', label: f.company });
   if (f.product) out.push({ k: 'product', label: f.product });
   if (f.thicknesses.length) out.push({ k: 'thicknesses', label: f.thicknesses.map(t => fmtT(t) + 'T').join(' · ') });
@@ -2635,6 +2873,9 @@ function openFilterSheet() {
       '<div class="row mt8"><div><div class="lbl"><span>시작</span></div><input class="inp" type="date" id="fFrom" style="height:42px" value="' + esc(f.from || '') + '"></div>' +
       '<div><div class="lbl"><span>끝</span></div><input class="inp" type="date" id="fTo" style="height:42px" value="' + esc(f.to || '') + '"></div></div>' +
     '</div>' +
+    '<div class="fsec"><div class="lbl"><span>구분</span><span class="rt">자사 · 사급 · 출고전용</span></div><div class="chips" id="fSt">' +
+      [['own', '자사 재고'], ['consign', '사급재고'], ['free', '출고전용']].map(x =>
+        '<button class="chip mini' + ((f.stockTypes || []).includes(x[0]) ? ' on' : '') + '" data-st="' + x[0] + '" data-testid="f-st-' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>' +
     '<div class="fsec"><div class="lbl"><span>업체</span></div>' +
       '<select class="inp" id="fCompany" style="height:42px"><option value="">전체 업체</option>' +
       companies.map(c => '<option value="' + esc(c) + '"' + (c === f.company ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
@@ -2648,7 +2889,7 @@ function openFilterSheet() {
   const footer = '<button class="btn ghost" data-reset-filter data-testid="reset-filter">초기화</button><button class="btn" data-apply-filter data-testid="apply-filter">적용</button>';
   const w = openSheet({
     title: '필터',
-    sub: '기간 · 업체 · 제품 · 두께 · 색상',
+    sub: '기간 · 구분 · 업체 · 제품 · 두께 · 색상',
     body: body,
     footer: footer,
     onMount(node) {
@@ -2668,6 +2909,15 @@ function openFilterSheet() {
           const i = ui.filters.thicknesses.findIndex(x => +x === t);
           if (i >= 0) ui.filters.thicknesses.splice(i, 1); else ui.filters.thicknesses.push(t);
           th.classList.toggle('on');
+          return;
+        }
+        const st = e.target.closest('[data-st]');
+        if (st) {
+          if (!Array.isArray(ui.filters.stockTypes)) ui.filters.stockTypes = [];
+          const v = st.dataset.st;
+          const i2 = ui.filters.stockTypes.indexOf(v);
+          if (i2 >= 0) ui.filters.stockTypes.splice(i2, 1); else ui.filters.stockTypes.push(v);
+          st.classList.toggle('on');
           return;
         }
         const col = e.target.closest('[data-col]');
@@ -2711,14 +2961,21 @@ function renderList() {
   const sumM = flat.reduce((s, x) => s + (+x.line.lengthM || 0), 0);
   const companies = new Set(groups.map(g => g.doc.company || '—'));
   const qtyMap = {};
-  flat.filter(x => x.line.trackingMode === 'quantity').forEach(x => {
-    const u = x.line.unit || 'EA'; qtyMap[u] = (qtyMap[u] || 0) + (+x.line.quantity || 0);
+  flat.forEach(x => {
+    if (lineIsFree(x.line)) {
+      if (freeUnitKey(x.line) === 'qty') qtyMap[FREE_UNIT_LABEL.qty] = (qtyMap[FREE_UNIT_LABEL.qty] || 0) + (+x.line.quantity || 0);
+      return;
+    }
+    if (x.line.trackingMode === 'quantity') {
+      const u = x.line.unit || 'EA'; qtyMap[u] = (qtyMap[u] || 0) + (+x.line.quantity || 0);
+    }
   });
+  const freeCount = flat.filter(x => lineIsFree(x.line)).length;
 
   $('#listSub').textContent = presetLabel(f) + ' · ' + (ui.view === 'doc' ? '전표별' : '품목별');
   $('#listKpis').innerHTML =
     '<div class="kpi accent"><div class="k">' + presetLabel(f) + ' 출고량</div><div class="v">' + fmtKg(r3(sumKg)) + '<i>kg</i></div>' +
-      '<div class="s">품목 ' + flat.length + '건 · 전표 ' + groups.length + '건</div></div>' +
+      '<div class="s">품목 ' + flat.length + '건 · 전표 ' + groups.length + '건' + (freeCount ? ' · 출고전용 ' + freeCount + '건' : '') + '</div></div>' +
     '<div class="kpi"><div class="k">면적 합계</div><div class="v">' + fmtM2(r3(sumM2)) + '<i>㎡</i></div><div class="s">길이 ' + fmtM(r3(sumM)) + ' m</div></div>' +
     '<div class="kpi"><div class="k">전표 건수</div><div class="v">' + groups.length + '<i>건</i></div><div class="s">품목 ' + flat.length + '줄</div></div>' +
     '<div class="kpi"><div class="k">업체 수</div><div class="v">' + companies.size + '<i>곳</i></div><div class="s">' +
@@ -2761,7 +3018,7 @@ function docBlockHtml(g) {
         (doc.memo ? ' · ' + esc(doc.memo) : '') + '</span></div>' +
       '<div class="od">' + (od ? od.md : '—') + '<em>발주</em></div>' +
       '<div class="cnt">' + g.lines.length + '<em>품목</em></div>' +
-      '<div class="skg">' + fmtKg(t.kg) + '<em>kg</em></div>' +
+      '<div class="skg">' + ((t.kg === 0 && t.freeLines > 0) ? '—<em>kg</em>' : fmtKg(t.kg) + '<em>kg</em>') + '</div>' +
       '<div class="sm2">' + fmtM2(t.m2) + '<em>㎡</em></div>' +
       '<div class="sa">' +
         '<button class="ibtn" data-edit-doc="' + esc(doc.id) + '" data-testid="edit-' + esc(doc.id) + '" aria-label="수정">✎</button>' +
@@ -2773,12 +3030,12 @@ function docBlockHtml(g) {
       '<div class="dlines">' +
         '<div class="dlrow"><div>제품</div><div>규격</div><div class="mat">재질</div><div class="mm">판폭</div><div class="q" style="text-align:right">출고량</div><div class="q" style="text-align:right">면적</div></div>' +
         g.lines.map(l => '<div class="dlrow">' +
-          '<div class="p"><em>' + esc(l.productName) + '</em></div>' +
-          '<div class="sp">' + (l.trackingMode === 'quantity' ? '수량형 · ' + esc(l.unit || 'EA') : fmtT(l.thickness) + 'T · ' + esc(l.color)) + '</div>' +
-          '<div class="mat">' + esc(l.materialName || '—') + '</div>' +
-          '<div class="mm">' + (l.trackingMode === 'quantity' ? '—' : nf(l.widthMm) + 'mm') + '</div>' +
-          '<div class="q">' + (l.trackingMode === 'quantity' ? fmtKg(l.quantity) + ' ' + esc(l.unit || 'EA') : fmtKg(l.netWeightKg) + 'kg') + '<span>' + (l.trackingMode === 'quantity' ? '' : fmtM(l.lengthM) + ' m') + '</span></div>' +
-          '<div class="q">' + (l.trackingMode === 'quantity' ? '—' : fmtM2(l.areaM2) + '㎡') + '</div>' +
+          '<div class="p">' + lineBadgeHtml(l) + '<em>' + esc(l.productName) + '</em></div>' +
+          '<div class="sp">' + esc(lineSpecText(l)) + '</div>' +
+          '<div class="mat">' + (lineIsFree(l) ? '—' : esc(l.materialName || '—')) + '</div>' +
+          '<div class="mm">' + (l.trackingMode === 'quantity' || lineIsFree(l) ? '—' : nf(l.widthMm) + 'mm') + '</div>' +
+          '<div class="q">' + esc(lineMainQtyText(l)) + '<span>' + (l.trackingMode === 'quantity' ? '' : (lineIsFree(l) ? (l.areaM2 > 0 ? fmtM2(l.areaM2) + ' ㎡' : '') : fmtM(l.lengthM) + ' m')) + '</span></div>' +
+          '<div class="q">' + (l.trackingMode === 'quantity' || lineIsFree(l) ? '—' : fmtM2(l.areaM2) + '㎡') + '</div>' +
         '</div>').join('') +
       '</div>' +
       '<div class="dlfoot"><span>' + esc(doc.slipNo || '') + (od ? ' · 발주 ' + od.md : '') + (filtered ? ' · 필터에 맞는 품목만 표시' : '') + '</span>' +
@@ -2792,12 +3049,12 @@ function lineRowHtml(x) {
   const dd = doc.date ? dateParts(doc.date) : { md: '—', wd: '' };
   return '<div class="lrwrap" data-line-row="' + esc(l.id) + '" data-testid="line-row-' + esc(l.id) + '">' +
     '<div class="dt">' + dd.md + '<em>' + dd.wd + '</em></div>' +
-    '<div class="pr"><b>' + esc(l.productName) + '</b><span>' + esc(doc.company || '업체 미지정') + ' · ' + esc(doc.slipNo || '') + '</span></div>' +
-    '<div class="cp">' + (l.trackingMode === 'quantity' ? '수량형' : fmtT(l.thickness) + 'T · ' + esc(l.color)) + '</div>' +
+    '<div class="pr"><b>' + lineBadgeHtml(l) + esc(l.productName) + '</b><span>' + esc(doc.company || '업체 미지정') + ' · ' + esc(doc.slipNo || '') + '</span></div>' +
+    '<div class="cp">' + esc(lineSpecText(l)) + '</div>' +
     '<div class="cm">' + esc(doc.company || '—') + '</div>' +
-    '<div class="qq">' + (l.trackingMode === 'quantity' ? fmtKg(l.quantity) + ' ' + esc(l.unit || 'EA') : fmtKg(l.netWeightKg) + ' kg') + '</div>' +
-    '<div class="qm">' + (l.trackingMode === 'quantity' ? '—' : fmtM2(l.areaM2) + ' ㎡') + '</div>' +
-    '<div class="ql">' + (l.trackingMode === 'quantity' ? '—' : fmtM(l.lengthM) + ' m') + '</div>' +
+    '<div class="qq">' + esc(lineMainQtyText(l)) + '</div>' +
+    '<div class="qm">' + (l.trackingMode === 'quantity' ? '—' : (+l.areaM2 > 0 ? fmtM2(l.areaM2) + ' ㎡' : (lineIsFree(l) ? '—' : '0 ㎡'))) + '</div>' +
+    '<div class="ql">' + (l.trackingMode === 'quantity' ? '—' : (+l.lengthM > 0 ? fmtM(l.lengthM) + ' m' : '—')) + '</div>' +
     '<div class="ac"><button class="ibtn" data-edit-doc="' + esc(doc.id) + '" aria-label="수정">✎</button>' +
       '<button class="ibtn" data-del-doc="' + esc(doc.id) + '" aria-label="삭제">✕</button></div>' +
   '</div>';
@@ -3050,15 +3307,25 @@ function exportExcel() {
     const groups = docsFiltered();
     const flat = [];
     groups.forEach(g => g.lines.forEach(l => flat.push({ doc: g.doc, line: l })));
-    const head = ['전표번호', '발주날짜', '출고날짜', '업체', '재질', '제품', '두께(mm)', '색상', '판폭(mm)', '무게(kg)', '면적(㎡)', '길이(m)', '비고', '외부라인ID'];
-    const rows = flat.map(x => [x.doc.slipNo || '', x.doc.orderDate || '', x.doc.date, x.doc.company || '',
-      x.line.materialName || '', x.line.productName, +x.line.thickness || 0, x.line.color || '', +x.line.widthMm || 0,
-      r3(x.line.netWeightKg), r3(x.line.areaM2), r3(x.line.lengthM), x.doc.memo || '', x.line.id]);
+    const head = ['전표번호', '발주날짜', '출고날짜', '업체', '구분', '재질', '제품', '규격', '두께(mm)', '색상', '판폭(mm)', '단위', '수량', '무게(kg)', '면적(㎡)', '길이(m)', '비고', '외부라인ID'];
+    const rows = flat.map(x => {
+      const l = x.line;
+      const free = lineIsFree(l);
+      return [x.doc.slipNo || '', x.doc.orderDate || '', x.doc.date, x.doc.company || '',
+        STOCK_TYPE_LABEL[lineStockType(l)] || '',
+        free ? '' : (l.materialName || ''), l.productName,
+        free ? (l.spec || '') : '',
+        free ? '' : (+l.thickness || 0), free ? '' : (l.color || ''), free ? '' : (+l.widthMm || 0),
+        free ? freeUnitLabel(l) : (l.trackingMode === 'quantity' ? (l.unit || 'EA') : 'kg'),
+        free ? (num(l.inputQty) || 0) : r3(l.quantity), r3(l.netWeightKg), r3(l.areaM2), r3(l.lengthM),
+        x.doc.memo || '', l.id];
+    });
     const sum = flat.reduce((s, x) => ({ kg: s.kg + (+x.line.netWeightKg || 0), m2: s.m2 + (+x.line.areaM2 || 0), m: s.m + (+x.line.lengthM || 0) }), { kg: 0, m2: 0, m: 0 });
     const sheetRows = [head].concat(rows);
-    if (rows.length) sheetRows.push(['합계', '', '', '', '', '', '', '', '', r3(sum.kg), r3(sum.m2), r3(sum.m), '', '']);
+    if (rows.length) sheetRows.push(['합계', '', '', '', '', '', '', '', '', '', '', '', '', r3(sum.kg), r3(sum.m2), r3(sum.m), '', '']);
     sheetRows.push([]);
     sheetRows.push(['조회 기간', presetLabel(ui.filters), '', '내보낸 날짜', todayStr()]);
+    sheetRows.push(['구분 안내', '자사 = 자재관리 재고 연동 · 사급 = 맡긴 거래처 사급재고 · 출고전용 = 재고 미연동(자재관리 미반영)']);
 
     const months = new Set();
     (db.docs || []).forEach(d => { if (d.date) months.add(String(d.date).slice(0, 7)); });
@@ -3281,8 +3548,22 @@ function settingsHtml() {
       '<button class="ibtn" data-del-user-product="' + esc(p.id) + '" aria-label="삭제">✕</button></div>').join('')
     : '<div class="sec-d" style="margin-bottom:0">직접 등록한 제품이 없습니다. 제품 선택 화면에서 <b>＋ 새 제품 직접 등록</b>으로 추가할 수 있습니다.</div>';
 
+  const freeProducts = (db.freeProducts || []);
+  const freeBody = freeProducts.length
+    ? freeProducts.map(p => {
+      const bits = ['기본 ' + (FREE_UNIT_LABEL[FREE_DEFAULT_UNIT[p.defaultUnit]] || '㎡')];
+      if (+p.widthMm > 0) bits.push('판폭 ' + nf(p.widthMm) + 'mm');
+      if (+p.sheetM2 > 0) bits.push('장당 ' + nf(p.sheetM2, 3) + '㎡');
+      if (p.memo) bits.push(p.memo);
+      return '<div class="mrow" data-testid="free-row-' + esc(p.id) + '"><div class="n"><b>' + esc(p.name) + '</b><span>' + esc(bits.join(' · ')) + '</span></div>' +
+        '<button class="btn sm ghost" style="height:30px;font-size:11px;padding:0 9px" data-edit-free-product="' + esc(p.id) + '" data-testid="free-edit-' + esc(p.id) + '">수정</button>' +
+        '<button class="ibtn" data-del-free-product="' + esc(p.id) + '" data-testid="free-del-' + esc(p.id) + '" aria-label="삭제">✕</button></div>';
+    }).join('')
+    : '<div class="sec-d" style="margin-bottom:0">재고 미연동 품목이 없습니다. <b>＋ 추가</b>로 복합판넬 · 컴포즈 같은 출고 기록 전용 품목을 만들 수 있습니다.</div>';
+
   const dataBody = '<div class="kv"><dt>전표</dt><dd>' + db.docs.length + '건 · 품목 ' + linesFlat(db.docs).length + '줄</dd>' +
     '<dt>직접 등록 제품</dt><dd>' + userProducts.length + '개</dd>' +
+    '<dt>재고 미연동 품목</dt><dd>' + freeProducts.length + '개</dd>' +
     '<dt>삭제 보관</dt><dd>' + db.trash.length + '건</dd>' +
     '<dt>저장 키</dt><dd style="font-size:10.5px">' + LS_KEY + '</dd></div>' +
     '<div class="sbtnrow"><button class="btn sm ghost" data-backup data-testid="backup">JSON 백업 내려받기</button>' +
@@ -3310,6 +3591,8 @@ function settingsHtml() {
         '<button class="btn sm ghost" style="height:32px;font-size:11px" data-schema-help>스키마 보기</button></div>' +
     '</div>' +
     '<div class="sec"><div class="sec-h"><div class="t">직접 등록 제품</div><button class="a" data-new-user-product>＋ 추가</button></div>' + productBody + '</div>' +
+    '<div class="sec"><div class="sec-h"><div class="t">재고 미연동 품목</div><button class="a" data-new-free-product data-testid="new-free-product">＋ 추가</button></div>' +
+      '<div class="sec-d">출고 기록 전용 품목입니다. <b>자재관리의 입고판 · 출고판 · 집계판 · 사급재고 · 적재대 실사 어디에도 반영되지 않습니다.</b> 단위는 ㎡(기본) · m · EA(장) 중에서 고릅니다.</div>' + freeBody + '</div>' +
     '<div class="sec"><div class="sec-h"><div class="t">데이터</div></div>' + dataBody + '</div>' +
     '<div class="sec"><div class="sec-h"><div class="t">삭제 보관함</div><span class="a" style="color:#8a93a2">최근 8건</span></div>' + trashBody + '</div>' +
     '<div class="sec"><div class="sec-h"><div class="t">계정 · 클라우드</div><span class="a" style="color:#8a93a2">폰 · PC 동기화</span></div>' +
@@ -3355,6 +3638,26 @@ function openSettings() {
         }
         if (e.target.closest('[data-schema-help]')) { openSchemaSheet(); return; }
         if (e.target.closest('[data-new-user-product]')) { openNewProduct(); return; }
+        if (e.target.closest('[data-new-free-product]')) { openFreeProductSheet(); return; }
+        const efp = e.target.closest('[data-edit-free-product]');
+        if (efp) { openFreeProductSheet(efp.dataset.editFreeProduct); return; }
+        const dfp = e.target.closest('[data-del-free-product]');
+        if (dfp) {
+          const fp = freeProductById(dfp.dataset.delFreeProduct);
+          if (!fp) return;
+          const okd = await confirmSheet({
+            title: '재고 미연동 품목 삭제',
+            text: '<b>' + esc(fp.name) + '</b> 품목을 목록에서 지웁니다.<br>이미 기록된 전표의 출고 내용은 그대로 남습니다.',
+            ok: '삭제', danger: true
+          });
+          if (!okd) return;
+          db.freeProducts = (db.freeProducts || []).filter(x => x.id !== fp.id);
+          db.freeTombstones[fp.id] = nowISO();
+          saveDB(true); catalogCache = null; renderAll();
+          node.querySelector('#settingsBody').innerHTML = settingsHtml();
+          toast('재고 미연동 품목을 삭제했습니다 · ' + fp.name);
+          return;
+        }
         if (e.target.closest('[data-backup]')) { exportOwnBackup(); return; }
         if (e.target.closest('[data-restore]')) { $('#restoreInput').click(); return; }
         if (e.target.closest('[data-reset]')) {
@@ -3421,7 +3724,7 @@ function openSchemaSheet() {
     sub: '자재 재고 앱 v1.0.9 outbounds · consignmentEntries 레코드',
     body: '<div class="sec-d">전표 1건은 자재 재고의 출고 <b>품목 수만큼</b> 레코드가 됩니다. 같은 <b>externalLineId</b>가 있으면 새로 만들지 않고 값을 갱신하고, 없어지면 삭제해 재고를 복원합니다.</div>' +
       '<div class="codebox">' + esc(code) + '</div>' +
-      '<div class="helpbox"><b>추후 Supabase</b> — 같은 레코드 모양을 그대로 테이블 한 줄로 옮길 수 있게 <b>SyncAdapter</b> 자리를 두었습니다. (localStorage / fileJson / supabase) 동기화 함수는 <b>desiredOutbounds()</b>가 만든 레코드 집합을 대상 저장소에 맞추는 방식이라, 클라우드로 바꿔도 전표·품목 로직은 그대로입니다.</div>' +
+      '<div class="helpbox"><b>추후 Supabase</b> — 같은 레코드 모양을 그대로 테이블 한 줄로 옮길 수 있게 <b>SyncAdapter</b> 자리를 두었습니다. (localStorage / fileJson / supabase) 동기화 함수는 <b>desiredOutbounds()</b>가 만든 레코드 집합을 대상 저장소에 맞추는 방식이라, 클라우드로 바꿔도 전표·품목 로직은 그대로입니다.<br><b>재고 미연동(출고전용)</b> 품목 줄은 이 레코드에 <b>포함되지 않습니다</b> — 자재관리에 아무 것도 쓰지 않습니다.</div>' +
       '<div class="sec-d" style="margin-top:10px">자세한 문서: <b>docs/연동-스키마.md</b></div>'
   });
 }
@@ -3483,6 +3786,56 @@ function openNewProduct() {
   w.dataset.testid = 'new-product-sheet';
 }
 
+/* ---------- 재고 미연동 품목 관리 (추가 · 수정 · 삭제) ---------- */
+function openFreeProductSheet(id) {
+  const editing = id ? freeProductById(id) : null;
+  const p = editing ? Object.assign({}, editing) : { name: '', defaultUnit: 'm2', widthMm: null, sheetM2: null, memo: '' };
+  const body =
+    '<div class="fgrid">' +
+      '<label class="full"><span>품목명</span><input class="inp" id="fpName" data-testid="fp-name" placeholder="예: 복합판넬 / 컴포즈" style="height:42px" value="' + esc(p.name) + '"></label>' +
+      '<label><span>기본 단위</span><select class="inp" id="fpUnit" data-testid="fp-unit" style="height:42px">' +
+        [['m2', '㎡ (면적)'], ['m', 'm (길이)'], ['ea', 'EA(장)']].map(o => '<option value="' + o[0] + '"' + (p.defaultUnit === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+      '</select></label>' +
+      '<label><span>판폭 (mm, 선택)</span><input class="inp" id="fpWidth" data-testid="fp-width" inputmode="numeric" placeholder="예: 1220" style="height:42px" value="' + (p.widthMm ? String(p.widthMm) : '') + '"></label>' +
+      '<label class="full"><span>장당 면적 (㎡, 선택)</span><input class="inp" id="fpSheet" data-testid="fp-sheet" inputmode="decimal" placeholder="예: 2.9768" style="height:42px" value="' + (p.sheetM2 ? String(p.sheetM2) : '') + '"></label>' +
+      '<label class="full"><span>메모 (선택)</span><input class="inp" id="fpMemo" data-testid="fp-memo" placeholder="예: 외장재" style="height:42px" value="' + esc(p.memo || '') + '"></label>' +
+    '</div>' +
+    '<div class="helpbox">단위는 <b>㎡</b>를 기본으로 두고, 입력 화면에서 <b>m · EA(장)</b>으로 바꿔 넣을 수 있습니다. 판폭을 넣으면 ㎡ ↔ m, 장당 면적을 넣으면 ㎡ ↔ EA(장)이 서로 환산됩니다. <b>재고와는 연결되지 않습니다.</b></div>';
+  const w = openSheet({
+    title: editing ? '재고 미연동 품목 수정' : '재고 미연동 품목 추가',
+    sub: '출고 기록 전용 · 자재관리 재고와 무관',
+    body: body,
+    footer: '<button class="btn ghost" data-close="1">취소</button><button class="btn" data-save-fp data-testid="fp-save">' + (editing ? '저장' : '추가') + '</button>',
+    onMount(node) {
+      node.querySelector('[data-save-fp]').addEventListener('click', () => {
+        const name = node.querySelector('#fpName').value.trim();
+        if (!name) { toast('품목명을 입력하세요'); return; }
+        const it = normalizeFreeProduct({
+          id: editing ? editing.id : uid('ffp'),
+          name: name,
+          defaultUnit: node.querySelector('#fpUnit').value,
+          widthMm: num(node.querySelector('#fpWidth').value),
+          sheetM2: num(node.querySelector('#fpSheet').value),
+          memo: node.querySelector('#fpMemo').value.trim(),
+          enabled: true,
+          createdAt: editing ? editing.createdAt : nowISO(),
+          updatedAt: nowISO()
+        });
+        if (editing) db.freeProducts = (db.freeProducts || []).map(x => x.id === editing.id ? it : x);
+        else db.freeProducts = (db.freeProducts || []).concat([it]);
+        delete (db.freeTombstones || {})[it.id];
+        saveDB(true); catalogCache = null;
+        closeSheet(node);
+        renderAll();
+        const sb = document.querySelector('#settingsBody');
+        if (sb) sb.innerHTML = settingsHtml();
+        toast(editing ? '재고 미연동 품목을 수정했습니다 · ' + it.name : '재고 미연동 품목을 추가했습니다 · ' + it.name);
+      });
+    }
+  });
+  w.dataset.testid = 'free-product-sheet';
+}
+
 /* ---------- 최근 전표 상세 ---------- */
 function openDocSheet(id) {
   const doc = db.docs.find(d => d.id === id);
@@ -3497,12 +3850,12 @@ function openDocSheet(id) {
       '<dt>비고</dt><dd style="font-weight:600">' + esc(doc.memo || '—') + '</dd></div>' +
     '<div class="dlines">' +
       '<div class="dlrow"><div>제품</div><div>규격</div><div class="mat">재질</div><div class="mm">판폭</div><div class="q" style="text-align:right">출고량</div><div class="q" style="text-align:right">면적</div></div>' +
-      doc.lines.map(l => '<div class="dlrow"><div class="p"><em>' + esc(l.productName) + '</em></div>' +
-        '<div class="sp">' + (l.trackingMode === 'quantity' ? '수량형' : fmtT(l.thickness) + 'T · ' + esc(l.color)) + '</div>' +
-        '<div class="mat">' + esc(l.materialName || '—') + '</div>' +
-        '<div class="mm">' + (l.trackingMode === 'quantity' ? '—' : nf(l.widthMm) + 'mm') + '</div>' +
-        '<div class="q">' + (l.trackingMode === 'quantity' ? fmtKg(l.quantity) + ' ' + esc(l.unit || 'EA') : fmtKg(l.netWeightKg) + 'kg') + '</div>' +
-        '<div class="q">' + (l.trackingMode === 'quantity' ? '—' : fmtM2(l.areaM2) + '㎡') + '</div></div>').join('') +
+      doc.lines.map(l => '<div class="dlrow"><div class="p">' + lineBadgeHtml(l) + '<em>' + esc(l.productName) + '</em></div>' +
+        '<div class="sp">' + esc(lineSpecText(l)) + '</div>' +
+        '<div class="mat">' + (lineIsFree(l) ? '—' : esc(l.materialName || '—')) + '</div>' +
+        '<div class="mm">' + (l.trackingMode === 'quantity' || lineIsFree(l) ? '—' : nf(l.widthMm) + 'mm') + '</div>' +
+        '<div class="q">' + esc(lineMainQtyText(l)) + '</div>' +
+        '<div class="q">' + (l.trackingMode === 'quantity' || lineIsFree(l) ? '—' : fmtM2(l.areaM2) + '㎡') + '</div></div>').join('') +
     '</div>' +
     '<div class="dlfoot"><span>합계</span><span><b>' + fmtKg(t.kg) + ' kg</b> · ' + fmtM2(t.m2) + ' ㎡ · ' + fmtM(t.m) + ' m</span></div>';
   const w = openSheet({
@@ -3595,6 +3948,11 @@ function bindEvents() {
     } else if (f === 'width-custom') {
       line.widthMm = num(el.value);
       updateWidthUi(line);
+    } else if (f === 'freeqty') {
+      line.inputQty = el.value === '' ? null : el.value;
+    } else if (f === 'spec') {
+      line.spec = el.value;
+      return;
     } else return;
     hideFormError();
     recalcLine(line);
@@ -3617,6 +3975,15 @@ function bindEvents() {
     if (del) { removeLine(del.dataset.lineDel); return; }
     const pick = e.target.closest('[data-line-pick]');
     if (pick) { openProductPicker(pick.dataset.linePick); return; }
+    const fu = e.target.closest('[data-line-freeunit]');
+    if (fu) {
+      const fl = FORM.lines.find(l => l.id === fu.dataset.lineFreeunit);
+      if (!fl) return;
+      fl.inputUnit = (fu.dataset.u === 'length' || fu.dataset.u === 'qty') ? fu.dataset.u : 'area';
+      recalcLine(fl);
+      renderLines(); renderDocSummary();
+      return;
+    }
     const chip = e.target.closest('[data-line-thick],[data-line-color],[data-line-width]');
     if (!chip) return;
     const line = FORM.lines.find(l => l.id === (chip.dataset.lineThick || chip.dataset.lineColor || chip.dataset.lineWidth));
@@ -3730,6 +4097,7 @@ function clearChip(k) {
   if (k === 'range') { f.preset = 'all'; f.from = ''; f.to = ''; }
   if (k === 'company') f.company = '';
   if (k === 'product') f.product = '';
+  if (k === 'stockTypes') f.stockTypes = [];
   if (k === 'thicknesses') f.thicknesses = [];
   if (k === 'colors') f.colors = [];
   saveUI(); renderList();
@@ -3788,7 +4156,8 @@ window.__FIN = {
   APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
   normalizeDB, saveDB, renderAll, renderSoft, toast, esc, nowISO,
   desiredOutbounds, sameOutbound, desiredConsignUses, sameConsignUse, reconcileConsignList, buildConsignUse,
-  lineIsConsign, lineStockKey,
+  lineIsConsign, lineIsFree, lineStockKey, lineStockType, freeUnitLabel, freeUnitKey, recalcLine, recalcFreeLine,
+  freeProducts() { return (db.freeProducts || []).slice(); },
   invalidate() { catalogCache = null; catalogAt = 0; Inv.invalidate(); }
 };
 
@@ -3798,7 +4167,7 @@ else boot();
 })();
 </script>
 <script>
-/* ===== Supabase 클라우드 동기화 (완성자재 출고현황 v1.0.3) =====
+/* ===== Supabase 클라우드 동기화 (완성자재 출고현황 v1.0.4) =====
    - 원판 재고(panel-inventory)와 같은 Supabase 프로젝트 · 같은 계정을 쓴다.
    - 테이블: finished_outbound_state(이 앱), material_inventory_state(자재 재고 앱)
    - 로그인 전에는 지금처럼 localStorage만 쓰고, 로그인하면 병합해서 올린다. */
