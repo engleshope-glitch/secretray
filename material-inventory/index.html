@@ -562,7 +562,7 @@ table.agg td.pn{min-width:0}
 .rkwrap{overflow-x:auto;overflow-y:visible;border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px 9px 10px;-webkit-overflow-scrolling:touch}
 .rkgrid{min-width:1420px}
 .rkscrollhint{display:none;font-size:10px;color:var(--tx3);font-weight:700;margin:4px 0 3px}
-@media (max-width:1560px){.rkscrollhint{display:block}}
+.rkscrollhint.on{display:block}
 .rkhead{display:grid;grid-template-columns:4fr 5fr 5fr;gap:7px;margin-bottom:4px}
 .rkcolh{display:flex;align-items:baseline;gap:6px;padding:5px 8px;border-radius:9px;background:#eef4ff;border:1px solid #dae5fa}
 .rkcolh b{font-size:13px;font-weight:800;letter-spacing:-.3px;color:var(--blue-d)}
@@ -4069,6 +4069,15 @@ function rackPanelHtml() {
   '</div>';
 }
 
+function updateRackHint() {
+  const box = $('#rackPanel');
+  if (!box || box.classList.contains('hide')) return;
+  const wrap = box.querySelector('.rkwrap');
+  const hint = box.querySelector('[data-testid=rack-scroll-hint]');
+  if (!wrap || !hint) return;
+  hint.classList.toggle('on', wrap.scrollWidth > wrap.clientWidth + 2);
+}
+
 function openRackPanel(id) {
   const box = $('#rackPanel'); if (!box) return;
   const rec = id ? db.rackAudits.find(x => x.id === id) : null;
@@ -4081,6 +4090,7 @@ function openRackPanel(id) {
     box.addEventListener('click', onRackClick);
     box.dataset.bound = '1';
   }
+  updateRackHint();
   const card = $('#rackCard');
   if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } }
   if (rec) toast('저장된 적재대 실사를 불러왔습니다 · 이어서 수정하세요.');
@@ -4096,6 +4106,7 @@ function repaintRackGrid() {
   const box = $('#rackPanel'); if (!box) return;
   const r = box.querySelector('.rkgrid');
   if (r) r.innerHTML = rackHeadHtml() + RACK_TIER_SIDES.map(ts => rackBandHtml(ts[0], ts[1])).join('');
+  updateRackHint();
 }
 
 function repaintRackSlot(sid) {
@@ -5061,6 +5072,7 @@ function bindEvents() {
   $('#consignMonth').addEventListener('change', e => { ui.consignMonth = e.target.value || ''; ui.limitConsign = 50; renderConsign(); });
 
   $('#btnRackOpen').addEventListener('click', function () { openRackPanel(''); });
+  window.addEventListener('resize', function () { updateRackHint(); });
   $('#btnAudit').addEventListener('click', openAuditSheet);
   $('#btnAudit2').addEventListener('click', openAuditSheet);
   $('#btnExcel').addEventListener('click', exportExcel);
