@@ -366,6 +366,36 @@ input.inp[type=date],input.inp[type=month]{padding-right:10px}
 .qconv .neg{color:var(--red);font-weight:800}
 .qconv .dim{color:var(--tx4)}
 
+/* ---------- 품목 행 — 자재관리 입고 입력과 같은 구성 ---------- */
+.linecard .lbl{margin:0 0 6px}
+.linecard .fgrp{margin-bottom:11px}
+.linecard .fgrp:last-of-type{margin-bottom:0}
+.linecard .hintline{margin-top:5px}
+.linecard .chips .chip{height:32px;padding:0 10px;font-size:12px}
+.linecard .field{height:44px}
+.linecard .field .val{font-size:13.5px;font-weight:700}
+.linecard .field .val.ph{font-weight:600}
+.conv{background:#f5f8ff;border:1px solid #dae5fa;border-radius:13px;padding:10px}
+.conv .tri{display:flex;gap:7px}
+.kf{flex:1;min-width:0;background:#fff;border:1px solid #d9e2f2;border-radius:10px;padding:5px 8px 6px}
+.kf .k{font-size:9.5px;color:var(--tx3);font-weight:800;letter-spacing:.2px;display:flex;justify-content:space-between;gap:4px}
+.kf .k em{font-style:normal;color:#b3c1d9}
+.kf input{width:100%;border:0;background:none;padding:0;margin-top:1px;font-size:16px;font-weight:800;letter-spacing:-.4px;
+  font-variant-numeric:tabular-nums;outline:none;color:var(--tx);line-height:1.3}
+.kf input::placeholder{color:#c3ccda;font-weight:700}
+.kf.auto{background:#eaf1ff;border-color:#bcd1f8}
+.kf.auto input{color:var(--blue-d)}
+.conv .fx{font-size:10.5px;color:#7b8494;margin-top:8px;line-height:1.55;font-variant-numeric:tabular-nums}
+.conv .fx b{color:var(--blue-d);font-weight:800}
+.lstock{margin-top:10px;border-top:1px dashed #dbe3ef;padding-top:8px}
+.lsrow{display:flex;align-items:baseline;gap:8px;font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums;padding:1px 0}
+.lsrow .k{flex:none;font-size:9.5px;font-weight:800;color:var(--tx3);letter-spacing:.2px;min-width:38px}
+.lsrow .v{flex:1;min-width:0;color:var(--tx2);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lsrow .v.after{color:var(--blue-d);font-weight:800}
+.lsrow .v.neg{color:var(--red)}
+.lsrow .v.dim{color:var(--tx4);font-weight:600}
+.lsrow .u{color:var(--tx3);font-size:9.5px;font-weight:800;margin-left:1px}
+
 /* ---------- 실시간 요약 ---------- */
 .sumbig{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .sumbig .k{font-size:10.5px;font-weight:800;color:var(--tx3);letter-spacing:.2px}
@@ -828,17 +858,18 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   완성자재 출고현황 웹앱 v1.0.1
-   - 발주날짜 · 업체명 · 출고날짜 · 출고품목(다품목 행 추가) · 출고량
+   완성자재 출고현황 웹앱 v1.0.2
+   - 발주날짜 · 업체명 · 출고날짜 · 출고품목(다품목 행 추가) · 무게/면적/길이 3방향 환산
    - 자재 재고 기록 웹앱(material-inventory:data:v1)과 localStorage 연동
      · 출고 입력/수정/삭제 → outbounds 멱등 upsert / 갱신 / 제거 (재고 자동 차감·복원)
    - file:// · 다른 origin 대비 JSON 불러오기/내보내기 + 원클릭 동기화 파일
    - SyncAdapter 자리(추후 Supabase 확장)
    - .xlsx 내보내기 (외부 라이브러리 없이 생성)
+   - v1.0.2: 품목 입력 UI를 자재관리와 통일(칩 · 3방향 환산) · 품목별 현재고 · 기본 샘플 제품 정리 · 실시간 자동 동기화
    ======================================================================== */
 
 const APP_ID = 'finished-outbound';
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'finished-outbound:data:v1';
 const LS_UI = 'finished-outbound:ui:v1';
@@ -888,7 +919,7 @@ function num(v) {
 function fmtT(t) { const n = +t; if (!n) return ''; return (Math.round(n * 100) / 100).toString(); }
 
 /* ========================================================================
-   기본 자재 · 제품 (자재 재고 앱 데이터가 없어도 바로 쓸 수 있는 기준)
+   자재 기준 — 제품은 자재관리 연동 · 직접 등록만 쓴다(v1.0.2에서 샘플 제품 제거)
    ======================================================================== */
 const PALETTE = {
   '백색': '#F5F5F5', '은색': '#C9CDD2', '흑색': '#2B2F36', '청색': '#2F63C9',
@@ -902,14 +933,6 @@ const BUILTIN_MATERIALS = [
   { id: 'bm_02', code: '02', name: '알루미늄', sg: 2.71 },
   { id: 'bm_03', code: '03', name: '동판', sg: 8.96 },
   { id: 'bm_04', code: '04', name: '스테인리스', sg: 7.93 }
-];
-const BUILTIN_PRODUCTS = [
-  { id: 'bp_cr', name: '냉연강판', material: '강판', thicknesses: [0.4, 0.5, 0.6, 0.8, 1.0, 1.2, 1.5, 1.6, 2.0, 2.3, 3.0], colors: ['백색', '은색', '흑색', '회색', '청색'], widths: [914, 1000, 1219] },
-  { id: 'bp_cr_color', name: '칼라강판', material: '강판', thicknesses: [0.4, 0.5, 0.6, 0.8, 1.0, 1.2], colors: ['백색', '청색', '적색', '녹색', '황색', '회색', '아이보리'], widths: [914, 1000, 1219] },
-  { id: 'bp_gi', name: '아연도금강판', material: '강판', thicknesses: [0.4, 0.5, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0], colors: ['은색', '회색', '백색'], widths: [914, 1000, 1219] },
-  { id: 'bp_alu', name: '알루미늄판', material: '알루미늄', thicknesses: [0.5, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0], colors: ['은색', '백색', '흑색'], widths: [1000, 1219] },
-  { id: 'bp_cu', name: '동판', material: '동판', thicknesses: [0.5, 1.0, 1.5, 2.0], colors: ['적색', '황색'], widths: [500, 1000] },
-  { id: 'bp_sus', name: '스테인리스판', material: '스테인리스', thicknesses: [0.5, 0.8, 1.0, 1.2, 1.5, 2.0], colors: ['은색', '백색', '흑색'], widths: [1000, 1219] }
 ];
 
 /* ========================================================================
@@ -925,6 +948,7 @@ function newDB() {
     docs: [],
     trash: [],
     productTombstones: {},
+    migrations: {},
     sync: { at: null, ok: null, mode: null, created: 0, updated: 0, removed: 0, msg: '' }
   };
 }
@@ -979,6 +1003,7 @@ function normalizeDB(raw) {
   if (!Array.isArray(d.docs)) d.docs = [];
   if (!Array.isArray(d.trash)) d.trash = [];
   d.productTombstones = Object.assign({}, d.productTombstones || {});
+  d.migrations = Object.assign({}, d.migrations || {});
   d.docs = d.docs.map(normalizeDoc);
   d.products = d.products.filter(p => p && p.name).map(p => Object.assign({
     id: uid('fpr'), name: '', materialName: '', materialCode: '', specificGravity: 0,
@@ -998,6 +1023,42 @@ function loadDB() {
   }
 }
 
+/* ========================================================================
+   v1.0.2 정리 — 예전에 기본으로 들어가 있던 샘플 제품 제거
+   · 자재관리 연동 제품과 직접 등록 제품만 남긴다.
+   · 전표에서 실제로 쓰고 있는 제품은 깨지지 않도록 보호한다(1회만).
+   ======================================================================== */
+const LEGACY_SAMPLE_PRODUCT_IDS = ['bp_cr', 'bp_cr_color', 'bp_gi', 'bp_alu', 'bp_cu', 'bp_sus'];
+function cleanupSampleProducts(d) {
+  d = d || db;
+  if (!d || (d.migrations && d.migrations.sampleProductsV102)) return 0;
+  const refIds = new Set();
+  (d.docs || []).forEach(doc => (doc.lines || []).forEach(l => {
+    if (!l) return;
+    if (l.productId) refIds.add(String(l.productId));
+    if (l.productKey) refIds.add(String(l.productKey).replace(/^bip:/, ''));
+  }));
+  const isLegacySample = p => {
+    if (!p) return false;
+    const id = String(p.id || '');
+    return LEGACY_SAMPLE_PRODUCT_IDS.indexOf(id) >= 0 || id.indexOf('bip:') === 0 || id.indexOf('bp_') === 0;
+  };
+  let removed = 0;
+  const kept = [];
+  (d.products || []).forEach(p => {
+    if (isLegacySample(p) && !refIds.has(String(p.id))) {
+      d.productTombstones = d.productTombstones || {};
+      d.productTombstones[String(p.id)] = nowISO();
+      removed++;
+      return;
+    }
+    kept.push(p);
+  });
+  d.products = kept;
+  d.migrations = Object.assign({}, d.migrations || {}, { sampleProductsV102: nowISO() });
+  return removed;
+}
+
 let saveTimer = null;
 function saveDB(immediate) {
   db.updatedAt = nowISO();
@@ -1007,6 +1068,8 @@ function saveDB(immediate) {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(db));
       if (window.__FINCLOUD) window.__FINCLOUD.schedulePush();
+      /* 같은 브라우저에 열린 자재관리 앱도 바로 새로고침하게 알린다(자기 동기화 중에는 제외). */
+      if (!(window.__FINCLOUD && window.__FINCLOUD.applying)) postChannel('material-inventory-sync', { type: 'finished-outbound:save', at: nowISO() });
       if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장됨'; }
     } catch (e) {
       if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장 실패'; }
@@ -1178,18 +1241,7 @@ function invCatalog() {
   return { products: out, materials: (inv.materials || []), ok: true, source: s.source, imported: !!s.imported };
 }
 
-function builtinCatalog() {
-  return BUILTIN_PRODUCTS.map(b => {
-    const m = BUILTIN_MATERIALS.find(x => x.name === b.material) || BUILTIN_MATERIALS[0];
-    return {
-      key: 'bip:' + b.id, source: 'builtin', productId: b.id, name: b.name,
-      materialId: m.id, materialCode: m.code, materialName: m.name, sg: m.sg,
-      thicknesses: b.thicknesses.slice(), colors: b.colors.slice(), widths: b.widths.slice(),
-      trackingMode: 'converted', unit: null
-    };
-  });
-}
-
+/* 출고관리 안에서 직접 등록한 제품 — 자재관리로 넘기지 않고 이 앱에만 저장한다. */
 function userCatalog() {
   return (db.products || []).filter(p => p.enabled !== false).map(p => {
     const mat = BUILTIN_MATERIALS.find(m => m.name === p.materialName);
@@ -1209,7 +1261,6 @@ function catalog() {
   const now = Date.now();
   if (catalogCache && now - catalogAt < 900) return catalogCache;
   const inv = invCatalog();
-  const builtin = builtinCatalog();
   const user = userCatalog();
   const seen = new Set();
   const all = [];
@@ -1219,9 +1270,8 @@ function catalog() {
     seen.add(k); all.push(p);
   };
   user.forEach(add);      // 직접 등록을 먼저 (사용자가 만든 기준 우선)
-  inv.products.forEach(add);   // 자재 재고 연동
-  builtin.forEach(add);        // 기본
-  catalogCache = { all, inv: inv.products, builtin, user, linked: inv.ok, source: inv.source, imported: !!inv.imported };
+  inv.products.forEach(add);   // 자재관리 연동
+  catalogCache = { all, inv: inv.products, builtin: [], user, linked: inv.ok, source: inv.source, imported: !!inv.imported };
   catalogAt = now;
   return catalogCache;
 }
@@ -1666,27 +1716,98 @@ function specValues(line, field) {
   return (vals || []).slice();
 }
 
-function specFieldHtml(line, i, field, label) {
+/* 칩 하나 — 자재관리 입고 입력과 같은 선택 방식(두께 · 색상 · 판폭) */
+function chipHtml(line, i, kind, val, label, on, testid) {
+  return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-line-' + kind + '="' + esc(line.id) + '" data-v="' + esc(val) + '"' +
+    ' data-testid="' + esc(testid) + '">' + esc(label) + '</button>';
+}
+
+function specChipsHtml(line, i, field) {
   const vals = specValues(line, field);
-  const cur = field === 'thickness' ? line.thickness : field === 'color' ? line.color : line.widthMm;
+  const isThick = field === 'thickness', isColor = field === 'color';
+  const cur = isThick ? line.thickness : isColor ? line.color : line.widthMm;
   const curStr = (cur === null || cur === undefined) ? '' : String(cur);
-  const inList = curStr !== '' && vals.some(v => String(v) === curStr);
-  const custom = curStr !== '' && !inList;
-  const inputOnly = !vals.length;
-  const input = '<input class="inp' + (custom || inputOnly ? '' : ' hide') + '" data-line="' + line.id + '" data-f="' + field + '-custom" ' +
-    'data-testid="line' + i + '-' + (field === 'widthMm' ? 'width' : field === 'thickness' ? 'thick' : 'color') + '-custom" ' +
-    'inputmode="' + (field === 'color' ? 'text' : 'decimal') + '" placeholder="' + (field === 'widthMm' ? 'mm' : field === 'thickness' ? 'mm' : '색상') + '" ' +
-    'value="' + esc(custom ? curStr : '') + '"' + (inputOnly ? ' style="margin-top:0"' : '') + '>';
-  if (inputOnly) return '<label><span>' + label + '</span>' + input + '</label>';
-  const opts = vals.map(v => {
-    const lbl = field === 'thickness' ? fmtT(v) + 'T' : field === 'widthMm' ? nf(+v) : String(v);
-    return '<option value="' + esc(String(v)) + '"' + (String(v) === curStr ? ' selected' : '') + '>' + esc(lbl) + '</option>';
-  }).join('');
-  return '<label><span>' + label + '</span>' +
-    '<select class="inp" data-line="' + line.id + '" data-f="' + field + '" data-testid="line' + i + '-' + (field === 'widthMm' ? 'width' : field === 'thickness' ? 'thick' : 'color') + '">' +
-      '<option value="">선택</option>' + opts +
-      '<option value="__custom"' + (custom ? ' selected' : '') + '>직접 입력</option>' +
-    '</select>' + input + '</label>';
+  const kind = isThick ? 'thick' : isColor ? 'color' : 'width';
+  if (!line.productName) return '<span class="hintline">제품을 선택하면 ' + (isThick ? '두께' : isColor ? '색상' : '기본 판폭') + '이 표시됩니다.</span>';
+  if (!vals.length) {
+    const lblCur = isThick ? fmtT(cur) + 'T' : isColor ? curStr : nf(+cur) + 'mm';
+    const keep = curStr !== '' ? chipHtml(line, i, kind, curStr, lblCur, true, 'line' + i + '-' + kind + '-current') : '';
+    return keep + '<span class="hintline">이 제품에 등록된 ' + (isThick ? '두께' : isColor ? '색상' : '기본 판폭') + '이 없습니다.' +
+      (isThick || isColor ? ' 자재관리에서 규격을 확인하세요.' : ' 아래에 직접 입력하세요.') + '</span>';
+  }
+  const out = vals.map(v => {
+    const lbl = isThick ? fmtT(v) + 'T' : isColor ? String(v) : nf(+v) + 'mm';
+    return chipHtml(line, i, kind, String(v), lbl, curStr !== '' && String(v) === curStr, 'line' + i + '-' + kind + '-' + String(v));
+  });
+  /* 목록에 없는 규격(이전 저장본 · 직접 입력)은 값 그대로 칩으로 보여 준다. */
+  if (curStr !== '' && !vals.some(v => String(v) === curStr)) {
+    const lbl = isThick ? fmtT(cur) + 'T' : isColor ? curStr : nf(+cur) + 'mm';
+    out.push(chipHtml(line, i, kind, curStr, lbl, true, 'line' + i + '-' + kind + '-custom-on'));
+  }
+  return out.join('');
+}
+
+function widthHintHtml(line) {
+  const p = lineProduct(line);
+  if (!line.productName) return '판폭을 선택하거나 mm 단위로 직접 입력하세요.';
+  if (!(+line.widthMm > 0)) return '판폭을 선택하거나 mm 단위로 직접 입력하세요.';
+  const inList = (p.widths || []).some(w => +w === +line.widthMm);
+  return '현재 판폭 <b>' + nf(line.widthMm) + 'mm</b>' + (inList ? ' (규격)' : ' (비규격 직접 입력)');
+}
+
+function lineFxHtml(line) {
+  if (!line.trackingMode || line.trackingMode !== 'quantity') {
+    const p = lineProduct(line);
+    const b = lineBasis(line);
+    if (!line.productName) return '제품을 고르면 연결된 재질 · 비중으로 무게 · 면적 · 길이가 자동 환산됩니다.';
+    if (!b) return '두께와 판폭을 정하면 1㎡의 무게가 표시됩니다.';
+    const perM2 = r3(b.thickness * b.sg);
+    return esc(p.materialName || '재질') + ' · 비중 ' + b.sg + ' · ' + fmtT(line.thickness) + 'T → 1㎡ = <b>' + nf(perM2, 2) + 'kg</b>, 1kg = <b>' + nf(r3(1 / (b.thickness * b.sg)), 3) + '㎡</b> · 판폭 ' + nf(line.widthMm) + 'mm';
+  }
+  return '';
+}
+
+function convKfHtml(line, i, u, label, unit) {
+  const active = (line.inputUnit || 'kg') === u;
+  const v = u === 'kg' ? line.netWeightKg : u === 'area' ? line.areaM2 : line.lengthM;
+  const shown = active
+    ? (line.inputQty === null || line.inputQty === undefined ? '' : String(line.inputQty))
+    : ((v || 0) > 0 ? String(r3(v)) : '');
+  return '<div class="kf' + (!active && (v || 0) > 0 ? ' auto' : '') + '">' +
+    '<div class="k"><span>' + label + '</span><em>' + unit + '</em></div>' +
+    '<input data-line="' + line.id + '" data-f="conv" data-u="' + u + '" data-testid="line' + i + '-' + (u === 'kg' ? 'kg' : u === 'area' ? 'area' : 'len') + '"' +
+      ' inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(shown) + '"></div>';
+}
+
+/* 품목별 현재고 — 자재관리 연동 재고(입고 − 출고)를 이 품목 규격 그대로 보여 준다. */
+function lineStockBody(line) {
+  const dim = txt => '<div class="lsrow"><span class="k">현재고</span><span class="v dim">' + txt + '</span></div>';
+  if (!line.productName) return dim('제품을 고르면 현재고가 표시됩니다.');
+  if (!invSource().ok) return dim('자재관리 데이터를 연결하면 현재고가 표시됩니다.');
+  const qtyType = (line.trackingMode || 'converted') === 'quantity';
+  if (!qtyType && !(+line.thickness > 0 || +line.widthMm > 0)) return dim('두께 · 판폭을 고르면 현재고가 표시됩니다.');
+  if (!qtyType && !line.color) return dim('색상을 고르면 현재고가 표시됩니다.');
+  if (!qtyType && !(+line.widthMm > 0)) return dim('판폭을 고르면 현재고가 표시됩니다.');
+  const rec = buildOutbound({ id: FORM.editId || 'draft', slipId: '', date: FORM.date || todayStr(), orderDate: FORM.orderDate, company: FORM.company, memo: FORM.memo, createdAt: nowISO(), updatedAt: nowISO() }, line, 0);
+  const bal = Inv.balance(rec.key, FORM.date || todayStr(), { excludeOrderId: FORM.editId });
+  if (!bal) return dim('현재고를 계산하지 못했습니다.');
+  if (qtyType) {
+    const unit = lineUnitLabel(line);
+    const out = +line.quantity || 0;
+    const after = r3(bal.qty - out);
+    return '<div class="lsrow"><span class="k">현재고</span><span class="v">' + fmtKg(bal.qty) + ' ' + esc(unit) + '</span></div>' +
+      (out > 0 ? '<div class="lsrow"><span class="k">출고 후</span><span class="v after' + (after < 0 ? ' neg' : '') + '">' + fmtKg(after) + ' ' + esc(unit) + (after < 0 ? ' · 재고보다 많음' : '') + '</span></div>' : '');
+  }
+  const wM = (+line.widthMm || 0) / 1000;
+  const lenM = (bal.m2 || 0) / (wM || 1) * (wM ? 1 : 0);
+  const outKg = +line.netWeightKg || 0, outM2 = +line.areaM2 || 0, outM = +line.lengthM || 0;
+  const aKg = r3(bal.kg - outKg), aM2 = r3(bal.m2 - outM2), aM = r3(lenM - outM);
+  return '<div class="lsrow"><span class="k">현재고</span><span class="v">' + fmtKg(bal.kg) + ' kg · ' + fmtM2(bal.m2) + ' ㎡ · ' + fmtM(lenM) + ' m</span></div>' +
+    (outKg > 0 ? '<div class="lsrow"><span class="k">출고 후</span><span class="v after' + (aKg < 0 ? ' neg' : '') + '">' + fmtKg(aKg) + ' kg · ' + fmtM2(aM2) + ' ㎡ · ' + fmtM(aM) + ' m' + (aKg < 0 ? ' · 재고보다 많음' : '') + '</span></div>' : '');
+}
+
+function lineStockHtml(line, i) {
+  return '<div class="lstock" data-lstock="' + line.id + '" data-testid="line' + i + '-stock">' + lineStockBody(line) + '</div>';
 }
 
 function renderLines() {
@@ -1697,28 +1818,24 @@ function renderLines() {
     const hasProduct = !!line.productName;
     const qtyType = line.trackingMode === 'quantity';
     const srcTag = p.source === 'inventory' ? '<i class="mtag src">연동</i>'
-      : p.source === 'builtin' ? '<i class="mtag basic">기본</i>'
+      : p.source === 'builtin' ? '<i class="mtag basic">기존</i>'
         : p.source === 'user' ? '<i class="mtag user">직접</i>' : '';
     const sgTxt = hasProduct ? (p.materialName + (p.sg ? ' · 비중 ' + p.sg : '')) : '';
-    const b = lineBasis(line);
-    let conv;
-    if (!hasProduct) {
-      conv = '<span class="dim">제품을 고르면 무게 · 면적 · 길이가 자동 환산됩니다.</span>';
-    } else if (qtyType) {
-      conv = '<b>' + fmtKg(line.quantity || 0) + ' ' + lineUnitLabel(line) + '</b> <span class="dim">· 수량형 품목(환산 없음)</span>';
-    } else if (!b) {
-      conv = '<span class="dim">두께 · 판폭을 정하면 자동 환산됩니다.</span>';
-    } else if (!(num(line.inputQty) > 0)) {
-      conv = '<span class="dim">출고량을 입력하세요 · 1㎡ = <b>' + nf(r3(b.thickness * b.sg), 2) + 'kg</b></span>';
-    } else {
-      conv = '<b>' + fmtKg(line.netWeightKg) + ' kg</b> · ' + fmtM2(line.areaM2) + ' ㎡ · ' + fmtM(line.lengthM) + ' m <span class="dim">· 1㎡ = ' + nf(r3(b.thickness * b.sg), 2) + 'kg</span>';
-    }
+    const matHint = !hasProduct
+      ? '제품을 고르면 재질 · 비중이 자동으로 적용됩니다.'
+      : (p.materialName
+        ? '연결된 재질 <b>' + esc((p.materialCode ? p.materialCode + ' ' : '') + p.materialName) + '</b> · 비중 ' + esc(p.sg) + ' · 제품 · 규격은 자재관리에서 관리'
+        : '이 제품에 연결된 재질이 없습니다. 자재관리의 재질 기준을 확인하세요.');
+    const colorRt = hasProduct
+      ? ((p.colors || []).length + '색 · ' + ((p.colors || []).slice(0, 3).join(' · ') || '—') + ((p.colors || []).length > 3 ? ' 외' : ''))
+      : '제품에 등록된 색상';
+    const prodRt = hasProduct
+      ? (srcTag.replace(/<[^>]+>/g, '') + ' · 두께 ' + ((p.thicknesses || []).length ? (p.thicknesses || []).length + '종' : '—') + ' · 색상 ' + ((p.colors || []).length ? (p.colors || []).length + '색' : '—'))
+      : '제품 기준';
     const unitOpts = qtyType
       ? ['EA', 'BOX', 'ROLL', '포', '개'].map(u => '<option value="' + u + '"' + ((line.unit || 'EA') === u ? ' selected' : '') + '>' + u + '</option>').join('')
-      : ['kg', '㎡', 'm'].map((u, k) => {
-        const v = ['kg', 'area', 'length'][k];
-        return '<option value="' + v + '"' + ((line.inputUnit || 'kg') === v ? ' selected' : '') + '>' + u + '</option>';
-      }).join('');
+      : '';
+    const customW = (+line.widthMm > 0 && !(p.widths || []).some(w => +w === +line.widthMm)) ? String(line.widthMm) : '';
     return '<div class="linecard' + (line.id === lastFreshLineId ? ' fresh' : '') + '" data-linecard="' + line.id + '" data-testid="line-' + i + '">' +
       '<div class="lc-h">' +
         '<span class="ln">품목 <b>' + (i + 1) + '</b></span>' +
@@ -1726,45 +1843,86 @@ function renderLines() {
         (sgTxt ? '<span class="sg">' + esc(sgTxt) + '</span>' : '') +
         '<button class="ibtn" data-line-del="' + line.id + '" data-testid="line' + i + '-remove" aria-label="품목 삭제">✕</button>' +
       '</div>' +
-      '<div class="lc-prod"><button class="field sm" data-line-pick="' + line.id + '" data-testid="line' + i + '-product">' +
-        '<span class="val' + (hasProduct ? '' : ' ph') + '">' + (hasProduct ? esc(line.productName) : '제품 선택') + '</span><span class="chev"></span></button></div>' +
-      (qtyType
-        ? '<div class="hintline" style="margin-top:-2px">수량형 품목 · 무게·면적 환산 없이 수량으로 기록합니다.</div>'
-        : '<div class="lc-grid">' +
-            specFieldHtml(line, i, 'thickness', '두께(mm)') +
-            specFieldHtml(line, i, 'color', '색상') +
-            specFieldHtml(line, i, 'widthMm', '판폭(mm)') +
-          '</div>') +
-      '<div class="lc-qty">' +
-        '<div class="qbox"><span>' + (qtyType ? '수량' : '출고량') + '</span>' +
-          '<input data-line="' + line.id + '" data-f="qty" data-testid="line' + i + '-qty" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (line.inputQty === null || line.inputQty === undefined ? '' : esc(String(line.inputQty))) + '">' +
-          '<select data-line="' + line.id + '" data-f="unit" data-testid="line' + i + '-unit">' + unitOpts + '</select>' +
-        '</div>' +
-        '<div class="qconv" data-conv="' + line.id + '">' + conv + '</div>' +
+      '<div class="fgrp">' +
+        '<div class="lbl"><span>제품</span><span class="rt">' + esc(prodRt) + '</span></div>' +
+        '<button class="field" data-line-pick="' + line.id + '" data-testid="line' + i + '-product">' +
+          '<span class="val' + (hasProduct ? '' : ' ph') + '">' + (hasProduct ? esc(line.productName) : '제품을 선택하세요') + '</span>' +
+          (hasProduct ? '<span class="hint">' + esc((p.materialName || '재질 없음') + (p.sg ? ' · 비중 ' + p.sg : '')) + '</span>' : '') +
+          '<span class="chev"></span></button>' +
+        '<div class="hintline">' + matHint + '</div>' +
       '</div>' +
+      (qtyType
+        ? '<div class="fgrp"><div class="lbl"><span>수량</span><span class="rt">단순 수량 · 환산 없음</span></div>' +
+            '<div class="qbox"><input data-line="' + line.id + '" data-f="qty" data-testid="line' + i + '-qty" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (line.inputQty === null || line.inputQty === undefined ? '' : esc(String(line.inputQty))) + '">' +
+              '<select data-line="' + line.id + '" data-f="unit" data-testid="line' + i + '-unit">' + unitOpts + '</select></div>' +
+            '<div class="hintline">수량형 품목 · 무게 · 면적 환산 없이 수량으로 기록합니다.</div></div>'
+        : '<div class="fgrp"><div class="lbl"><span>두께</span><span class="rt">이 제품의 두께</span></div>' +
+            '<div class="chips">' + specChipsHtml(line, i, 'thickness') + '</div></div>' +
+          '<div class="fgrp"><div class="lbl"><span>색상</span><span class="rt">' + esc(colorRt) + '</span></div>' +
+            '<div class="chips">' + specChipsHtml(line, i, 'color') + '</div></div>' +
+          '<div class="fgrp"><div class="lbl"><span>판폭</span><span class="rt">규격 선택 · 직접 입력</span></div>' +
+            '<div class="chips">' + specChipsHtml(line, i, 'widthMm') + '</div>' +
+            '<input class="inp" data-line="' + line.id + '" data-f="width-custom" data-testid="line' + i + '-width-custom" inputmode="numeric" autocomplete="off" placeholder="비규격 판폭 직접 입력 (mm)" style="height:40px;font-size:13px;margin-top:8px" value="' + esc(customW) + '">' +
+            '<div class="hintline" data-whint="' + line.id + '">' + widthHintHtml(line) + '</div></div>' +
+          '<div class="fgrp"><div class="lbl"><span>무게 · 면적 · 길이</span><span class="rt">하나만 입력하면 자동 계산</span></div>' +
+            '<div class="conv"><div class="tri">' +
+              convKfHtml(line, i, 'kg', '출고량', 'kg') +
+              convKfHtml(line, i, 'area', '면적', '㎡') +
+              convKfHtml(line, i, 'length', '길이', 'm') +
+            '</div><div class="fx" data-convfx="' + line.id + '">' + lineFxHtml(line) + '</div></div></div>') +
+      lineStockHtml(line, i) +
     '</div>';
   }).join('');
   lastFreshLineId = null;
   $('#lineCount').textContent = String(FORM.lines.length);
 }
 
-function updateLineConv(lineId) {
-  const line = FORM.lines.find(l => l.id === lineId);
-  const box = $('[data-conv="' + lineId + '"]');
-  if (!line || !box) return;
+function convValueOf(line, u) {
+  if (u === 'area') return +line.areaM2 || 0;
+  if (u === 'length') return +line.lengthM || 0;
+  return +line.netWeightKg || 0;
+}
+
+function updateLineConv(line) {
+  if (!line) return;
+  const card = $('[data-linecard="' + line.id + '"]');
+  if (!card) return;
+  updateLineStock(line);
+  if ((line.trackingMode || 'converted') === 'quantity') return;
+  card.querySelectorAll('[data-f="conv"]').forEach(inp => {
+    const u = inp.dataset.u;
+    const active = (line.inputUnit || 'kg') === u;
+    const v = convValueOf(line, u);
+    if (document.activeElement !== inp) {
+      inp.value = active
+        ? (line.inputQty === null || line.inputQty === undefined || line.inputQty === '' ? '' : String(line.inputQty))
+        : (v > 0 ? String(r3(v)) : '');
+    }
+    const kf = inp.closest('.kf');
+    if (kf) kf.classList.toggle('auto', !active && v > 0);
+  });
+  const fx = card.querySelector('[data-convfx]');
+  if (fx) fx.innerHTML = lineFxHtml(line);
+}
+
+function updateLineStock(line) {
+  const box = line ? $('[data-lstock="' + line.id + '"]') : null;
+  if (box) box.innerHTML = lineStockBody(line);
+}
+
+function updateWidthUi(line) {
+  const card = line ? $('[data-linecard="' + line.id + '"]') : null;
+  if (!card) return;
   const p = lineProduct(line);
-  const b = lineBasis(line);
-  if (!line.productName) { box.innerHTML = '<span class="dim">제품을 고르면 무게 · 면적 · 길이가 자동 환산됩니다.</span>'; return; }
-  if ((line.trackingMode || 'converted') === 'quantity') {
-    box.innerHTML = '<b>' + fmtKg(line.quantity || 0) + ' ' + lineUnitLabel(line) + '</b> <span class="dim">· 수량형 품목(환산 없음)</span>';
-    return;
+  card.querySelectorAll('[data-line-width]').forEach(ch => {
+    ch.classList.toggle('on', +line.widthMm > 0 && +ch.dataset.v === +line.widthMm);
+  });
+  const hint = card.querySelector('[data-whint]');
+  if (hint) hint.innerHTML = widthHintHtml(line);
+  const custom = card.querySelector('[data-f="width-custom"]');
+  if (custom && document.activeElement !== custom) {
+    custom.value = (+line.widthMm > 0 && !(p.widths || []).some(w => +w === +line.widthMm)) ? String(line.widthMm) : '';
   }
-  if (!b) { box.innerHTML = '<span class="dim">두께 · 판폭을 정하면 자동 환산됩니다.</span>'; return; }
-  if (!(num(line.inputQty) > 0)) {
-    box.innerHTML = '<span class="dim">출고량을 입력하세요 · 1㎡ = <b>' + nf(r3(b.thickness * b.sg), 2) + 'kg</b></span>';
-    return;
-  }
-  box.innerHTML = '<b>' + fmtKg(line.netWeightKg) + ' kg</b> · ' + fmtM2(line.areaM2) + ' ㎡ · ' + fmtM(line.lengthM) + ' m <span class="dim">· 1㎡ = ' + nf(r3(b.thickness * b.sg), 2) + 'kg</span>';
 }
 
 function allCompanies() {
@@ -1896,8 +2054,7 @@ function openProductPicker(lineId) {
   const line = FORM.lines.find(l => l.id === lineId);
   const curKey = line ? line.productKey : '';
   const groups = [
-    { key: 'inventory', label: '자재 재고 앱 제품', items: cat.inv, tag: '연동', cls: 'src' },
-    { key: 'builtin', label: '기본 제품', items: cat.builtin, tag: '기본', cls: 'basic' },
+    { key: 'inventory', label: '자재관리 제품', items: cat.inv, tag: '연동', cls: 'src' },
     { key: 'user', label: '직접 등록', items: cat.user, tag: '직접', cls: 'user' }
   ];
   const body =
@@ -1913,11 +2070,11 @@ function openProductPicker(lineId) {
           (p.key === curKey ? '<span style="color:#2563eb;font-weight:800">✓</span>' : '') +
         '</button>').join('');
     }).join('') + '</div>' +
-    (cat.linked ? '' : '<div class="helpbox">자재 재고 앱 제품 목록을 아직 읽지 못했습니다. 기본 제품으로도 기록할 수 있고, ⚙ 설정 › 연동에서 자재 재고 JSON을 불러오면 제품이 그대로 나옵니다.</div>');
+    (cat.linked ? '' : '<div class="helpbox">자재관리 제품 목록을 아직 읽지 못했습니다. ⚙ 설정 › 연동에서 자재관리 JSON을 불러오거나 <b>＋ 새 제품 직접 등록</b>으로 추가하세요.</div>');
 
   const w = openSheet({
     title: '제품 선택',
-    sub: cat.linked ? '자재 재고 앱 제품 · 기본 제품 · 직접 등록' : '기본 제품 · 직접 등록 (재고 앱 미연결)',
+    sub: cat.linked ? '자재관리 연동 제품 · 직접 등록' : '직접 등록 (자재관리 미연결)',
     body: body,
     onMount(node) {
       const search = node.querySelector('#prodSearch');
@@ -3121,13 +3278,38 @@ function renderAll() {
   renderLinkStatus();
 }
 
+/* 자동 동기화·다른 탭 저장으로 자료가 바뀠을 때 — 입력 중인 칸을 건드리지 않고 새로 그린다. */
+function renderSoft() {
+  const ae = document.activeElement;
+  const inSel = sel => !!(ae && ae.closest && ae.closest(sel));
+  renderLinkStatus();
+  if (!inSel('#view-list')) renderList();
+  if (!inSel('#view-summary')) renderSummary();
+  if (inSel('#view-input')) {
+    FORM.lines.forEach(l => updateLineStock(l));
+    renderDocSummary();
+    renderRecent();
+  } else {
+    renderForm();
+  }
+}
+
+function mergeIncomingDB() {
+  const incoming = loadDB();
+  if (!incoming) return;
+  if (String(incoming.updatedAt || '') <= String(db.updatedAt || '')) return;   /* 더 새로운 저장만 반영 */
+  db = incoming;
+  catalogCache = null;
+  renderSoft();
+}
+
 let qTimer = null;
 function bindEvents() {
   $('#tabs').addEventListener('click', e => {
     const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab);
   });
   $('#orderDate').addEventListener('change', e => { FORM.orderDate = e.target.value; hideFormError(); renderDocSummary(); });
-  $('#outDate').addEventListener('change', e => { FORM.date = e.target.value; hideFormError(); renderDocSummary(); });
+  $('#outDate').addEventListener('change', e => { FORM.date = e.target.value; hideFormError(); FORM.lines.forEach(l => updateLineStock(l)); renderDocSummary(); });
   $('#company').addEventListener('input', e => { FORM.company = e.target.value; hideFormError(); renderDocSummary(); });
   $('#docMemo').addEventListener('input', e => { FORM.memo = e.target.value; });
   $('#btnAddLine').addEventListener('click', addLine);
@@ -3141,14 +3323,19 @@ function bindEvents() {
     const line = FORM.lines.find(l => l.id === el.dataset.line);
     if (!line) return;
     const f = el.dataset.f;
-    if (f === 'qty') line.inputQty = el.value === '' ? null : el.value;
-    else if (f === 'thickness-custom') line.thickness = num(el.value);
-    else if (f === 'widthMm-custom') line.widthMm = num(el.value);
-    else if (f === 'color-custom') line.color = el.value;
-    else return;
+    if (f === 'qty') {
+      line.inputQty = el.value === '' ? null : el.value;
+    } else if (f === 'conv') {
+      /* kg / ㎡ / m 중 입력한 칸이 기준 단위 — 나머지 두 칸은 바로 환산해 보여 준다. */
+      line.inputUnit = el.dataset.u || 'kg';
+      line.inputQty = el.value === '' ? null : el.value;
+    } else if (f === 'width-custom') {
+      line.widthMm = num(el.value);
+      updateWidthUi(line);
+    } else return;
     hideFormError();
     recalcLine(line);
-    updateLineConv(line.id);
+    updateLineConv(line);
     renderDocSummary();
   });
   lines.addEventListener('change', e => {
@@ -3156,29 +3343,10 @@ function bindEvents() {
     if (!el) return;
     const line = FORM.lines.find(l => l.id === el.dataset.line);
     if (!line) return;
-    const f = el.dataset.f;
-    const label = el.parentElement;
-    const custom = label ? label.querySelector('input') : null;
-    if (f === 'unit') {
+    if (el.dataset.f === 'unit') {
       line.inputUnit = el.value;
       if ((line.trackingMode || 'converted') === 'quantity') line.unit = el.value;
-      recalcLine(line); updateLineConv(line.id); renderDocSummary();
-      return;
-    }
-    if (f === 'thickness' || f === 'color' || f === 'widthMm') {
-      if (el.value === '__custom') {
-        if (custom) { custom.value = ''; custom.classList.remove('hide'); custom.focus(); }
-        if (f === 'thickness') line.thickness = null;
-        if (f === 'color') line.color = '';
-        if (f === 'widthMm') line.widthMm = null;
-        recalcLine(line); updateLineConv(line.id); renderDocSummary();
-        return;
-      }
-      if (custom) custom.classList.add('hide');
-      if (f === 'thickness') line.thickness = el.value === '' ? null : num(el.value);
-      if (f === 'color') line.color = el.value;
-      if (f === 'widthMm') line.widthMm = el.value === '' ? null : num(el.value);
-      recalcLine(line); updateLineConv(line.id); renderDocSummary();
+      recalcLine(line); updateLineConv(line); renderDocSummary();
     }
   });
   lines.addEventListener('click', e => {
@@ -3186,6 +3354,18 @@ function bindEvents() {
     if (del) { removeLine(del.dataset.lineDel); return; }
     const pick = e.target.closest('[data-line-pick]');
     if (pick) { openProductPicker(pick.dataset.linePick); return; }
+    const chip = e.target.closest('[data-line-thick],[data-line-color],[data-line-width]');
+    if (!chip) return;
+    const line = FORM.lines.find(l => l.id === (chip.dataset.lineThick || chip.dataset.lineColor || chip.dataset.lineWidth));
+    if (!line) return;
+    const v = chip.dataset.v;
+    if (chip.hasAttribute('data-line-thick')) line.thickness = +v;
+    else if (chip.hasAttribute('data-line-color')) line.color = v;
+    else { line.widthMm = num(v); }
+    hideFormError();
+    recalcLine(line);
+    renderLines();
+    renderDocSummary();
   });
 
   $('#viewMode').addEventListener('click', e => {
@@ -3248,7 +3428,9 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLink(); });
 
   window.addEventListener('storage', e => {
-    if (!e || e.key !== INV_KEY) return;
+    if (!e) return;
+    if (e.key === LS_KEY) { mergeIncomingDB(); return; }
+    if (e.key !== INV_KEY) return;
     Inv.invalidate(); catalogCache = null;
     renderLinkStatus();
     if (ui.tab === 'input' && !document.activeElement.closest('#lines')) renderDocSummary();
@@ -3264,6 +3446,18 @@ function bindEvents() {
       if (!ev || !ev.data) return;
       Inv.invalidate(); catalogCache = null;
       renderLinkStatus();
+    };
+  } catch (e) { }
+
+  /* 자재관리 앱이 저장하면(같은 브라우저) 바로 맞춘다 — 로그인 중이면 클라우드에서 다시 읽는다. */
+  try {
+    const chMat = new BroadcastChannel('material-inventory-sync');
+    chMat.onmessage = () => {
+      if (window.__FINCLOUD && window.__FINCLOUD.active()) { window.__FINCLOUD.pull({ silent: true }); return; }
+      Inv.invalidate(); catalogCache = null;
+      renderLinkStatus();
+      if (ui.tab === 'input') { FORM.lines.forEach(l => updateLineStock(l)); renderDocSummary(); }
+      else if (ui.tab === 'list' || ui.tab === 'summary') renderAll();
     };
   } catch (e) { }
 }
@@ -3308,12 +3502,14 @@ function checkLink() {
    ======================================================================== */
 function boot() {
   db = loadDB();
+  const removedSamples = cleanupSampleProducts(db);
   ui = loadUI();
   bindEvents();
   $$('#viewMode [data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === ui.view));
   renderAll();
   setTab(ui.tab, true);
   saveDB(true);
+  if (removedSamples) console.info('v1.0.2 — 기본 샘플 제품 ' + removedSamples + '개를 정리했습니다.');
 
   setTimeout(() => {
     if (!db.settings.autoSync) return;
@@ -3327,7 +3523,7 @@ window.__FIN = {
   get db() { return db; },
   set db(v) { db = v; },
   APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
-  normalizeDB, saveDB, renderAll, toast, esc, nowISO,
+  normalizeDB, saveDB, renderAll, renderSoft, toast, esc, nowISO,
   desiredOutbounds, sameOutbound,
   invalidate() { catalogCache = null; catalogAt = 0; Inv.invalidate(); }
 };
@@ -3338,7 +3534,7 @@ else boot();
 })();
 </script>
 <script>
-/* ===== Supabase 클라우드 동기화 (완성자재 출고현황 v1.0.1) =====
+/* ===== Supabase 클라우드 동기화 (완성자재 출고현황 v1.0.2) =====
    - 원판 재고(panel-inventory)와 같은 Supabase 프로젝트 · 같은 계정을 쓴다.
    - 테이블: finished_outbound_state(이 앱), material_inventory_state(자재 재고 앱)
    - 로그인 전에는 지금처럼 localStorage만 쓰고, 로그인하면 병합해서 올린다. */
@@ -3359,7 +3555,8 @@ else boot();
   var Cloud = window.__FINCLOUD = {
     auth: null, mode: 'login', busy: false, applying: false, err: '',
     tableMissing: false, permErr: false, lastPull: 0, lastPush: 0,
-    pushTimer: null, pollTimer: null, started: false, msg: '', invData: null
+    pushTimer: null, pollTimer: null, started: false, msg: '', invData: null,
+    seen: { fin: '', mat: '' }, rt: null, rtRetry: null, rtKick: null, lightAt: 0, realtimeOK: false
   };
 
   /* ---------------- 인증 ---------------- */
@@ -3499,13 +3696,21 @@ else boot();
       return (Array.isArray(arr) && arr[0]) ? arr[0] : null;
     });
   }
+  /* 가벼운 변경 확인 — data 없이 updated_at 한 칸만 읽는다. */
+  function getStamp(table) {
+    var url = CFG.URL + '/rest/v1/' + table + '?select=updated_at&user_id=eq.' + encodeURIComponent(Cloud.auth.user_id);
+    return restRequest(url).then(function (res) { return res.json(); }).then(function (arr) {
+      return (Array.isArray(arr) && arr[0] && arr[0].updated_at) ? String(arr[0].updated_at) : '';
+    });
+  }
   function putRow(table, data) {
-    var body = [{ user_id: Cloud.auth.user_id, data: data, updated_at: new Date().toISOString() }];
+    var at = new Date().toISOString();
+    var body = [{ user_id: Cloud.auth.user_id, data: data, updated_at: at }];
     return restRequest(CFG.URL + '/rest/v1/' + table + '?on_conflict=user_id', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(body)
-    });
+    }).then(function (res) { return at; });
   }
 
   /* ---------------- 병합 ---------------- */
@@ -3555,6 +3760,7 @@ else boot();
     out.trash = mergeTrash(local.trash, remote.trash);
     out.products = mergeById(local.products, remote.products, out.productTombstones);
     out.docs = mergeDocList(local.docs, remote.docs, out.trash);
+    out.migrations = Object.assign({}, remote.migrations || {}, local.migrations || {});
     /* 자동 반영(autoSync) 설정은 기기별 환경 설정 — 클라우드 값으로 덮지 않는다. */
     out.settings = Object.assign({ autoSync: true }, local.settings || {});
     out.createdAt = [local.createdAt, remote.createdAt].filter(Boolean).sort()[0] || out.createdAt;
@@ -3614,7 +3820,7 @@ else boot();
     if (Cloud.tableMissing) return '테이블 준비 필요 · SQL을 한 번 실행해 주세요';
     if (Cloud.permErr) return '테이블 권한(GRANT) 필요';
     if (Cloud.err) return Cloud.err;
-    if (Cloud.lastPull) return '동기화됨 · ' + new Date(Cloud.lastPull).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    if (Cloud.lastPull) return '동기화됨 · ' + new Date(Cloud.lastPull).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + (Cloud.realtimeOK ? ' · 실시간' : '');
     return '로그인됨 · 동기화 대기';
   }
   function html() {
@@ -3659,6 +3865,8 @@ else boot();
       var matErr = null;
       var rows = await Promise.all([getRow(CFG.TABLE), getRow(CFG.MAT).catch(function (e) { matErr = e; return null; })]);
       var finRow = rows[0], matRow = rows[1];
+      Cloud.seen.fin = finRow ? String(finRow.updated_at || '') : '';
+      Cloud.seen.mat = matRow ? String(matRow.updated_at || '') : '';
       var local = FIN.db;
       var remote = finRow ? (finRow.data || null) : null;
       var merged = remote ? mergeDB(local, remote) : FIN.normalizeDB(JSON.parse(JSON.stringify(local)));
@@ -3669,7 +3877,7 @@ else boot();
       FIN.invalidate();
       var changed = !remote || sigDB(merged) !== sigDB(remote);
       FIN.saveDB(true);
-      FIN.renderAll();
+      if (FIN.renderSoft) FIN.renderSoft(); else FIN.renderAll();
       if (Cloud.invData) Cloud.reconcile({ silent: true });
       Cloud.applying = false;
       Cloud.lastPull = Date.now();
@@ -3684,13 +3892,37 @@ else boot();
       paint();
     } catch (e) {
       Cloud.err = e.message || '동기화에 실패했어요.';
-      if (/로그인|세션/.test(Cloud.err)) { Cloud.auth = null; saveAuth(null); }
+      if (/로그인|세션/.test(Cloud.err)) { Cloud.auth = null; saveAuth(null); closeRealtime(); }
       paint();
     } finally {
       Cloud.busy = false; Cloud.applying = false;
       paint();
     }
   }
+
+  /* 가벼운 주기 확인 — 양쪽 테이블의 updated_at만 보고 바뀠을 때만 pull한다. */
+  function sameStamp(a, b) {
+    var x = String(a || ''), y = String(b || '');
+    if (x === y) return true;
+    var tx = Date.parse(x), ty = Date.parse(y);
+    if (isFinite(tx) && isFinite(ty)) return tx === ty;   /* 서버 표기(+00:00)와 ISO(Z) 차이만 다른 경우 */
+    return false;
+  }
+  async function pollLight() {
+    if (!Cloud.auth || Cloud.busy || document.hidden) return;
+    try {
+      var st = await Promise.all([
+        getStamp(CFG.TABLE).catch(function () { return null; }),
+        getStamp(CFG.MAT).catch(function () { return null; })
+      ]);
+      Cloud.lightAt = Date.now();
+      var fin = st[0], mat = st[1];
+      var changed = (fin !== null && !sameStamp(fin, Cloud.seen.fin)) ||
+        (mat !== null && !sameStamp(mat, Cloud.seen.mat));
+      if (changed) await pull({ silent: true });
+    } catch (e) { /* 조용히 — 다음 주기에 다시 본다 */ }
+  }
+
   async function pushNow(data, fromPull) {
     if (!Cloud.auth) return;
     if (!fromPull) { Cloud.busy = true; Cloud.err = ''; paint(); }
@@ -3698,8 +3930,9 @@ else boot();
       var clean = FIN.normalizeDB(JSON.parse(JSON.stringify(data || FIN.db)));
       clean.productTombstones = clean.productTombstones || {};
       clean.updatedAt = FIN.nowISO();
-      await putRow(CFG.TABLE, clean);
+      var at = await putRow(CFG.TABLE, clean);
       FIN.db.updatedAt = clean.updatedAt;
+      Cloud.seen.fin = at;                 /* 내가 올린 변경을 다시 받아오지 않도록 */
       Cloud.lastPush = Date.now();
       Cloud.lastPull = Cloud.lastPull || Date.now();
       Cloud.tableMissing = false; Cloud.permErr = false; Cloud.err = '';
@@ -3712,7 +3945,97 @@ else boot();
   function schedulePush() {
     if (!Cloud.auth || Cloud.applying) return;
     clearTimeout(Cloud.pushTimer);
-    Cloud.pushTimer = setTimeout(function () { pushNow(); }, 900);
+    /* 저장하면 사실상 바로 클라우드로 올린다(0~150ms). */
+    Cloud.pushTimer = setTimeout(function () { Cloud.pushTimer = null; pushNow(); }, 120);
+  }
+  /* 창을 닫거나 앱을 벗어날 때 대기 중인 push를 즉시 보낸다(keepalive). */
+  function flushPush() {
+    if (!Cloud.auth) return;
+    if (Cloud.pushTimer) { clearTimeout(Cloud.pushTimer); Cloud.pushTimer = null; }
+    if (Cloud.applying) return;
+    try {
+      var clean = FIN.normalizeDB(JSON.parse(JSON.stringify(FIN.db)));
+      clean.productTombstones = clean.productTombstones || {};
+      clean.updatedAt = FIN.nowISO();
+      var at = new Date().toISOString();
+      fetch(CFG.URL + '/rest/v1/' + CFG.TABLE + '?on_conflict=user_id', {
+        method: 'POST', keepalive: true,
+        headers: Object.assign(authHeaders(Cloud.auth.access_token), { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{ user_id: Cloud.auth.user_id, data: clean, updated_at: at }])
+      }).then(function () { Cloud.seen.fin = at; }).catch(function () { });
+      FIN.db.updatedAt = clean.updatedAt;
+    } catch (e) { }
+  }
+
+  /* ---------------- 실시간 수신 (Supabase Realtime) ----------------
+     publication이 꺼져 있거나 네트워크가 막혀도 오류 없이 조용히 닫고,
+     3.5초 경량 폴링이 대신 바뀜을 가져온다. */
+  function rtUrl() {
+    return String(CFG.URL).replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CFG.KEY) + '&vsn=1.0.0';
+  }
+  function closeRealtime() {
+    if (Cloud.rtRetry) { clearTimeout(Cloud.rtRetry); Cloud.rtRetry = null; }
+    var st = Cloud.rt; Cloud.rt = null;
+    Cloud.realtimeOK = false;
+    if (!st) return;
+    try { clearInterval(st.hb); } catch (e) { }
+    try { if (st.ws) { st.ws.onopen = st.ws.onmessage = st.ws.onerror = st.ws.onclose = null; st.ws.close(); } } catch (e) { }
+  }
+  function kickPull() {
+    if (Cloud.rtKick) clearTimeout(Cloud.rtKick);
+    Cloud.rtKick = setTimeout(function () { Cloud.rtKick = null; pull({ silent: true }); }, 220);
+  }
+  function connectRealtime() {
+    if (!Cloud.auth) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;   /* 오프라인이면 폴링·로그인 때 다시 */
+    if (Cloud.rt && Cloud.rt.user === Cloud.auth.user_id) return;
+    closeRealtime();
+    if (typeof WebSocket === 'undefined') return;
+    var st = { user: Cloud.auth.user_id, ws: null, ref: 0, hb: 0 };
+    try { st.ws = new WebSocket(rtUrl()); } catch (e) { return; }
+    Cloud.rt = st;
+    var topic = 'realtime:fin-' + String(st.user).slice(0, 8) + '-' + Math.random().toString(36).slice(2, 6);
+    var send = function (ev, payload, useTopic) {
+      st.ref++;
+      try {
+        st.ws.send(JSON.stringify({ topic: useTopic ? topic : 'phoenix', event: ev, payload: payload || {}, ref: String(st.ref) }));
+      } catch (e) { }
+    };
+    st.ws.onopen = function () {
+      send('phx_join', {
+        config: {
+          broadcast: { self: false },
+          presence: { key: '' },
+          postgres_changes: [
+            { event: '*', schema: 'public', table: CFG.TABLE, filter: 'user_id=eq.' + st.user },
+            { event: '*', schema: 'public', table: CFG.MAT, filter: 'user_id=eq.' + st.user }
+          ]
+        },
+        access_token: (Cloud.auth && Cloud.auth.access_token) || ''
+      }, true);
+      st.hb = setInterval(function () { send('heartbeat', {}); }, 25000);
+    };
+    st.ws.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (!msg || !msg.event) return;
+      if (msg.event === 'postgres_changes') { Cloud.realtimeOK = true; kickPull(); return; }
+      if (msg.event === 'phx_reply') {
+        var pl = msg.payload || {};
+        if (pl.status === 'ok') { Cloud.realtimeOK = true; return; }
+        if (pl.status === 'error') { closeRealtime(); }   /* publication 미설정 등 — 폴링으로만 */
+        return;
+      }
+      if (msg.event === 'phx_error') closeRealtime();
+    };
+    st.ws.onerror = function () { /* 폴링이 대신한다 */ };
+    st.ws.onclose = function () {
+      try { clearInterval(st.hb); } catch (e) { }
+      if (Cloud.rt !== st) return;
+      Cloud.rt = null; Cloud.realtimeOK = false;
+      if (!Cloud.auth) return;
+      Cloud.rtRetry = setTimeout(function () { Cloud.rtRetry = null; connectRealtime(); }, 30000);
+    };
   }
 
   /* ---------------- 로그인 폼 이벤트 ---------------- */
@@ -3742,6 +4065,7 @@ else boot();
       FIN.toast(su ? '가입하고 로그인했어요. 동기화를 시작합니다.' : '로그인했어요. 동기화를 시작합니다.');
       paint();
       await pull({});
+      connectRealtime();
     } catch (e) {
       fail(e.message || '로그인하지 못했어요.');
       if (btn) { btn.disabled = false; btn.textContent = su ? '가입하고 시작' : '로그인'; }
@@ -3761,7 +4085,8 @@ else boot();
     else if (act === 'sync') { pull({}); }
     else if (act === 'logout') {
       Cloud.auth = null; saveAuth(null);
-      Cloud.err = ''; Cloud.lastPull = 0; Cloud.invData = null;
+      Cloud.err = ''; Cloud.lastPull = 0; Cloud.invData = null; Cloud.seen = { fin: '', mat: '' };
+      closeRealtime();
       FIN.invalidate();
       FIN.toast('로그아웃했어요. 이 기기 자료는 그대로 남아 있습니다.');
       paint();
@@ -3774,19 +4099,29 @@ else boot();
     paint();
     if (!Cloud.auth) return;
     pull({ silent: true });
+    connectRealtime();
     if (Cloud.started) return;
     Cloud.started = true;
-    Cloud.pollTimer = setInterval(function () {
-      if (Cloud.auth && document.visibilityState !== 'hidden') pull({ silent: true });
-    }, 20000);
+    /* 포그라운드에서는 3.5초마다 updated_at만 가볍게 확인한다. */
+    Cloud.pollTimer = setInterval(function () { pollLight(); }, 3500);
+    var wake = function () {
+      if (!Cloud.auth) return;
+      connectRealtime();
+      pull({ silent: true });
+    };
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && Cloud.auth) pull({ silent: true });
+      if (document.visibilityState === 'visible') wake();
     });
-    window.addEventListener('focus', function () { if (Cloud.auth) pull({ silent: true }); });
-    window.addEventListener('online', function () { if (Cloud.auth) pull({ silent: true }); });
+    window.addEventListener('focus', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('pagehide', flushPush);
+    window.addEventListener('beforeunload', flushPush);
   };
   Cloud.pull = pull; Cloud.push = function () { return pushNow(); };
   Cloud.schedulePush = schedulePush;
+  Cloud.flushPush = flushPush;
+  Cloud.pollLight = pollLight;
+  Cloud.realtime = function () { return { connected: !!Cloud.rt, ok: !!Cloud.realtimeOK }; };
   Cloud.paint = paint;
   Cloud.active = function () { return !!Cloud.auth; };
 
