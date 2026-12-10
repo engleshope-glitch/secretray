@@ -109,6 +109,11 @@ main{padding-top:14px}
 .seg .s .dot{width:7px;height:7px;border-radius:50%;background:var(--blue);display:inline-block}
 .seg .s.out.on{color:var(--amber)}
 .seg .s.out.on .dot{background:#d97706}
+.iohint{display:flex;align-items:center;gap:9px;background:#f5f8ff;border:1px solid #dae5fa;border-radius:12px;
+  padding:9px 12px;margin-bottom:14px;font-size:11.5px;color:#5b6b86;line-height:1.45}
+.iohint .k{flex:none;font-size:11px;font-weight:800;color:#1d4ed8;background:#fff;border:1px solid #cddcf7;border-radius:7px;padding:3px 8px}
+.iohint .d{min-width:0}
+.iohint b{color:#1d4ed8;font-weight:800}
 
 .conv{background:#f5f8ff;border:1px solid #dae5fa;border-radius:14px;padding:11px 11px 10px}
 .conv .tri{display:flex;gap:7px}
@@ -478,9 +483,9 @@ table.agg td.pn{min-width:0}
     <section class="section on" id="view-input">
       <div class="grid2">
         <div>
-          <div class="seg" id="ioSeg">
-            <button class="s on" data-io="in" data-testid="io-in"><span class="dot"></span>입고</button>
-            <button class="s out" data-io="out" data-testid="io-out"><span class="dot"></span>출고</button>
+          <div class="iohint" id="ioHint" data-testid="io-hint">
+            <span class="k">입고 입력</span>
+            <span class="d">출고는 <b>완성자재 출고현황</b> 앱에서 기록하면 <b>출고판</b>에 자동으로 반영됩니다.</span>
           </div>
           <div class="card">
             <div class="fgrp">
@@ -695,7 +700,7 @@ table.agg td.pn{min-width:0}
 'use strict';
 
 /* ========================================================================
-   자재 재고 기록 웹앱 v1.0.3
+   자재 재고 기록 웹앱 v1.0.4
    - 단가 제외, 코일/판재 입·출고·재고 기록
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리
    - 무게·면적·길이 3방향 자동 환산 (+ 지관 무게 확장 자리)
@@ -705,7 +710,7 @@ table.agg td.pn{min-width:0}
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -715,7 +720,7 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad2 = n => String(n).padStart(2, '0');
-const r3 = n => Math.round((+n || 0) * 1000) / 1000;
+const r3 = n => { const v = Math.round((+n || 0) * 1000) / 1000; return Object.is(v, -0) ? 0 : v; };
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const nowISO = () => new Date().toISOString();
 const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -733,8 +738,14 @@ function dateParts(s) {
 }
 function nf(n, d) {
   if (n === null || n === undefined || n === '' || isNaN(+n)) return '';
-  return (+n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  let v = +n;
+  // -0 · 부동소수 잔여값(1e-9 미만)은 부호 없이 0으로 표기한다.
+  if (Object.is(v, -0) || Math.abs(v) < 1e-9) v = 0;
+  return v.toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
 }
+const isZero = n => { const v = +n; return !isFinite(v) || Math.abs(v) < 1e-9; };
+// 감산을 뜻하는 앞 기호 — 값이 0(또는 -0)이면 아예 붙이지 않는다.
+const signPrefix = n => (isZero(n) ? '' : '−');
 const fmtAuto = n => (n === null || n === undefined || n === '') ? '' : nf(n, Number.isInteger(+n) ? 0 : 1);
 const fmtKg = fmtAuto, fmtM2 = fmtAuto, fmtM = fmtAuto;
 function num(v) {
@@ -973,13 +984,13 @@ function rowUnit(k) { return k.unit || (rowIsQuantity(k) ? 'EA' : 'kg'); }
 
 function aggAmount(k, vKg, vM2, vQty, sign) {
   if (rowIsQuantity(k)) {
-    return '<div class="qn">' + (sign && vQty ? '−' : '') + fmtKg(vQty) + '<i>' + esc(rowUnit(k)) + '</i></div>';
+    return '<div class="qn">' + (sign && !isZero(vQty) ? '−' : '') + fmtKg(vQty) + '<i>' + esc(rowUnit(k)) + '</i></div>';
   }
-  return '<div class="qn">' + (sign && vKg ? '−' : '') + fmtKg(vKg) + '<i>kg</i></div><div class="qn2">' + fmtM2(vM2) + ' ㎡</div>';
+  return '<div class="qn">' + (sign && !isZero(vKg) ? '−' : '') + fmtKg(vKg) + '<i>kg</i></div><div class="qn2">' + fmtM2(vM2) + ' ㎡</div>';
 }
 function aggAmountText(k, vKg, vM2, vQty, sign) {
-  if (rowIsQuantity(k)) return (sign && vQty ? '−' : '') + fmtKg(vQty) + ' ' + rowUnit(k);
-  return (sign && vKg ? '−' : '') + fmtKg(vKg) + ' kg · ' + (sign && vM2 ? '−' : '') + fmtM2(vM2) + ' ㎡';
+  if (rowIsQuantity(k)) return (sign && !isZero(vQty) ? '−' : '') + fmtKg(vQty) + ' ' + rowUnit(k);
+  return (sign && !isZero(vKg) ? '−' : '') + fmtKg(vKg) + ' kg · ' + (sign && !isZero(vM2) ? '−' : '') + fmtM2(vM2) + ' ㎡';
 }
 function totalQtyText(rows) {
   const qs = rows.filter(rowIsQuantity);
@@ -1096,7 +1107,7 @@ function confirmSheet(o) {
    입력 폼 상태
    ======================================================================== */
 const F = {
-  type: 'in', materialId: '', productId: '', thickness: null, color: '', widthMm: null,
+  materialId: '', productId: '', thickness: null, color: '', widthMm: null,
   weightKg: null, areaM2: null, lengthM: null, source: 'weight',
   grossKg: null, coreKg: 0, partner: '', date: todayStr(), memo: '', coreOpen: false
 };
@@ -1226,12 +1237,11 @@ function renderInput() {
     ? '현재 판폭 <b>' + nf(F.widthMm) + 'mm</b>' + (p.widths.some(w => +w === +F.widthMm) ? ' (규격)' : ' (비규격 직접 입력)')
     : '판폭을 선택하거나 mm 단위로 직접 입력하세요.';
 
-  $('#partnerLabel').textContent = F.type === 'in' ? '입고업체' : '출고업체';
+  $('#partnerLabel').textContent = '입고업체';
   const sb = $('#btnSubmit');
-  sb.textContent = (F.type === 'in' ? '입고' : '출고') + ' 등록';
+  sb.textContent = '입고 등록';
   sb.classList.toggle('ghost', false);
 
-  $('#ioSeg').querySelectorAll('.s').forEach(b => b.classList.toggle('on', b.dataset.io === F.type));
   $('#dateInput').value = F.date;
   $('#partnerInput').value = F.partner;
   $('#memoInput').value = F.memo;
@@ -1597,14 +1607,8 @@ function delProduct(id, after, sheetNode) {
 }
 
 /* ========================================================================
-   입력 처리
+   입력 처리 — 입고만 기록한다(출고는 완성자재 출고현황 앱 연동으로만 들어온다)
    ======================================================================== */
-function setFormType(t) {
-  F.type = t;
-  renderInput();
-  if ($('#inputErr')) $('#inputErr').classList.remove('on');
-}
-
 function showInputError(msg) {
   const e = $('#inputErr');
   e.textContent = msg; e.classList.add('on');
@@ -1621,7 +1625,7 @@ function submitMovement() {
   if (!F.date) return showInputError('날짜를 입력하세요.');
   const net = num(F.weightKg);
   if (!net || net <= 0) return showInputError('무게를 입력하세요. 무게만 넣어도 면적·길이가 자동 계산됩니다.');
-  if (!F.partner.trim()) return showInputError((F.type === 'in' ? '입고업체' : '출고업체') + '명을 입력하세요.');
+  if (!F.partner.trim()) return showInputError('입고업체명을 입력하세요.');
 
   const basis = basisOf(m, F.thickness, F.widthMm);
   const met = metricsFrom('weight', net, basis);
@@ -1630,8 +1634,8 @@ function submitMovement() {
   const core = F.coreOpen ? (num($('#coreWeight').value) || 0) : 0;
 
   const rec = {
-    id: uid(F.type === 'in' ? 'inb' : 'outb'),
-    type: F.type,
+    id: uid('inb'),
+    type: 'in',
     date: F.date,
     orderDate: null,                 // 외부 연동 시 발주날짜
     partner: F.partner.trim(),
@@ -1647,7 +1651,7 @@ function submitMovement() {
     externalOrderId: null, externalSlipId: null, externalLineId: null, lineIndex: null,
     createdAt: t, updatedAt: t
   };
-  (F.type === 'in' ? db.inbounds : db.outbounds).push(rec);
+  db.inbounds.push(rec);
   saveDB();
 
   // 다음 기록을 위해 수량만 비우고 선택은 유지한다.
@@ -1658,7 +1662,7 @@ function submitMovement() {
   renderInput();
   renderRecent();
   renderBoards(); renderAgg(); renderAuditHistory();
-  toast((F.type === 'in' ? '입고' : '출고') + ' 1건을 기록했습니다 · ' + fmtKg(net) + 'kg');
+  toast('입고 1건을 기록했습니다 · ' + fmtKg(net) + 'kg');
 }
 
 /* ========================================================================
@@ -1700,7 +1704,7 @@ function renderBoard(type) {
   const sum = $('#sum' + (type === 'in' ? 'In' : 'Out'));
   sum.innerHTML =
     '<div class="kpi accent"><div class="k">' + presetLabel(f) + ' ' + (isOut ? '출고' : '입고') + '량</div>' +
-      '<div class="v">' + (isOut ? '−' : '') + fmtKg(r3(sumKg)) + '<i>kg</i></div>' +
+      '<div class="v">' + (isOut ? signPrefix(sumKg) : '') + fmtKg(r3(sumKg)) + '<i>kg</i></div>' +
       '<div class="s">' + rows.length + '건 · 건당 평균 ' + fmtKg(r3(avg)) + 'kg</div></div>' +
     '<div class="kpi"><div class="k">면적 합계</div><div class="v">' + fmtM2(r3(sumM2)) + '<i>㎡</i></div>' +
       '<div class="s">길이 ' + fmtM(r3(sumM)) + ' m</div></div>' +
@@ -1733,7 +1737,7 @@ function renderBoard(type) {
         '<div class="c-partner ell">' + esc(r.partner || '—') + '</div>' +
         '<div class="c-width">' + nf(r.widthMm) + '<span class="u">mm</span></div>' +
         '<div class="c-memo ell">' + esc(r.memo || '—') + '</div>' +
-        '<div class="c-kg"><div class="q1' + (isOut ? ' m' : '') + '">' + (isOut ? '−' : '') + fmtKg(r.netWeightKg) + '<span class="u">kg</span></div>' +
+        '<div class="c-kg"><div class="q1' + (isOut ? ' m' : '') + '">' + (isOut ? signPrefix(r.netWeightKg) : '') + fmtKg(r.netWeightKg) + '<span class="u">kg</span></div>' +
           '<div class="q2">' + fmtM2(r.areaM2) + ' ㎡ · ' + fmtM(r.lengthM) + ' m</div></div>' +
         '<div class="c-m2">' + fmtM2(r.areaM2) + '<span class="u">㎡</span></div>' +
         '<div class="c-m">' + fmtM(r.lengthM) + '<span class="u">m</span></div>' +
@@ -1787,7 +1791,7 @@ function renderRecent() {
   const all = db.inbounds.map(r => ({ r: r, t: 'in' })).concat(db.outbounds.map(r => ({ r: r, t: 'out' })))
     .sort((a, b) => String(b.r.createdAt || '').localeCompare(String(a.r.createdAt || '')) || String(b.r.date).localeCompare(String(a.r.date)));
   if (!all.length) {
-    box.innerHTML = '<div class="empty" style="padding:16px 4px"><b>아직 기록이 없습니다</b>입고 또는 출고를 등록하면 여기에 쌓입니다.</div>';
+    box.innerHTML = '<div class="empty" style="padding:16px 4px"><b>아직 기록이 없습니다</b>입고를 등록하면 여기에 쌓입니다. 완성자재 출고현황 연동 출고도 함께 표시됩니다.</div>';
     return;
   }
   box.innerHTML = all.slice(0, 6).map(({ r, t }) =>
@@ -1795,13 +1799,12 @@ function renderRecent() {
       '<span class="bd' + (t === 'out' ? ' o' : '') + '">' + (t === 'in' ? '입고' : '출고') + '</span>' +
       '<span class="n"><b>' + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) + '</b>' +
         '<span>' + String(r.date).slice(5) + ' · ' + esc(r.partner || '—') + '</span></span>' +
-      '<span class="q' + (t === 'out' ? ' o' : '') + '">' + (t === 'out' ? '−' : '') + fmtKg(r.netWeightKg) + 'kg</span>' +
+      '<span class="q' + (t === 'out' ? ' o' : '') + '">' + (t === 'out' ? signPrefix(r.netWeightKg) : '') + fmtKg(r.netWeightKg) + 'kg</span>' +
     '</div>').join('');
 }
 
 /* ---------- 판에서 바로 입력 ---------- */
-function quickEntry(type) {
-  F.type = (type === 'out' ? 'out' : 'in');
+function quickEntry() {
   setTab('input');
   renderInput();
   const el = $('#pickProduct');
@@ -1809,7 +1812,7 @@ function quickEntry(type) {
     el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
     try { el.focus({ preventScroll: true }); } catch (e) { }
   }
-  toast((F.type === 'in' ? '입고' : '출고') + ' 입력 · 제품을 고르면 재질·비중이 자동으로 적용됩니다');
+  toast('입고 입력 · 제품을 고르면 재질·비중이 자동으로 적용됩니다');
 }
 
 function renderAggChips() {
@@ -2142,7 +2145,7 @@ function renderAgg() {
     kbox.innerHTML =
       '<div class="kpi accent"><div class="k">총 재고</div><div class="v">' + fmtKg(sumStKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumStM2) + ' ㎡ · ' + rows.length + '개 품목</div></div>' +
       '<div class="kpi"><div class="k">' + esc(basis.label) + ' 입고</div><div class="v">' + fmtKg(sumInKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumInM2) + ' ㎡</div></div>' +
-      '<div class="kpi warn"><div class="k">' + esc(basis.label) + ' 출고</div><div class="v">' + (sumOutKg ? '−' : '') + fmtKg(sumOutKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumOutM2) + ' ㎡</div></div>' +
+      '<div class="kpi warn"><div class="k">' + esc(basis.label) + ' 출고</div><div class="v">' + signPrefix(sumOutKg) + fmtKg(sumOutKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumOutM2) + ' ㎡</div></div>' +
       '<div class="kpi"><div class="k">조회 기준</div><div class="v" style="font-size:14px">' + esc(ui.mode === 'closing' ? monthLabel(ui.aggMonth) + ' 마감' : (ui.mode === 'current' ? '현재고' : presetLabel(f))) + '</div><div class="s">' + esc(basis.rangeLabel) + '</div></div>';
   }
 
@@ -2181,7 +2184,7 @@ function renderAgg() {
       '<div class="acard" style="background:#f8fafc"><div class="ah"><div><span class="pname">합계</span><span class="pmeta">' + rows.length + '개 품목' + totalQtyText(rows) + '</span></div>' +
         '<div class="r"><div class="qn" style="color:#1d4ed8">' + fmtKg(sumStKg) + '<i>kg</i></div><div class="qn2">' + fmtM2(sumStM2) + ' ㎡</div></div></div>' +
         '<div style="margin-top:8px"><div class="g"><span>입고량</span><b>' + fmtKg(sumInKg) + ' kg · ' + fmtM2(sumInM2) + ' ㎡</b></div>' +
-        '<div class="g"><span>출고량</span><b>' + (sumOutKg ? '−' : '') + fmtKg(sumOutKg) + ' kg · ' + (sumOutM2 ? '−' : '') + fmtM2(sumOutM2) + ' ㎡</b></div></div></div>';
+        '<div class="g"><span>출고량</span><b>' + signPrefix(sumOutKg) + fmtKg(sumOutKg) + ' kg · ' + signPrefix(sumOutM2) + fmtM2(sumOutM2) + ' ㎡</b></div></div></div>';
   }
 
   renderAuditHistory();
@@ -2700,15 +2703,11 @@ function bindEvents() {
   $('#tabs').addEventListener('click', e => {
     const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab);
   });
-  $('#ioSeg').addEventListener('click', e => {
-    const b = e.target.closest('[data-io]');
-    if (b) setFormType(b.dataset.io);
-  });
   $('#pickProduct').addEventListener('click', openProductPicker);
 
   document.addEventListener('click', e => {
     const q = e.target.closest('[data-quick]');
-    if (q) { quickEntry(q.dataset.quick); return; }
+    if (q) { if (q.dataset.quick === 'in') quickEntry(); return; }
     const g = e.target.closest('[data-goto]');
     if (g) { setTab(g.dataset.goto); return; }
     const open = e.target.closest('[data-open]');
