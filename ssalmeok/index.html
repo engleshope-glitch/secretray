@@ -3,16 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.0.0</title>
+<title>쌀먹 대시보드 v1.0.1</title>
 <meta name="description" content="설문·경품·포인트 수익을 한 화면에 모으는 쌀먹 대시보드. 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="쌀먹">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>
+/* v1.0.1 — PWA 설치 이벤트(beforeinstallprompt)는 첫 페인트 전에 올 수 있다.
+   앱 스크립트보다 먼저 붙잡아 두어야 이벤트를 놓치지 않는다(모바일 '홈 화면에 추가'가 안 되던 원인). */
+(function () {
+  var s = window.__PWA__ = { deferred: null, installed: false };
+  try {
+    if (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches)) s.installed = true;
+  } catch (e) {}
+  window.addEventListener('beforeinstallprompt', function (e) {
+    try { e.preventDefault(); } catch (err) {}
+    s.deferred = e;
+    try { window.dispatchEvent(new CustomEvent('pwa-available')); } catch (err) {}
+  });
+  window.addEventListener('appinstalled', function () {
+    s.deferred = null;
+    s.installed = true;
+    try { window.dispatchEvent(new CustomEvent('pwa-installed')); } catch (err) {}
+  });
+})();
+</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <script>
 /* 첫 페인트 전 테마 적용 (깜빡임 방지) */
 try{
@@ -134,6 +154,15 @@ a:hover{text-decoration:underline}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm)}
 .muted{color:var(--muted);font-size:12px;margin:0}
 .hint{color:var(--muted);font-size:11.5px;margin:0;line-height:1.5}
+/* v1.0.1 · 홈 화면에 추가(PWA) — 설치 창을 띄울 수 있을 때만 보이는 안내 줄 */
+.pwa-bar{display:flex;align-items:center;gap:9px;margin:-4px 0 12px;padding:9px 9px 9px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 26%, transparent);font-size:12px;line-height:1.45;color:var(--text);word-break:keep-all}
+.pwa-bar[hidden]{display:none}
+.pwa-bar .pb-ico{font-size:15px;line-height:1;flex:none}
+.pwa-bar .pb-t{flex:1;min-width:0}
+.pwa-bar .pb-x{flex:none;border:0;background:transparent;color:var(--muted);font-size:14px;line-height:1;padding:6px 4px;cursor:pointer}
+.pwa-steps{margin:6px 0 0;padding-left:17px;font-size:11.5px;line-height:1.6;color:var(--muted)}
+.pwa-steps li{margin:1px 0}
+.pwa-steps b{color:var(--text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- 요약 카드 ---------- */
@@ -480,7 +509,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.0.0</span>
+      <span class="ver">v1.0.1</span>
     </div>
   </div>
   <div class="topbar-actions">
@@ -491,6 +520,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 </header>
 
 <main class="wrap">
+  <div class="pwa-bar" id="pwaBar" hidden></div>
   <section aria-label="수익 요약">
     <div class="cards">
       <article class="card sum">
@@ -668,7 +698,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.0.1';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1754,6 +1784,116 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
   /* ============================================================
      8. 설정
      ============================================================ */
+  /* ============================================================
+     8-1. 📲 홈 화면에 추가(PWA, v1.0.1)
+     head 의 작은 스크립트가 beforeinstallprompt 를 먼저 받아 window.__PWA__ 에 담아 둔다.
+     이벤트가 있으면 설치 버튼, 없으면(인앱·iOS·삼성·이미 설치) 브라우저별 수동 안내를 보여 준다.
+     ============================================================ */
+  const PWA_BAR_KEY = 'ssalmeok.pwa.bar.dismissed';
+
+  function pwaState(){
+    if(!window.__PWA__) window.__PWA__ = { deferred: null, installed: false };
+    return window.__PWA__;
+  }
+  function pwaMatch(m){
+    try{ return !!(window.matchMedia && window.matchMedia(m).matches); }catch(e){ return false; }
+  }
+  function pwaStandalone(){
+    return !!pwaState().installed || pwaMatch('(display-mode: standalone)') || pwaMatch('(display-mode: minimal-ui)') ||
+      pwaMatch('(display-mode: fullscreen)') || window.navigator.standalone === true ||
+      String(document.referrer || '').indexOf('android-app://') === 0;
+  }
+  function pwaEnv(){
+    const ua = navigator.userAgent || '';
+    if(pwaStandalone()) return 'installed';
+    if(/KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|Snapchat|Pinterest|WhatsApp|Everytime|GoogleApp/i.test(ua)) return 'inapp';
+    if(/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if(/SamsungBrowser/i.test(ua)) return 'samsung';
+    if(/Android/i.test(ua)) return 'android';
+    if(/Edg\//i.test(ua)) return 'edge';
+    if(/Chrome\//i.test(ua) || /Chromium/i.test(ua)) return 'chromepc';
+    return 'other';
+  }
+  function pwaOpenInChrome(){
+    const href = String(location.href);
+    if(href.indexOf('https://') !== 0) return false;
+    location.href = 'intent://' + href.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+    return true;
+  }
+  function pwaSteps(env){
+    if(env === 'inapp') return {
+      intro: '지금은 <b>앱 안의 브라우저</b>라 설치 창이 뜨지 않아요. Chrome 으로 열면 설치할 수 있어요.',
+      steps: ['오른쪽 위 <b>⋯</b>(또는 <b>≡</b>) → <b>다른 브라우저로 열기</b>', 'Chrome 에서 <b>⋮ → 홈 화면에 추가</b>'],
+      cta: /Android/i.test(navigator.userAgent || '') ? '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="btn-pwa-browser">Chrome 으로 열기</button></div>' : ''
+    };
+    if(env === 'ios') return { intro: 'Safari 에서 열어야 홈 화면에 추가할 수 있어요.', steps: ['아래 <b>공유</b> 버튼(□↑)을 누릅니다', '<b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>'], cta: '' };
+    if(env === 'samsung') return { intro: '삼성 인터넷은 메뉴에서 추가합니다.', steps: ['아래 <b>≡</b> → <b>현재 페이지 추가</b>', '<b>홈 화면</b>을 고르고 <b>추가</b>'], cta: '' };
+    if(env === 'android') return { intro: 'Chrome 메뉴에서 추가합니다.', steps: ['오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)', '<b>추가</b>·<b>설치</b>를 누릅니다'], cta: '' };
+    if(env === 'edge') return { intro: 'PC Edge 는 주소창의 설치 아이콘으로 추가합니다.', steps: ['주소창 오른쪽 <b>앱 설치</b> 아이콘', '또는 <b>⋯ → 앱 → 이 사이트를 앱으로 설치</b>'], cta: '' };
+    if(env === 'chromepc') return { intro: 'PC Chrome 은 주소창의 설치 아이콘으로 추가합니다.', steps: ['주소창 오른쪽 <b>설치</b> 아이콘(모니터↓)', '또는 <b>⋮ → 저장 및 공유 → 바로가기 만들기</b>'], cta: '' };
+    return { intro: '브라우저 메뉴에서 <b>홈 화면에 추가</b>를 찾아 눌러 주세요.', steps: [], cta: '' };
+  }
+  function pwaBodyHtml(){
+    const env = pwaEnv();
+    if(env === 'installed') return '<p class="muted"><b>✅ 홈 화면 앱으로 실행 중</b>이에요. 주소창 없이 전체 화면으로 열리고 있어요.</p>';
+    if(pwaState().deferred){
+      return '<p class="muted">주소창 없이 앱처럼 열 수 있어요. 홈 화면에 아이콘이 생기고, 누르면 바로 시작합니다.</p>' +
+        '<div class="row"><button type="button" class="btn sm primary" id="btn-pwa-install">＋ 홈 화면에 추가</button></div>' +
+        '<p class="hint">설치 창이 안 뜨면 브라우저 메뉴의 <b>홈 화면에 추가</b>를 써 주세요.</p>';
+    }
+    const t = pwaSteps(env);
+    return '<p class="muted">' + t.intro + '</p>' +
+      (t.steps.length ? '<ol class="pwa-steps">' + t.steps.map(x => '<li>' + x + '</li>').join('') + '</ol>' : '') + t.cta;
+  }
+  function wirePwaButtons(scope){
+    const root = scope || document;
+    const ins = root.querySelector('#btn-pwa-install');
+    if(ins) ins.addEventListener('click', pwaInstallNow);
+    const bro = root.querySelector('#btn-pwa-browser');
+    if(bro) bro.addEventListener('click', pwaOpenInChrome);
+  }
+  function renderPwaBody(){
+    const box = document.querySelector('#pwa-body');
+    if(!box) return;
+    box.innerHTML = pwaBodyHtml();
+    wirePwaButtons(box);
+  }
+  function pwaBarHidden(){
+    try{ return localStorage.getItem(PWA_BAR_KEY) === '1'; }catch(e){ return false; }
+  }
+  function renderPwaBar(){
+    const bar = document.querySelector('#pwaBar');
+    if(!bar) return;
+    if(!pwaState().deferred || pwaStandalone() || pwaBarHidden()){ bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.innerHTML = '<span class="pb-ico" aria-hidden="true">📲</span>' +
+      '<span class="pb-t">홈 화면에 추가하면 앱처럼 바로 열려요.</span>' +
+      '<button type="button" class="btn sm primary" id="btn-pwa-bar-install">추가</button>' +
+      '<button type="button" class="pb-x" id="btn-pwa-bar-close" aria-label="설치 안내 닫기">✕</button>';
+    bar.hidden = false;
+    const ins = bar.querySelector('#btn-pwa-bar-install');
+    if(ins) ins.addEventListener('click', pwaInstallNow);
+    const x = bar.querySelector('#btn-pwa-bar-close');
+    if(x) x.addEventListener('click', () => { try{ localStorage.setItem(PWA_BAR_KEY, '1'); }catch(e){} renderPwaBar(); });
+  }
+  function pwaRefreshUi(){
+    renderPwaBar();
+    renderPwaBody();
+  }
+  function pwaInstallNow(){
+    const s = pwaState();
+    if(!s.deferred){ toast('브라우저 메뉴에서 홈 화면에 추가를 눌러 주세요'); pwaRefreshUi(); return; }
+    const ev = s.deferred;
+    s.deferred = null;
+    try{ ev.prompt(); }catch(e){}
+    if(ev.userChoice && ev.userChoice.then){
+      ev.userChoice.then(res => {
+        if(res && res.outcome === 'accepted'){ s.installed = true; toast('홈 화면에 추가했어요'); }
+        else toast('설치를 취소했어요. 브라우저 메뉴에서 언제든 추가할 수 있어요');
+        pwaRefreshUi();
+      }).catch(() => pwaRefreshUi());
+    }else pwaRefreshUi();
+  }
+
   function openSettings(){
     const s = summarize();
     const lastBackup = state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt) : null;
@@ -1781,6 +1921,10 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
             ${CHART_RANGES.map(n => `<button type="button" data-range="${n}" class="${Number(state.settings.chartRange) === n ? 'on' : ''}">${n}일</button>`).join('')}
           </div>
         </div>
+        <div class="set-block" id="pwa-block">
+          <h3>📲 홈 화면에 추가</h3>
+          <div id="pwa-body">${pwaBodyHtml()}</div>
+        </div>
         <div class="set-block">
           <h3>data.json 동기화</h3>
           <p class="muted" id="data-status">${esc(dsText)}</p>
@@ -1807,6 +1951,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
         </div>
         <p class="about">쌀먹 대시보드 v${APP_VERSION} · 오프라인 저장(PWA) · 설문 패널 프리셋의 최소 환급액은 공개 자료 기준 기본값이며 직접 수정할 수 있어요.</p>`,
       afterOpen(body){
+        wirePwaButtons(body);
         body.querySelector('#theme-choice').addEventListener('click', e => {
           const b = e.target.closest('[data-mode]');
           if(!b) return;
@@ -2309,6 +2454,9 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     renderAll();
     switchTab('income');
     registerSW();
+    renderPwaBar();
+    window.addEventListener('pwa-available', pwaRefreshUi);
+    window.addEventListener('pwa-installed', pwaRefreshUi);
     appReady = true;
     syncDataJson({});
   }
