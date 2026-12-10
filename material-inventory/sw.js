@@ -1,7 +1,7 @@
 /* 자재 재고 기록 웹앱 v1.0.6 — Network-first 서비스 워커
    온라인: 항상 네트워크에서 받아 캐시를 갱신한다(새로고침만으로 최신 반영).
    오프라인: 마지막으로 받아 둔 캐시로 연다. */
-const CACHE = 'material-inventory-v1.0.6';
+const CACHE = 'material-inventory-v1.0.7';
 const ASSETS = [
   './',
   './index.html',

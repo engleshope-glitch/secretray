@@ -502,6 +502,99 @@ table.agg td.pn{min-width:0}
 .arow .ad.zero{color:var(--tx3)}
 .arow .ad em{display:block;font-style:normal;font-size:10px;color:var(--tx3);font-weight:700;margin-top:2px}
 
+/* ---------- 적재대 56칸 실사 (v1.0.7) ---------- */
+.rackpanel{margin-top:12px;border:1px solid #dae5fa;border-radius:14px;background:#f7faff;padding:11px}
+.rackfields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.rackfields .full{grid-column:1/-1}
+.rackfields label{display:block;min-width:0}
+.rackfields label > span{display:block;font-size:10.5px;font-weight:800;color:var(--tx3);margin-bottom:5px}
+.rackfields input{height:40px;font-size:13px}
+.racktools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.rtool{display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:4px 6px;
+  font-size:10.5px;font-weight:800;color:var(--tx3);white-space:nowrap}
+.rtool input{width:52px;height:26px;border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:11.5px;
+  font-weight:800;text-align:right;background:#fff;font-variant-numeric:tabular-nums}
+.rtool input[type=date]{width:120px;text-align:left;font-weight:700}
+.rtool em{font-style:normal;font-size:9.5px;color:var(--tx3);font-weight:700}
+.btn.xs{height:27px;min-width:0;padding:0 9px;border-radius:7px;font-size:11px;width:auto;display:inline-grid;box-shadow:none}
+.racks{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}
+.rackcol{border:1px solid var(--line);border-radius:15px;background:#fff;padding:9px 9px 11px;min-width:0}
+.rackcol-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0 2px 4px;border-bottom:1px solid var(--line3)}
+.rackcol-h b{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.rackcol-h span{font-size:10px;color:var(--tx3);font-weight:800}
+.rblock{margin-top:8px}
+.rblock-h{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--tx2);padding:2px 2px 5px}
+.rblock-h em{font-style:normal;font-size:9.5px;color:#fff;background:var(--blue);border-radius:5px;padding:2px 5px;font-weight:800}
+.rblock-h i{font-style:normal;font-size:9.5px;color:var(--tx3);font-weight:700}
+.rblock-h span{margin-left:auto;font-size:9.5px;color:var(--tx3);font-weight:700}
+.rslot{background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px 6px 6px;margin-top:5px}
+.rslot.on{border-color:#c3d5f5;background:#f8fbff}
+.rsi{display:flex;align-items:center;gap:5px}
+.rsno{flex:none;width:13px;font-size:9.5px;font-weight:800;color:var(--tx4);text-align:center;font-variant-numeric:tabular-nums}
+.rsprod{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:11.5px;
+  font-weight:700;padding:0 3px;color:var(--tx)}
+.rsmeta{display:flex;align-items:center;gap:4px;margin-top:4px;padding-left:18px;flex-wrap:wrap}
+.rsdate{width:106px;height:24px;border:1px solid var(--line);border-radius:6px;font-size:10px;padding:0 3px;background:#fff;min-width:0;color:var(--tx2)}
+.rsgross{width:56px;height:24px;border:1px solid var(--line);border-radius:6px;font-size:11.5px;font-weight:800;text-align:right;
+  padding:0 5px;min-width:0;font-variant-numeric:tabular-nums}
+.rsgross::placeholder{font-weight:700;color:#c3ccda}
+.rscore{display:flex;align-items:center;gap:2px}
+.rscore input{width:32px;height:24px;border:1px solid var(--line);border-radius:6px;font-size:10.5px;text-align:right;
+  padding:0 3px;min-width:0;font-variant-numeric:tabular-nums}
+.rscore input::placeholder{color:#c3ccda}
+.rscore input:disabled{background:#f4f6fa;color:#b6bec9}
+.rscore em{font-style:normal;font-size:8.5px;color:var(--tx4);font-weight:800}
+.rsnone{display:flex;align-items:center;gap:3px;font-size:9px;font-weight:800;color:var(--tx3);white-space:nowrap}
+.rsnone input{width:13px;height:13px;margin:0;accent-color:var(--blue)}
+.rsnet{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rsnet.warn{color:var(--red)}
+.rsnet.idle{color:#b6bec9;font-weight:700}
+.rsvar{display:flex;gap:4px;margin-top:3px;padding-left:18px}
+.rsvar select{flex:1;min-width:0;height:22px;border:1px solid var(--line);border-radius:6px;font-size:10px;background:#fff;padding:0 2px;color:var(--tx2)}
+.racksum{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.racksum-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800;color:var(--tx2)}
+.racksum-h span{font-size:10px;color:var(--tx3);font-weight:700;font-variant-numeric:tabular-nums}
+.racksum table{width:100%;border-collapse:collapse;margin-top:6px;table-layout:fixed}
+.racksum th{font-size:9.5px;color:var(--tx3);font-weight:800;text-align:right;padding:5px 4px;border-bottom:1px solid #e8ecf2;background:#f8fafc}
+.racksum th:first-child{text-align:left;width:44%}
+.racksum td{font-size:11px;padding:6px 4px;border-bottom:1px solid var(--line3);text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
+.racksum td:first-child{text-align:left;font-weight:800;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.racksum td .sm{display:block;font-size:9px;color:var(--tx3);font-weight:600;text-align:left}
+.racksum tr:last-child td{border-bottom:0}
+.racksum .none{font-size:11px;color:var(--tx3);padding:8px 4px;text-align:center}
+.rackacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.rackacts .btn{width:auto;height:40px;padding:0 14px;font-size:12.5px;border-radius:11px;display:inline-grid}
+.rackbadge{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;border-radius:5px;padding:2px 5px;
+  background:#eef4ff;color:var(--blue-d);border:1px solid #d3e0f8;margin-left:5px}
+.rackbadge.off{background:#f4f6fa;color:var(--tx3);border-color:#e3e8ef}
+.rackhist{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid var(--line3);cursor:pointer}
+.rackhist .am{flex:none;width:74px}
+.rackhist .am b{display:block;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.rackhist .am em{font-style:normal;font-size:10px;color:var(--tx3)}
+.rackhist .ai{flex:1;min-width:0}
+.rackhist .ai b{display:block;font-size:11.5px;font-weight:700;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rackhist .ai span{font-size:10.5px;color:var(--tx3)}
+.rackhist .ad{text-align:right;flex:none;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--blue-d)}
+.rackhist .ad em{display:block;font-style:normal;font-size:9.5px;color:var(--tx3);font-weight:700;margin-top:2px}
+.rkview{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}
+.rkview th{font-size:9.5px;color:var(--tx3);font-weight:800;background:#f8fafc;padding:5px 4px;border-bottom:1px solid #e8ecf2;text-align:right}
+.rkview th:first-child{text-align:left;width:34%}
+.rkview td{font-size:10.5px;padding:5px 4px;border-bottom:1px solid var(--line3);text-align:right;font-variant-numeric:tabular-nums}
+.rkview td:first-child{text-align:left;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkview td .sm{display:block;font-size:8.5px;color:var(--tx3);font-weight:600}
+@media (max-width:479px){
+  .rsmeta{padding-left:0}
+  .rsvar{padding-left:0}
+  .rsdate{width:96px}
+  .rsgross{width:52px}
+}
+@media (min-width:860px){
+  .racks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rackfields{grid-template-columns:1fr 1fr 1.4fr}
+  .rackfields .full{grid-column:auto}
+  .rackacts{justify-content:flex-end}
+}
+
 /* ---------- 시트(모달) ---------- */
 .sheetwrap{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
 .sheetwrap.head{display:none}
@@ -897,13 +990,25 @@ table.agg td.pn{min-width:0}
         <div style="padding:10px 14px 14px"><div class="note"><i class="i">i</i><span id="aggNote">재고량을 무게(kg) · 면적(㎡) · 길이(m) 세 단위로 함께 보여 줍니다. 입고 − 출고 = 재고.</span></div></div>
       </div>
 
+      <div class="card mt12" id="rackCard" data-testid="rack-card">
+        <div class="card-h">
+          <div><div class="t">적재대 실사 · 56칸</div><div class="card-sub" id="rackSub">A1 · A2 · A3 × 2단 · 1단(뒤/앞) = 12블록 56칸</div></div>
+          <div style="display:flex;gap:6px;flex:none">
+            <button class="card-h a" id="btnRackOpen" data-testid="open-rack">+ 적재대 실사</button>
+          </div>
+        </div>
+        <div id="rackHistory" data-testid="rack-history"></div>
+        <div id="rackPanel" class="hide" data-testid="rack-panel"></div>
+        <div class="hintline" style="margin-top:10px">적재대 56칸에 실제로 올려 둔 품명 · 입고날짜 · 무게(지관 제외 순중량)를 그대로 옮겨 적습니다. 저장한 기록은 기준 월(YYYY-MM) · 실사 날짜(YYYY-MM-DD)와 함께 보관되고, <b>실사 확정 · 재고 반영</b>을 누르면 아래 재고 실사 보정 이력에 함께 남습니다.</div>
+      </div>
+
       <div class="card mt12" id="auditCard">
         <div class="card-h">
           <div><div class="t">재고 실사 · 보정 이력</div><div class="card-sub" id="auditSub">월초 실사로 장부 수량을 실제 수량에 맞춥니다</div></div>
           <button class="card-h a" id="btnAudit2" style="flex:none" data-testid="open-audit2">+ 실사 기록</button>
         </div>
         <div id="auditList"></div>
-        <div class="hintline" style="margin-top:10px">기준 월(YYYY-MM)과 실사 날짜(YYYY-MM-DD)를 함께 저장하며, 기준 월의 월말 마감 재고에 반영됩니다. 적재대 실사 테이블은 추후 연결됩니다.</div>
+        <div class="hintline" style="margin-top:10px">기준 월(YYYY-MM)과 실사 날짜(YYYY-MM-DD)를 함께 저장하며, 기준 월의 월말 마감 재고에 반영됩니다. 적재대 56칸 실사는 위 <b>적재대 실사</b>에서 입력하면 이 이력에 같이 남습니다.</div>
       </div>
     </section>
   </main>
@@ -917,18 +1022,20 @@ table.agg td.pn{min-width:0}
 'use strict';
 
 /* ========================================================================
-   자재 재고 기록 웹앱 v1.0.6
+   자재 재고 기록 웹앱 v1.0.7
    - 단가 제외, 코일/판재 입·출고·재고 기록
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리
    - 무게·면적·길이 3방향 자동 환산 + 지관 무게 차감(총중량 → 순중량)
    - 집계판 재고량을 kg · ㎡ · m 3단위 동시 표기
    - 입고판 / 출고판 / 집계판 (①기간 ②현재고 ③월말 마감)
    - 월초 실사(기준 월 + 실사 날짜) 영구 보관 · 재조회
-   - .xlsx 3시트(입고/출고/집계) 내보내기 (인라인 생성)
+   - 적재대 레이아웃 56칸 실사(A1·A2·A3 × 2단/1단 뒤·앞) + 품목별 취합 · 재고 반영
+   - 재고양식 엑셀(적재대 레이아웃 그대로) + .xlsx 3시트 내보내기 (인라인 생성)
+   - Supabase 실시간 자동 동기화(Realtime + 3.5초 경량 폴링 + BroadcastChannel)
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -1006,6 +1113,7 @@ function newDB() {
     inbounds: [],
     outbounds: [],
     stocktakes: [],
+    rackAudits: [],
     tombstones: {}
   };
 }
@@ -1022,7 +1130,7 @@ function normalizeDB(raw) {
   if (num(d.settings.coreWeightKg) === null || +d.settings.coreWeightKg < 0) d.settings.coreWeightKg = 20;
   d.settings.coreWeightKg = r3(d.settings.coreWeightKg);
   d.palette = Object.assign({}, DEFAULT_PALETTE, d.palette || {});
-  ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   d.tombstones = Object.assign({}, d.tombstones || {});
   d.products.forEach(p => {
     if (!Array.isArray(p.thicknesses)) p.thicknesses = [];
@@ -1052,6 +1160,24 @@ function normalizeDB(raw) {
     if (!s.targetMonth && s.date) s.targetMonth = String(s.date).slice(0, 7);
     if (!s.countedDate) s.countedDate = s.date || todayStr();
   });
+  /* 적재대 56칸 실사(v1.0.7) — 칸 정보는 희소 객체(sid → 칸), 품목 취합은 items */
+  d.rackAudits.forEach(a => {
+    if (!a.slots || typeof a.slots !== 'object') a.slots = {};
+    if (!Array.isArray(a.items)) a.items = [];
+    if (!a.countedDate) a.countedDate = a.date || todayStr();
+    if (!a.targetMonth) a.targetMonth = String(a.countedDate).slice(0, 7);
+    Object.keys(a.slots).forEach(sid => {
+      const s = a.slots[sid];
+      if (!s || typeof s !== 'object') { delete a.slots[sid]; return; }
+      if (s.grossKg === undefined) s.grossKg = null;
+      if (s.coreKg === undefined) s.coreKg = null;
+      if (s.none === undefined) s.none = false;
+      if (!s.date) s.date = '';
+      if (s.thickness === undefined) s.thickness = null;
+      if (!s.color) s.color = '';
+    });
+    if (typeof a.applied !== 'boolean') a.applied = !!a.stocktakeId;
+  });
   return d;
 }
 
@@ -1069,6 +1195,8 @@ function loadDB() {
 let saveTimer = null;
 function saveDB(immediate) {
   db.updatedAt = nowISO();
+  /* 클라우드에 올릴 변경이 있다는 표시 — 탭을 닫을 때 pagehide 플러시가 확인한다. */
+  if (window.__MATCLOUD && window.__MATCLOUD.touch) window.__MATCLOUD.touch();
   const pill = $('#saveState');
   if (pill) { pill.classList.add('busy'); pill.querySelector('span').textContent = '저장 중'; }
   const write = () => {
@@ -1601,7 +1729,7 @@ function scrollToInputTop() {
    ======================================================================== */
 function openSettings() {
   const counts = {
-    inb: db.inbounds.length, outb: db.outbounds.length, stk: db.stocktakes.length, prd: db.products.length, mat: db.materials.length
+    inb: db.inbounds.length, outb: db.outbounds.length, stk: db.stocktakes.length, prd: db.products.length, mat: db.materials.length, rack: db.rackAudits.length
   };
   openSheet({
     title: '설정 · 백업', sub: '재질 · 비중 기준과 백업을 한곳에서 관리합니다 · v' + APP_VERSION,
@@ -1628,13 +1756,13 @@ function openSettings() {
         '<div class="lbl"><span>데이터 · 백업</span><span class="rt">이 기기 자동 저장</span></div>' +
         '<dl class="kv" style="margin-bottom:10px"><dt>재질</dt><dd id="stMat">' + counts.mat + '개</dd><dt>제품</dt><dd id="stPrd">' + counts.prd + '개</dd>' +
           '<dt>입고 기록</dt><dd id="stInb">' + counts.inb + '건</dd><dt>출고 기록</dt><dd id="stOutb">' + counts.outb + '건</dd>' +
-          '<dt>실사 기록</dt><dd>' + counts.stk + '건</dd></dl>' +
+          '<dt>실사 기록</dt><dd>' + counts.stk + '건</dd><dt>적재대 실사</dt><dd>' + counts.rack + '건</dd></dl>' +
         '<div style="display:grid;gap:8px">' +
           '<button class="btn ghost" id="btnBackup" data-testid="json-backup" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex">JSON 전체 백업 내려받기</button>' +
           '<button class="btn ghost" id="btnRestore" data-testid="json-restore" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex">JSON 백업 복원 (파일 선택)</button>' +
           '<button class="btn ghost" id="btnReset" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex;color:#b42318">모든 데이터 초기화</button>' +
         '</div>' +
-        '<div class="note mt12"><i class="i">i</i><span>백업 파일에는 재질 · 제품 기준, 입 · 출고 기록, 월초 실사 기록이 모두 들어 있습니다. v1.0.0 · v1.0.1 백업도 그대로 복원됩니다.</span></div>' +
+        '<div class="note mt12"><i class="i">i</i><span>백업 파일에는 재질 · 제품 기준, 입 · 출고 기록, 월초 실사 · 적재대 56칸 실사 기록이 모두 들어 있습니다. v1.0.0 · v1.0.1 백업도 그대로 복원됩니다.</span></div>' +
         '<div class="hintline mt8">앱 ID: ' + APP_ID + ' · 스키마 v' + SCHEMA_VERSION + ' · 앱 v' + APP_VERSION + '</div>' +
       '</div>' +
       '<div class="fsec" style="margin-top:16px" data-cloud-section>' +
@@ -1723,10 +1851,10 @@ function openSettings() {
         $('#restoreInput').click();
       });
       node.querySelector('#btnReset').addEventListener('click', () => {
-        confirmSheet({ title: '모든 데이터 초기화', text: '재질 · 제품 기준과 입 · 출고 · 실사 기록이 모두 지워집니다.<br>먼저 JSON으로 백업했는지 확인하세요.', ok: '초기화', danger: true })
+        confirmSheet({ title: '모든 데이터 초기화', text: '재질 · 제품 기준과 입 · 출고 · 실사 · 적재대 실사 기록이 모두 지워집니다.<br>먼저 JSON으로 백업했는지 확인하세요.', ok: '초기화', danger: true })
           .then(ok => {
             if (!ok) return;
-            const oldIds = [].concat(db.materials, db.products, db.inbounds, db.outbounds, db.stocktakes).map(x => x.id);
+            const oldIds = [].concat(db.materials, db.products, db.inbounds, db.outbounds, db.stocktakes, db.rackAudits).map(x => x.id);
             db = newDB();
             const t = nowISO();
             oldIds.forEach(id => { db.tombstones[id] = t; });
@@ -2668,7 +2796,8 @@ function renderAuditHistory() {
     const cls = diffKg > 0 ? 'plus' : diffKg < 0 ? 'minus' : 'zero';
     return '<div class="arow" data-audit="' + esc(a.id) + '" data-testid="audit-row-' + esc(a.id) + '">' +
       '<div class="am"><b>' + esc(a.targetMonth) + '</b><em>실사 ' + esc(a.countedDate.slice(5)) + '</em></div>' +
-      '<div class="ai"><b>' + monthLabel(a.targetMonth) + ' 마감 실사 · ' + n + '건 보정</b><span>' + esc(a.memo || '재고 실사') + ' · ' + (a.countedDate ? dateParts(a.countedDate).md : '') + '</span></div>' +
+      '<div class="ai"><b>' + monthLabel(a.targetMonth) + (a.tableType === 'rack' ? ' 적재대 실사' : ' 마감 실사') + ' · ' + n + '건 보정</b><span>' + esc(a.memo || '재고 실사') + ' · ' + (a.countedDate ? dateParts(a.countedDate).md : '') +
+        (a.tableType === 'rack' ? ' <span class="rackbadge">적재대</span>' : '') + '</span></div>' +
       '<div class="ad ' + cls + '">' + (diffKg > 0 ? '+' : '') + fmtKg(diffKg) + ' kg<em>' + (diffM2 > 0 ? '+' : '') + fmtM2(diffM2) + ' ㎡</em></div>' +
     '</div>';
   }).join('');
@@ -2863,6 +2992,767 @@ function openAuditDetail(id) {
       });
     }
   });
+}
+
+/* ========================================================================
+   적재대 레이아웃 실사 (v1.0.7) — 12블록 56칸
+   A1 · A2 · A3 × 2단(뒤/앞) · 1단(뒤/앞)
+   A1 = 4칸 × 4블록 = 16칸 / A2 = 20칸 / A3 = 20칸
+   ======================================================================== */
+const RACK_NAMES = ['A1', 'A2', 'A3'];
+const RACK_SLOTS_PER_BLOCK = { A1: 4, A2: 5, A3: 5 };
+const RACK_SIDE_LABEL = { B: '뒤', F: '앞' };
+const RACK_BLOCKS = (() => {
+  const out = [];
+  RACK_NAMES.forEach(rack => {
+    [['2', '2단'], ['1', '1단']].forEach(t => {
+      ['B', 'F'].forEach(side => {
+        const n = RACK_SLOTS_PER_BLOCK[rack];
+        const slots = [];
+        for (let i = 1; i <= n; i++) slots.push(rack + '-' + t[0] + '-' + side + '-' + i);
+        out.push({ key: rack + '-' + t[0] + '-' + side, rack: rack, tier: t[0], tierLabel: t[1], side: side, sideLabel: RACK_SIDE_LABEL[side], slots: slots });
+      });
+    });
+  });
+  return out;
+})();
+const RACK_SLOTS = RACK_BLOCKS.reduce((a, b) => a.concat(b.slots), []);
+
+let rackForm = null;
+
+function rackSlotLabel(sid) {
+  const b = RACK_BLOCKS.find(x => x.slots.indexOf(sid) >= 0);
+  if (!b) return sid;
+  return b.rack + ' ' + b.tierLabel + ' ' + b.sideLabel + ' ' + (b.slots.indexOf(sid) + 1);
+}
+
+function rackBlank(targetMonth) {
+  return {
+    id: '', targetMonth: targetMonth || (ui && ui.aggMonth) || addMonths(monthStr(), -1),
+    countedDate: todayStr(), memo: '', slots: {}
+  };
+}
+
+function rackFromRecord(a) {
+  const f = rackBlank(a.targetMonth);
+  f.id = a.id; f.countedDate = a.countedDate || todayStr(); f.memo = a.memo || '';
+  const slots = JSON.parse(JSON.stringify(a.slots || {}));
+  Object.keys(slots).forEach(sid => { if (!slots[sid] || !slots[sid].productId) delete slots[sid]; });
+  f.slots = slots;
+  return f;
+}
+
+/* 칸에 고른 제품의 두께·색상 기본값을 맞춘다. */
+function rackSyncSlotProduct(sid) {
+  const s = rackForm.slots[sid]; if (!s) return;
+  const p = s.productId ? prodById(s.productId) : null;
+  if (!p) { s.thickness = null; s.color = ''; return; }
+  const ts = (p.thicknesses || []).map(t => +t).filter(t => !isNaN(t));
+  const cs = (p.colors || []).slice();
+  if (ts.length) { if (!ts.some(t => +t === +s.thickness)) s.thickness = ts[0]; }
+  else s.thickness = 0;
+  if (cs.length) { if (cs.indexOf(s.color) < 0) s.color = cs[0]; }
+  else s.color = '';
+}
+
+/* 칸 하나의 계산 — 총중량 − 지관 = 순중량 (수량 품목은 수량 그대로) */
+function rackSlotCalc(sid) {
+  const s = rackForm && rackForm.slots[sid];
+  if (!s || !s.productId) return null;
+  const p = prodById(s.productId); if (!p) return null;
+  const m = matById(p.materialId) || null;
+  const quantity = p.trackingMode === 'quantity';
+  const gross = num(s.grossKg);
+  const coreSet = s.none ? 0 : (num(s.coreKg) === null ? r3(coreDefaultKg()) : r3(Math.max(0, num(s.coreKg))));
+  const core = quantity ? 0 : coreSet;
+  const net = gross === null ? null : r3(gross - core);
+  return {
+    product: p, material: m, quantity: quantity, gross: gross, core: core, net: net,
+    over: net !== null && net < 0, unit: quantity ? (p.unit || 'EA') : 'kg'
+  };
+}
+
+/* 칸들의 순중량을 품목(제품 × 두께 × 색상)별로 취합한다. */
+function rackItems() {
+  const map = new Map();
+  let filled = 0, bad = 0;
+  RACK_SLOTS.forEach(sid => {
+    const c = rackSlotCalc(sid);
+    if (!c || c.gross === null) return;
+    if (c.over) { bad++; return; }
+    filled++;
+    const s = rackForm.slots[sid];
+    const key = recordKey(c.product.id, s.thickness, s.color);
+    let it = map.get(key);
+    if (!it) {
+      it = {
+        key: key, productId: c.product.id, productName: c.product.name, materialId: c.product.materialId,
+        materialCode: c.material ? c.material.code : '', materialName: c.material ? c.material.name : '',
+        thickness: (+s.thickness || 0), color: (s.color || ''),
+        sg: c.material ? +c.material.sg : 0,
+        widthMm: (c.product.widths && c.product.widths.length) ? +c.product.widths[0] : (db.settings.defaultWidthMm || 1000),
+        mode: c.quantity ? 'quantity' : 'weight', unit: c.unit,
+        slotCount: 0, gross: 0, core: 0, net: 0
+      };
+      map.set(key, it);
+    }
+    it.slotCount++; it.gross += c.gross; it.core += c.core; it.net += c.net;
+  });
+  const items = Array.from(map.values()).map(it => Object.assign(it, { gross: r3(it.gross), core: r3(it.core), net: r3(it.net) }));
+  items.sort((a, b) => (a.materialCode + a.productName + a.thickness + a.color).localeCompare(b.materialCode + b.productName + b.thickness + b.color, 'ko'));
+  return { items: items, filled: filled, bad: bad };
+}
+
+function rackProductOptions(sel) {
+  const ps = db.products.filter(p => p.enabled !== false);
+  if (!ps.length) return '<option value="">제품 없음 · 먼저 등록</option>';
+  return '<option value="">품명 선택</option>' + ps.map(p =>
+    '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('');
+}
+
+function rackNetText(sid) {
+  const c = rackSlotCalc(sid);
+  if (!c) return '<span class="rsnet idle" data-net="' + esc(sid) + '">—</span>';
+  if (c.gross === null) return '<span class="rsnet idle" data-net="' + esc(sid) + '">' + (c.quantity ? '수량' : '순') + ' —</span>';
+  const txt = c.quantity ? (fmtKg(c.net) + ' ' + esc(c.unit)) : (fmtKg(c.net) + ' kg');
+  const tip = c.quantity ? '' : (' title="총 ' + fmtKg(c.gross) + ' − 지관 ' + fmtKg(c.core) + ' = 순 ' + fmtKg(c.net) + 'kg"');
+  return '<span class="rsnet' + (c.over ? ' warn' : '') + '" data-net="' + esc(sid) + '"' + tip + '>' + txt + (c.over ? ' ⚠' : '') + '</span>';
+}
+
+function rackSlotHtml(sid, no) {
+  const s = rackForm.slots[sid] || {};
+  const p = s.productId ? prodById(s.productId) : null;
+  const ts = p ? (p.thicknesses || []).map(t => +t) : [];
+  const cs = p ? (p.colors || []) : [];
+  const quantity = !!p && p.trackingMode === 'quantity';
+  const showVar = !!p && (ts.length > 1 || cs.length > 1);
+  const grossTxt = (s.grossKg === null || s.grossKg === undefined) ? '' : s.grossKg;
+  const coreTxt = (s.coreKg === null || s.coreKg === undefined) ? '' : s.coreKg;
+  return '<div class="rslot' + (p ? ' on' : '') + '" data-slot="' + esc(sid) + '" data-testid="rack-slot-' + esc(sid) + '">' +
+    '<div class="rsi"><span class="rsno">' + no + '</span>' +
+      '<select class="rsprod" data-slot="' + esc(sid) + '" data-testid="rack-product-' + esc(sid) + '" aria-label="' + esc(rackSlotLabel(sid)) + ' 품명">' +
+        rackProductOptions(s.productId) + '</select></div>' +
+    '<div class="rsmeta">' +
+      '<input type="date" class="rsdate" data-slot="' + esc(sid) + '" data-testid="rack-date-' + esc(sid) + '" value="' + esc(s.date || '') + '" aria-label="입고날짜">' +
+      '<input class="rsgross" inputmode="decimal" data-slot="' + esc(sid) + '" data-testid="rack-gross-' + esc(sid) + '" value="' + esc(grossTxt) + '" placeholder="' + (quantity ? '수량' : '총kg') + '" aria-label="' + (quantity ? '수량' : '총중량') + '">' +
+      (quantity ? '' :
+        '<span class="rscore"><input class="rscoren" inputmode="decimal" data-slot="' + esc(sid) + '" data-testid="rack-core-' + esc(sid) + '" placeholder="' + fmtKg(coreDefaultKg()) + '" value="' + esc(coreTxt) + '"' + (s.none ? ' disabled' : '') + ' aria-label="지관 무게"><em>kg</em></span>' +
+        '<label class="rsnone"><input type="checkbox" class="rsnonec" data-slot="' + esc(sid) + '" data-testid="rack-none-' + esc(sid) + '"' + (s.none ? ' checked' : '') + '><span>없음</span></label>') +
+      rackNetText(sid) +
+    '</div>' +
+    (showVar ? '<div class="rsvar">' +
+      (ts.length > 1 ? '<select class="rsthick" data-slot="' + esc(sid) + '" data-testid="rack-thick-' + esc(sid) + '" aria-label="두께">' +
+        ts.map(t => '<option value="' + esc(t) + '"' + (+t === +s.thickness ? ' selected' : '') + '>' + esc(t) + 'T</option>').join('') + '</select>' : '') +
+      (cs.length > 1 ? '<select class="rscolor" data-slot="' + esc(sid) + '" data-testid="rack-color-' + esc(sid) + '" aria-label="색상">' +
+        cs.map(c => '<option value="' + esc(c) + '"' + (c === s.color ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' : '') +
+      '</div>' : '') +
+  '</div>';
+}
+
+function rackColumnHtml(rack) {
+  const blocks = RACK_BLOCKS.filter(b => b.rack === rack);
+  return '<div class="rackcol" data-rack="' + rack + '">' +
+    '<div class="rackcol-h"><b>' + rack + '</b><span>' + (RACK_SLOTS_PER_BLOCK[rack] * 4) + '칸 · 4블록</span></div>' +
+    blocks.map(b => '<div class="rblock" data-block="' + b.key + '">' +
+      '<div class="rblock-h"><em>' + b.tierLabel + '</em><i>' + b.sideLabel + '</i><span>' + b.slots.length + '칸</span></div>' +
+      b.slots.map((sid, i) => rackSlotHtml(sid, i + 1)).join('') + '</div>').join('') +
+  '</div>';
+}
+
+function rackSumHtml() {
+  const agg = rackItems();
+  const kg = r3(agg.items.filter(i => i.mode === 'weight').reduce((s, i) => s + i.net, 0));
+  const qty = agg.items.filter(i => i.mode === 'quantity');
+  const qtxt = qty.length ? ' · 수량 ' + qty.map(i => fmtKg(i.net) + (i.unit || 'EA')).join(' · ') : '';
+  const head = '<div class="racksum-h"><span>품목별 취합</span><span>' + agg.filled + '칸 입력 · 순 ' + fmtKg(kg) + 'kg' + qtxt +
+    (agg.bad ? ' · ⚠ 확인 ' + agg.bad + '칸' : '') + '</span></div>';
+  if (!agg.items.length) {
+    return head + '<div class="none" data-testid="rack-sum-empty">아직 입력한 칸이 없습니다. 칸마다 품명 · 무게를 넣으면 품목별로 자동 취합됩니다.</div>';
+  }
+  return head +
+    '<table data-testid="rack-sum-table"><thead><tr><th>품목</th><th>칸</th><th>총중량</th><th>지관</th><th>순중량</th></tr></thead><tbody>' +
+    agg.items.map(it => '<tr data-testid="rack-sum-' + esc(it.key) + '"><td>' + esc(it.productName) +
+      '<span class="sm">' + (it.mode === 'quantity' ? ('수량 품목 · ' + esc(it.unit)) : ((+it.thickness) + 'T ' + esc(it.color) + ' · ' + esc(it.materialName))) + '</span></td>' +
+      '<td>' + it.slotCount + '</td>' +
+      '<td>' + (it.mode === 'quantity' ? '—' : fmtKg(it.gross)) + '</td>' +
+      '<td>' + (it.mode === 'quantity' ? '—' : fmtKg(it.core)) + '</td>' +
+      '<td><b>' + fmtKg(it.net) + '</b>' + (it.mode === 'quantity' ? ' ' + esc(it.unit) : '') + '</td></tr>').join('') +
+    '</tbody></table>';
+}
+
+function rackPanelHtml() {
+  return '<div class="rackhead">' +
+    '<div class="rackfields">' +
+      '<label><span>기준 월</span><input class="inp" type="month" id="rkMonth" data-testid="rack-month" value="' + esc(rackForm.targetMonth) + '"></label>' +
+      '<label><span>실사 날짜</span><input class="inp" type="date" id="rkDate" data-testid="rack-date" value="' + esc(rackForm.countedDate) + '"></label>' +
+      '<label class="full"><span>비고</span><input class="inp" id="rkMemo" data-testid="rack-memo" value="' + esc(rackForm.memo) + '" placeholder="예: 12월 2일 적재대 실사"></label>' +
+    '</div>' +
+    '<div class="racktools">' +
+      '<div class="rtool"><span>지관</span><input id="rkCoreAll" data-testid="rack-core-all" inputmode="decimal" value="' + esc(fmtKg(coreDefaultKg())) + '"><em>kg</em>' +
+        '<button class="btn xs" data-rack-tool="core" data-testid="rack-core-apply">일괄</button></div>' +
+      '<div class="rtool"><span>입고날짜</span><input type="date" id="rkDateAll" data-testid="rack-date-all"><button class="btn xs" data-rack-tool="date" data-testid="rack-date-apply">일괄</button></div>' +
+      '<button class="btn xs ghost" data-rack-tool="clear" data-testid="rack-clear">전체 비우기</button>' +
+    '</div>' +
+  '</div>' +
+  '<div class="racks">' + RACK_NAMES.map(rackColumnHtml).join('') + '</div>' +
+  '<div class="racksum" id="rackSum" data-testid="rack-sum">' + rackSumHtml() + '</div>' +
+  '<div class="rackacts">' +
+    '<button class="btn" id="rackSave" data-testid="rack-save">저장</button>' +
+    '<button class="btn" id="rackApply" data-testid="rack-apply">실사 확정 · 재고 반영</button>' +
+    '<button class="btn ghost" id="rackXlsx" data-testid="rack-xlsx">재고양식 엑셀</button>' +
+    '<button class="btn ghost" id="rackClose" data-testid="rack-close">닫기</button>' +
+  '</div>';
+}
+
+function openRackPanel(id) {
+  const box = $('#rackPanel'); if (!box) return;
+  const rec = id ? db.rackAudits.find(x => x.id === id) : null;
+  rackForm = rec ? rackFromRecord(rec) : rackBlank();
+  box.classList.remove('hide');
+  box.innerHTML = rackPanelHtml();
+  if (!box.dataset.bound) {
+    box.addEventListener('input', onRackInput);
+    box.addEventListener('change', onRackChange);
+    box.addEventListener('click', onRackClick);
+    box.dataset.bound = '1';
+  }
+  const card = $('#rackCard');
+  if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } }
+  if (rec) toast('저장된 적재대 실사를 불러왔습니다 · 이어서 수정하세요.');
+}
+
+function closeRackPanel() {
+  const box = $('#rackPanel');
+  if (box) { box.classList.add('hide'); box.innerHTML = ''; }
+  rackForm = null;
+}
+
+function repaintRackGrid() {
+  const box = $('#rackPanel'); if (!box) return;
+  const r = box.querySelector('.racks');
+  if (r) r.innerHTML = RACK_NAMES.map(rackColumnHtml).join('');
+}
+
+function repaintRackSlot(sid) {
+  const box = $('#rackPanel'); if (!box) return;
+  const el = box.querySelector('.rslot[data-slot="' + sid + '"]');
+  if (!el) return;
+  const b = RACK_BLOCKS.find(x => x.slots.indexOf(sid) >= 0);
+  el.outerHTML = rackSlotHtml(sid, b ? b.slots.indexOf(sid) + 1 : 1);
+}
+
+function refreshRackSlot(sid) {
+  const box = $('#rackPanel'); if (!box) return;
+  const el = box.querySelector('.rsnet[data-net="' + sid + '"]');
+  if (el) el.outerHTML = rackNetText(sid);
+  const slot = box.querySelector('.rslot[data-slot="' + sid + '"]');
+  if (slot) slot.classList.toggle('on', !!(rackForm.slots[sid] && rackForm.slots[sid].productId));
+}
+
+function updateRackSum() {
+  const box = $('#rackSum'); if (!box) return;
+  box.innerHTML = rackSumHtml();
+}
+
+function onRackInput(e) {
+  const el = e.target; if (!el || !el.classList || !rackForm) return;
+  if (el.id === 'rkMemo') { rackForm.memo = el.value; return; }
+  if (el.id === 'rkMonth') { if (el.value) rackForm.targetMonth = el.value; return; }
+  if (el.id === 'rkDate') { if (el.value) rackForm.countedDate = el.value; return; }
+  const sid = el.dataset ? el.dataset.slot : '';
+  if (!sid || !rackForm.slots[sid]) return;
+  const s = rackForm.slots[sid];
+  if (el.classList.contains('rsgross')) {
+    s.grossKg = el.value === '' ? null : el.value;
+    refreshRackSlot(sid);
+    updateRackSum();
+  } else if (el.classList.contains('rscoren')) {
+    s.coreKg = el.value === '' ? null : el.value;
+    refreshRackSlot(sid);
+    updateRackSum();
+  } else if (el.classList.contains('rsdate')) {
+    s.date = el.value || '';
+  }
+}
+
+function onRackChange(e) {
+  const el = e.target; if (!el || !el.classList || !rackForm) return;
+  const sid = el.dataset ? el.dataset.slot : '';
+  if (el.classList.contains('rsprod')) {
+    const s = rackForm.slots[sid] || {};
+    s.productId = el.value || '';
+    if (!s.productId) { delete rackForm.slots[sid]; }
+    else {
+      if (s.grossKg === undefined) s.grossKg = null;
+      if (s.coreKg === undefined) s.coreKg = null;
+      if (s.none === undefined) s.none = false;
+      if (!s.date) s.date = '';
+      rackForm.slots[sid] = s;
+      rackSyncSlotProduct(sid);
+    }
+    repaintRackSlot(sid);
+    updateRackSum();
+    return;
+  }
+  if (!sid || !rackForm.slots[sid]) return;
+  const s = rackForm.slots[sid];
+  if (el.classList.contains('rsnonec')) { s.none = !!el.checked; repaintRackSlot(sid); updateRackSum(); return; }
+  if (el.classList.contains('rsthick')) { s.thickness = +el.value; refreshRackSlot(sid); updateRackSum(); return; }
+  if (el.classList.contains('rscolor')) { s.color = el.value; refreshRackSlot(sid); updateRackSum(); return; }
+}
+
+function onRackClick(e) {
+  const tool = e.target.closest('[data-rack-tool]');
+  if (tool && rackForm) {
+    const kind = tool.dataset.rackTool;
+    const sids = Object.keys(rackForm.slots);
+    if (kind === 'core') {
+      const v = num($('#rkCoreAll').value);
+      if (v === null || v < 0) { toast('지관 무게를 0 이상 숫자로 입력하세요.'); return; }
+      if (!sids.length) { toast('품명을 먼저 고른 칸에 적용됩니다.'); return; }
+      sids.forEach(sid => { rackForm.slots[sid].coreKg = r3(v); rackForm.slots[sid].none = false; });
+      sids.forEach(sid => repaintRackSlot(sid));
+      updateRackSum();
+      toast('입력된 ' + sids.length + '칸의 지관 무게를 ' + fmtKg(r3(v)) + 'kg으로 맞췄습니다.');
+      return;
+    }
+    if (kind === 'date') {
+      const d = $('#rkDateAll').value;
+      if (!d) { toast('일괄로 넣을 입고날짜를 선택하세요.'); return; }
+      if (!sids.length) { toast('품명을 먼저 고른 칸에 적용됩니다.'); return; }
+      sids.forEach(sid => { if (!rackForm.slots[sid].date) rackForm.slots[sid].date = d; });
+      sids.forEach(sid => repaintRackSlot(sid));
+      toast('비어 있던 입고날짜를 ' + d + '로 채웠습니다.');
+      return;
+    }
+    if (kind === 'clear') {
+      confirmSheet({ title: '적재대 실사 비우기', text: '지금 입력한 56칸을 모두 비웁니다.<br>저장하지 않은 내용은 되돌릴 수 없습니다.', ok: '비우기', danger: true })
+        .then(ok => { if (!ok || !rackForm) return; rackForm.slots = {}; repaintRackGrid(); updateRackSum(); });
+      return;
+    }
+  }
+  if (e.target.closest('#rackSave')) { saveRackAudit(false); return; }
+  if (e.target.closest('#rackApply')) { saveRackAudit(true); return; }
+  if (e.target.closest('#rackXlsx')) {
+    if (!rackForm) return;
+    const body = rackRecordFromForm();
+    if (!body.filled) { toast('칸을 하나 이상 입력한 뒤 내보내세요.'); return; }
+    exportRackSheet(body);
+    return;
+  }
+  if (e.target.closest('#rackClose')) { closeRackPanel(); return; }
+}
+
+/* ---------------- 저장 · 재고 반영 ---------------- */
+function rackRecordFromForm() {
+  const agg = rackItems();
+  const slots = {};
+  Object.keys(rackForm.slots).forEach(sid => {
+    const s = rackForm.slots[sid];
+    if (!s || !s.productId) return;
+    const c = rackSlotCalc(sid);
+    const p = prodById(s.productId) || {};
+    slots[sid] = {
+      productId: s.productId, productName: c ? c.product.name : (p.name || ''),
+      thickness: (s.thickness === null || s.thickness === undefined) ? null : +s.thickness,
+      color: s.color || '', date: s.date || '',
+      grossKg: (s.grossKg === null || s.grossKg === '' || s.grossKg === undefined) ? null : r3(num(s.grossKg) || 0),
+      coreKg: (s.coreKg === null || s.coreKg === '' || s.coreKg === undefined) ? null : r3(num(s.coreKg) || 0),
+      none: !!s.none,
+      netKg: (c && c.net !== null) ? c.net : null
+    };
+  });
+  return {
+    targetMonth: rackForm.targetMonth, countedDate: rackForm.countedDate, memo: (rackForm.memo || '').trim(),
+    slots: slots, items: agg.items,
+    totalNetWeightKg: r3(agg.items.filter(i => i.mode === 'weight').reduce((s, i) => s + i.net, 0)),
+    totalQuantity: r3(agg.items.filter(i => i.mode === 'quantity').reduce((s, i) => s + i.net, 0)),
+    filled: agg.filled, bad: agg.bad
+  };
+}
+
+/* 장부 수량 — 이 실사 자신의 보정은 빼고 계산한다. */
+function bookFor(key, asOf, exclude) {
+  let kg = 0, m2 = 0, qty = 0;
+  db.inbounds.forEach(r => { if (r.key === key && r.date <= asOf) { kg += +r.netWeightKg || 0; m2 += +r.areaM2 || 0; qty += +r.quantity || 0; } });
+  db.outbounds.forEach(r => { if (r.key === key && r.date <= asOf) { kg -= +r.netWeightKg || 0; m2 -= +r.areaM2 || 0; qty -= +r.quantity || 0; } });
+  const asOfMonth = String(asOf).slice(0, 7);
+  db.stocktakes.forEach(a => {
+    if (exclude && exclude.has(a.id)) return;
+    if (!a.targetMonth || a.targetMonth > asOfMonth) return;
+    (a.items || []).forEach(it => {
+      if (it.key !== key) return;
+      if (it.countedWeightKg !== null && it.countedWeightKg !== undefined) { kg += +it.diffWeightKg || 0; m2 += +it.diffAreaM2 || 0; }
+      if (it.countedQuantity !== null && it.countedQuantity !== undefined) qty += +it.diffQuantity || 0;
+    });
+  });
+  return { kg: r3(kg), m2: r3(m2), qty: r3(qty) };
+}
+
+function rackExcludeIds(rec) {
+  const ex = new Set();
+  if (rec.stocktakeId) ex.add(rec.stocktakeId);
+  db.stocktakes.forEach(a => { if (a.rackAuditId === rec.id) ex.add(a.id); });
+  return ex;
+}
+
+function applyRackToStock(rec) {
+  const exclude = rackExcludeIds(rec);
+  const items = [];
+  (rec.items || []).forEach(it => {
+    const book = bookFor(it.key, rec.countedDate, exclude);
+    if (it.mode === 'quantity') {
+      const counted = r3(it.net);
+      items.push({
+        key: it.key, productId: it.productId, materialId: it.materialId, materialCode: it.materialCode,
+        materialName: it.materialName, productName: it.productName, thickness: +it.thickness || 0, color: it.color || '',
+        colorHex: paletteOf(it.color), sg: 0, widthMm: 0,
+        bookWeightKg: 0, bookAreaM2: 0, countedWeightKg: null, countedAreaM2: null,
+        diffWeightKg: null, diffAreaM2: null,
+        countedQuantity: counted, diffQuantity: r3(counted - book.qty), memo: ''
+      });
+      return;
+    }
+    const area = (it.thickness > 0 && it.sg > 0) ? r3(it.net / (it.thickness * it.sg)) : 0;
+    items.push({
+      key: it.key, productId: it.productId, materialId: it.materialId, materialCode: it.materialCode,
+      materialName: it.materialName, productName: it.productName, thickness: +it.thickness || 0,
+      color: it.color || '', colorHex: paletteOf(it.color), sg: +it.sg || 0, widthMm: +it.widthMm || 0,
+      bookWeightKg: book.kg, bookAreaM2: book.m2,
+      countedWeightKg: r3(it.net), countedAreaM2: area,
+      diffWeightKg: r3(it.net - book.kg), diffAreaM2: r3(area - book.m2),
+      countedQuantity: null, diffQuantity: null, memo: ''
+    });
+  });
+  if (!items.length) return { ok: false, msg: '반영할 품목이 없습니다. 칸에 품명과 무게를 입력하세요.' };
+  const t = nowISO();
+  let stk = rec.stocktakeId ? db.stocktakes.find(x => x.id === rec.stocktakeId) : null;
+  if (!stk) {
+    stk = { id: uid('stk'), kind: 'monthly', tableType: 'rack', rackAuditId: rec.id, source: 'rack', createdAt: t };
+    db.stocktakes.push(stk);
+  }
+  stk.targetMonth = rec.targetMonth;
+  stk.countedDate = rec.countedDate;
+  stk.memo = (rec.memo || '적재대 실사') + ' · 적재대 56칸';
+  stk.items = items;
+  stk.totalDiffWeightKg = r3(items.reduce((s, i) => s + (+i.diffWeightKg || 0), 0));
+  stk.totalDiffAreaM2 = r3(items.reduce((s, i) => s + (+i.diffAreaM2 || 0), 0));
+  stk.updatedAt = t;
+  rec.stocktakeId = stk.id;
+  rec.applied = true;
+  rec.appliedAt = t;
+  return { ok: true, msg: '적재대 실사를 확정했습니다 · ' + items.length + '품목 재고 반영' };
+}
+
+function saveRackAudit(apply) {
+  if (!rackForm) return false;
+  const body = rackRecordFromForm();
+  if (!body.targetMonth) { toast('기준 월을 선택하세요.'); return false; }
+  if (!body.countedDate) { toast('실사 날짜를 입력하세요.'); return false; }
+  if (body.bad) { toast('지관 무게가 총중량보다 큰 칸이 ' + body.bad + '칸 있습니다. 지관 무게를 확인하세요.'); return false; }
+  if (!body.filled) { toast('칸을 하나 이상 입력하세요. (품명 · 무게)'); return false; }
+  const t = nowISO();
+  let rec = rackForm.id ? db.rackAudits.find(x => x.id === rackForm.id) : null;
+  if (!rec) {
+    rec = { id: uid('rka'), kind: 'monthly', source: 'rack', createdAt: t, applied: false, stocktakeId: null, appliedAt: null };
+    db.rackAudits.push(rec);
+  }
+  rec.targetMonth = body.targetMonth;
+  rec.countedDate = body.countedDate;
+  rec.memo = body.memo || '적재대 실사';
+  rec.slots = body.slots;
+  rec.items = body.items;
+  rec.totalNetWeightKg = body.totalNetWeightKg;
+  rec.totalQuantity = body.totalQuantity;
+  rec.filledSlots = body.filled;
+  rec.updatedAt = t;
+  let msg = '';
+  if (apply || rec.applied) {
+    const r = applyRackToStock(rec);
+    if (!r.ok) { saveDB(); renderAll(); toast(r.msg); return false; }
+    msg = r.msg;
+  }
+  rackForm.id = rec.id;
+  saveDB();
+  renderAll();
+  updateRackSum();
+  toast(msg || ('적재대 실사를 저장했습니다 · ' + body.filled + '칸 / ' + body.items.length + '품목'));
+  return true;
+}
+
+function renderRackHistory() {
+  const box = $('#rackHistory'); if (!box) return;
+  const list = db.rackAudits.slice().sort((a, b) =>
+    String(b.countedDate || '').localeCompare(String(a.countedDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const sub = $('#rackSub');
+  if (sub) {
+    sub.textContent = list.length
+      ? (list.length + '건 보관 · 최근 ' + monthLabel(list[0].targetMonth) + ' 기준 실사 ' + dateParts(list[0].countedDate).md)
+      : 'A1 · A2 · A3 × 2단 · 1단(뒤/앞) = 12블록 56칸';
+  }
+  if (!list.length) {
+    box.innerHTML = '<div class="empty" style="padding:16px 6px"><b>적재대 실사 기록이 없습니다</b>월초에 56칸을 그대로 옮겨 적으면 품목별로 자동 취합됩니다.</div>';
+    return;
+  }
+  box.innerHTML = list.map(a => {
+    const kg = r3((a.items || []).filter(i => i.mode !== 'quantity').reduce((s, i) => s + (+i.net || 0), 0));
+    const slots = Object.keys(a.slots || {}).length;
+    return '<div class="rackhist" data-rack-audit="' + esc(a.id) + '" data-testid="rack-row-' + esc(a.id) + '">' +
+      '<div class="am"><b>' + esc(a.targetMonth) + '</b><em>실사 ' + esc(String(a.countedDate || '').slice(5)) + '</em></div>' +
+      '<div class="ai"><b>' + monthLabel(a.targetMonth) + ' 적재대 실사 · ' + (a.items || []).length + '품목 · ' + slots + '칸</b>' +
+        '<span>순 ' + fmtKg(kg) + ' kg' + (a.applied ? ' · 재고 반영됨' : ' · 저장만 됨') + '</span></div>' +
+      '<div class="ad">' + fmtKg(kg) + '<em>kg</em></div></div>';
+  }).join('');
+  box.querySelectorAll('[data-rack-audit]').forEach(el => el.addEventListener('click', () => openRackDetail(el.dataset.rackAudit)));
+}
+
+function openRackDetail(id) {
+  const a = db.rackAudits.find(x => x.id === id); if (!a) return;
+  const exclude = rackExcludeIds(a);
+  const items = (a.items || []);
+  const slotRows = RACK_BLOCKS.map(b => b.slots.filter(sid => (a.slots || {})[sid] && (a.slots[sid].productId)).map(sid => {
+    const s = a.slots[sid];
+    return '<tr><td>' + esc(rackSlotLabel(sid)) + '<span class="sm">' + esc(s.productName || '') + '</span></td>' +
+      '<td>' + esc(s.date || '—') + '</td><td>' + (s.grossKg === null || s.grossKg === undefined ? '—' : fmtKg(s.grossKg)) + '</td>' +
+      '<td>' + (s.none ? '없음' : (s.coreKg === null || s.coreKg === undefined ? '—' : fmtKg(s.coreKg))) + '</td>' +
+      '<td><b>' + (s.netKg === null || s.netKg === undefined ? '—' : fmtKg(s.netKg)) + '</b></td></tr>';
+  }).join('')).join('');
+  const itemRows = items.map(it => {
+    if (it.mode === 'quantity') {
+      const book = bookFor(it.key, a.countedDate, exclude);
+      const diff = r3(it.net - book.qty);
+      return '<tr><td>' + esc(it.productName) + '<span class="sm">수량 · ' + esc(it.unit || 'EA') + '</span></td>' +
+        '<td>' + fmtKg(book.qty) + '</td><td><b>' + fmtKg(it.net) + '</b></td>' +
+        '<td style="color:' + (diff > 0 ? '#0b7a55' : diff < 0 ? '#b42318' : '#8a93a2') + '">' + (diff > 0 ? '+' : '') + fmtKg(diff) + '</td></tr>';
+    }
+    const book = bookFor(it.key, a.countedDate, exclude);
+    const diff = r3(it.net - book.kg);
+    return '<tr><td>' + esc(it.productName) + '<span class="sm">' + (+it.thickness) + 'T ' + esc(it.color) + ' · ' + it.slotCount + '칸</span></td>' +
+      '<td>' + fmtKg(book.kg) + '</td><td><b>' + fmtKg(it.net) + '</b></td>' +
+      '<td style="color:' + (diff > 0 ? '#0b7a55' : diff < 0 ? '#b42318' : '#8a93a2') + '">' + (diff > 0 ? '+' : '') + fmtKg(diff) + '</td></tr>';
+  }).join('');
+  openSheet({
+    title: '적재대 실사 상세', sub: monthLabel(a.targetMonth) + ' 기준 · 실사 ' + a.countedDate,
+    body:
+      '<dl class="kv"><dt>기준 월</dt><dd>' + esc(a.targetMonth) + ' (' + esc(monthLabel(a.targetMonth)) + ')</dd>' +
+        '<dt>실사 날짜</dt><dd>' + esc(a.countedDate) + '</dd>' +
+        '<dt>입력 칸</dt><dd>' + Object.keys(a.slots || {}).length + '칸 / 56칸</dd>' +
+        '<dt>품목</dt><dd>' + items.length + '품목</dd>' +
+        '<dt>순중량 합계</dt><dd>' + fmtKg(a.totalNetWeightKg || 0) + ' kg</dd>' +
+        '<dt>재고 반영</dt><dd>' + (a.applied ? '반영됨 · ' + String(a.appliedAt || '').slice(0, 10) : '저장만 됨') + '</dd>' +
+        '<dt>비고</dt><dd>' + esc(a.memo || '—') + '</dd></dl>' +
+      (itemRows ? '<div class="lbl"><span>품목별 취합 · 장부 대비</span><span class="rt">적재대 순중량 기준</span></div>' +
+        '<table class="dtable"><thead><tr><th>품목</th><th>장부</th><th>실사</th><th>차이</th></tr></thead><tbody>' + itemRows + '</tbody></table>' : '') +
+      (slotRows ? '<div class="lbl mt16"><span>칸별 기록</span><span class="rt">입고날짜 · 총 · 지관 · 순</span></div>' +
+        '<table class="rkview"><thead><tr><th>칸</th><th>입고일</th><th>총</th><th>지관</th><th>순</th></tr></thead><tbody>' + slotRows + '</tbody></table>' : '') +
+      '<div class="hintline">적재대 실사는 JSON 백업·클라우드 동기화에 함께 저장됩니다. 재고 반영을 누르면 위 재고 실사 보정 이력에도 남습니다.</div>',
+    footer: '<button class="btn ghost" id="rkDel" style="flex:0 0 46px;width:46px;color:#b42318" data-testid="rack-del">✕</button>' +
+      '<button class="btn ghost" id="rkXls" style="flex:0 0 auto;width:auto;padding:0 12px;white-space:nowrap" data-testid="rack-detail-xlsx">재고양식</button>' +
+      '<button class="btn" id="rkEdit" style="flex:1 1 auto;width:auto;min-width:0" data-testid="rack-edit">열어서 수정</button>',
+    onMount(node) {
+      node.querySelector('#rkEdit').addEventListener('click', () => { closeSheet(node); openRackPanel(a.id); });
+      node.querySelector('#rkXls').addEventListener('click', () => exportRackSheet(a));
+      node.querySelector('#rkDel').addEventListener('click', () => {
+        closeSheet(node);
+        confirmSheet({
+          title: '적재대 실사 삭제',
+          text: monthLabel(a.targetMonth) + ' 적재대 실사를 삭제할까요?' + (a.applied ? '<br>재고에 반영된 보정도 함께 빠집니다.' : ''),
+          ok: '삭제', danger: true
+        }).then(ok => {
+          if (!ok) return;
+          if (a.stocktakeId) { markDeleted(a.stocktakeId); db.stocktakes = db.stocktakes.filter(x => x.id !== a.stocktakeId); }
+          db.stocktakes.filter(x => x.rackAuditId === a.id).forEach(x => markDeleted(x.id));
+          db.stocktakes = db.stocktakes.filter(x => x.rackAuditId !== a.id);
+          db.rackAudits = db.rackAudits.filter(x => x.id !== a.id);
+          markDeleted(a.id);
+          saveDB(); renderAll(); toast('적재대 실사를 삭제했습니다.');
+        });
+      });
+      if (a.applied) {
+        /* 반영만 취소 — 기록은 남긴다. */
+        const bar = document.createElement('div');
+        bar.style.cssText = 'margin-top:10px';
+        bar.innerHTML = '<button class="btn ghost" style="height:40px;font-size:12px" data-testid="rack-unapply">재고 반영 취소</button>';
+        node.querySelector('.sheet-b').appendChild(bar);
+        bar.querySelector('button').addEventListener('click', () => {
+          closeSheet(node);
+          confirmSheet({ title: '재고 반영 취소', text: '이 적재대 실사의 재고 보정만 빼고 기록은 남깁니다.', ok: '반영 취소' })
+            .then(ok => {
+              if (!ok) return;
+              if (a.stocktakeId) { markDeleted(a.stocktakeId); db.stocktakes = db.stocktakes.filter(x => x.id !== a.stocktakeId); }
+              a.applied = false; a.stocktakeId = null; a.appliedAt = null; a.updatedAt = nowISO();
+              saveDB(); renderAll(); toast('재고 반영을 취소했습니다.');
+            });
+        });
+      }
+    }
+  });
+}
+
+/* ---------------- 재고양식 엑셀 (.xlsx) ----------------
+   첨부 `적재대 레이아웃` 시트의 `재고양식` 구조 그대로:
+   1행 제목(2026. MM. DD. 재고현황) · 3/8/14/19행 블록 머리(A1(2단) …)
+   4/9/15/20행 품명 · 5/10/16/21행 입고날짜 · 6/11/17/22행 무게(순중량)
+   A1=라벨 A + B~E 4칸, A2=라벨 G + H~L 5칸, A3=라벨 N + O~S 5칸  (T18 'WORH' 제외) */
+const RACK_EXPORT_RACKS = [
+  { rack: 'A1', labelCol: 1, startCol: 2, slots: 4, headerEnd: 5 },
+  { rack: 'A2', labelCol: 7, startCol: 8, slots: 5, headerEnd: 12 },
+  { rack: 'A3', labelCol: 14, startCol: 15, slots: 5, headerEnd: 19 }
+];
+const RACK_EXPORT_ROWS = [
+  { tier: '2', side: 'B', header: 3, name: 4, date: 5, weight: 6 },
+  { tier: '2', side: 'F', header: 8, name: 9, date: 10, weight: 11 },
+  { tier: '1', side: 'B', header: 14, name: 15, date: 16, weight: 17 },
+  { tier: '1', side: 'F', header: 19, name: 20, date: 21, weight: 22 }
+];
+const RACK_COL_WIDTHS = [8.375, 16.625, 13, 13, 13, 3.875, 8.625, 16.625, 13, 13, 13, 13, 3.75, 7.75, 16.625, 13, 13, 13, 13];
+
+function rackExportGrid(rec) {
+  const rows = 22, cols = 19;
+  const g = [];
+  for (let r = 0; r < rows; r++) g.push(new Array(cols).fill(null));
+  const cd = String(rec.countedDate || todayStr());
+  g[0][0] = { v: cd.slice(0, 4) + '. ' + cd.slice(5, 7) + '. ' + cd.slice(8, 10) + '. 재고현황', s: 1 };
+  RACK_EXPORT_ROWS.forEach(rw => {
+    RACK_EXPORT_RACKS.forEach(rk => {
+      g[rw.header - 1][rk.labelCol - 1] = { v: rk.rack + '(' + rw.tier + '단)', s: rk.rack === 'A1' ? 2 : rk.rack === 'A2' ? 3 : 4 };
+      g[rw.name - 1][rk.labelCol - 1] = { v: '품명(' + (rw.side === 'B' ? '뒤' : '앞') + ')', s: 5 };
+      g[rw.date - 1][rk.labelCol - 1] = { v: '입고날짜', s: 5 };
+      g[rw.weight - 1][rk.labelCol - 1] = { v: '무게', s: 5 };
+      for (let i = 0; i < rk.slots; i++) {
+        const sid = rk.rack + '-' + rw.tier + '-' + rw.side + '-' + (i + 1);
+        const sl = (rec.slots || {})[sid] || null;
+        const col = rk.startCol - 1 + i;
+        g[rw.name - 1][col] = { v: (sl && sl.productName) ? sl.productName : '', s: 6 };
+        g[rw.date - 1][col] = { v: (sl && sl.date) ? sl.date : '', s: 6 };
+        const net = (sl && sl.netKg !== null && sl.netKg !== undefined) ? sl.netKg : null;
+        g[rw.weight - 1][col] = (net === null || net === undefined)
+          ? { v: '', s: 7 }
+          : { v: r3(net), s: 7, n: true };
+      }
+    });
+  });
+  return g;
+}
+
+function rackExportMerges() {
+  /* 원본 재고양식과 같은 병합: 제목 A1:F1 · (G1:L1) · 블록 머리 A1:E / A2:G:L / A3:N:S */
+  const out = ['A1:F1', 'G1:L1'];
+  RACK_EXPORT_ROWS.forEach(rw => {
+    RACK_EXPORT_RACKS.forEach(rk => {
+      out.push(colName(rk.labelCol - 1) + rw.header + ':' + colName(rk.headerEnd - 1) + rw.header);
+    });
+  });
+  return out;
+}
+
+function rackSheetXml(grid, merges) {
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<dimension ref="A1:S22"/>' +
+    '<sheetViews><sheetView tabSelected="1" showGridLines="0" workbookViewId="0"/></sheetViews>' +
+    '<sheetFormatPr defaultRowHeight="15"/>' +
+    '<cols>' + RACK_COL_WIDTHS.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
+    '<sheetData>';
+  grid.forEach((row, ri) => {
+    const cells = [];
+    row.forEach((cell, ci) => {
+      if (!cell) return;
+      const ref = colName(ci) + (ri + 1);
+      const st = cell.s ? ' s="' + cell.s + '"' : '';
+      if (cell.n) cells.push('<c r="' + ref + '"' + st + '><v>' + cell.v + '</v></c>');
+      else cells.push('<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(cell.v) + '</t></is></c>');
+    });
+    const ht = ri === 0 ? 31.5 : 27.75;
+    x += '<row r="' + (ri + 1) + '" ht="' + ht + '" customHeight="1">' + cells.join('') + '</row>';
+  });
+  x += '</sheetData>';
+  x += '<mergeCells count="' + merges.length + '">' + merges.map(m => '<mergeCell ref="' + m + '"/>').join('') + '</mergeCells>';
+  x += '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' +
+    '<pageSetup paperSize="9" scale="70" orientation="landscape"/></worksheet>';
+  return x;
+}
+
+const RACK_XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<fonts count="5">' +
+    '<font><sz val="11"/><name val="맑은 고딕"/></font>' +
+    '<font><b/><sz val="11"/><name val="맑은 고딕"/></font>' +
+    '<font><sz val="20"/><name val="맑은 고딕"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font>' +
+    '<font><b/><sz val="11"/><name val="HY견고딕"/></font>' +
+  '</fonts>' +
+  '<fills count="6">' +
+    '<fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF4472C4"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFED7D31"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill>' +
+  '</fills>' +
+  '<borders count="2"><border/><border>' +
+    '<left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/>' +
+  '</border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="8">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '</cellXfs>' +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  '<dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>' +
+  '</styleSheet>';
+
+function buildRackXlsxBlob(rec) {
+  const sheet = rackSheetXml(rackExportGrid(rec), rackExportMerges());
+  const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    '</Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    '</Relationships>';
+  const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets><sheet name="재고양식" sheetId="1" r:id="rId1"/></sheets>' +
+    '<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\'재고양식\'!$A$1:$U$25</definedName></definedNames>' +
+    '</workbook>';
+  const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+  const files = [
+    { name: '[Content_Types].xml', data: te.encode(ct) },
+    { name: '_rels/.rels', data: te.encode(rels) },
+    { name: 'xl/workbook.xml', data: te.encode(workbook) },
+    { name: 'xl/_rels/workbook.xml.rels', data: te.encode(wbRels) },
+    { name: 'xl/styles.xml', data: te.encode(RACK_XLSX_STYLES) },
+    { name: 'xl/worksheets/sheet1.xml', data: te.encode(sheet) }
+  ];
+  return new Blob([zipStore(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function exportRackSheet(rec) {
+  try {
+    const blob = buildRackXlsxBlob(rec);
+    const d = String(rec.countedDate || todayStr()).replace(/-/g, '');
+    downloadBlob(blob, '적재대-재고양식-' + d + '.xlsx');
+    toast('재고양식 엑셀을 내려받았습니다 · 적재대 56칸');
+  } catch (e) {
+    console.error(e);
+    toast('재고양식 엑셀을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  }
 }
 
 /* ========================================================================
@@ -3161,6 +4051,7 @@ function renderAll() {
   renderBoards();
   renderAgg();
   renderAuditHistory();
+  renderRackHistory();
 }
 
 function bindEvents() {
@@ -3284,6 +4175,7 @@ function bindEvents() {
     renderAgg();
   });
 
+  $('#btnRackOpen').addEventListener('click', function () { openRackPanel(''); });
   $('#btnAudit').addEventListener('click', openAuditSheet);
   $('#btnAudit2').addEventListener('click', openAuditSheet);
   $('#btnExcel').addEventListener('click', exportExcel);
@@ -3333,7 +4225,9 @@ window.__MAT = {
   get db() { return db; },
   set db(v) { db = v; },
   APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
-  normalizeDB, saveDB, renderAll, toast, esc, nowISO, DEFAULT_PALETTE
+  normalizeDB, saveDB, renderAll, toast, esc, nowISO, DEFAULT_PALETTE,
+  rackSlots: () => RACK_SLOTS.slice(), rackBlocks: () => RACK_BLOCKS, openRackPanel: (id) => openRackPanel(id),
+  rackItems: () => rackItems(), bookFor: bookFor
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -3360,10 +4254,15 @@ else boot();
   var AUTH_KEY = 'material-inventory.auth.v1';
   var SQL_FILE = 'material-outbound-supabase.sql';
 
+  var bc = null;
+  try { if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('material-inventory-sync'); } catch (e) { bc = null; }
+
   var Cloud = window.__MATCLOUD = {
     auth: null, mode: 'login', busy: false, applying: false, err: '',
     tableMissing: false, permErr: false, lastPull: 0, lastPush: 0,
-    pushTimer: null, pollTimer: null, started: false, msg: ''
+    pushTimer: null, pollTimer: null, started: false, msg: '',
+    stamp: '', finStamp: '', remoteStamp: '', dirty: false,
+    finRetryAt: 0, nextPollAt: 0
   };
 
   /* ---------------- 인증 ---------------- */
@@ -3482,7 +4381,8 @@ else boot();
       return withTimeout(fetch(url, {
         method: init.method || 'GET',
         headers: Object.assign(authHeaders(tk), init.headers || {}),
-        body: init.body
+        body: init.body,
+        keepalive: !!init.keepalive
       }), 15000);
     }
     return tokenOK().then(send).then(function (res) {
@@ -3505,12 +4405,22 @@ else boot();
       return (Array.isArray(arr) && arr[0]) ? arr[0] : null;
     });
   }
-  function putRow(table, data) {
-    var body = [{ user_id: Cloud.auth.user_id, data: data, updated_at: new Date().toISOString() }];
+  function putRow(table, data, keepalive) {
+    /* 보낸 updated_at 을 그대로 올려, 다른 기기의 경량 폴링이 같은 값을 보게 맞춘다. */
+    var stamp = (data && data.updatedAt) || new Date().toISOString();
+    var body = [{ user_id: Cloud.auth.user_id, data: data, updated_at: stamp }];
     return restRequest(CFG.URL + '/rest/v1/' + table + '?on_conflict=user_id', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      keepalive: !!keepalive
+    });
+  }
+  /* 경량 폴링 — data 없이 updated_at 만 읽는다. */
+  function getMeta(table) {
+    var url = CFG.URL + '/rest/v1/' + table + '?select=user_id,updated_at&user_id=eq.' + encodeURIComponent(Cloud.auth.user_id);
+    return restRequest(url).then(function (res) { return res.json(); }).then(function (arr) {
+      return (Array.isArray(arr) && arr[0]) ? String(arr[0].updated_at || '') : '';
     });
   }
 
@@ -3543,7 +4453,7 @@ else boot();
     var base = JSON.parse(JSON.stringify(remote));
     var out = MAT.normalizeDB(base);
     out.tombstones = mergeTomb(local.tombstones, remote.tombstones);
-    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(function (k) {
+    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits'].forEach(function (k) {
       out[k] = mergeList(local[k], remote[k], out.tombstones);
     });
     /* 설정도 기기 간에 맞춘다. 설정을 직접 바꾸지 않은 기기는 서버 값을 따른다.
@@ -3658,7 +4568,7 @@ else boot();
   function sigDB(d) {
     if (!d) return '';
     var parts = {};
-    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(function (k) { parts[k] = sortedIds(d[k]); });
+    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits'].forEach(function (k) { parts[k] = sortedIds(d[k]); });
     parts.tomb = Object.keys(d.tombstones || {}).sort();
     parts.settings = d.settings;
     parts.palette = d.palette;
@@ -3686,7 +4596,7 @@ else boot();
     if (Cloud.tableMissing) return '테이블 준비 필요 · SQL을 한 번 실행해 주세요';
     if (Cloud.permErr) return '테이블 권한(GRANT) 필요';
     if (Cloud.err) return Cloud.err;
-    if (Cloud.lastPull) return '동기화됨 · ' + new Date(Cloud.lastPull).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    if (Cloud.lastPull) return (Cloud.rt && Cloud.rt.joined ? '실시간 자동 동기화 · ' : '자동 동기화 · ') + new Date(Cloud.lastPull).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     return '로그인됨 · 동기화 대기';
   }
   function html() {
@@ -3714,18 +4624,36 @@ else boot();
         '<button class="btn ghost" data-testid="cloud-sync" data-cloud-act="sync" style="flex:1;height:40px;font-size:12.5px">지금 동기화</button>' +
         '<button class="btn ghost" data-testid="cloud-logout" data-cloud-act="logout" style="flex:1;height:40px;font-size:12.5px">로그아웃</button>' +
       '</div>' +
-      '<div class="hintline" style="margin-top:7px">출고관리 앱에서 등록한 출고는 동기화할 때 이 앱의 출고 기록·재고에 자동 반영됩니다.</div>';
+      '<div class="hintline" style="margin-top:7px">저장하면 바로 클라우드로 올라가고, 다른 기기·출고관리의 변경은 <b>3~4초 안에 자동으로</b> 받아옵니다. <b>지금 동기화</b>는 확인용입니다.</div>' +
+      '<div class="hintline" style="margin-top:4px">출고관리 앱에서 등록한 출고도 자동으로 이 앱의 출고 기록·재고에 반영됩니다.</div>';
   }
 
   async function pull(opts) {
     opts = opts || {};
     if (!Cloud.auth || Cloud.busy) return;
+    /* 경량 폴링: updated_at 만 비교해 바뀐 경우에만 본문을 받아 리렌더한다. */
+    if (opts.light) {
+      try {
+        var pair = await Promise.all([
+          getMeta(CFG.TABLE).catch(function () { return ''; }),
+          /* 출고관리 테이블이 없거나 권한이 없으면 60초 동안은 다시 묻지 않는다(같은 실패 반복 방지). */
+          (Date.now() < (Cloud.finRetryAt || 0)
+            ? Promise.resolve('')
+            : getMeta(CFG.FIN).catch(function () { Cloud.finRetryAt = Date.now() + 60000; return ''; }))
+        ]);
+        var ms = pair[0] || '', fs = pair[1] || '';
+        if (!ms && !fs) return;
+        if (ms === Cloud.stamp && fs === Cloud.finStamp) return;
+      } catch (e) { return; }
+    }
     Cloud.busy = true; Cloud.err = '';
     if (!opts.silent) paint();
     try {
       var finErr = null;
       var rows = await Promise.all([getRow(CFG.TABLE), getRow(CFG.FIN).catch(function (e) { finErr = e; return null; })]);
       var matRow = rows[0], finRow = rows[1];
+      Cloud.stamp = matRow ? String(matRow.updated_at || '') : '';
+      Cloud.finStamp = finRow ? String(finRow.updated_at || '') : '';
       var local = MAT.db;
       var remote = matRow ? (matRow.data || null) : null;
       var merged = remote ? mergeDB(local, remote) : MAT.normalizeDB(JSON.parse(JSON.stringify(local)));
@@ -3742,6 +4670,7 @@ else boot();
       Cloud.lastPull = Date.now();
       Cloud.tableMissing = false;
       Cloud.permErr = false; Cloud.err = '';
+      Cloud.nextPollAt = 0;
       if (finErr) {
         /* 자재 재고 자체는 정상인데 출고관리 테이블만 없거나 권한이 없는 경우 — 안내만 남긴다. */
         if (/테이블|SQL|권한|GRANT/.test(finErr.message || '')) {
@@ -3749,10 +4678,12 @@ else boot();
           Cloud.err = finErr.message;
         }
       }
-      if (changed) await pushNow(MAT.db, true);
+      if (changed) { await pushNow(MAT.db, true); bcPost(); }
       paint();
     } catch (e) {
       Cloud.err = e.message || '동기화에 실패했어요.';
+      /* 같은 오류를 3.5초마다 반복하지 않는다. 다음 확인은 20초 뒤(수동 동기화·화면 복귀는 예외). */
+      Cloud.nextPollAt = Date.now() + 20000;
       if (/로그인|세션/.test(Cloud.err)) Cloud.auth = null, saveAuth(null);
       paint();
     } finally {
@@ -3761,30 +4692,125 @@ else boot();
     }
   }
 
-  async function pushNow(data, fromPull) {
+  async function pushNow(data, fromPull, opts) {
+    opts = opts || {};
     if (!Cloud.auth) return;
-    if (!fromPull) { Cloud.busy = true; Cloud.err = ''; paint(); }
+    if (!fromPull && !opts.quiet) { Cloud.busy = true; Cloud.err = ''; paint(); }
     try {
       var payload = data || MAT.db;
       var clean = MAT.normalizeDB(JSON.parse(JSON.stringify(payload)));
       clean.tombstones = clean.tombstones || {};
       clean.updatedAt = MAT.nowISO();
-      await putRow(CFG.TABLE, clean);
+      await putRow(CFG.TABLE, clean, !!opts.keepalive);
       MAT.db.updatedAt = clean.updatedAt;
+      Cloud.stamp = clean.updatedAt;
+      Cloud.dirty = false;
       Cloud.lastPush = Date.now();
       Cloud.lastPull = Cloud.lastPull || Date.now();
       Cloud.tableMissing = false; Cloud.permErr = false; Cloud.err = '';
+      if (!fromPull) bcPost();
     } catch (e) {
       Cloud.err = e.message || '저장하지 못했어요.';
     } finally {
-      if (!fromPull) { Cloud.busy = false; paint(); }
+      if (!fromPull && !opts.quiet) { Cloud.busy = false; paint(); }
     }
   }
 
+  Cloud.touch = function () { Cloud.dirty = true; };
+
+  /* 저장 즉시 올린다(≈120ms). 탭을 닫거나 앱을 벗어날 때는 대기분을 바로 보낸다. */
   function schedulePush() {
     if (!Cloud.auth || Cloud.applying) return;
     clearTimeout(Cloud.pushTimer);
-    Cloud.pushTimer = setTimeout(function () { pushNow(); }, 900);
+    Cloud.pushTimer = setTimeout(function () { Cloud.pushTimer = null; pushNow(); }, 120);
+  }
+  function flushPush() {
+    if (!Cloud.auth || (!Cloud.pushTimer && !Cloud.dirty)) return;
+    clearTimeout(Cloud.pushTimer);
+    Cloud.pushTimer = null;
+    pushNow(MAT.db, false, { keepalive: true, quiet: true });
+    bcPost();
+  }
+
+  /* ---------------- 실시간 수신 (Supabase Realtime) ----------------
+     publication이 꺼져 있거나 네트워크가 막혀도 오류 없이 조용히 닫고,
+     3.5초 경량 폴링이 대신 바뀐 것을 가져온다. (출고관리 앱 v1.0.2와 같은 방식) */
+  Cloud.rt = { sock: null, ref: 0, joined: false, dead: false, timer: null, hb: 0, channel: 'mat-' + Math.random().toString(36).slice(2, 8) };
+  var rtKickTimer = null;
+
+  /* 같은 브라우저의 다른 탭(자재관리 · 출고관리)에 알린다. */
+  function bcPost() {
+    if (!bc) return;
+    try { bc.postMessage({ type: 'db', at: Date.now() }); } catch (e) { }
+  }
+
+  /* 이벤트가 몰려 올 때 한 번만 받아온다. */
+  function rtKick() {
+    if (rtKickTimer) clearTimeout(rtKickTimer);
+    rtKickTimer = setTimeout(function () { rtKickTimer = null; pull({ silent: true, force: true }); }, 220);
+  }
+
+  function rtSend(ev, payload, useTopic) {
+    var R = Cloud.rt, s = R.sock;
+    if (!s || s.readyState !== 1) return;
+    R.ref++;
+    try {
+      s.send(JSON.stringify({ topic: useTopic ? 'realtime:' + R.channel : 'phoenix', event: ev, payload: payload || {}, ref: String(R.ref) }));
+    } catch (e) { }
+  }
+
+  function rtClose() {
+    var R = Cloud.rt;
+    if (R.timer) { clearTimeout(R.timer); R.timer = null; }
+    if (R.hb) { try { clearInterval(R.hb); } catch (e) { } R.hb = 0; }
+    var s = R.sock;
+    R.sock = null; R.joined = false;
+    if (!s) return;
+    try { s.onopen = s.onmessage = s.onerror = s.onclose = null; s.close(); } catch (e) { }
+  }
+
+  function rtConnect() {
+    if (!Cloud.auth || typeof WebSocket === 'undefined') return;
+    Cloud.rt.dead = false;
+    rtClose();
+    var url = CFG.URL.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CFG.KEY) + '&vsn=1.0.0';
+    var sock;
+    try { sock = new WebSocket(url); } catch (e) { Cloud.rt.dead = true; return; }
+    Cloud.rt.sock = sock;
+    sock.onopen = function () {
+      rtSend('phx_join', {
+        config: {
+          broadcast: { self: false }, presence: { key: '' },
+          postgres_changes: [
+            { event: '*', schema: 'public', table: CFG.TABLE, filter: 'user_id=eq.' + Cloud.auth.user_id },
+            { event: '*', schema: 'public', table: CFG.FIN, filter: 'user_id=eq.' + Cloud.auth.user_id }
+          ]
+        },
+        access_token: (Cloud.auth && Cloud.auth.access_token) || ''
+      }, true);
+      Cloud.rt.hb = setInterval(function () { rtSend('heartbeat', {}); }, 25000);
+    };
+    sock.onmessage = function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || !m.event) return;
+      if (m.event === 'postgres_changes') { rtKick(); return; }
+      if (m.event === 'phx_reply') {
+        var st = (m.payload || {}).status;
+        if (st === 'ok') { Cloud.rt.joined = true; Cloud.rt.dead = false; }
+        else if (st === 'error') { Cloud.rt.dead = true; rtClose(); }   /* publication 미설정 등 — 폴링만 */
+        paint();
+        return;
+      }
+      if (m.event === 'phx_error' || m.event === 'phx_close') Cloud.rt.joined = false;
+    };
+    sock.onerror = function () { /* 브라우저가 남기는 소켓 오류는 앱 오류가 아니다 — 폴링이 계속 돈다 */ };
+    sock.onclose = function () {
+      if (Cloud.rt.sock !== sock) return;
+      Cloud.rt.sock = null; Cloud.rt.joined = false;
+      if (Cloud.rt.hb) { try { clearInterval(Cloud.rt.hb); } catch (e) { } Cloud.rt.hb = 0; }
+      if (!Cloud.auth || Cloud.rt.dead) return;
+      Cloud.rt.timer = setTimeout(function () { Cloud.rt.timer = null; rtConnect(); }, 30000);
+    };
   }
 
   /* ---------------- 로그인 폼 이벤트 ---------------- */
@@ -3813,7 +4839,9 @@ else boot();
       Cloud.err = ''; Cloud.msg = '';
       MAT.toast(su ? '가입하고 로그인했어요. 동기화를 시작합니다.' : '로그인했어요. 동기화를 시작합니다.');
       paint();
-      await pull({});
+      startWatchers();
+      await pull({ force: true });
+      rtConnect();
     } catch (e) {
       fail(e.message || '로그인하지 못했어요.');
       if (btn) { btn.disabled = false; btn.textContent = su ? '가입하고 시작' : '로그인'; }
@@ -3833,6 +4861,7 @@ else boot();
     else if (act === 'sync') { pull({}); }
     else if (act === 'logout') {
       Cloud.auth = null; saveAuth(null);
+      rtClose(); Cloud.stamp = ''; Cloud.finStamp = ''; Cloud.dirty = false;
       Cloud.err = ''; Cloud.lastPull = 0;
       MAT.toast('로그아웃했어요. 이 기기 자료는 그대로 남아 있습니다.');
       paint();
@@ -3840,21 +4869,34 @@ else boot();
   });
 
   /* ---------------- 자동 동기화 ---------------- */
+  /* 자동 수신 장치 — 한 번만 등록한다(로그인 전에 앱을 열어도, 나중에 로그인해도 동작). */
+  function startWatchers() {
+    if (Cloud.started) return;
+    Cloud.started = true;
+    /* 포그라운드에서는 3.5초마다 updated_at 만 확인한다(바뀐 경우에만 본문·리렌더). */
+    Cloud.pollTimer = setInterval(function () {
+      if (!Cloud.auth || document.visibilityState === 'hidden') return;
+      if (Date.now() < (Cloud.nextPollAt || 0)) return;
+      pull({ silent: true, light: true });
+    }, 3500);
+    if (bc) bc.onmessage = function () { if (Cloud.auth) pull({ silent: true, force: true }); };
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { if (Cloud.auth) pull({ silent: true, force: true }); }
+      else flushPush();
+    });
+    window.addEventListener('focus', function () { if (Cloud.auth) pull({ silent: true, force: true }); });
+    window.addEventListener('online', function () { if (Cloud.auth) { pull({ silent: true, force: true }); rtConnect(); } });
+    window.addEventListener('pagehide', flushPush);
+    window.addEventListener('beforeunload', flushPush);
+  }
+
   Cloud.boot = function () {
     Cloud.auth = loadAuth();
     paint();
+    startWatchers();
     if (!Cloud.auth) return;
-    pull({ silent: true });
-    if (Cloud.started) return;
-    Cloud.started = true;
-    Cloud.pollTimer = setInterval(function () {
-      if (Cloud.auth && document.visibilityState !== 'hidden') pull({ silent: true });
-    }, 20000);
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && Cloud.auth) pull({ silent: true });
-    });
-    window.addEventListener('focus', function () { if (Cloud.auth) pull({ silent: true }); });
-    window.addEventListener('online', function () { if (Cloud.auth) pull({ silent: true }); });
+    pull({ silent: true, force: true });
+    rtConnect();
   };
   Cloud.pull = pull; Cloud.push = function () { return pushNow(); };
   Cloud.schedulePush = schedulePush;
