@@ -611,6 +611,20 @@ details.past ul{margin-top:6px}
 .btn-row{display:flex;gap:8px;margin-top:12px}
 .btn-row .btn{flex:1}
 .btn-row .btn[hidden]{display:none}
+/* v1.35: 보관함(휴지통) — 머리 버튼 줄 + 시트 목록 */
+.head-btns{display:flex;align-items:center;gap:6px;flex:none}
+.trash-list{list-style:none;margin:8px 0 0;padding:0}
+.trash-item{display:flex;align-items:flex-start;gap:8px;padding:11px 0;border-top:1px solid var(--line)}
+.trash-item:first-child{border-top:0;padding-top:3px}
+.trash-main{flex:1;min-width:0}
+.trash-t{display:block;font-size:13.5px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trash-b{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trash-d{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--muted)}
+.trash-acts{display:flex;align-items:center;gap:4px;flex:none;padding-top:1px}
+.trash-ib{height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--accent);font-size:11.5px;font-weight:800;white-space:nowrap}
+.trash-ib:active{transform:scale(.96)}
+.trash-ib.danger{color:var(--neg);border-color:rgba(229,71,63,.3)}
+.trash-empty{padding:22px 4px;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted)}
 .field{display:flex;flex-direction:column;gap:6px;margin-top:11px}
 .field > label,.field > .lbl{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:-.01em}
 .input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card-2);padding:0 12px;font-size:14px;font-weight:600;color:var(--text);-webkit-appearance:none;appearance:none}
@@ -1261,7 +1275,10 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="todos">
     <div class="page-head">
       <h1>할 일</h1>
-      <button class="mini-btn" type="button" data-action="todo-cat-manage">＋ 분류</button>
+      <div class="head-btns">
+        <button class="mini-btn" type="button" data-action="trash-open" data-tkind="todos" id="todoTrashBtn">🗑 보관함</button>
+        <button class="mini-btn" type="button" data-action="todo-cat-manage">＋ 분류</button>
+      </div>
     </div>
     <div class="cat-tabs" id="todoFilterSeg" role="tablist" aria-label="할 일 분류 전환"></div>
     <div class="stack">
@@ -1278,14 +1295,17 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
       <section class="card">
         <div id="todoList"></div>
       </section>
-      <p class="foot-note">할 일을 <b>분류</b>로 나눠 두면 위의 탭으로 골라 볼 수 있어요. <b>＋ 분류</b>로 이모지·이름·색을 바꾸거나 새 분류를 만들 수 있고, 분류를 지워도 그 안의 할 일은 <b>개인</b>으로 옮겨져 사라지지 않습니다.</p>
+      <p class="foot-note">할 일을 <b>분류</b>로 나눠 두면 위의 탭으로 골라 볼 수 있어요. <b>＋ 분류</b>로 이모지·이름·색을 바꾸거나 새 분류를 만들 수 있고, 분류를 지워도 그 안의 할 일은 <b>개인</b>으로 옮겨져 사라지지 않습니다. 지운 할 일은 <b>🗑 보관함</b>에 잠시 보관되고, 거기서 <b>복구·영구 삭제</b>할 수 있어요.</p>
     </div>
   </section>
 
   <section class="view" data-view="memos">
     <div class="page-head">
       <h1>메모</h1>
-      <span class="page-sub" id="memoCount"></span>
+      <div class="head-btns">
+        <span class="page-sub" id="memoCount"></span>
+        <button class="mini-btn" type="button" data-action="trash-open" data-tkind="memos" id="memoTrashBtn">🗑 보관함</button>
+      </div>
     </div>
     <div class="stack">
       <form class="card memo-add" id="memoForm" autocomplete="off">
@@ -1302,14 +1322,14 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
       <section class="card memo-panel">
         <div id="memoList"></div>
       </section>
-      <p class="memo-foot">메모를 누르면 <b>제목·내용과 분류</b>를 고치거나 <b>📌 고정</b>·삭제를 할 수 있어요. 적은 날짜가 함께 남고, 고정한 메모는 맨 위에 먼저 보입니다. 제목 없이 적은 메모는 첫 줄이 제목처럼 보입니다.</p>
+      <p class="memo-foot">메모를 누르면 <b>제목·내용과 분류</b>를 고치거나 <b>📌 고정</b>·삭제를 할 수 있어요. 지운 메모는 <b>🗑 보관함</b>에 잠시 보관되고, 거기서 <b>복구·영구 삭제</b>할 수 있어요. 적은 날짜가 함께 남고, 고정한 메모는 맨 위에 먼저 보입니다. 제목 없이 적은 메모는 첫 줄이 제목처럼 보입니다.</p>
     </div>
   </section>
 
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.34</span>
+      <span class="page-sub">v1.35</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1378,7 +1398,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.34</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.35</span></div>
       </section>
     </div>
   </section>
@@ -1415,7 +1435,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.34',
+  APP_VERSION: 'v1.35',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -3511,6 +3531,249 @@ function sTopUpSeries(data){
   return made;
 }
 
+/* ============================ v1.35: 보관함(휴지통) ============================
+   메모·할 일을 지우면 목록에서 빼지 않고 보관함으로 옮긴다. 보관함은 **메모관리 v1.0.12 ·
+   할일관리 v1.0.11 APK 와 같은 문서 키**(`memoTrash` / `todoTrash`)를 쓴다 — 원소 모양은 목록
+   원소와 같고 끝에 `deletedAt`(ISO) 만 붙는다. 그래서 웹에서 지운 메모가 폰 앱 보관함에 그대로
+   보이고, 폰에서 지운 것도 웹 보관함에 보인다.
+   · 보관함은 목록과 **같은 영역**(domains.memos / domains.todos)에 속한다 — 새 영역 시각 키를 만들지 않는다.
+   · 빈 보관함도 `[]` 로 남긴다: '비웠다'는 사실이 클라우드까지 가야 다른 기기에서 되살아나지 않는다.
+   · 예전 저장분에는 키가 없다 → 없으면 넣지 않는다(문서 모양 그대로 두기). */
+var SECRETARY_TRASH = {
+  memos: { key: 'memoTrash', label: '메모', limit: 'memos' },
+  todos: { key: 'todoTrash', label: '할 일', limit: 'todos' }
+};
+function sIsTrashKind(kind){ return !!SECRETARY_TRASH[kind]; }
+function sTrashKey(kind){
+  var d = SECRETARY_TRASH[kind];
+  return d ? d.key : '';
+}
+function sTrashLabel(kind){
+  var d = SECRETARY_TRASH[kind];
+  return d ? d.label : '';
+}
+function sTrashMax(kind){
+  var d = SECRETARY_TRASH[kind];
+  return d ? (SECRETARY.LIMITS[d.limit] || 0) : 0;
+}
+/* 최근에 지운 것이 먼저. 지운 시각이 같으면 id 내림차순(APK Trash.sorted 와 같은 순서) */
+function sSortTrash(list){
+  var arr = Array.isArray(list) ? list.slice() : [];
+  arr.sort(function(a, b){
+    var ta = sIsoOr(a && a.deletedAt, ''), tb = sIsoOr(b && b.deletedAt, '');
+    if (ta !== tb) return ta < tb ? 1 : -1;
+    var ia = String((a && a.id) || ''), ib = String((b && b.id) || '');
+    if (ia !== ib) return ia < ib ? 1 : -1;
+    return 0;
+  });
+  return arr;
+}
+/* 문서의 보관함 목록(사본, 최근에 지운 것 먼저). 없으면 빈 배열 — 문서는 건드리지 않는다. */
+function sTrashEntries(data, kind){
+  var key = sTrashKey(kind);
+  if (!data || typeof data !== 'object' || !key) return [];
+  return sSortTrash(Array.isArray(data[key]) ? data[key] : []);
+}
+/* 화면·검사용 — 보관함 목록을 담은 사본 */
+function sTrashList(data, kind){
+  return sTrashEntries(data, kind);
+}
+function sTrashCount(data, kind){ return sTrashEntries(data, kind).length; }
+function sTrashFind(data, kind, id){
+  var list = sTrashEntries(data, kind);
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+  return null;
+}
+/* 목록에 있는 id 들과 겹치는 보관함 항목은 뺀다(같은 항목이 양쪽에 있으면 안 된다) */
+function sTrashWithoutLive(list, live){
+  if (!Array.isArray(list) || !list.length) return [];
+  if (!Array.isArray(live) || !live.length) return list.slice();
+  var ids = {}, i, out = [];
+  for (i = 0; i < live.length; i++) if (live[i] && live[i].id) ids[live[i].id] = 1;
+  for (i = 0; i < list.length; i++) if (list[i] && !ids[list[i].id]) out.push(list[i]);
+  return out;
+}
+/* 두 보관함을 id 로 합친다 — 같은 id 는 더 늦게 지운 쪽(APK Trash.merge 와 같은 규칙) */
+function sTrashMerge(a, b){
+  var byId = {}, order = [], i, src = (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : []);
+  for (i = 0; i < src.length; i++){
+    var entry = src[i];
+    if (!entry || !entry.id) continue;
+    var cur = byId[entry.id];
+    if (!cur){ byId[entry.id] = entry; order.push(entry.id); continue; }
+    if (sIsoOr(entry.deletedAt, '') > sIsoOr(cur.deletedAt, '')) byId[entry.id] = entry;
+  }
+  var out = [];
+  for (i = 0; i < order.length; i++) out.push(byId[order[i]]);
+  return sSortTrash(out);
+}
+/* 문서 배열 하나를 보관함 목록으로 다듬는다 — 목록에 있는 id·중복 id·모자란 값은 건너뛴다 */
+function sNormalizeTrashArray(rawArr, kind, build, live){
+  var arr = Array.isArray(rawArr) ? rawArr : [];
+  var max = sTrashMax(kind), out = [], seen = {}, liveIds = {}, i;
+  var liveList = Array.isArray(live) ? live : [];
+  for (i = 0; i < liveList.length; i++) if (liveList[i] && liveList[i].id) liveIds[liveList[i].id] = 1;
+  for (i = 0; i < arr.length && out.length < max; i++){
+    var entry = build(arr[i]);
+    if (!entry || !entry.id) continue;
+    if (liveIds[entry.id] || seen[entry.id]) continue;
+    seen[entry.id] = 1;
+    out.push(entry);
+  }
+  return sSortTrash(out);
+}
+/* 보관함에 한 건 더한다 — 같은 id 가 이미 있으면 지운 시각만 새 값으로 바꾼다 */
+function sTrashPush(data, kind, entry){
+  var key = sTrashKey(kind);
+  if (!data || typeof data !== 'object' || !key || !entry || !entry.id) return null;
+  var list = sTrashEntries(data, kind).filter(function(x){ return x && x.id !== entry.id; });
+  list.push(entry);
+  data[key] = sSortTrash(list).slice(0, sTrashMax(kind));
+  return entry;
+}
+/* 목록에서 한 건을 빼 보관함으로 옮긴다(웹에서 지울 때 쓰는 길). 옮긴 항목을 돌려준다. */
+function sTrashItem(data, kind, id){
+  var key = sTrashKey(kind);
+  if (!data || !key) return null;
+  var list = sList(data, kind), found = null;
+  for (var i = 0; i < list.length; i++){
+    if (list[i] && list[i].id === id){ found = list.splice(i, 1)[0]; break; }
+  }
+  if (!found) return null;
+  var entry = sCloneDomainValue(found) || {};
+  entry.deletedAt = sNowIso();
+  sTrashPush(data, kind, entry);
+  sTouch(data);
+  sTouchKind(data, kind);
+  return entry;
+}
+/* 보관함에서 목록으로 되살린다 — 목록이 가득 차면 null(APK 와 같이 복구 실패) */
+function sTrashRestore(data, kind, id){
+  var key = sTrashKey(kind);
+  if (!data || !key) return null;
+  var list = sTrashEntries(data, kind), found = null, rest = [];
+  for (var i = 0; i < list.length; i++){
+    if (!found && list[i] && list[i].id === id) found = list[i];
+    else rest.push(list[i]);
+  }
+  if (!found) return null;
+  if (sList(data, kind).length >= (SECRETARY.LIMITS[SECRETARY_TRASH[kind].limit] || 0)) return null;
+  var item = sCloneDomainValue(found) || {};
+  delete item.deletedAt;
+  data[key] = rest;
+  sList(data, kind).unshift(item);
+  sTouch(data);
+  sTouchKind(data, kind);
+  return item;
+}
+/* 보관함에서 한 건을 영구 삭제한다(되돌릴 수 없다) */
+function sTrashPurge(data, kind, id){
+  var key = sTrashKey(kind);
+  if (!data || !key) return false;
+  var list = sTrashEntries(data, kind), rest = [], removed = false;
+  for (var i = 0; i < list.length; i++){
+    if (list[i] && list[i].id === id) removed = true;
+    else rest.push(list[i]);
+  }
+  if (!removed) return false;
+  data[key] = rest;
+  sTouch(data);
+  sTouchKind(data, kind);
+  return true;
+}
+/* 보관함 전체 비우기 — 빈 배열(`[]`)로 남겨 다른 기기·APK 에도 '비웠다'가 전파되게 한다 */
+function sTrashPurgeAll(data, kind){
+  var key = sTrashKey(kind);
+  if (!data || !key) return 0;
+  var n = sTrashEntries(data, kind).length;
+  data[key] = [];
+  sTouch(data);
+  sTouchKind(data, kind);
+  return n;
+}
+/* 내려받은 문서를 받아들일 때의 보관함 — 원격이 이 기능을 아는 문서(키가 있음)면 원격을 따른다.
+   원격에 키가 아예 없으면(이 기능을 모르는 앱이 저장하며 떨어뜨린 것) 이 기기 보관함에서
+   원격 목록에 없는 것만 되살린다(메모관리 MemoSync.trashAfterPull 과 같은 규칙). */
+function sTrashAfterMerge(outList, local, remote, remoteHasKey, kind){
+  var remoteTrash = sTrashEntries(remote, kind);
+  if (remoteHasKey) return remoteTrash;
+  var kept = sTrashWithoutLive(sTrashEntries(local, kind), outList);
+  if (!kept.length) return remoteTrash;
+  return sTrashMerge(remoteTrash, kept);
+}
+/* 지운 지 얼마나 됐는지 — 사람이 읽는 표기(`오늘 14:03 지움`) */
+function sTrashDeletedLabel(iso){
+  var t = sIsoOr(iso, '');
+  if (!t) return '지운 시각 모름';
+  var d = new Date(t);
+  if (isNaN(d.getTime())) return '지운 시각 모름';
+  var now = new Date();
+  var a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var days = Math.round((b.getTime() - a.getTime()) / 86400000);
+  var hm = sPad2(d.getHours()) + ':' + sPad2(d.getMinutes());
+  if (days <= 0) return '오늘 ' + hm + ' 지움';
+  if (days === 1) return '어제 ' + hm + ' 지움';
+  if (days < 7) return days + '일 전 지움';
+  return (d.getMonth() + 1) + '.' + sPad2(d.getDate()) + ' 지움';
+}
+
+/* 메모 한 건을 저장 문서 모양으로 다듬는다 — 목록(memos[])과 보관함(memoTrash[])이 같은 모양을 쓴다.
+   `trashed` 면 끝에 `deletedAt` 을 붙이고, id 는 원본 그대로 쓴다(보관함은 옮겨 온 id 를 지킨다). */
+function sNormalizeMemoEntry(mm, takeId, trashed){
+  if (!mm || typeof mm !== 'object' || Array.isArray(mm)) return null;
+  /* v1.14: 제목(title)·본문(body) — 둘 다 없으면 한 덩어리 text 로 읽는다(예전 메모).
+     text 와 title/body 가 어긋나면(다른 앱이 text 만 고침) text 를 기준으로 되살린다. */
+  var mfields = sResolveMemoFields(
+    mm.title,
+    (mm.body !== undefined) ? mm.body : mm.content,
+    mm.text
+  );
+  if (!mfields) return null;
+  var id = trashed ? sClean(mm.id, 60) : takeId(mm.id, 'mm');
+  if (!id) return null;
+  var mcreated = sIsoOr(mm.createdAt, sNowIso());
+  var mkind = sNormalizeMemoKind(mm.kind);
+  var mkindName = sCleanCategoryName(mm.kindName);
+  var memoOut = {
+    id: id,
+    text: mfields.text,
+    color: sNormalizeMemoColor(mm.color),
+    kind: mkind
+  };
+  /* 제목이 있을 때만 title·body 를 덧붙인다 — 제목 없는 메모는 v1.13 과 같은 모양 */
+  if (mfields.title){
+    memoOut.title = mfields.title;
+    memoOut.body = mfields.body;
+  }
+  if (mkindName && mkind !== 'work' && mkind !== 'personal') memoOut.kindName = mkindName;
+  memoOut.pinned = mm.pinned === true;
+  memoOut.createdAt = mcreated;
+  memoOut.updatedAt = sIsoOr(mm.updatedAt, mcreated);
+  if (trashed) memoOut.deletedAt = sIsoOr(mm.deletedAt, memoOut.updatedAt);
+  return memoOut;
+}
+
+/* 할 일 한 건을 저장 문서 모양으로 다듬는다 — 목록(todos[])과 보관함(todoTrash[])이 같은 모양 */
+function sNormalizeTodoEntry(t, takeId, trashed){
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+  var text = sClean(t.text, 200);
+  if (!text) return null;
+  var id = trashed ? sClean(t.id, 60) : takeId(t.id, 'td');
+  if (!id) return null;
+  var todoOut = {
+    id: id,
+    text: text,
+    /* v1.14: 맞춤 분류(`cat_...`)도 그대로 살린다 */
+    kind: sNormalizeTodoKind(t.kind),
+    pinned: t.pinned === true,
+    done: t.done === true,
+    createdAt: sIsoOr(t.createdAt, sNowIso())
+  };
+  if (trashed) todoOut.deletedAt = sIsoOr(t.deletedAt, todoOut.createdAt);
+  return todoOut;
+}
+
 function sNormalizeData(raw){
   var out = sEmptyData();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -3593,24 +3856,19 @@ function sNormalizeData(raw){
 
   var tds = Array.isArray(raw.todos) ? raw.todos : [];
   for (var j = 0; j < tds.length && out.todos.length < SECRETARY.LIMITS.todos; j++){
-    var t = tds[j];
-    if (!t || typeof t !== 'object' || Array.isArray(t)) continue;
-    var text = sClean(t.text, 200);
-    if (!text) continue;
-    out.todos.push({
-      id: takeId(t.id, 'td'),
-      text: text,
-      /* v1.14: 맞춤 분류(`cat_...`)도 그대로 살린다 */
-      kind: sNormalizeTodoKind(t.kind),
-      pinned: t.pinned === true,
-      done: t.done === true,
-      createdAt: sIsoOr(t.createdAt, sNowIso())
-    });
+    var todoEntry = sNormalizeTodoEntry(tds[j], takeId, false);
+    if (todoEntry) out.todos.push(todoEntry);
   }
   /* v1.14: 할일관리 v1.0.5 와 같은 분류 목록. 문서에 있을 때만 남긴다(예전 저장분에 새 키를 더하지 않는다). */
   if (raw.todoCategories !== undefined){
     var cats = sNormalizeTodoCategories(raw.todoCategories);
     if (cats.length) out.todoCategories = cats;
+  }
+  /* v1.35: 할 일 보관함 — 할일관리 v1.0.11 APK 와 같은 키(todoTrash). 목록에 있는 id 는 뺀다. */
+  if (raw.todoTrash !== undefined){
+    out.todoTrash = sNormalizeTrashArray(raw.todoTrash, 'todos', function(item){
+      return sNormalizeTodoEntry(item, null, true);
+    }, out.todos);
   }
 
   var ais = Array.isArray(raw.ai) ? raw.ai : [];
@@ -3658,35 +3916,8 @@ function sNormalizeData(raw){
     var memosRaw = Array.isArray(raw.memos) ? raw.memos : [];
     var outMemos = [];
     for (var mi = 0; mi < memosRaw.length && outMemos.length < SECRETARY.LIMITS.memos; mi++){
-      var mm = memosRaw[mi];
-      if (!mm || typeof mm !== 'object' || Array.isArray(mm)) continue;
-      /* v1.14: 제목(title)·본문(body) — 둘 다 없으면 한 덩어리 text 로 읽는다(예전 메모).
-         text 와 title/body 가 어긋나면(다른 앱이 text 만 고침) text 를 기준으로 되살린다. */
-      var mfields = sResolveMemoFields(
-        mm.title,
-        (mm.body !== undefined) ? mm.body : mm.content,
-        mm.text
-      );
-      if (!mfields) continue;
-      var mcreated = sIsoOr(mm.createdAt, sNowIso());
-      var mkind = sNormalizeMemoKind(mm.kind);
-      var mkindName = sCleanCategoryName(mm.kindName);
-      var memoOut = {
-        id: takeId(mm.id, 'mm'),
-        text: mfields.text,
-        color: sNormalizeMemoColor(mm.color),
-        kind: mkind
-      };
-      /* 제목이 있을 때만 title·body 를 덧붙인다 — 제목 없는 메모는 v1.13 과 같은 모양 */
-      if (mfields.title){
-        memoOut.title = mfields.title;
-        memoOut.body = mfields.body;
-      }
-      if (mkindName && mkind !== 'work' && mkind !== 'personal') memoOut.kindName = mkindName;
-      memoOut.pinned = mm.pinned === true;
-      memoOut.createdAt = mcreated;
-      memoOut.updatedAt = sIsoOr(mm.updatedAt, mcreated);
-      outMemos.push(memoOut);
+      var memoEntry = sNormalizeMemoEntry(memosRaw[mi], takeId, false);
+      if (memoEntry) outMemos.push(memoEntry);
     }
     out.memos = outMemos;
   }
@@ -3694,6 +3925,12 @@ function sNormalizeData(raw){
   if (raw.memoKinds !== undefined){
     var kinds = sNormalizeMemoKinds(raw.memoKinds);
     if (kinds.length) out.memoKinds = kinds;
+  }
+  /* v1.35: 메모 보관함 — 메모관리 v1.0.12 APK 와 같은 키(memoTrash). 목록에 있는 id 는 뺀다. */
+  if (raw.memoTrash !== undefined){
+    out.memoTrash = sNormalizeTrashArray(raw.memoTrash, 'memos', function(item){
+      return sNormalizeMemoEntry(item, null, true);
+    }, out.memos);
   }
 
   return out;
@@ -4443,10 +4680,11 @@ var SECRETARY_DOMAINS = {
   /* v1.14: 일정 맞춤 분류(`eventCategories`)는 일정과 같은 영역 — 일정관리 v1.1.6 과 함께 움직인다 */
   events:    { label: '일정',         fields: ['events', 'eventCategories'] },
   /* v1.14: 할 일 분류(`todoCategories`)는 할 일과 같은 영역 — 둘을 함께 옮겨야 분류가 사라지지 않는다 */
-  todos:     { label: '할 일',        fields: ['todos', 'todoCategories'] },
+  /* v1.35: 보관함(`todoTrash`)은 할 일과 같은 영역 — 목록과 함께 옮겨야 지운 항목이 사라지지 않는다 */
+  todos:     { label: '할 일',        fields: ['todos', 'todoCategories', 'todoTrash'] },
   notes:     { label: '메모(참고)',   fields: ['notes'] },
   /* v1.14: 메모 맞춤 분류(`memoKinds`)도 메모 영역이다 */
-  memos:     { label: '포스트잇 메모', fields: ['memos', 'memoKinds'] },
+  memos:     { label: '포스트잇 메모', fields: ['memos', 'memoKinds', 'memoTrash'] },
   ai:        { label: 'AI(예전 데이터)',      fields: ['ai'] },
   shortcuts: { label: '바로가기(예전 데이터)', fields: ['shortcuts'] },
   settings:  { label: '설정',         fields: ['settings'] }
@@ -4564,6 +4802,9 @@ function sMergeStates(localRaw, remoteRaw, opts){
   opts = opts || {};
   var local = sNormalizeData(localRaw);
   var remote = sNormalizeData(remoteRaw);
+  /* v1.35: 원격 원본에 보관함 키가 아예 있는지 — 없으면 이 기능을 모르는 앱이 저장하며 떨어뜨린 것이다 */
+  var remoteHasMemoTrash = !!(remoteRaw && typeof remoteRaw === 'object' && !Array.isArray(remoteRaw) && remoteRaw.memoTrash !== undefined);
+  var remoteHasTodoTrash = !!(remoteRaw && typeof remoteRaw === 'object' && !Array.isArray(remoteRaw) && remoteRaw.todoTrash !== undefined);
   var tie = opts.tie === 'local' ? 'local' : 'remote';
   var report = { mode: 'remote', domains: {}, localWon: [] };
   if (opts.report && typeof opts.report === 'object'){
@@ -4598,6 +4839,18 @@ function sMergeStates(localRaw, remoteRaw, opts){
       else stamps[key] = rs || sDomainStamp(remote, key);
     }
   }
+  /* v1.35: 보관함 — 원격이 키를 갖고 있으면 영역을 고른 쪽(위의 복사)의 보관함을 그대로 따른다(영구 삭제가
+     되살아나지 않게). 원격에 키가 아예 없을 때만 이 기기 보관함에서 원격 목록에 없는 것을 되살린다
+     (메모관리 v1.0.12 · 할일관리 v1.0.11 의 trashAfterPull 과 같은 규칙). */
+  if (!remoteHasMemoTrash){
+    var keptMemoTrash = sTrashWithoutLive(sTrashEntries(local, 'memos'), out.memos || []);
+    if (keptMemoTrash.length) out.memoTrash = sTrashMerge(sTrashEntries(out, 'memos'), keptMemoTrash);
+  }
+  if (!remoteHasTodoTrash){
+    var keptTodoTrash = sTrashWithoutLive(sTrashEntries(local, 'todos'), out.todos || []);
+    if (keptTodoTrash.length) out.todoTrash = sTrashMerge(sTrashEntries(out, 'todos'), keptTodoTrash);
+  }
+
   /* v1.17: 일정 분류(eventCategories)는 두 기기 목록을 id 로 합친다 — 일정관리 Categories.merge 와 같은 규칙.
      색·이름은 `updatedAt` 이 새 쪽, 지운 표시는 어느 쪽에 있든 이긴다. 그래야 앱에서 고친 분류 색이
      웹이 문서를 저장할 때 되돌아가지 않고, 양쪽 화면의 색이 같은 상태로 유지된다. */
@@ -7029,6 +7282,20 @@ var SecretaryCore = {
   addMemo: sAddMemo,
   updateMemo: sUpdateMemo,
   toggleMemoPin: sToggleMemoPin,
+  /* v1.35: 보관함(휴지통) — 메모·할 일을 지우면 옮겨 두고 복구·영구 삭제·전체 비우기.
+     문서 키는 메모관리 v1.0.12 / 할일관리 v1.0.11 APK 와 같다(`memoTrash` / `todoTrash`). */
+  TRASH_KINDS: SECRETARY_TRASH,
+  isTrashKind: sIsTrashKind,
+  trashKey: sTrashKey,
+  trashLabel: sTrashLabel,
+  trashList: sTrashList,
+  trashCount: sTrashCount,
+  trashFind: sTrashFind,
+  trashItem: sTrashItem,
+  trashRestore: sTrashRestore,
+  trashPurge: sTrashPurge,
+  trashPurgeAll: sTrashPurgeAll,
+  trashDeletedLabel: sTrashDeletedLabel,
   /* v1.14: 메모 맞춤 분류 + 제목/본문 */
   memoKinds: sMemoKinds,
   memoKindsStored: sMemoKindsStored,
@@ -9582,6 +9849,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         break;
       case 'memo-edit': openMemoSheet(id); break;
       case 'memo-del': deleteWithUndo('memos', id, '메모'); break;
+      /* v1.35: 보관함 — 메모·할 일을 지우면 여기로 옮겨지고, 여기서 복구·영구 삭제·전체 비우기 */
+      case 'trash-open': openTrashSheet(el.getAttribute('data-tkind')); break;
+      case 'trash-restore': trashRestoreAction(el.getAttribute('data-tkind'), id); break;
+      case 'trash-purge': trashPurgeAction(el.getAttribute('data-tkind'), id); break;
+      case 'trash-purge-all': trashPurgeAllAction(el.getAttribute('data-tkind')); break;
       case 'memo-pin':
         if (C.toggleMemoPin(state.data, id)){ persist(); renderAll(); }
         break;
@@ -11113,6 +11385,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     setHTML('todoFilterSeg', C.todoTabsHtml(state.data, state.todoFilter));
     setHTML('todoKindSeg', C.todoKindChipsHtml(state.data, state.todoKind, 'data-kind'));
     setHTML('todoList', C.renderTodoList(state.data, state.todoFilter));
+    renderTrashBtn('todos');
     renderHomeTodoTile();
   }
 
@@ -11162,6 +11435,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       body.setAttribute('maxlength', String(room > 0 ? room : 0));
     }
     setHTML('memoList', C.renderMemos(state.data, state.memoFilter));
+    renderTrashBtn('memos');
     renderHomeMemoTile();
   }
 
@@ -11514,8 +11788,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
     var saved = state.data.meta && state.data.meta.updatedAt;
     setText('storeSaved', fmtSaved(saved));
+    var trashN = C.trashCount(state.data, 'todos') + C.trashCount(state.data, 'memos');
     setText('storeCounts', '일정 ' + state.data.events.length + ' · 할 일 ' + state.data.todos.length +
-      ' · 메모 ' + (state.data.memos || []).length);
+      ' · 메모 ' + (state.data.memos || []).length + (trashN ? ' · 보관함 ' + trashN : ''));
 
     var warn = byId('storeWarn');
     if (warn){
@@ -12517,8 +12792,132 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     });
   }
 
+  /* =============================== v1.35: 보관함(휴지통) ===============================
+     메모·할 일을 지우면 곧바로 완전히 지우지 않고 보관함으로 옮긴다. 보관함 화면에서
+     **복구 · 영구 삭제 · 전체 비우기**를 할 수 있고, 문서 키는 메모관리 v1.0.12 ·
+     할일관리 v1.0.11 APK 와 같아(`memoTrash` / `todoTrash`) 폰 앱과 같은 보관함을 본다. */
+  function renderTrashBtn(kind){
+    var el = byId(kind === 'todos' ? 'todoTrashBtn' : (kind === 'memos' ? 'memoTrashBtn' : ''));
+    if (!el) return;
+    var n = C.trashCount(state.data, kind);
+    el.textContent = '🗑 보관함' + (n ? ' ' + n : '');
+  }
+
+  function trashRowHtml(kind, entry){
+    var title = '', sub = '';
+    if (kind === 'memos'){
+      title = C.memoDisplayTitle(entry);
+      sub = C.memoSummary(entry);
+    } else {
+      title = String(entry.text || '');
+      var cat = C.todoCategoryOf(C.todoCategories(state.data), entry.kind);
+      sub = C.todoCategoryLabel(cat);
+    }
+    return '<li class="trash-item">' +
+      '<div class="trash-main"><span class="trash-t">' + C.esc(title || '(제목 없음)') + '</span>' +
+        (sub ? '<span class="trash-b">' + C.esc(sub) + '</span>' : '') +
+        '<span class="trash-d">' + C.esc(C.trashDeletedLabel(entry.deletedAt)) + '</span></div>' +
+      '<span class="trash-acts">' +
+        '<button type="button" class="trash-ib" data-action="trash-restore" data-tkind="' + C.esc(kind) + '" data-id="' + C.esc(entry.id) + '">복구</button>' +
+        '<button type="button" class="trash-ib danger" data-action="trash-purge" data-tkind="' + C.esc(kind) + '" data-id="' + C.esc(entry.id) + '">영구 삭제</button>' +
+      '</span></li>';
+  }
+
+  function trashSheetHtml(kind){
+    var label = C.trashLabel(kind);
+    var list = C.trashList(state.data, kind);
+    var html = '<div class="sheet-head"><h2>🗑 ' + C.esc(label) + ' 보관함</h2>' +
+      '<button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
+      '<p class="sheet-note">지운 ' + C.esc(label) + '은 여기 보관돼요. 복구하면 원래 목록으로 돌아가고, 영구 삭제하면 되돌릴 수 없어요. 보관함은 클라우드로 함께 저장되어 폰 앱(메모관리·할일관리)에서도 같은 내용이 보입니다.</p>';
+    if (!list.length){
+      html += '<div class="trash-empty">보관함이 비어 있어요</div>';
+      return html;
+    }
+    html += '<ul class="trash-list">';
+    for (var i = 0; i < list.length; i++) html += trashRowHtml(kind, list[i]);
+    html += '</ul>';
+    html += '<div class="btn-row"><button class="btn btn-danger-ghost" type="button" data-action="trash-purge-all" data-tkind="' +
+      C.esc(kind) + '">전체 비우기 (' + list.length + ')</button></div>';
+    return html;
+  }
+
+  function openTrashSheet(kind){
+    if (!C.isTrashKind(kind)) return;
+    state.trashKind = kind;
+    openSheet(trashSheetHtml(kind));
+  }
+
+  function trashRestoreAction(kind, id){
+    if (!C.isTrashKind(kind)) return;
+    var noun = C.trashLabel(kind);
+    if (!C.trashRestore(state.data, kind, id)){
+      toast('목록이 가득 차 복구하지 못했어요. 하나 지운 뒤 다시 해 보세요');
+      return;
+    }
+    persist();
+    renderAll();
+    openTrashSheet(kind);
+    toast(noun + '를 복구했어요');
+  }
+
+  function trashPurgeAction(kind, id){
+    if (!C.isTrashKind(kind)) return;
+    var entry = C.trashFind(state.data, kind, id);
+    if (!entry) return;
+    var noun = C.trashLabel(kind);
+    openConfirm({
+      title: noun + '를 영구 삭제할까요?',
+      desc: '보관함에서도 완전히 지워지고 되돌릴 수 없어요. 다른 기기와 폰 앱에서도 함께 사라집니다.',
+      confirmLabel: '영구 삭제',
+      danger: true,
+      onConfirm: function(){
+        if (C.trashPurge(state.data, kind, id)){
+          persist();
+          renderAll();
+          toast(noun + '를 영구 삭제했어요');
+        }
+        openTrashSheet(kind);
+      }
+    });
+  }
+
+  function trashPurgeAllAction(kind){
+    if (!C.isTrashKind(kind)) return;
+    var list = C.trashList(state.data, kind);
+    if (!list.length) return;
+    var noun = C.trashLabel(kind);
+    openConfirm({
+      title: '보관함을 비울까요?',
+      desc: '보관함의 ' + noun + ' ' + list.length + '개를 모두 영구 삭제해요. 되돌릴 수 없어요.',
+      confirmLabel: '전체 비우기',
+      danger: true,
+      onConfirm: function(){
+        var n = C.trashPurgeAll(state.data, kind);
+        persist();
+        renderAll();
+        toast('보관함을 비웠어요' + (n ? ' (' + n + '개)' : ''));
+        openTrashSheet(kind);
+      }
+    });
+  }
+
   /* =============================== 삭제 · 되돌리기 =============================== */
   function deleteWithUndo(kind, id, noun){
+    /* v1.35: 메모·할 일은 지우지 않고 보관함으로 옮긴다(메모관리·할일관리 APK 와 같은 길). */
+    if (C.isTrashKind(kind)){
+      var moved = C.trashItem(state.data, kind, id);
+      if (!moved) return;
+      closeSheet();
+      persist();
+      renderAll();
+      toast((noun || '항목') + '를 보관함으로 옮겼어요', '되돌리기', function(){
+        if (!C.trashRestore(state.data, kind, id)){ toast('목록이 가득 차 되살리지 못했어요'); return; }
+        persist();
+        renderAll();
+        toast((noun || '항목') + '를 되살렸어요');
+      });
+      return;
+    }
     var index = C.indexOf(state.data, kind, id);
     var item = C.removeItem(state.data, kind, id);
     if (!item) return;
