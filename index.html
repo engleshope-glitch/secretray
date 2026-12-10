@@ -1309,7 +1309,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.33</span>
+      <span class="page-sub">v1.34</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1378,7 +1378,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.33</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.34</span></div>
       </section>
     </div>
   </section>
@@ -1415,7 +1415,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.33',
+  APP_VERSION: 'v1.34',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -5260,8 +5260,61 @@ function sGcalRfc3339(dateKey, hhmm, addMinutes){
     sPad2(Math.floor(abs / 60)) + ':' + sPad2(abs % 60);
 }
 
-/* 일정수첩 일정 → 구글 이벤트 본문 */
-function sGcalBody(e){
+/* -------------------- v1.34: 구글에 올리기 전 날짜·시간 정규화 --------------------
+   구글이 400 `Invalid start time. (invalid)` 를 주는 경우는 대부분 `start`/`end` 안에
+   `date` 와 `dateTime` 이 **동시에** 들어 있을 때다. PATCH 는 중첩 객체를 병합하므로,
+   종일(all-day) 일정을 시간 일정으로 바꿔 올리면 예전 `date` 키가 남아 400 이 났다
+   (반대 방향도 같다). v1.31 에 `종일` 스위치가 생기면서 이 전환이 흔해졌다.
+   → 쓰지 않는 키를 `null` 로 지워 보내고, 값 자체가 어긋나 있으면 아래에서 바로잡는다. */
+function sGcalFixDateKey(v){
+  if (typeof v !== 'string') return '';
+  var s = v.replace(/\s+/g, '');
+  if (!s) return '';
+  /* 2026-12-08 · 2026.12.8 · 2026/12/08 · 20261208 → 2026-12-08 */
+  var m = /^(\d{4})[-./]?(\d{1,2})[-./]?(\d{1,2})$/.exec(s);
+  if (!m) return '';
+  var key = m[1] + '-' + sPad2(parseInt(m[2], 10)) + '-' + sPad2(parseInt(m[3], 10));
+  return sParseDateKey(key) ? key : '';
+}
+function sGcalFixTime(v){
+  if (typeof v !== 'string') return '';
+  var s = v.replace(/\s+/g, '');
+  if (!s) return '';
+  /* 9:00 · 09:00 · 09:00:00 → 09:00 (24:00·99:99 처럼 시간이 될 수 없는 값은 종일로) */
+  var m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+  if (!m) return '';
+  var hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+  if (hh > 23 || mm > 59) return '';
+  return sPad2(hh) + ':' + sPad2(mm);
+}
+/* 일정 값 → 구글이 받아 주는 모양 { date, time, endDate } */
+function sGcalSafeTimes(e, todayKey){
+  var src = (e && typeof e === 'object') ? e : {};
+  var date = sGcalFixDateKey(src.date) || sGcalFixDateKey(todayKey) || sDateKey(new Date());
+  var time = sGcalFixTime(src.time);            /* 시간이 될 수 없으면 '' = 종일 */
+  var endDate = sNormalizeEndDate(date, sGcalFixDateKey(src.endDate));
+  return { date: date, time: time, endDate: endDate };
+}
+/* 올리기 직전에 고친 값이 있으면 일정 자체도 바로잡는다(다음에도 같은 오류가 나지 않게).
+   날짜를 아예 읽을 수 없으면 null 을 돌려주고, 부르는 쪽이 올리지 않고 사유를 보여 준다. */
+function sGcalNormalizeForPush(ev, todayKey){
+  if (!ev || typeof ev !== 'object') return null;
+  if (!sGcalFixDateKey(ev.date)) return null;
+  var safe = sGcalSafeTimes(ev, todayKey);
+  var fix = null;
+  if (ev.date !== safe.date){ ev.date = safe.date; fix = fix || {}; fix.date = safe.date; }
+  if (String(ev.time || '') !== safe.time){ ev.time = safe.time; fix = fix || {}; fix.time = safe.time; }
+  var curEnd = sNormalizeEndDate(ev.date, ev.endDate) || '';
+  if (curEnd !== safe.endDate){ ev.endDate = safe.endDate; fix = fix || {}; fix.endDate = safe.endDate; }
+  return fix;
+}
+
+/* 일정수첩 일정 → 구글 이벤트 본문
+   opts.patch=true 이면 PATCH(수정)용 — 쓰지 않는 date/dateTime 키를 null 로 지운다.
+   (PATCH 는 병합이라 null 로 지우지 않으면 종일↔시간 전환에서 두 키가 함께 남아 400 이 난다) */
+function sGcalBody(e, opts){
+  var patch = !!(opts && opts.patch);
+  var safe = sGcalSafeTimes(e, opts && opts.todayKey);
   var body = {
     summary: sClean(e.title, 120) || '(제목 없음)',
     /* v1.18: 구글 캘린더에는 **알림 없이 일정만** 올린다(insert·patch·update 모두).
@@ -5272,14 +5325,20 @@ function sGcalBody(e){
   };
   var memo = sClean(e.memo, 300);
   if (memo) body.description = memo;
-  var endKey = sNormalizeEndDate(e.date, e.endDate) || e.date;
-  if (sIsTime(e.time)){
-    body.start = { dateTime: sGcalRfc3339(e.date, e.time, 0) };
-    body.end = { dateTime: sGcalRfc3339(endKey, e.time, GCAL.DEFAULT_MINUTES) };
+  var endKey = safe.endDate || safe.date;
+  var dtStart = sGcalRfc3339(safe.date, safe.time, 0);
+  var dtEnd = sGcalRfc3339(endKey, safe.time, GCAL.DEFAULT_MINUTES);
+  if (safe.time && dtStart && dtEnd){
+    body.start = { dateTime: dtStart };
+    body.end = { dateTime: dtEnd };
+    /* 종일 → 시간 전환: 구글에 남아 있는 date 키를 지운다 */
+    if (patch){ body.start.date = null; body.end.date = null; }
   } else {
     /* 종일 일정: start 는 그날, end 는 마지막 날의 다음 날(exclusive) */
-    body.start = { date: e.date };
+    body.start = { date: safe.date };
     body.end = { date: sGcalAddDay(endKey, 1) };
+    /* 시간 → 종일 전환: 구글에 남아 있는 dateTime 키를 지운다 */
+    if (patch){ body.start.dateTime = null; body.end.dateTime = null; }
   }
   /* v1.12: 직접 만든 반복 일정은 Google RRULE 로 올린다(회차는 올리지 않는다) */
   var rrule = e.localSeries ? '' : sCleanRrule(e.rrule);
@@ -7064,6 +7123,11 @@ var SecretaryCore = {
   ensureSettings: sEnsureSettings,
   eventSig: sEventSig,
   gcalBody: sGcalBody,
+  /* v1.34: 올리기 전 날짜·시간 정규화(검사·재시도에서 그대로 쓴다) */
+  gcalFixDateKey: sGcalFixDateKey,
+  gcalFixTime: sGcalFixTime,
+  gcalSafeTimes: sGcalSafeTimes,
+  gcalNormalizeForPush: sGcalNormalizeForPush,
   gcalParseRemote: sGcalParseRemote,
   gcalWindow: sGcalWindow,
   sameEventCore: sSameEventCore,
@@ -7246,6 +7310,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     C.ensureSettings(state.data);
     /* v1.12: 직접 만든 반복 일정의 지난 회차를 채운다(있을 때만 저장) */
     if (C.topUpSeries(state.data)) persistLocal(true);
+    /* v1.34: 지난번에 못 올린 일정 목록을 되살린다(앱을 다시 열어도 '다시 올리기'가 보인다) */
+    gcalFailedLoad();
     state.lastToday = C.dateKey(new Date());
     state.calMonth = C.monthKey(new Date());
     state.calSelected = state.lastToday;
@@ -7574,6 +7640,50 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   };
 
   function gcalSettings(){ return C.ensureSettings(state.data).google; }
+
+  /* ---------- v1.34: 못 올린 일정 대기열을 이 기기에 남긴다 ----------
+     v1.33 까지는 gcal.failed 가 메모리에만 있어, 앱을 닫으면 목록이 사라지고
+     대기열(dirty)에서도 빠진 일정은 다시 올릴 길이 없었다.
+     이제 실패 목록을 localStorage 에 남겨 앱을 다시 열어도 '못 올린 일정 다시 올리기'가 보인다.
+     (실패는 기기별 상황이라 클라우드 문서에는 넣지 않는다) */
+  var GCAL_FAILED_KEY = 'jinhyun.secretary.gcal.failed';
+  function gcalFailedSave(){
+    try{
+      var st = safeStore('localStorage');
+      if (!st) return;
+      var arr = [], f = gcal.failed || [];
+      for (var i = 0; i < f.length && i < 30; i++){
+        var it = f[i] || {};
+        arr.push({ id: String(it.id || ''), title: String(it.title || '').slice(0, 120),
+          status: Number(it.status) || 0, message: String(it.message || '').slice(0, 300),
+          permanent: !!it.permanent, auth: !!it.auth });
+      }
+      st.setItem(GCAL_FAILED_KEY, JSON.stringify(arr));
+    } catch (e) {}
+  }
+  function gcalFailedLoad(){
+    try{
+      var st = safeStore('localStorage');
+      if (!st) return;
+      var raw = st.getItem(GCAL_FAILED_KEY);
+      if (!raw) return;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return;
+      var out = [];
+      for (var i = 0; i < arr.length && out.length < 30; i++){
+        var it = arr[i];
+        if (!it || typeof it !== 'object') continue;
+        var id = String(it.id || '');
+        var ev = id ? C.findItem(state.data, 'events', id) : null;
+        if (!ev) continue;                       /* 지워진 일정은 되살리지 않는다 */
+        if (ev.localSeries === true || ev.gcalEventType) continue;
+        out.push({ id: id, title: String(ev.title || '').slice(0, 120), status: Number(it.status) || 0,
+          message: String(it.message || '').slice(0, 300), detail: '',
+          permanent: !!it.permanent, auth: false });
+      }
+      if (out.length) gcal.failed = out;
+    } catch (e) {}
+  }
   /* v1.24: 화면·연결에 쓰는 클라이언트 ID — 저장된 값이 없으면 내장 기본값 */
   function gcalClientId(){ return C.gcalClientIdOf(gcalSettings()); }
   /* 사용자가 직접 저장한 ID(있고 형식이 맞을 때만) — 비어 있으면 내장 기본값을 쓰는 중 */
@@ -7891,6 +8001,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function gcalErrText(err){
     var code = (err && err.code) || '';
+    /* v1.34: 올리기 전에 우리가 알아낸 값 오류(구글에 보내지도 않은 경우) */
+    if (code === 'bad-date') return '일정 날짜가 올바르지 않아 구글에 올리지 못했어요';
     if (code === 'need-auth') return gcalNeedAuthText((err && err.cause && err.cause.code) || '');
     if (code === 'no-client-id') return 'Google OAuth 클라이언트 ID를 먼저 넣어 주세요';
     if (code === 'gis-failed' || code === 'gis-timeout' || code === 'gis-invalid' || code === 'no-window'){
@@ -8265,10 +8377,24 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!ev){ cb(null); return; }
     /* v1.12: 반복 회차·구글 읽기전용 일정은 올리지 않는다 */
     if (ev.localSeries === true || ev.gcalEventType){ cb(null); return; }
-    var body = C.gcalBody(ev);
+    /* v1.34: 올리기 직전에 날짜·시간을 정규화한다.
+       - 읽을 수 있는 값(9:00 · 2026.12.8 …)이면 그 자리에서 바로칩니다(일정 자체도 고칩니다).
+       - 날짜를 아예 읽을 수 없으면 구글에 잘못된 일정을 만들지 않고 사유를 보여 줍니다. */
+    var todayKey = C.dateKey(new Date());
+    if (!C.gcalFixDateKey(ev.date)){
+      cb({ ok: false, status: 400, offline: false, auth: false, code: 'bad-date',
+        data: { error: { code: 400, message: '일정을 열어 날짜를 다시 골라 주세요',
+                        errors: [{ domain: 'global', reason: 'invalid', message: 'Invalid start time.' }] } } });
+      return;
+    }
+    var fixedTimes = C.gcalNormalizeForPush(ev, todayKey);
+    if (fixedTimes) persistLocal(true);
+    /* PATCH(수정)는 중첩 객체가 병합니다 — 쓰지 않는 date/dateTime 키를 null 로 지워 보낸다 */
+    var body = C.gcalBody(ev, { patch: true, todayKey: todayKey });
+    var bodyNew = C.gcalBody(ev, { patch: false, todayKey: todayKey });
     var gid = push.gid || ev.googleEventId || '';
     function create(){
-      gcalCall('/events', { method: 'POST', body: body }, function(res){
+      gcalCall('/events', { method: 'POST', body: bodyNew }, function(res){
         if (!res.ok){ cb(res); return; }
         C.gcalMarkPushed(ev, res.data || null);
         cb(null);
@@ -8357,6 +8483,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       gcal.progress = null;
       gcal.failed = failed;
       gcal.lastPush = { total: pushes.length, ok: okN, failed: failed.length };
+      gcalFailedSave();   /* v1.34: 실패 목록을 이 기기에 남긴다(앱을 다시 열어도 '다시 올리기'가 보인다) */
       cb(err, { total: pushes.length, ok: okN, failed: failed });
     }
 
@@ -8440,7 +8567,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           ? ('「' + ((f0 && f0.title) || '일정') + '」 ' + failedN + '개를 올리지 못했어요 — ' +
              ((f0 && f0.message) || '구글과 통신하지 못했어요') +
              (err.remaining ? ' (남은 ' + err.remaining + '개는 그대로 보관했습니다)' : '') +
-             (f0 && f0.permanent ? '. 다시 시도해도 안 되는 오류라 대기열에서 뺐어요' : '. 잠시 뒤 다시 시도해 주세요'))
+             (f0 && f0.permanent ? '. 다시 시도해도 안 되는 오류라 대기열에서 뺐어요 — 아래 \'다시 올리기\'로 다시 시도할 수 있어요' : '. 잠시 뒤 다시 시도해 주세요'))
           : gcalErrText(err);
         s2.lastError = msg;
         persistLocal(true);
@@ -9091,11 +9218,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     }
     if (!ids.length){
       gcal.failed = [];
+      gcalFailedSave();
       renderGcal();
       toast(skipped ? '읽기전용 일정은 구글에서 직접 고쳐 주세요. 대기열에서 비웠어요' : '다시 올릴 일정이 없어요');
       return;
     }
     gcal.failed = [];
+    gcalFailedSave();
     gcalBulkUpload(ids);
   }
 
@@ -9111,6 +9240,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var had = gcal.failed.length;
     gcal.failed = [];
     gcal.lastPush = null;
+    gcalFailedSave();
     C.touchDomain(state.data, 'settings');
     persistLocal(true);
     if (gcal.status === 'error' && !hadAuth && !gcalSettings().dirty.length) gcalSetStatus('synced', '');
