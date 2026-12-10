@@ -299,6 +299,44 @@ main{padding-top:14px}
 .empty .btn.sm{margin-top:12px}
 .mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
 
+/* ---------- 사급재고 (v1.0.8) ---------- */
+.cgroup{border-top:1px solid var(--line3);padding:11px 0 3px}
+.cgroup:first-child{border-top:0;padding-top:2px}
+.cgroup-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cgroup-h b{font-size:13px;font-weight:800;letter-spacing:-.2px;display:inline-flex;align-items:center;gap:6px}
+.cgroup-h b i{font-style:normal;font-size:9.5px;font-weight:800;border-radius:6px;padding:2px 6px;background:#eef4ff;color:var(--blue-d)}
+.cgroup-h span{font-size:10.5px;color:var(--tx3);font-weight:700;font-variant-numeric:tabular-nums}
+.cbal{display:grid;gap:6px;margin-top:8px}
+.cbalrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr);gap:10px;align-items:center;background:#f8fafc;border:1px solid #eef2f7;border-radius:11px;padding:8px 10px}
+.cbalname{min-width:0}
+.cbalcells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cbalcell{min-width:0}
+.cbalcell > span{display:block;font-size:9.5px;font-weight:800;color:var(--tx3);margin-bottom:2px}
+.cbalcell .u3 > div{justify-content:flex-start;gap:3px}
+.cbalcell .u3 .uv{min-width:12px;font-size:8.5px}
+.cbalcell .u3 b{font-size:11px}
+.cbalcell .u3 .r1 b{font-size:12px}
+.cbalcell.bal .u3 b{color:var(--blue-d)}
+.cbalcell.neg .u3 b{color:var(--red)}
+.cbalcell .qn{font-size:12px;text-align:left}
+.crow{display:grid;grid-template-columns:46px minmax(0,1fr) 104px 26px;gap:8px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line3)}
+.crow:last-child{border-bottom:0}
+.crow .cdt{font-size:11.5px;font-weight:800;color:var(--tx2);font-variant-numeric:tabular-nums;padding-top:1px}
+.crow .cdt b{display:block}
+.crow .cdt em{font-style:normal;font-size:9.5px;color:var(--tx4);font-weight:700;margin-top:1px;display:block}
+.crow .cprod{min-width:0}
+.crow .cprod .up{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.2px;line-height:1.35}
+.crow .cprod .sub{display:block;font-size:10.5px;color:var(--tx3);margin-top:2px;line-height:1.4}
+.crow .ckg{text-align:right;font-variant-numeric:tabular-nums}
+.crow .ckg.out .u3 b{color:var(--amber)}
+.crow .cact{display:flex;flex-direction:column;gap:4px}
+.mtag.cs-in{background:#eef4ff;color:var(--blue-d)}
+.mtag.cs-out{background:var(--amber-l);color:#a4600c}
+.csbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.csbar .search{min-width:150px;flex:1}
+.csbar select.inp{height:42px;width:auto;min-width:126px;max-width:180px}
+.csbar input[type=month].inp{height:42px;width:auto;min-width:132px}
+
 /* ---------- 입력 ---------- */
 .seg{display:flex;background:#e6eaf2;border-radius:13px;padding:4px;gap:4px;margin-bottom:14px}
 .seg .s{flex:1;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:700;
@@ -760,6 +798,17 @@ table.agg td.pn{min-width:0}
 }
 @media (max-width:560px){
   .lrow .act{gap:3px}
+  .cbalrow{grid-template-columns:minmax(0,1fr)}
+  /* 사급 내역: 날짜 | 품목 · 3단위 | 관리 — 좁은 화면에서 품목 이름이 잘리지 않게 */
+  .crow{grid-template-columns:38px minmax(0,1fr) 26px;grid-template-areas:"cdt cprod cact" "cdt ckg cact";align-items:start;row-gap:2px}
+  .crow .cdt{grid-area:cdt}
+  .crow .cprod{grid-area:cprod}
+  .crow .ckg{grid-area:ckg;text-align:left;margin-top:2px}
+  .crow .cact{grid-area:cact}
+  .crow .ckg .u3{display:flex;gap:9px;flex-wrap:wrap}
+  .crow .ckg .u3 > div{justify-content:flex-start}
+  .crowcore{display:none}
+  .tab{font-size:12px}
 }
 @media print{body{background:#fff}.tabs,.top-r,.toolbar,.fbtn,.ph-r{display:none}}</style>
 </head>
@@ -788,6 +837,7 @@ table.agg td.pn{min-width:0}
     <button class="tab" data-tab="in" data-testid="tab-in" role="tab">입고판</button>
     <button class="tab" data-tab="out" data-testid="tab-out" role="tab">출고판</button>
     <button class="tab" data-tab="agg" data-testid="tab-agg" role="tab">집계판</button>
+    <button class="tab" data-tab="consign" data-testid="tab-consign" role="tab">사급재고</button>
   </nav>
 
   <main>
@@ -1011,6 +1061,49 @@ table.agg td.pn{min-width:0}
         <div class="hintline" style="margin-top:10px">기준 월(YYYY-MM)과 실사 날짜(YYYY-MM-DD)를 함께 저장하며, 기준 월의 월말 마감 재고에 반영됩니다. 적재대 56칸 실사는 위 <b>적재대 실사</b>에서 입력하면 이 이력에 같이 남습니다.</div>
       </div>
     </section>
+
+    <!-- ================= 사급재고 ================= -->
+    <section class="section" id="view-consign">
+      <div class="page-head">
+        <div><h2>사급재고</h2><p>맡긴 거래처(업체)별 사급 입고 · 사용 · 잔량 — 일반 재고와 완전히 분리</p></div>
+        <div class="ph-r">
+          <button class="btn sm lg" id="btnConsignIn" data-testid="consign-in-btn">+ 사급 입고</button>
+          <button class="btn sm lg ghost" id="btnConsignOut" data-testid="consign-out-btn">+ 사급 사용</button>
+        </div>
+      </div>
+      <div class="iohint" data-testid="consign-hint">
+        <span class="k">사급재고</span>
+        <span class="d">다른 업체가 맡긴 자재입니다. 이 탭의 기록은 일반 <b>입고판 · 출고판 · 집계판 · 적재대 실사</b> 재고에 <b>반영되지 않습니다</b>.</span>
+      </div>
+      <div class="kpis k4" id="consignKpis" data-testid="consign-kpis"></div>
+      <div class="card">
+        <div class="csbar">
+          <label class="search">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17" stroke-linecap="round"/></svg>
+            <input id="qConsign" data-testid="search-consign" placeholder="업체 · 품목 · 색상 · 비고 검색">
+          </label>
+          <select class="inp" id="consignPartnerFilter" data-testid="consign-partner-filter" aria-label="업체별 필터"></select>
+          <select class="inp" id="consignMonth" data-testid="consign-month" aria-label="기간(월)"></select>
+          <button class="btn sm ghost" id="btnConsignExcel" data-testid="consign-excel" type="button">엑셀 내보내기</button>
+        </div>
+        <div class="chips" id="consignPartnerChips" data-testid="consign-partner-chips" style="margin-top:9px"></div>
+      </div>
+
+      <div class="card mt12" id="consignBalCard">
+        <div class="card-h">
+          <div><div class="t">업체별 · 품목별 사급 잔량</div><div class="card-sub" id="consignBalSub">전체 기간 누계 · 잔량 = 사급 입고 − 사급 사용</div></div>
+        </div>
+        <div id="consignBalance" data-testid="consign-balance"></div>
+        <div class="note mt12"><i class="i">i</i><span>잔량은 <b>전체 기간</b> 누계입니다(기간 필터는 아래 내역에만 적용). 무게 · 면적 · 길이를 함께 보여 주고, 수량형 품목은 단위(EA)로 표시합니다.</span></div>
+      </div>
+
+      <div class="card mt12" id="consignListCard">
+        <div class="card-h">
+          <div><div class="t">사급 입고 · 사용 내역</div><div class="card-sub" id="consignListSub">최근 기록부터 표시됩니다</div></div>
+        </div>
+        <div id="consignList" data-testid="consign-list"></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -1022,7 +1115,7 @@ table.agg td.pn{min-width:0}
 'use strict';
 
 /* ========================================================================
-   자재 재고 기록 웹앱 v1.0.7
+   자재 재고 기록 웹앱 v1.0.8
    - 단가 제외, 코일/판재 입·출고·재고 기록
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리
    - 무게·면적·길이 3방향 자동 환산 + 지관 무게 차감(총중량 → 순중량)
@@ -1032,10 +1125,11 @@ table.agg td.pn{min-width:0}
    - 적재대 레이아웃 56칸 실사(A1·A2·A3 × 2단/1단 뒤·앞) + 품목별 취합 · 재고 반영
    - 재고양식 엑셀(적재대 레이아웃 그대로) + .xlsx 3시트 내보내기 (인라인 생성)
    - Supabase 실시간 자동 동기화(Realtime + 3.5초 경량 폴링 + BroadcastChannel)
+   - 사급재고 전용 탭(맡긴 거래처별 사급 입고·사용·잔량, 일반 재고와 완전 분리)
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.8';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -1114,6 +1208,8 @@ function newDB() {
     outbounds: [],
     stocktakes: [],
     rackAudits: [],
+    /* v1.0.8 사급재고 — 일반 입·출고(inbounds·outbounds)와 완전히 분리된 배열. */
+    consignmentEntries: [],
     tombstones: {}
   };
 }
@@ -1130,7 +1226,7 @@ function normalizeDB(raw) {
   if (num(d.settings.coreWeightKg) === null || +d.settings.coreWeightKg < 0) d.settings.coreWeightKg = 20;
   d.settings.coreWeightKg = r3(d.settings.coreWeightKg);
   d.palette = Object.assign({}, DEFAULT_PALETTE, d.palette || {});
-  ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits', 'consignmentEntries'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   d.tombstones = Object.assign({}, d.tombstones || {});
   d.products.forEach(p => {
     if (!Array.isArray(p.thicknesses)) p.thicknesses = [];
@@ -1177,6 +1273,18 @@ function normalizeDB(raw) {
       if (!s.color) s.color = '';
     });
     if (typeof a.applied !== 'boolean') a.applied = !!a.stocktakeId;
+  });
+  /* 사급재고(v1.0.8) — 이전 버전 백업에는 없는 배열이라 비어 있으면 그대로 둔다. */
+  d.consignmentEntries.forEach(r => {
+    if (!r || typeof r !== 'object') return;
+    if (r.type !== 'out') r.type = 'in';
+    if (!r.trackingMode) r.trackingMode = 'converted';
+    if (r.unit === undefined) r.unit = null;
+    if (r.quantity === undefined) r.quantity = null;
+    if (r.coreWeightKg === undefined || r.coreWeightKg === null) r.coreWeightKg = 0;
+    if (r.grossWeightKg === undefined || r.grossWeightKg === null) r.grossWeightKg = r3(r.netWeightKg || 0);
+    if (!r.partner) r.partner = '';
+    if (!r.key && r.productId) r.key = recordKey(r.productId, +r.thickness || 0, r.color || '');
   });
   return d;
 }
@@ -1670,7 +1778,10 @@ function renderProductsMini() {
 /* ========================================================================
    선택 시트
    ======================================================================== */
-function openProductPicker() {
+/* onPick 을 주면 그 함수로 제품을 넘긴다(사급재고 입력 등). 없으면 입고 입력(F)에 적용한다. */
+function openProductPicker(onPick, currentId) {
+  const pick = typeof onPick === 'function' ? onPick : selectProduct;
+  const selId = currentId === undefined ? F.productId : currentId;
   const body = '<label class="search" style="height:40px"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17" stroke-linecap="round"/></svg><input id="prodq" placeholder="제품명 · 재질 검색" data-testid="product-search"></label>' +
     '<div class="optwrap" id="prodList"></div>' +
     '<button class="opt act" id="newProd" style="margin-top:12px">+ 새 제품 등록</button>';
@@ -1687,21 +1798,25 @@ function openProductPicker() {
           .filter(x => !k || (x.p.name + ' ' + x.m.name + ' ' + x.p.colors.join(' ')).toLowerCase().includes(k))
           .sort((a, b) => (a.m.code + a.p.name).localeCompare(b.m.code + b.p.name, 'ko'));
         list.innerHTML = ps.length ? ps.map(({ p, m }) =>
-          '<button class="opt' + (p.id === F.productId ? ' on' : '') + '" data-prod="' + esc(p.id) + '" data-testid="prod-opt-' + esc(p.name) + '">' +
+          '<button class="opt' + (p.id === selId ? ' on' : '') + '" data-prod="' + esc(p.id) + '" data-testid="prod-opt-' + esc(p.name) + '">' +
             '<span class="n" style="min-width:0"><b style="display:block;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.name) + '</b>' +
               '<span style="display:block;font-size:10.5px;color:#8a93a2;font-weight:700;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
                 '<i class="mtag">' + esc(m.code + ' ' + m.name) + '</i>비중 ' + esc(m.sg) + ' · ' + p.thicknesses.map(t => t + 'T').join(' · ') + ' · ' + esc(p.colors.join('·') || '색상 없음') + '</span></span>' +
-            '<span class="ck">' + (p.id === F.productId ? '✓' : '') + '</span></button>').join('')
+            '<span class="ck">' + (p.id === selId ? '✓' : '') + '</span></button>').join('')
           : '<div class="empty"><b>제품이 없습니다</b>' +
             (db.products.length ? '사용 중인 재질에 연결된 제품이 없습니다. 설정(⚙)의 재질 기준을 확인하세요.' : '새 제품을 등록하면 재질 · 두께 · 색상 · 판폭을 함께 정할 수 있습니다.') + '</div>';
         list.querySelectorAll('[data-prod]').forEach(b => b.addEventListener('click', () => {
-          selectProduct(b.dataset.prod);
+          pick(b.dataset.prod);
           closeSheet(node);
         }));
       };
       q.addEventListener('input', paint);
       paint();
-      node.querySelector('#newProd').addEventListener('click', () => { closeSheet(node); openProductEditor(null); });
+      node.querySelector('#newProd').addEventListener('click', () => {
+        closeSheet(node);
+        /* 등록을 마치면 제품 선택 목록으로 돌아와 바로 고를 수 있게 한다. */
+        openProductEditor(null, () => openProductPicker(pick, selId));
+      });
     }
   });
 }
@@ -1729,7 +1844,8 @@ function scrollToInputTop() {
    ======================================================================== */
 function openSettings() {
   const counts = {
-    inb: db.inbounds.length, outb: db.outbounds.length, stk: db.stocktakes.length, prd: db.products.length, mat: db.materials.length, rack: db.rackAudits.length
+    inb: db.inbounds.length, outb: db.outbounds.length, stk: db.stocktakes.length, prd: db.products.length, mat: db.materials.length, rack: db.rackAudits.length,
+    cns: db.consignmentEntries.length
   };
   openSheet({
     title: '설정 · 백업', sub: '재질 · 비중 기준과 백업을 한곳에서 관리합니다 · v' + APP_VERSION,
@@ -1756,13 +1872,14 @@ function openSettings() {
         '<div class="lbl"><span>데이터 · 백업</span><span class="rt">이 기기 자동 저장</span></div>' +
         '<dl class="kv" style="margin-bottom:10px"><dt>재질</dt><dd id="stMat">' + counts.mat + '개</dd><dt>제품</dt><dd id="stPrd">' + counts.prd + '개</dd>' +
           '<dt>입고 기록</dt><dd id="stInb">' + counts.inb + '건</dd><dt>출고 기록</dt><dd id="stOutb">' + counts.outb + '건</dd>' +
-          '<dt>실사 기록</dt><dd>' + counts.stk + '건</dd><dt>적재대 실사</dt><dd>' + counts.rack + '건</dd></dl>' +
+          '<dt>실사 기록</dt><dd>' + counts.stk + '건</dd><dt>적재대 실사</dt><dd>' + counts.rack + '건</dd>' +
+          '<dt>사급재고</dt><dd id="stCns" data-testid="st-consign">' + counts.cns + '건</dd></dl>' +
         '<div style="display:grid;gap:8px">' +
           '<button class="btn ghost" id="btnBackup" data-testid="json-backup" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex">JSON 전체 백업 내려받기</button>' +
           '<button class="btn ghost" id="btnRestore" data-testid="json-restore" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex">JSON 백업 복원 (파일 선택)</button>' +
           '<button class="btn ghost" id="btnReset" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex;color:#b42318">모든 데이터 초기화</button>' +
         '</div>' +
-        '<div class="note mt12"><i class="i">i</i><span>백업 파일에는 재질 · 제품 기준, 입 · 출고 기록, 월초 실사 · 적재대 56칸 실사 기록이 모두 들어 있습니다. v1.0.0 · v1.0.1 백업도 그대로 복원됩니다.</span></div>' +
+        '<div class="note mt12"><i class="i">i</i><span>백업 파일에는 재질 · 제품 기준, 입 · 출고 기록, 월초 실사 · 적재대 56칸 실사, 사급재고 기록이 모두 들어 있습니다. v1.0.0 ~ v1.0.7 백업도 그대로 복원됩니다.</span></div>' +
         '<div class="hintline mt8">앱 ID: ' + APP_ID + ' · 스키마 v' + SCHEMA_VERSION + ' · 앱 v' + APP_VERSION + '</div>' +
       '</div>' +
       '<div class="fsec" style="margin-top:16px" data-cloud-section>' +
@@ -1799,6 +1916,7 @@ function openSettings() {
         put('#stPrd', db.products.length + '개');
         put('#stInb', db.inbounds.length + '건');
         put('#stOutb', db.outbounds.length + '건');
+        put('#stCns', db.consignmentEntries.length + '건');
       };
       const paint = () => {
         list.innerHTML = db.materials.length ? db.materials.slice().sort((a, b) => a.code.localeCompare(b.code)).map(m =>
@@ -1854,7 +1972,7 @@ function openSettings() {
         confirmSheet({ title: '모든 데이터 초기화', text: '재질 · 제품 기준과 입 · 출고 · 실사 · 적재대 실사 기록이 모두 지워집니다.<br>먼저 JSON으로 백업했는지 확인하세요.', ok: '초기화', danger: true })
           .then(ok => {
             if (!ok) return;
-            const oldIds = [].concat(db.materials, db.products, db.inbounds, db.outbounds, db.stocktakes, db.rackAudits).map(x => x.id);
+            const oldIds = [].concat(db.materials, db.products, db.inbounds, db.outbounds, db.stocktakes, db.rackAudits, db.consignmentEntries).map(x => x.id);
             db = newDB();
             const t = nowISO();
             oldIds.forEach(id => { db.tombstones[id] = t; });
@@ -2562,6 +2680,703 @@ function deleteRecord(id) {
     markDeleted(id);
     saveDB(); renderAll(); toast('삭제했습니다.');
   });
+}
+
+/* ========================================================================
+   사급재고 (v1.0.8) — 맡긴 거래처(업체)별 사급 입고 · 사용 · 잔량
+   일반 입고(inbounds)·출고(outbounds)·집계·적재대 실사와는 완전히 분리된
+   `consignmentEntries` 배열만 읽고 쓴다.
+   ======================================================================== */
+function consignEntries() { return db.consignmentEntries || (db.consignmentEntries = []); }
+
+function consignPartners() {
+  const set = new Set();
+  consignEntries().forEach(r => { if (r && r.partner) set.add(r.partner); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'));
+}
+
+/* 입력 자동완성 — 사급 업체를 먼저, 일반 입·출고 업체도 함께 제안한다. */
+function consignPartnerPool() {
+  const list = consignPartners().slice();
+  partners().forEach(p => { if (!list.includes(p)) list.push(p); });
+  return list;
+}
+
+function consignPeriodLabel() { return ui && ui.consignMonth ? monthLabel(ui.consignMonth) : '전체 기간'; }
+
+function consignFilteredRows() {
+  const q = String((ui && ui.qConsign) || '').trim().toLowerCase();
+  const month = (ui && ui.consignMonth) || '';
+  return consignEntries().filter(r => {
+    if (!r) return false;
+    if (ui.consignPartner && r.partner !== ui.consignPartner) return false;
+    if (month && String(r.date || '').slice(0, 7) !== month) return false;
+    if (!q) return true;
+    const hay = [r.partner, r.productName, r.materialName, r.color, r.memo, r.type === 'out' ? '사용 출고' : '입고'].join(' ').toLowerCase();
+    return hay.includes(q);
+  }).sort((a, b) => (a.date === b.date ? String(b.createdAt || '').localeCompare(String(a.createdAt || '')) : String(b.date).localeCompare(String(a.date))));
+}
+
+function consignKeyOf(r) { return r.key || recordKey(r.productId, +r.thickness || 0, r.color || ''); }
+
+/* 업체별 · 품목별 잔량 — 전체 기간 누계(사급 입고 − 사급 사용). */
+function consignBalanceRows() {
+  const q = String((ui && ui.qConsign) || '').trim().toLowerCase();
+  const map = new Map();
+  consignEntries().forEach(r => {
+    if (!r) return;
+    if (ui.consignPartner && r.partner !== ui.consignPartner) return;
+    if (q) {
+      const hay = [r.partner, r.productName, r.materialName, r.color].join(' ').toLowerCase();
+      if (!hay.includes(q)) return;
+    }
+    const key = (r.partner || '') + '\u0001' + consignKeyOf(r);
+    let e = map.get(key);
+    if (!e) {
+      e = {
+        partner: r.partner || '', key: consignKeyOf(r), productId: r.productId, productName: r.productName || '',
+        materialName: r.materialName || '', materialCode: r.materialCode || '', thickness: +r.thickness || 0,
+        color: r.color || '', widthMm: +r.widthMm || 0, trackingMode: r.trackingMode || 'converted', unit: r.unit || null,
+        inKg: 0, inM2: 0, outKg: 0, outM2: 0, inQty: 0, outQty: 0
+      };
+      map.set(key, e);
+    }
+    if ((r.trackingMode || 'converted') === 'quantity') {
+      if (r.type === 'out') e.outQty += +r.quantity || 0; else e.inQty += +r.quantity || 0;
+    } else if (r.type === 'out') {
+      e.outKg += +r.netWeightKg || 0; e.outM2 += +r.areaM2 || 0;
+    } else {
+      e.inKg += +r.netWeightKg || 0; e.inM2 += +r.areaM2 || 0;
+    }
+  });
+  const rows = Array.from(map.values()).map(e => Object.assign(e, {
+    inKg: r3(e.inKg), inM2: r3(e.inM2), outKg: r3(e.outKg), outM2: r3(e.outM2),
+    inQty: r3(e.inQty), outQty: r3(e.outQty),
+    stockKg: r3(e.inKg - e.outKg), stockM2: r3(e.inM2 - e.outM2), stockQty: r3(e.inQty - e.outQty)
+  }));
+  rows.forEach(r => {
+    r.inM = lengthOfM2(r.inM2, r.widthMm);
+    r.outM = lengthOfM2(r.outM2, r.widthMm);
+    r.stockM = lengthOfM2(r.stockM2, r.widthMm);
+  });
+  rows.sort((a, b) => (a.partner + a.productName + a.thickness + a.color).localeCompare(b.partner + b.productName + b.thickness + b.color, 'ko'));
+  return rows;
+}
+
+function consignQtyText(rows, field) {
+  const by = {};
+  (rows || []).filter(r => (r.trackingMode || 'converted') === 'quantity').forEach(r => {
+    const u = r.unit || 'EA';
+    by[u] = (by[u] || 0) + (+r[field] || 0);
+  });
+  const keys = Object.keys(by);
+  return keys.length ? ' · ' + keys.map(u => fmtKg(r3(by[u])) + ' ' + u).join(' · ') : '';
+}
+
+function consignBalRowHtml(r) {
+  const k = { trackingMode: r.trackingMode, unit: r.unit };
+  const neg = (r.trackingMode === 'quantity') ? (r.stockQty < 0) : (r.stockKg < 0);
+  return '<div class="cbalrow" data-cs-bal="' + esc(r.partner + '|' + r.key) + '" data-testid="consign-bal-row">' +
+    '<div class="cbalname"><span class="pname">' + esc(r.productName) +
+      (r.trackingMode === 'quantity' ? '' : ' ' + (+r.thickness) + 'T ' + esc(r.color)) + '</span>' +
+      '<span class="pmeta">' + esc(r.materialName || '재질 없음') +
+      (r.trackingMode === 'quantity' ? ' · 수량 ' + esc(r.unit || 'EA') : ' · 판폭 ' + nf(r.widthMm) + 'mm') + '</span></div>' +
+    '<div class="cbalcells">' +
+      '<div class="cbalcell"><span>사급 입고</span>' + aggAmount(k, r.inKg, r.inM2, r.inM, r.inQty, false) + '</div>' +
+      '<div class="cbalcell"><span>사급 사용</span>' + aggAmount(k, r.outKg, r.outM2, r.outM, r.outQty, true) + '</div>' +
+      '<div class="cbalcell bal' + (neg ? ' neg' : '') + '"><span>잔량</span>' + aggAmount(k, r.stockKg, r.stockM2, r.stockM, r.stockQty, false) + '</div>' +
+    '</div></div>';
+}
+
+function consignRowHtml(r) {
+  const d = dateParts(r.date || todayStr());
+  const out = r.type === 'out';
+  const k = { trackingMode: r.trackingMode, unit: r.unit };
+  const amt = out
+    ? aggAmount(k, r.netWeightKg, r.areaM2, r.lengthM, r.quantity, true)
+    : aggAmount(k, r.netWeightKg, r.areaM2, r.lengthM, r.quantity, false);
+  return '<div class="crow" data-testid="consign-row-' + esc(r.id) + '">' +
+    '<div class="cdt"><b>' + d.md + '</b><em>' + d.wd + '</em></div>' +
+    '<div class="cprod"><span class="up"><i class="mtag ' + (out ? 'cs-out' : 'cs-in') + '">' + (out ? '사급 사용' : '사급 입고') + '</i>' +
+      esc(r.productName) + (r.trackingMode === 'quantity' ? '' : ' ' + (+r.thickness) + 'T ' + esc(r.color)) + '</span>' +
+      '<span class="sub"><i class="mtag">' + esc(r.materialName || '재질 없음') + '</i>' + esc(r.partner || '업체 미지정') +
+      (r.trackingMode === 'quantity' ? '' : ' · ' + nf(r.widthMm) + 'mm') +
+      (+r.coreWeightKg > 0 ? ' <span class="crowcore">· 지관 ' + fmtKg(r.coreWeightKg) + 'kg</span>' : '') +
+      (r.memo ? ' · ' + esc(r.memo) : '') + '</span></div>' +
+    '<div class="ckg' + (out ? ' out' : '') + '">' + amt + '</div>' +
+    '<div class="cact"><button class="ibtn edit" title="수정" data-cs-edit="' + esc(r.id) + '" aria-label="사급 기록 수정">✎</button>' +
+      '<button class="ibtn" data-cs-del="' + esc(r.id) + '" aria-label="사급 기록 삭제">✕</button></div>' +
+    '</div>';
+}
+
+function paintConsignFilterUi() {
+  const ps = consignPartners();
+  /* 마지막 기록까지 지워진 업체가 필터에 남아 빈 화면이 되지 않도록 정리한다. */
+  if (ui.consignPartner && !ps.includes(ui.consignPartner)) ui.consignPartner = '';
+  const sel = $('#consignPartnerFilter');
+  if (sel) {
+    const sig = ps.join('|');
+    if (sel.dataset.sig !== sig) {
+      sel.innerHTML = '<option value="">전체 업체</option>' + ps.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+      sel.dataset.sig = sig;
+    }
+    sel.value = ps.includes(ui.consignPartner) ? ui.consignPartner : '';
+  }
+  const chips = $('#consignPartnerChips');
+  if (chips) {
+    const sig = ps.join('|') + '§' + (ui.consignPartner || '');
+    if (chips.dataset.sig !== sig) {
+      chips.dataset.sig = sig;
+      chips.innerHTML = ps.length
+        ? '<button type="button" class="chip mini' + (!ui.consignPartner ? ' on' : '') + '" data-cs-pf="">전체</button>' +
+          ps.map(n => '<button type="button" class="chip mini' + (ui.consignPartner === n ? ' on' : '') + '" data-cs-pf="' + esc(n) + '">' + esc(n) + '</button>').join('')
+        : '<span class="hintline">사급 입고를 기록하면 맡긴 거래처가 칩으로 표시됩니다. 칩을 누르면 그 업체만 보입니다.</span>';
+    }
+  }
+  const mo = $('#consignMonth');
+  if (mo) {
+    const months = Array.from(new Set(consignEntries().map(r => String(r.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+    if (ui.consignMonth && !months.includes(ui.consignMonth)) months.unshift(ui.consignMonth);
+    const msig = months.join('|');
+    if (mo.dataset.sig !== msig) {
+      mo.innerHTML = '<option value="">전체 기간</option>' +
+        months.map(m => '<option value="' + esc(m) + '">' + esc(monthLabel(m)) + '</option>').join('');
+      mo.dataset.sig = msig;
+    }
+    if (document.activeElement !== mo) mo.value = ui.consignMonth || '';
+  }
+}
+
+function renderConsign() {
+  const kbox = $('#consignKpis');
+  if (!kbox) return;
+  paintConsignFilterUi();
+  const rows = consignFilteredRows();
+  const bal = consignBalanceRows();
+  const period = consignPeriodLabel();
+  const inRows = rows.filter(r => r.type !== 'out');
+  const outRows = rows.filter(r => r.type === 'out');
+  const conv = arr => arr.filter(r => (r.trackingMode || 'converted') !== 'quantity');
+  const sum = (arr, f) => r3(arr.reduce((s, r) => s + (+r[f] || 0), 0));
+  const mSum = arr => r3(arr.reduce((s, r) => s + (lengthOfM2(+r.areaM2 || 0, r.widthMm) || 0), 0));
+  const inKg = sum(conv(inRows), 'netWeightKg'), inM2 = sum(conv(inRows), 'areaM2');
+  const outKg = sum(conv(outRows), 'netWeightKg'), outM2 = sum(conv(outRows), 'areaM2');
+  const balConv = conv(bal);
+  const stKg = r3(balConv.reduce((s, r) => s + r.stockKg, 0));
+  const stM2 = r3(balConv.reduce((s, r) => s + r.stockM2, 0));
+  const stM = r3(balConv.reduce((s, r) => s + (r.stockM || 0), 0));
+
+  kbox.innerHTML =
+    '<div class="kpi"><div class="k">맡긴 거래처</div><div class="v">' + consignPartners().length + '<i>곳</i></div>' +
+      '<div class="s">사급 품목 ' + bal.length + '종 · 기록 ' + consignEntries().length + '건</div></div>' +
+    '<div class="kpi accent"><div class="k">' + esc(period) + ' 사급 입고</div><div class="v">' + fmtKg(inKg) + '<i>kg</i></div>' +
+      '<div class="s">' + fmtM2(inM2) + ' ㎡ · ' + fmtM(mSum(conv(inRows))) + ' m' + consignQtyText(inRows, 'quantity') + '</div></div>' +
+    '<div class="kpi warn"><div class="k">' + esc(period) + ' 사급 사용</div><div class="v">' + signPrefix(outKg) + fmtKg(outKg) + '<i>kg</i></div>' +
+      '<div class="s">' + fmtM2(outM2) + ' ㎡ · ' + fmtM(mSum(conv(outRows))) + ' m' + consignQtyText(outRows, 'quantity') + '</div></div>' +
+    '<div class="kpi"><div class="k">현재 사급 잔량</div><div class="v">' + fmtKg(stKg) + '<i>kg</i></div>' +
+      '<div class="s">' + fmtM2(stM2) + ' ㎡ · ' + fmtM(stM) + ' m' + consignQtyText(bal, 'stockQty') + '</div></div>';
+
+  /* ---- 업체별 · 품목별 잔량 ---- */
+  const balBox = $('#consignBalance');
+  const groups = new Map();
+  bal.forEach(r => {
+    const p = r.partner || '업체 미지정';
+    if (!groups.has(p)) groups.set(p, []);
+    groups.get(p).push(r);
+  });
+  if (!bal.length) {
+    balBox.innerHTML = '<div class="empty" style="padding:20px 6px"><b>사급 잔량이 없습니다</b>' +
+      (consignEntries().length ? '필터를 풀거나 검색어를 지워 보세요.' : '위 <b>+ 사급 입고</b>로 맡긴 거래처와 자재를 먼저 기록하세요.') + '</div>';
+    $('#consignBalSub').textContent = '기록 없음 · 잔량 = 사급 입고 − 사급 사용';
+  } else {
+    balBox.innerHTML = Array.from(groups.entries()).map(([p, list]) => {
+      const cl = conv(list);
+      const gKg = r3(cl.reduce((s, r) => s + r.stockKg, 0));
+      const gM2 = r3(cl.reduce((s, r) => s + r.stockM2, 0));
+      const gM = r3(cl.reduce((s, r) => s + (r.stockM || 0), 0));
+      return '<div class="cgroup" data-testid="consign-group">' +
+        '<div class="cgroup-h"><b><i>맡긴 거래처</i>' + esc(p) + '</b>' +
+          '<span>품목 ' + list.length + '종 · 잔량 ' + fmtKg(gKg) + ' kg · ' + fmtM2(gM2) + ' ㎡ · ' + fmtM(gM) + ' m' +
+          consignQtyText(list, 'stockQty') + '</span></div>' +
+        '<div class="cbal">' + list.map(consignBalRowHtml).join('') + '</div></div>';
+    }).join('');
+    $('#consignBalSub').textContent = '전체 기간 누계 · ' + bal.length + '개 품목 · 잔량 = 사급 입고 − 사급 사용 (기간 필터는 아래 내역에만 적용)';
+  }
+
+  /* ---- 사급 입고 · 사용 내역 ---- */
+  const limit = ui.limitConsign || 50;
+  const listBox = $('#consignList');
+  if (!rows.length) {
+    listBox.innerHTML = '<div class="empty" style="padding:20px 6px"><b>사급 기록이 없습니다</b>' +
+      (consignEntries().length ? '기간 · 업체 · 검색 조건을 넓혀 보세요.' : '위 <b>+ 사급 입고</b> 또는 <b>+ 사급 사용</b>으로 기록을 남겨 보세요.') + '</div>';
+  } else {
+    listBox.innerHTML = rows.slice(0, limit).map(consignRowHtml).join('') +
+      (rows.length > limit ? '<button class="more" data-cs-more="1">전체 ' + rows.length + '건 보기</button>' : '');
+  }
+  $('#consignListSub').textContent = rows.length
+    ? period + ' · ' + rows.length + '건 (사급 입고 ' + inRows.length + ' · 사급 사용 ' + outRows.length + ')'
+    : period + ' · 기록 없음';
+}
+
+/* ---------------- 사급재고 입력 · 수정 시트 ---------------- */
+const CS = {
+  type: 'in', partner: '', productId: '', materialId: '', thickness: null, color: '', widthMm: null,
+  source: 'weight', grossKg: null, weightKg: null, areaM2: null, lengthM: null, quantity: null,
+  coreKg: 20, coreNone: false, date: todayStr(), memo: ''
+};
+
+function csReset(type) {
+  CS.type = type === 'out' ? 'out' : 'in';
+  CS.partner = (ui && ui.consignPartner) || '';
+  CS.productId = ''; CS.materialId = ''; CS.thickness = null; CS.color = ''; CS.widthMm = null;
+  CS.source = 'weight'; CS.grossKg = CS.weightKg = CS.areaM2 = CS.lengthM = null; CS.quantity = null;
+  CS.coreKg = coreDefaultKg(); CS.coreNone = false;
+  CS.date = todayStr(); CS.memo = '';
+}
+
+function csLoad(r) {
+  CS.type = r.type === 'out' ? 'out' : 'in';
+  CS.partner = r.partner || '';
+  CS.productId = r.productId || ''; CS.materialId = r.materialId || '';
+  CS.thickness = +r.thickness || null; CS.color = r.color || ''; CS.widthMm = +r.widthMm || null;
+  CS.source = 'weight';
+  CS.grossKg = r3(+r.grossWeightKg || +r.netWeightKg || 0);
+  CS.weightKg = r3(+r.netWeightKg || 0);
+  CS.areaM2 = r3(+r.areaM2 || 0);
+  CS.lengthM = r3(+r.lengthM || 0);
+  CS.quantity = (r.quantity === null || r.quantity === undefined) ? null : r3(+r.quantity);
+  CS.coreKg = +r.coreWeightKg > 0 ? +r.coreWeightKg : coreDefaultKg();
+  CS.coreNone = !(+r.coreWeightKg > 0);
+  CS.date = r.date || todayStr();
+  CS.memo = r.memo || '';
+}
+
+function csBasis() {
+  const m = matById(CS.materialId);
+  return m ? basisOf(m, CS.thickness, CS.widthMm) : null;
+}
+function csCoreEffective() { return CS.coreNone ? 0 : Math.max(0, +CS.coreKg || 0); }
+
+function csRecalc(source) {
+  const b = csBasis();
+  CS.source = source;
+  const core = csCoreEffective();
+  if (!b) { csSyncFields(); return; }
+  const raw = source === 'weight' ? num(CS.grossKg) : source === 'area' ? num(CS.areaM2) : num(CS.lengthM);
+  if (raw === null || raw <= 0) {
+    if (source === 'weight') { CS.weightKg = null; CS.areaM2 = null; CS.lengthM = null; }
+    if (source === 'area') { CS.weightKg = null; CS.lengthM = null; CS.grossKg = null; }
+    if (source === 'length') { CS.weightKg = null; CS.areaM2 = null; CS.grossKg = null; }
+    csSyncFields(); return;
+  }
+  const net = source === 'weight' ? r3(raw - core) : raw;
+  if (net <= 0) {
+    CS.weightKg = null; CS.areaM2 = null; CS.lengthM = null;
+    if (source === 'weight') CS.grossKg = r3(raw);
+    csSyncFields(); return;
+  }
+  const met = metricsFrom(source, source === 'weight' ? net : raw, b);
+  if (!met) { csSyncFields(); return; }
+  CS.weightKg = r3(met.netWeightKg); CS.areaM2 = r3(met.areaM2); CS.lengthM = r3(met.lengthM);
+  CS.grossKg = r3(CS.weightKg + core);
+  csSyncFields();
+}
+
+function csSyncFields() {
+  const w = $('#csWeight');
+  if (!w) return;
+  const val = n => (n === null || n === undefined) ? '' : String(r3(n));
+  if (CS.source !== 'weight' || !document.activeElement || document.activeElement.id !== 'csWeight') w.value = val(CS.grossKg);
+  const a = $('#csArea'), l = $('#csLen');
+  if (a && (CS.source !== 'area' || !document.activeElement || document.activeElement.id !== 'csArea')) a.value = val(CS.areaM2);
+  if (l && (CS.source !== 'length' || !document.activeElement || document.activeElement.id !== 'csLen')) l.value = val(CS.lengthM);
+  $$('#csConv .kf').forEach(k => {
+    const key = k.dataset.kf;
+    k.classList.toggle('auto', (key === 'weight' && CS.source !== 'weight') || (key === 'area' && CS.source !== 'area') || (key === 'len' && CS.source !== 'length'));
+  });
+  const b = csBasis(), m = matById(CS.materialId), fx = $('#csFx');
+  if (fx) {
+    if (b && m) {
+      fx.innerHTML = esc(m.name) + ' · 비중 ' + b.sg + ' · ' + (+CS.thickness).toFixed(2).replace(/0$/, '') + 'T → 1㎡ = <b>' + nf(r3(b.thickness * b.sg), 2) + 'kg</b> · 판폭 ' + nf(CS.widthMm) + 'mm';
+    } else if (prodById(CS.productId)) {
+      fx.textContent = '두께와 판폭을 정하면 1㎡의 무게가 표시됩니다.';
+    } else {
+      fx.textContent = '품목을 고르면 연결된 재질·비중으로 무게·면적·길이가 자동 환산됩니다.';
+    }
+  }
+  const core = csCoreEffective();
+  const cw = $('#csCoreWeight');
+  if (cw) {
+    if (document.activeElement !== cw) cw.value = CS.coreNone ? '0' : String(r3(CS.coreKg || 0));
+    cw.disabled = !!CS.coreNone;
+  }
+  const cn = $('#csCoreNone'); if (cn) cn.checked = !!CS.coreNone;
+  const wrapC = $('#csCoreWrap'); if (wrapC) wrapC.classList.toggle('disabled', !!CS.coreNone);
+  const net = (CS.weightKg === null || CS.weightKg === undefined) ? null : r3(CS.weightKg);
+  const gross = (CS.grossKg !== null && CS.grossKg !== undefined) ? r3(CS.grossKg) : (net === null ? null : r3(net + core));
+  const netTxt = $('#csCoreNet'); if (netTxt) netTxt.textContent = net === null ? '—' : fmtKg(net);
+  const out = $('#csCoreOut');
+  if (out) out.innerHTML = '총 ' + (gross === null ? '—' : fmtKg(gross)) + ' kg − 지관 ' + fmtKg(core) + ' kg = <b>순 ' + (net === null ? '—' : fmtKg(net)) + ' kg</b>';
+  const wl = $('#csWLabel'); if (wl) wl.textContent = core > 0 ? '총중량' : '무게';
+}
+
+function csSelectProduct(pid) {
+  const p = prodById(pid);
+  if (!p) return;
+  CS.productId = p.id; CS.materialId = p.materialId;
+  CS.thickness = p.thicknesses.length ? +p.thicknesses[0] : null;
+  CS.color = p.colors.length ? p.colors[0] : '';
+  CS.widthMm = p.widths.length ? +p.widths[0] : (db.settings.defaultWidthMm || 1000);
+  CS.source = 'weight'; CS.grossKg = CS.weightKg = CS.areaM2 = CS.lengthM = null; CS.quantity = null;
+  CS.coreKg = coreDefaultKg(); CS.coreNone = false;
+  const seg = document.querySelector('#csSeg');
+  paintCS(seg ? seg.closest('.sheetwrap') : null);
+}
+
+function paintCS(node) {
+  if (!node) return;
+  const p = prodById(CS.productId);
+  const qty = !!p && p.trackingMode === 'quantity';
+  const m = p ? matById(p.materialId) : null;
+  node.querySelectorAll('#csSeg [data-cs-type]').forEach(b => b.classList.toggle('on', b.dataset.csType === CS.type));
+  const pi = node.querySelector('#csPartner');
+  if (pi && document.activeElement !== pi) pi.value = CS.partner;
+  const dl = node.querySelector('#csPartnerList');
+  if (dl) dl.innerHTML = consignPartnerPool().map(n => '<option value="' + esc(n) + '"></option>').join('');
+  const pc = node.querySelector('#csPartnerChips');
+  if (pc) {
+    const ps = consignPartners();
+    pc.innerHTML = ps.length
+      ? ps.slice(0, 8).map(n => '<button type="button" class="chip mini' + (n === CS.partner ? ' on' : '') + '" data-cs-pick-partner="' + esc(n) + '">' + esc(n) + '</button>').join('')
+      : '<span class="hintline">맡긴 거래처를 입력하면 다음부터 칩으로 바로 고를 수 있습니다.</span>';
+  }
+  const btn = node.querySelector('#csPickProduct');
+  if (btn) btn.innerHTML = p
+    ? '<span class="val">' + esc(p.name) + '</span><span class="hint">' + (m ? esc(m.name + ' · 비중 ' + m.sg) : '재질 없음') + '</span><span class="chev"></span>'
+    : '<span class="val ph">품목(제품)을 선택하세요</span><span class="chev"></span>';
+  const ph = node.querySelector('#csProdHint');
+  if (ph) ph.textContent = p ? (qty ? '수량 ' + (p.unit || 'EA') + ' 품목' : p.thicknesses.length + '개 두께 · ' + p.colors.length + '개 색상') : '제품 기준';
+  const mh = node.querySelector('#csMatHint');
+  if (mh) mh.innerHTML = p
+    ? (m ? '연결된 재질 <b>' + esc(m.code + ' ' + m.name + ' · 비중 ' + m.sg) + '</b>' : '이 제품에 연결된 재질이 없습니다. 설정(⚙)의 재질 기준을 확인하세요.')
+    : '제품을 고르면 재질·비중이 자동으로 적용됩니다.';
+  const th = node.querySelector('#csThickChips');
+  if (th) th.innerHTML = !p ? '<span class="hintline">품목을 선택하면 두께가 표시됩니다.</span>'
+    : (p.thicknesses.length ? p.thicknesses.map(t => '<button type="button" class="chip' + (+t === +CS.thickness ? ' on' : '') + '" data-cs-thick="' + esc(t) + '">' + (+t) + 'T</button>').join('')
+      : '<span class="hintline">이 제품에 등록된 두께가 없습니다.</span>');
+  const co = node.querySelector('#csColorChips');
+  if (co) co.innerHTML = !p ? '<span class="hintline">품목을 선택하면 색상이 표시됩니다.</span>'
+    : (p.colors.length ? p.colors.map(c => '<button type="button" class="chip' + (c === CS.color ? ' on' : '') + '" data-cs-color="' + esc(c) + '">' + esc(c) + '</button>').join('')
+      : '<span class="hintline">이 제품에 등록된 색상이 없습니다.</span>');
+  const ch = node.querySelector('#csColorHint');
+  if (ch) ch.textContent = p ? (p.colors.length + '색 · ' + (p.colors.slice(0, 3).join(' · ') || '—') + (p.colors.length > 3 ? ' 외' : '')) : '제품에 등록된 색상';
+  const wi = node.querySelector('#csWidthChips');
+  if (wi) wi.innerHTML = !p ? '<span class="hintline">품목을 선택하면 기본 판폭이 표시됩니다.</span>'
+    : (p.widths.map(w => '<button type="button" class="chip' + (+w === +CS.widthMm ? ' on' : '') + '" data-cs-width="' + esc(w) + '">' + nf(w) + 'mm</button>').join('')
+      || '<span class="hintline">등록된 기본 판폭이 없습니다. 아래에 직접 입력하세요.</span>');
+  const wc = node.querySelector('#csWidthCustom');
+  if (wc && document.activeElement !== wc) wc.value = (p && CS.widthMm && !p.widths.some(w => +w === +CS.widthMm)) ? String(CS.widthMm) : '';
+  const wh = node.querySelector('#csWidthHint');
+  if (wh) wh.innerHTML = (p && CS.widthMm)
+    ? '현재 판폭 <b>' + nf(CS.widthMm) + 'mm</b>' + (p.widths.some(w => +w === +CS.widthMm) ? ' (규격)' : ' (비규격 직접 입력)')
+    : '판폭을 선택하거나 mm 단위로 직접 입력하세요.';
+  const cf = node.querySelector('#csConvFields'); if (cf) cf.style.display = qty ? 'none' : '';
+  const qw = node.querySelector('#csQtyWrap'); if (qw) qw.classList.toggle('hide', !qty);
+  const qh = node.querySelector('#csQtyHint'); if (qh) qh.textContent = qty ? ((p && p.unit) || 'EA') : '수량형 품목만';
+  const qi = node.querySelector('#csQty');
+  if (qi && document.activeElement !== qi) qi.value = (CS.quantity === null || CS.quantity === undefined) ? '' : String(r3(CS.quantity));
+  csSyncFields();
+}
+
+function csError(node, msg) {
+  const e = node.querySelector('#csErr');
+  if (!e) { toast(msg); return; }
+  e.textContent = msg; e.classList.add('on');
+  e.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function csSave(node, editId) {
+  const p = prodById(CS.productId);
+  if (!CS.partner.trim()) return csError(node, '맡긴 거래처(업체명)를 입력하세요.');
+  if (!p) return csError(node, '품목(제품)을 선택하세요.');
+  if (!CS.date) return csError(node, '날짜를 입력하세요.');
+  const qtyMode = (p.trackingMode || 'converted') === 'quantity';
+  const m = matById(p.materialId) || matById(CS.materialId);
+  const t = nowISO();
+  const rec = {
+    id: editId || uid('cns'),
+    type: CS.type === 'out' ? 'out' : 'in',
+    date: CS.date,
+    partner: CS.partner.trim(),
+    materialId: m ? m.id : (CS.materialId || ''), materialCode: m ? m.code : '', materialName: m ? m.name : '',
+    specificGravity: m ? +m.sg : 0,
+    productId: p.id, productName: p.name,
+    trackingMode: qtyMode ? 'quantity' : 'converted', unit: qtyMode ? (p.unit || 'EA') : null,
+    quantity: null,
+    thickness: 0, color: '', colorHex: '#8a9099', widthMm: 0,
+    grossWeightKg: 0, coreWeightKg: 0, netWeightKg: 0, weightKg: 0, areaM2: 0, lengthM: 0,
+    key: recordKey(p.id, 0, ''),
+    memo: CS.memo.trim(),
+    source: 'consignment',
+    createdAt: t, updatedAt: t
+  };
+  if (qtyMode) {
+    const q = num(CS.quantity);
+    if (!q || q <= 0) return csError(node, '수량을 0보다 큰 숫자로 입력하세요.');
+    rec.quantity = r3(q);
+  } else {
+    if (!m) return csError(node, '이 제품에 연결된 재질이 없습니다. 설정(⚙)의 재질 기준을 확인하세요.');
+    if (!CS.thickness) return csError(node, '두께를 선택하세요.');
+    if (!CS.color) return csError(node, '색상을 선택하세요.');
+    if (!CS.widthMm || CS.widthMm <= 0) return csError(node, '판폭을 선택하거나 직접 입력하세요.');
+    const b = basisOf(m, CS.thickness, CS.widthMm);
+    if (!b) return csError(node, '두께·판폭을 확인하세요.');
+    const core = csCoreEffective();
+    const gross = num(CS.grossKg);
+    if (gross !== null && core > 0 && r3(gross - core) <= 0) return csError(node, '지관 무게(' + fmtKg(core) + 'kg)가 총중량보다 큽니다. 지관 무게를 확인하세요.');
+    const net = num(CS.weightKg);
+    if (!net || net <= 0) return csError(node, '무게를 입력하세요. 무게만 넣어도 면적·길이가 자동 계산됩니다.');
+    const met = metricsFrom('weight', net, b);
+    rec.thickness = +CS.thickness; rec.color = CS.color; rec.colorHex = paletteOf(CS.color);
+    rec.widthMm = +CS.widthMm;
+    rec.coreWeightKg = r3(core); rec.netWeightKg = r3(net); rec.weightKg = r3(net);
+    rec.grossWeightKg = r3(net + core);
+    rec.areaM2 = r3(met.areaM2); rec.lengthM = r3(met.lengthM);
+    rec.key = recordKey(p.id, CS.thickness, CS.color);
+  }
+  const existing = editId ? consignEntries().find(x => x.id === editId) : null;
+  if (existing) {
+    rec.createdAt = existing.createdAt || t;
+    Object.assign(existing, rec);
+  } else {
+    consignEntries().push(rec);
+  }
+  saveDB();
+  closeSheet(node);
+  renderAll();
+  toast((rec.type === 'out' ? '사급 사용' : '사급 입고') + ' 1건을 ' + (existing ? '수정' : '기록') + '했습니다 · ' +
+    (qtyMode ? fmtKg(rec.quantity) + ' ' + rec.unit : '순 ' + fmtKg(rec.netWeightKg) + 'kg'));
+}
+
+function csDelete(id) {
+  const r = consignEntries().find(x => x.id === id);
+  if (!r) return;
+  const d = dateParts(r.date || todayStr());
+  confirmSheet({
+    title: '사급 기록 삭제',
+    text: d.md + ' · ' + esc(r.partner || '업체 미지정') + ' · ' + esc(r.productName) +
+      (r.trackingMode === 'quantity' ? ' ' + fmtKg(r.quantity) + esc(r.unit || 'EA') : ' ' + fmtKg(r.netWeightKg) + 'kg') +
+      '<br>이 사급 ' + (r.type === 'out' ? '사용' : '입고') + ' 기록을 삭제할까요? 잔량이 함께 바뀝니다.',
+    ok: '삭제', danger: true
+  }).then(ok => {
+    if (!ok) return;
+    db.consignmentEntries = consignEntries().filter(x => x.id !== id);
+    markDeleted(id);
+    saveDB(); renderAll(); toast('사급 기록을 삭제했습니다.');
+  });
+}
+
+function openConsignEditor(id, presetType) {
+  const r = id ? consignEntries().find(x => x.id === id) : null;
+  if (id && !r) return;
+  if (r) csLoad(r); else csReset(presetType);
+
+  const body =
+    '<div class="seg" id="csSeg" style="margin-bottom:14px">' +
+      '<button type="button" class="s' + (CS.type === 'in' ? ' on' : '') + '" data-cs-type="in" data-testid="cs-type-in"><i class="dot"></i>사급 입고</button>' +
+      '<button type="button" class="s out' + (CS.type === 'out' ? ' on' : '') + '" data-cs-type="out" data-testid="cs-type-out"><i class="dot"></i>사급 사용</button>' +
+    '</div>' +
+    '<div class="fgrp">' +
+      '<div class="lbl"><span>맡긴 거래처 (업체명)</span><span class="rt">이 업체가 맡긴 자재</span></div>' +
+      '<input class="inp" id="csPartner" data-testid="cs-partner" list="csPartnerList" placeholder="업체명 입력 (예: ○○철물)" autocomplete="off">' +
+      '<datalist id="csPartnerList"></datalist>' +
+      '<div class="chips" id="csPartnerChips" data-testid="cs-partner-chips" style="margin-top:7px"></div>' +
+    '</div>' +
+    '<div class="fgrp">' +
+      '<div class="lbl"><span>품목</span><span class="rt" id="csProdHint">제품 기준</span></div>' +
+      '<button type="button" class="field" id="csPickProduct" data-testid="cs-pick-product"><span class="val ph">품목(제품)을 선택하세요</span><span class="chev"></span></button>' +
+      '<div class="hintline" id="csMatHint">제품을 고르면 재질·비중이 자동으로 적용됩니다.</div>' +
+    '</div>' +
+    '<div id="csConvFields">' +
+      '<div class="fgrp"><div class="lbl"><span>두께</span><span class="rt">이 제품의 두께</span></div><div class="chips" id="csThickChips"></div></div>' +
+      '<div class="fgrp"><div class="lbl"><span>색상</span><span class="rt" id="csColorHint">제품에 등록된 색상</span></div><div class="chips" id="csColorChips"></div></div>' +
+      '<div class="fgrp"><div class="lbl"><span>판폭</span><span class="rt">규격 선택 · 직접 입력</span></div>' +
+        '<div class="chips" id="csWidthChips"></div>' +
+        '<div class="row" style="margin-top:8px"><input class="inp" id="csWidthCustom" data-testid="cs-width-custom" inputmode="numeric" placeholder="비규격 판폭 직접 입력 (mm)" style="height:40px;font-size:13px"></div>' +
+        '<div class="hintline" id="csWidthHint">판폭을 선택하거나 mm 단위로 직접 입력하세요.</div></div>' +
+      '<div class="fgrp"><div class="lbl"><span>무게 · 면적 · 길이</span><span class="rt">하나만 입력하면 자동 계산</span></div>' +
+        '<div class="conv"><div class="tri">' +
+          '<div class="kf" data-kf="weight"><div class="k"><span id="csWLabel">총중량</span><em>kg</em></div><input id="csWeight" data-testid="cs-weight" inputmode="decimal" autocomplete="off" placeholder="0"></div>' +
+          '<div class="kf" data-kf="area"><div class="k"><span>면적</span><em>㎡</em></div><input id="csArea" data-testid="cs-area" inputmode="decimal" autocomplete="off" placeholder="0"></div>' +
+          '<div class="kf" data-kf="len"><div class="k"><span>길이</span><em>m</em></div><input id="csLen" data-testid="cs-len" inputmode="decimal" autocomplete="off" placeholder="0"></div>' +
+        '</div>' +
+        '<div class="corepanel">' +
+          '<div class="coretop"><span class="ct">지관 차감</span>' +
+            '<label class="cchk"><input type="checkbox" id="csCoreNone" data-testid="cs-core-none"><span>지관 없음</span></label></div>' +
+          '<div class="coregrid">' +
+            '<label class="cw" id="csCoreWrap"><span>지관 무게</span><input id="csCoreWeight" data-testid="cs-core-weight" inputmode="decimal" autocomplete="off"><em>kg</em></label>' +
+            '<div class="cnet"><span>순중량</span><b id="csCoreNet" data-testid="cs-core-net">—</b><em>kg</em></div>' +
+          '</div>' +
+          '<div class="coreout" id="csCoreOut">총 — kg − 지관 — kg = <b>순 — kg</b></div>' +
+          '<div class="hintline">지관 무게는 설정(⚙)의 기본값이 자동으로 들어갑니다. 지관이 없는 판재는 <b>지관 없음</b>을 체크하세요.</div>' +
+        '</div>' +
+        '<div class="fx" id="csFx">품목을 고르면 1㎡의 무게가 표시됩니다.</div>' +
+      '</div></div>' +
+    '</div>' +
+    '<div class="fgrp hide" id="csQtyWrap"><div class="lbl"><span>수량</span><span class="rt" id="csQtyHint">EA</span></div>' +
+      '<input class="inp" id="csQty" data-testid="cs-qty" inputmode="decimal" placeholder="0"></div>' +
+    '<div class="row" style="margin-bottom:12px">' +
+      '<div><div class="lbl"><span>날짜</span></div><input class="inp" type="date" id="csDate" data-testid="cs-date"></div>' +
+      '<div><div class="lbl"><span>비고</span><span class="rt">선택</span></div><textarea class="inp" id="csMemo" rows="1"></textarea></div>' +
+    '</div>' +
+    '<div class="errline" id="csErr"></div>';
+
+  return openSheet({
+    title: r ? '사급 기록 수정' : (CS.type === 'out' ? '사급 사용 등록' : '사급 입고 등록'),
+    sub: '맡긴 거래처 · 품목별로 사급 재고를 따로 쌓고 줄입니다',
+    body,
+    footer: (r ? '<button class="btn ghost" id="csDel" style="flex:0 0 46px;color:#b42318">✕</button>' : '') +
+      '<button class="btn ghost" data-close="1" style="flex:0 0 84px">취소</button>' +
+      '<button class="btn" id="csSave" data-testid="cs-save">저장</button>',
+    onMount(node) {
+      const q = s => node.querySelector(s);
+      const syncType = () => {
+        node.querySelectorAll('#csSeg [data-cs-type]').forEach(b => b.classList.toggle('on', b.dataset.csType === CS.type));
+        const sb = q('#csSave');
+        if (sb) sb.textContent = CS.type === 'out' ? '사급 사용 저장' : '사급 입고 저장';
+      };
+      q('#csSeg').addEventListener('click', e => {
+        const b = e.target.closest('[data-cs-type]'); if (!b) return;
+        CS.type = b.dataset.csType === 'out' ? 'out' : 'in';
+        syncType();
+      });
+      q('#csPartner').addEventListener('input', e => {
+        CS.partner = e.target.value;
+        node.querySelectorAll('[data-cs-pick-partner]').forEach(x => x.classList.toggle('on', x.dataset.csPickPartner === CS.partner));
+      });
+      q('#csPartnerChips').addEventListener('click', e => {
+        const b = e.target.closest('[data-cs-pick-partner]'); if (!b) return;
+        CS.partner = b.dataset.csPickPartner;
+        q('#csPartner').value = CS.partner;
+        node.querySelectorAll('[data-cs-pick-partner]').forEach(x => x.classList.toggle('on', x.dataset.csPickPartner === CS.partner));
+      });
+      q('#csPickProduct').addEventListener('click', () => openProductPicker(csSelectProduct, CS.productId));
+      q('#csThickChips').addEventListener('click', e => {
+        const b = e.target.closest('[data-cs-thick]'); if (!b) return;
+        CS.thickness = +b.dataset.csThick;
+        node.querySelectorAll('[data-cs-thick]').forEach(x => x.classList.toggle('on', +x.dataset.csThick === CS.thickness));
+        csRecalc(CS.source);
+      });
+      q('#csColorChips').addEventListener('click', e => {
+        const b = e.target.closest('[data-cs-color]'); if (!b) return;
+        CS.color = b.dataset.csColor;
+        node.querySelectorAll('[data-cs-color]').forEach(x => x.classList.toggle('on', x.dataset.csColor === CS.color));
+        csRecalc(CS.source);
+      });
+      q('#csWidthChips').addEventListener('click', e => {
+        const b = e.target.closest('[data-cs-width]'); if (!b) return;
+        CS.widthMm = +b.dataset.csWidth;
+        const wc = q('#csWidthCustom'); if (wc) wc.value = '';
+        node.querySelectorAll('[data-cs-width]').forEach(x => x.classList.toggle('on', +x.dataset.csWidth === CS.widthMm));
+        csRecalc(CS.source);
+      });
+      q('#csWidthCustom').addEventListener('input', e => {
+        const v = num(e.target.value);
+        if (v && v > 0) {
+          CS.widthMm = v;
+          node.querySelectorAll('[data-cs-width]').forEach(x => x.classList.toggle('on', +x.dataset.csWidth === v));
+        }
+        csRecalc(CS.source);
+      });
+      ['weight', 'area', 'length'].forEach((k, i) => {
+        const id = ['csWeight', 'csArea', 'csLen'][i];
+        q('#' + id).addEventListener('input', e => {
+          const v = num(e.target.value);
+          if (k === 'weight') CS.grossKg = v;
+          if (k === 'area') CS.areaM2 = v;
+          if (k === 'length') CS.lengthM = v;
+          csRecalc(k);
+        });
+      });
+      q('#csCoreWeight').addEventListener('input', e => {
+        if (CS.coreNone) return;
+        const v = num(e.target.value);
+        CS.coreKg = v === null ? 0 : Math.max(0, v);
+        csRecalc('weight');
+      });
+      q('#csCoreNone').addEventListener('change', e => {
+        CS.coreNone = !!e.target.checked;
+        if (!CS.coreNone && !(CS.coreKg > 0)) CS.coreKg = coreDefaultKg();
+        csSyncFields();
+        csRecalc('weight');
+      });
+      q('#csQty').addEventListener('input', e => { CS.quantity = num(e.target.value); });
+      q('#csDate').addEventListener('change', e => { CS.date = e.target.value || todayStr(); });
+      q('#csDate').addEventListener('input', e => { if (e.target.value) CS.date = e.target.value; });
+      q('#csMemo').addEventListener('input', e => { CS.memo = e.target.value; });
+      q('#csSave').addEventListener('click', () => csSave(node, r ? r.id : null));
+      if (r) q('#csDel').addEventListener('click', () => { closeSheet(node); csDelete(r.id); });
+      syncType();
+      paintCS(node);
+    }
+  });
+}
+
+/* ---------------- 사급재고 엑셀 (내역 · 업체별 잔량) ---------------- */
+function buildConsignExcelSheets() {
+  const rows = consignFilteredRows();
+  const bal = consignBalanceRows();
+  const head = ['날짜', '구분', '맡긴 거래처', '재질코드', '재질명', '제품명', '두께(mm)', '색상', '판폭(mm)',
+    '총중량(kg)', '지관(kg)', '순중량(kg)', '면적(㎡)', '길이(m)', '수량', '단위', '비고'];
+  const data = rows.map(r => [r.date, r.type === 'out' ? '사급 사용' : '사급 입고', r.partner || '', r.materialCode || '', r.materialName || '',
+    r.productName, +r.thickness || 0, r.color || '', +r.widthMm || 0,
+    r3(r.grossWeightKg === undefined || r.grossWeightKg === null ? r.netWeightKg : r.grossWeightKg),
+    r3(r.coreWeightKg || 0), r3(r.netWeightKg || 0), r3(r.areaM2 || 0), r3(r.lengthM || 0),
+    (r.trackingMode || 'converted') === 'quantity' ? r3(r.quantity || 0) : '',
+    (r.trackingMode || 'converted') === 'quantity' ? (r.unit || 'EA') : '', r.memo || '']);
+  const conv = rows.filter(r => (r.trackingMode || 'converted') !== 'quantity');
+  const total = rows.length ? ['합계', '', '', '', '', '', '', '', '',
+    r3(rows.reduce((s, r) => s + (+r.grossWeightKg || +r.netWeightKg || 0), 0)),
+    r3(rows.reduce((s, r) => s + (+r.coreWeightKg || 0), 0)),
+    r3(conv.reduce((s, r) => s + (+r.netWeightKg || 0), 0)),
+    r3(conv.reduce((s, r) => s + (+r.areaM2 || 0), 0)),
+    r3(conv.reduce((s, r) => s + (+r.lengthM || 0), 0)), '', '', rows.length + '건'] : null;
+  const listRows = [head].concat(data, total ? [total] : []);
+  listRows.push([]);
+  listRows.push(['조회 기준', consignPeriodLabel(), '업체', ui.consignPartner || '전체', '내보낸 날짜', todayStr()]);
+
+  const bHead = ['맡긴 거래처', '재질', '제품명', '두께(mm)', '색상', '판폭(mm)', '입고(kg)', '입고(㎡)', '입고(m)',
+    '사용(kg)', '사용(㎡)', '사용(m)', '잔량(kg)', '잔량(㎡)', '잔량(m)', '수량', '단위'];
+  const bData = bal.map(r => [r.partner, r.materialName, r.productName, +r.thickness || 0, r.color || '', +r.widthMm || 0,
+    r.inKg, r.inM2, (r.inM === null || r.inM === undefined) ? 0 : r.inM,
+    r.outKg, r.outM2, (r.outM === null || r.outM === undefined) ? 0 : r.outM,
+    r.stockKg, r.stockM2, (r.stockM === null || r.stockM === undefined) ? 0 : r.stockM,
+    (r.trackingMode || 'converted') === 'quantity' ? r.stockQty : '',
+    (r.trackingMode || 'converted') === 'quantity' ? (r.unit || 'EA') : '']);
+  const bTot = bal.length ? ['합계', '', '', '', '', '',
+    r3(bal.reduce((s, r) => s + r.inKg, 0)), r3(bal.reduce((s, r) => s + r.inM2, 0)), r3(bal.reduce((s, r) => s + (r.inM || 0), 0)),
+    r3(bal.reduce((s, r) => s + r.outKg, 0)), r3(bal.reduce((s, r) => s + r.outM2, 0)), r3(bal.reduce((s, r) => s + (r.outM || 0), 0)),
+    r3(bal.reduce((s, r) => s + r.stockKg, 0)), r3(bal.reduce((s, r) => s + r.stockM2, 0)), r3(bal.reduce((s, r) => s + (r.stockM || 0), 0)),
+    '', ''] : null;
+  const balRows = [bHead].concat(bData, bTot ? [bTot] : []);
+  balRows.push([]);
+  balRows.push(['잔량 기준', '전체 기간 누계 (사급 입고 − 사급 사용)', '업체', ui.consignPartner || '전체', '내보낸 날짜', todayStr()]);
+
+  return [
+    { name: '사급재고 내역', rows: listRows },
+    { name: '업체별 잔량', rows: balRows }
+  ];
+}
+
+function exportConsignExcel() {
+  try {
+    const sheets = buildConsignExcelSheets();
+    downloadBlob(buildXlsxBlob(sheets), '사급재고_' + todayStr().replace(/-/g, '') + '.xlsx');
+    toast('사급재고 엑셀 2시트를 내보냈습니다 · 내역 ' + consignFilteredRows().length + '건 / 잔량 ' + consignBalanceRows().length + '종');
+  } catch (e) {
+    console.error(e);
+    toast('엑셀 파일을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  }
 }
 
 /* ========================================================================
@@ -4005,11 +4820,12 @@ function handleRestoreFile(file) {
       if (!data || !Array.isArray(data.materials)) throw new Error('형식이 맞지 않습니다.');
       const counts = {
         m: (data.materials || []).length, p: (data.products || []).length,
-        i: (data.inbounds || []).length, o: (data.outbounds || []).length, s: (data.stocktakes || []).length
+        i: (data.inbounds || []).length, o: (data.outbounds || []).length, s: (data.stocktakes || []).length,
+        r: (data.rackAudits || []).length, c: (data.consignmentEntries || []).length
       };
       confirmSheet({
         title: 'JSON 백업 복원',
-        text: '이 기기의 데이터를 백업 파일로 바꿉니다.<br>재질 ' + counts.m + '개 · 제품 ' + counts.p + '개 · 입고 ' + counts.i + '건 · 출고 ' + counts.o + '건 · 실사 ' + counts.s + '건',
+        text: '이 기기의 데이터를 백업 파일로 바꿉니다.<br>재질 ' + counts.m + '개 · 제품 ' + counts.p + '개 · 입고 ' + counts.i + '건 · 출고 ' + counts.o + '건 · 실사 ' + counts.s + '건 · 적재대 ' + counts.r + '건 · 사급 ' + counts.c + '건',
         ok: '복원', danger: true
       }).then(ok => {
         if (!ok) return;
@@ -4030,16 +4846,19 @@ function handleRestoreFile(file) {
 /* ========================================================================
    전체 렌더 · 이벤트
    ======================================================================== */
+const TAB_VIEWS = ['input', 'in', 'out', 'agg', 'consign'];
+
 function setTab(name) {
   ui.tab = name;
   $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-  ['input'].concat(['in', 'out', 'agg']).forEach(t => {
+  TAB_VIEWS.forEach(t => {
     const v = $('#view-' + t);
     if (v) v.classList.toggle('on', t === name);
   });
   if (name === 'input') renderInput();
   if (name === 'in' || name === 'out') renderBoard(name);
   if (name === 'agg') renderAgg();
+  if (name === 'consign') renderConsign();
   window.scrollTo({ top: 0 });
   try { localStorage.setItem(LS_UI, JSON.stringify({ tab: name, mode: ui.mode, aggMonth: ui.aggMonth })); } catch (e) { }
 }
@@ -4052,6 +4871,7 @@ function renderAll() {
   renderAgg();
   renderAuditHistory();
   renderRackHistory();
+  renderConsign();
 }
 
 function bindEvents() {
@@ -4155,6 +4975,14 @@ function bindEvents() {
     if (del) { deleteRecord(del.dataset.delRec); return; }
     const ep = e.target.closest('[data-edit-product]');
     if (ep) { openProductEditor(ep.dataset.editProduct); return; }
+    const cpf = e.target.closest('[data-cs-pf]');
+    if (cpf) { ui.consignPartner = cpf.dataset.csPf || ''; ui.limitConsign = 50; renderConsign(); return; }
+    const ced = e.target.closest('[data-cs-edit]');
+    if (ced) { openConsignEditor(ced.dataset.csEdit); return; }
+    const cdel = e.target.closest('[data-cs-del]');
+    if (cdel) { csDelete(cdel.dataset.csDel); return; }
+    const cmore = e.target.closest('[data-cs-more]');
+    if (cmore) { ui.limitConsign = (ui.limitConsign || 50) + 50; renderConsign(); return; }
   });
 
   $('#aggModes').addEventListener('click', e => {
@@ -4174,6 +5002,13 @@ function bindEvents() {
     ui.aggMonth = $('#closingMonth').value || addMonths(monthStr(), -1);
     renderAgg();
   });
+
+  $('#btnConsignIn').addEventListener('click', () => openConsignEditor(null, 'in'));
+  $('#btnConsignOut').addEventListener('click', () => openConsignEditor(null, 'out'));
+  $('#btnConsignExcel').addEventListener('click', exportConsignExcel);
+  $('#qConsign').addEventListener('input', e => { ui.qConsign = e.target.value; ui.limitConsign = 50; renderConsign(); });
+  $('#consignPartnerFilter').addEventListener('change', e => { ui.consignPartner = e.target.value || ''; ui.limitConsign = 50; renderConsign(); });
+  $('#consignMonth').addEventListener('change', e => { ui.consignMonth = e.target.value || ''; ui.limitConsign = 50; renderConsign(); });
 
   $('#btnRackOpen').addEventListener('click', function () { openRackPanel(''); });
   $('#btnAudit').addEventListener('click', openAuditSheet);
@@ -4196,7 +5031,8 @@ function bindEvents() {
    ======================================================================== */
 function boot() {
   db = loadDB();
-  ui = { tab: 'input', mode: 'period', aggMonth: addMonths(monthStr(), -1), filters: loadFilters(), qIn: '', qOut: '', limitIn: 30, limitOut: 30 };
+  ui = { tab: 'input', mode: 'period', aggMonth: addMonths(monthStr(), -1), filters: loadFilters(), qIn: '', qOut: '', limitIn: 30, limitOut: 30,
+    qConsign: '', consignPartner: '', consignMonth: '', limitConsign: 50 };
   try {
     const saved = JSON.parse(localStorage.getItem(LS_UI) || '{}');
     if (saved.tab) ui.tab = saved.tab;
@@ -4207,13 +5043,14 @@ function boot() {
   bindEvents();
   renderAll();
   // 마지막 탭 복원 (입력 탭은 폼 상태 유지)
-  if (ui.tab && ui.tab !== 'input') {
+  if (ui.tab && ui.tab !== 'input' && TAB_VIEWS.includes(ui.tab)) {
     $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
-    ['input'].concat(['in', 'out', 'agg']).forEach(t => {
+    TAB_VIEWS.forEach(t => {
       const v = $('#view-' + t);
       if (v) v.classList.toggle('on', t === ui.tab);
     });
     if (ui.tab === 'agg') renderAgg();
+    if (ui.tab === 'consign') renderConsign();
     if (ui.tab === 'in' || ui.tab === 'out') renderBoard(ui.tab);
   }
   saveDB(true);
@@ -4227,7 +5064,9 @@ window.__MAT = {
   APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
   normalizeDB, saveDB, renderAll, toast, esc, nowISO, DEFAULT_PALETTE,
   rackSlots: () => RACK_SLOTS.slice(), rackBlocks: () => RACK_BLOCKS, openRackPanel: (id) => openRackPanel(id),
-  rackItems: () => rackItems(), bookFor: bookFor
+  rackItems: () => rackItems(), bookFor: bookFor,
+  consignEntries: () => consignEntries(), consignBalanceRows: () => consignBalanceRows(),
+  consignPartners: () => consignPartners(), renderConsign: () => renderConsign(), openConsignEditor: (id, t) => openConsignEditor(id, t)
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -4453,7 +5292,7 @@ else boot();
     var base = JSON.parse(JSON.stringify(remote));
     var out = MAT.normalizeDB(base);
     out.tombstones = mergeTomb(local.tombstones, remote.tombstones);
-    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits'].forEach(function (k) {
+    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits', 'consignmentEntries'].forEach(function (k) {
       out[k] = mergeList(local[k], remote[k], out.tombstones);
     });
     /* 설정도 기기 간에 맞춘다. 설정을 직접 바꾸지 않은 기기는 서버 값을 따른다.
@@ -4568,7 +5407,7 @@ else boot();
   function sigDB(d) {
     if (!d) return '';
     var parts = {};
-    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits'].forEach(function (k) { parts[k] = sortedIds(d[k]); });
+    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes', 'rackAudits', 'consignmentEntries'].forEach(function (k) { parts[k] = sortedIds(d[k]); });
     parts.tomb = Object.keys(d.tombstones || {}).sort();
     parts.settings = d.settings;
     parts.palette = d.palette;
