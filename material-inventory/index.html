@@ -1,0 +1,2891 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="description" content="코일·판재 자재 입·출고와 재고를 기록하는 자재 재고 웹앱">
+<title>자재 재고</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M18 22h28M18 32h28M18 42h28'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#eef1f6; --card:#fff; --line:#e3e8ef; --line2:#eef1f6; --line3:#f1f4f8;
+  --tx:#111827; --tx2:#4b5563; --tx3:#8a93a2; --tx4:#a8b0bd;
+  --blue:#2563eb; --blue-d:#1d4ed8; --blue-l:#e8efff; --blue-line:#cfdefb;
+  --amber:#b45309; --amber-l:#fdf2e3; --green:#0b7a55; --green-l:#e9f6f0;
+  --red:#b42318; --red-l:#fdecea; --r:16px;
+}
+*{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--tx); font-size:14px; line-height:1.45; letter-spacing:-.1px;
+  font-family:"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  -webkit-text-size-adjust:100%; padding-bottom:48px;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;letter-spacing:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+input,select,textarea{-webkit-appearance:none;appearance:none}
+h1,h2,h3,h4,p{margin:0}
+svg{display:block}
+.hide{display:none !important}
+
+#app{max-width:1120px;margin:0 auto;padding:0 14px}
+
+/* ---------- 상단 ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 2px 12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;
+  box-shadow:0 8px 18px rgba(37,99,235,.24)}
+.logo svg{width:20px;height:20px}
+.brand .t{font-size:17px;font-weight:800;letter-spacing:-.5px;white-space:nowrap;line-height:1.2}
+.brand .s{font-size:10.5px;color:var(--tx3);margin-top:1px;white-space:nowrap}
+.top-r{display:flex;align-items:center;gap:6px;flex:none}
+.savepill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--tx3);white-space:nowrap}
+.savepill i{width:6px;height:6px;border-radius:50%;background:#0f9d58;box-shadow:0 0 0 3px rgba(15,157,88,.14)}
+.savepill.busy i{background:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.15)}
+.iconbtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;
+  color:var(--tx2);font-size:16px;line-height:1}
+.iconbtn:active{background:#f6f8fb}
+
+/* ---------- 탭 ---------- */
+.tabs{display:flex;gap:2px;background:#e6eaf2;border-radius:13px;padding:3px;position:sticky;top:8px;z-index:30;
+  box-shadow:0 6px 16px rgba(16,24,40,.05)}
+.tab{flex:1;text-align:center;font-size:13px;font-weight:700;color:#6b7482;padding:9px 0;border-radius:10px;white-space:nowrap}
+.tab.on{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+
+main{padding-top:14px}
+.section{display:none}
+.section.on{display:block}
+
+/* ---------- 공통 ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card + .card{margin-top:12px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.card-h .t{font-size:13px;font-weight:800;color:var(--tx)}
+.card-h .a{font-size:11.5px;font-weight:700;color:var(--blue);display:inline-flex;align-items:center;gap:3px}
+.card-sub{font-size:10.5px;color:var(--tx3);margin:2px 0 10px;line-height:1.5}
+.lbl{font-size:11.5px;font-weight:800;color:var(--tx3);margin:0 0 6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lbl .rt{font-size:10.5px;color:var(--tx4);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+.fgrp{margin-bottom:12px}
+.field{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;gap:9px;
+  padding:0 12px;font-size:14px;color:var(--tx);text-align:left}
+.field:active{background:#fafbfd}
+.field .val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field .ph{color:var(--tx4)}
+.field .hint{font-size:11px;color:var(--tx3);font-weight:600;white-space:nowrap;flex:none}
+.field .code{font-size:11px;font-weight:800;color:var(--blue-d);background:var(--blue-l);border-radius:6px;padding:2px 6px;flex:none}
+.chev{width:7px;height:7px;border-right:1.7px solid var(--tx4);border-bottom:1.7px solid var(--tx4);transform:rotate(45deg);flex:none;margin-top:-3px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:12.5px;color:var(--tx2);
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.chip.on{background:var(--blue-l);border-color:var(--blue);color:var(--blue-d);font-weight:800}
+.chip.mini{height:28px;padding:0 9px;font-size:11.5px;border-radius:8px}
+.btn{height:50px;width:100%;border-radius:13px;background:var(--blue);color:#fff;font-size:15px;font-weight:800;display:grid;place-items:center;
+  box-shadow:0 9px 20px rgba(37,99,235,.22);letter-spacing:-.2px}
+.btn:active{background:var(--blue-d)}
+.btn.ghost{background:#fff;border:1px solid #dbe2ec;color:var(--tx2);box-shadow:none}
+.btn.ghost:active{background:#f6f8fb}
+.btn.sm{height:38px;border-radius:10px;font-size:12.5px;box-shadow:none;padding:0 14px;width:auto;display:inline-grid;white-space:nowrap}
+.btn.sm.ghost{background:#fff}
+.btn.out{background:#fff;color:var(--blue-d);border:1px solid var(--blue-line)}
+.btn.danger{background:var(--red);box-shadow:none}
+.btn:disabled{background:#c8d3e6;box-shadow:none;color:#fff}
+.row{display:flex;gap:8px}
+.row > *{flex:1;min-width:0}
+.note{display:flex;gap:7px;font-size:11px;color:#6b7482;line-height:1.55}
+.note .i{width:15px;height:15px;border-radius:50%;background:#eef1f6;color:#7b8494;display:grid;place-items:center;font-size:9.5px;
+  flex:none;font-weight:800;margin-top:1px;font-style:normal}
+.note b{color:var(--tx2)}
+.empty{padding:26px 10px;text-align:center;color:var(--tx3);font-size:12.5px;line-height:1.7}
+.empty b{display:block;color:var(--tx2);font-size:13px;margin-bottom:3px}
+.empty .btn.sm{margin-top:12px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+
+/* ---------- 입력 ---------- */
+.seg{display:flex;background:#e6eaf2;border-radius:13px;padding:4px;gap:4px;margin-bottom:14px}
+.seg .s{flex:1;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:700;
+  color:#6b7482;gap:6px}
+.seg .s.on{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+.seg .s .dot{width:7px;height:7px;border-radius:50%;background:var(--blue);display:inline-block}
+.seg .s.out.on{color:var(--amber)}
+.seg .s.out.on .dot{background:#d97706}
+
+.conv{background:#f5f8ff;border:1px solid #dae5fa;border-radius:14px;padding:11px 11px 10px}
+.conv .tri{display:flex;gap:7px}
+.kf{flex:1;min-width:0;background:#fff;border:1px solid #d9e2f2;border-radius:11px;padding:6px 9px 7px}
+.kf .k{font-size:10px;color:var(--tx3);font-weight:800;letter-spacing:.2px;display:flex;justify-content:space-between;gap:4px}
+.kf .k em{font-style:normal;color:#b3c1d9}
+.kf input{width:100%;border:0;background:none;padding:0;margin-top:2px;font-size:17px;font-weight:800;letter-spacing:-.4px;
+  outline:none;font-variant-numeric:tabular-nums;min-width:0}
+.kf input::placeholder{color:#c3ccda;font-weight:700}
+.kf.auto{background:#eaf1ff;border-color:#bcd1f8}
+.kf.auto input{color:var(--blue-d)}
+.kf.lock{background:#f7f9fc}
+.conv .fx{font-size:10.5px;color:#7b8494;margin-top:8px;line-height:1.55}
+.conv .fx b{color:var(--blue-d);font-weight:800}
+.corebox{margin-top:9px;border-top:1px dashed #cfdcf3;padding-top:9px}
+.corebox .cl{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6b7482;font-weight:700}
+.corebox .cl b{color:var(--blue-d)}
+.coregrid{display:flex;gap:7px;margin-top:7px}
+.coregrid label{flex:1;min-width:0;background:#fff;border:1px solid #d9e2f2;border-radius:9px;padding:5px 8px;display:block}
+.coregrid label span{font-size:9.5px;color:var(--tx3);font-weight:800;display:block}
+.coregrid input{width:100%;border:0;background:none;outline:none;font-size:14px;font-weight:800;padding:0;margin-top:1px;
+  font-variant-numeric:tabular-nums}
+.coreout{font-size:10.5px;color:#6b7482;margin-top:7px}
+.coreout b{color:var(--blue-d)}
+
+textarea.inp{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;resize:vertical;
+  min-height:44px;background:#fff;outline:none}
+textarea.inp:focus{border-color:#b9ccf2}
+input.inp,select.inp{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;font-size:14px;
+  outline:none;font-variant-numeric:tabular-nums}
+input.inp:focus,select.inp:focus{border-color:#b9ccf2}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5 10 4.5' fill='none' stroke='%239aa3b2' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;background-size:12px;padding-right:32px}
+.hintline{font-size:10.5px;color:var(--tx4);margin-top:5px;line-height:1.5}
+.errline{font-size:11.5px;color:var(--red);font-weight:700;margin-top:8px;display:none}
+.errline.on{display:block}
+
+/* ---------- 판(목록) ---------- */
+.toolbar{display:flex;gap:7px}
+.search{flex:1;height:42px;border-radius:11px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:7px;padding:0 11px}
+.search input{flex:1;border:0;background:none;outline:none;font-size:13px;min-width:0}
+.search svg{width:14px;height:14px;flex:none;color:var(--tx4)}
+.fbtn{height:42px;padding:0 11px;border-radius:11px;border:1px solid var(--blue);background:var(--blue-l);color:var(--blue-d);
+  font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.fbtn .b{background:var(--blue);color:#fff;border-radius:9px;font-size:10px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px;font-weight:800}
+.af{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.afc{height:25px;padding:0 8px;border-radius:7px;background:var(--blue-l);color:var(--blue-d);font-size:10.5px;font-weight:700;
+  border:1px solid var(--blue-line);display:inline-flex;align-items:center;gap:5px}
+.afc span{opacity:.6;font-size:13px;line-height:1}
+/* ---------- 페이지 머리 · KPI ---------- */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:4px 0 12px;flex-wrap:wrap}
+.page-head h2{font-size:19px;font-weight:800;letter-spacing:-.6px}
+.page-head p{font-size:11.5px;color:var(--tx3);margin-top:3px}
+.ph-r{display:flex;gap:8px;align-items:center;flex:none;flex-wrap:wrap}
+.btn.sm.lg{height:42px;font-size:13px;padding:0 16px;box-shadow:0 7px 16px rgba(37,99,235,.2)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;box-shadow:0 1px 2px rgba(16,24,40,.04);min-width:0}
+.kpi .k{font-size:10.5px;color:var(--tx3);font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:20px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums;margin-top:3px;line-height:1.15;white-space:nowrap}
+.kpi .v i{font-size:11px;font-style:normal;color:var(--tx3);font-weight:700;margin-left:2px;letter-spacing:0}
+.kpi .s{font-size:10.5px;color:var(--tx4);margin-top:3px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.accent{background:linear-gradient(180deg,#f4f8ff,#fff);border-color:#dae5fa}
+.kpi.accent .v{color:var(--blue-d)}
+.kpi.warn .v{color:var(--amber)}
+
+/* ---------- 실시간 환산 · 최근 등록 ---------- */
+.live .lsum{font-size:13px;font-weight:800;letter-spacing:-.3px;line-height:1.4}
+.live .lsum span{display:block;font-size:10.5px;color:var(--tx3);font-weight:700;margin-top:3px;letter-spacing:0}
+.live .l3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.live .l3 > div{background:#f5f8ff;border:1px solid #dae5fa;border-radius:11px;padding:8px 9px;min-width:0}
+.live .l3 span{font-size:9.5px;color:var(--tx3);font-weight:800;display:block}
+.live .l3 b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px;margin-top:2px;color:var(--blue-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .l3 em{font-style:normal;font-size:9.5px;color:var(--tx3);font-weight:700;margin-left:1px}
+.live .lfx{font-size:10.5px;color:#6b7482;margin-top:9px;line-height:1.6}
+.live .lfx b{color:var(--blue-d)}
+.rec{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line3)}
+.rec:first-child{border-top:0}
+.rec .bd{font-size:9.5px;font-weight:800;border-radius:5px;padding:2px 5px;flex:none;background:#eef4ff;color:var(--blue-d)}
+.rec .bd.o{background:var(--amber-l);color:#a4600c}
+.rec .n{flex:1;min-width:0}
+.rec .n b{display:block;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .n span{display:block;font-size:10px;color:var(--tx3);margin-top:1px}
+.rec .q{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;flex:none;white-space:nowrap}
+.rec .q.o{color:var(--amber)}
+.mini2{display:flex;gap:4px;flex:none}
+
+/* ---------- 판(목록) ---------- */
+.listcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-top:10px;padding:0 14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.lhead{display:none}
+.lrow{display:grid;grid-template-columns:42px minmax(0,1fr) 86px 26px;grid-template-areas:"dt prod kg act";gap:8px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line3)}
+.lrow:last-child{border-bottom:0}
+.c-dt{grid-area:dt;font-size:11.5px;font-weight:800;color:var(--tx2);padding-top:1px;font-variant-numeric:tabular-nums}
+.c-dt b{display:block;font-weight:800}
+.c-dt em{display:block;font-style:normal;font-size:9.5px;color:var(--tx4);font-weight:700;margin-top:1px}
+.c-dt em.od{color:#a4600c}
+.c-prod{grid-area:prod;min-width:0}
+.c-prod .up{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.2px;line-height:1.35}
+.c-prod .sub{display:block;font-size:10.5px;color:var(--tx3);margin-top:2px;line-height:1.4}
+.mtag{display:inline-block;font-size:9.5px;font-weight:800;border-radius:5px;padding:1px 4px;margin-right:4px;vertical-align:1px;background:#eef4ff;color:var(--blue-d)}
+.mtag.src{background:#e8f5ee;color:#0b7a55}
+.c-mat,.c-partner,.c-width,.c-memo,.c-m2,.c-m{display:none;min-width:0}
+.c-kg{grid-area:kg;text-align:right;font-variant-numeric:tabular-nums}
+.c-kg .q1{font-size:12.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+.c-kg .q1.m{color:var(--amber)}
+.c-kg .u{font-size:9.5px;color:var(--tx3);font-weight:700;margin-left:2px}
+.c-kg .q2{font-size:10px;color:var(--tx3);margin-top:2px;white-space:nowrap}
+.c-act{grid-area:act;display:flex;flex-direction:column;gap:4px}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u{font-size:9.5px;color:var(--tx3);font-weight:700;margin-left:2px}
+.pulse{animation:pl .9s ease-out 2}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(37,99,235,.35)}100%{box-shadow:0 0 0 10px rgba(37,99,235,0)}}
+.ibtn{width:26px;height:24px;border-radius:7px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--tx3);font-size:11px}
+.ibtn:active{background:#f6f8fb}
+.more{text-align:center;font-size:11px;color:var(--tx3);font-weight:700;padding:12px 0 2px;display:block;width:100%}
+
+/* ---------- 집계판 ---------- */
+.modes{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-top:10px;scrollbar-width:none}
+.modes::-webkit-scrollbar{display:none}
+.mode{height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;color:var(--tx2);
+  white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.mode.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.aggwrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-top:10px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.aggtop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px 0;flex-wrap:wrap}
+.aggtop .t{font-size:12.5px;font-weight:800}
+.aggtop .s{font-size:10.5px;color:var(--tx3);margin-top:1px}
+.aggexp{font-size:10.5px;color:var(--blue-d);font-weight:700;display:inline-flex;align-items:center;gap:4px}
+table.agg{width:100%;border-collapse:collapse;table-layout:fixed}
+table.agg th{font-size:10.5px;color:var(--tx3);font-weight:800;text-align:left;padding:10px 8px;background:#f8fafc;
+  border-top:1px solid #e8ecf2;border-bottom:1px solid #e8ecf2;letter-spacing:.2px}
+table.agg th.r,table.agg td.r{text-align:right}
+table.agg td{padding:11px 8px;border-bottom:1px solid var(--line3);font-size:12px;vertical-align:middle}
+table.agg tr.sumrow td{background:#f8fafc;border-top:1px solid #e3e8ef;font-weight:800}
+table.agg td.pn{min-width:0}
+.pname{font-size:12.5px;font-weight:800;letter-spacing:-.2px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmeta{font-size:10px;color:var(--tx3);margin-top:2px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qn{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.qn i{font-size:9.5px;font-weight:700;color:var(--tx3);font-style:normal;margin-left:2px}
+.qn2{font-size:10.5px;color:var(--tx3);font-variant-numeric:tabular-nums;margin-top:2px}
+.tagm{display:inline-block;font-size:9.5px;font-weight:800;border-radius:5px;padding:2px 5px;margin-right:4px;vertical-align:1px;
+  background:#eef4ff;color:var(--blue-d)}
+.tagm.c2{background:var(--green-l);color:var(--green)}
+.mtag.src{background:#e8f5ee;color:#0b7a55;border:1px solid #cfe9dc}
+.tagm.c3{background:var(--amber-l);color:#a4600c}
+.aggcards{display:none;padding:6px 12px 4px}
+.acard{padding:12px 2px;border-bottom:1px solid var(--line3)}
+.acard:last-child{border-bottom:0}
+.acard .ah{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.acard .ah .r{text-align:right;flex:none}
+.acard .g{display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;color:var(--tx2)}
+.acard .g b{font-weight:800;font-variant-numeric:tabular-nums;color:var(--tx)}
+.acard .g.stock b{color:var(--blue-d)}
+.acard .g span:first-child{color:var(--tx3);font-weight:700}
+
+/* ---------- 실사 ---------- */
+.auditbox{margin-top:12px}
+.arow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line3);cursor:pointer}
+.arow .am{flex:none;width:74px}
+.arow .am b{display:block;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.arow .am em{font-style:normal;font-size:10px;color:var(--tx3)}
+.arow .ai{flex:1;min-width:0}
+.arow .ai b{display:block;font-size:11.5px;font-weight:700;color:var(--tx2)}
+.arow .ai span{font-size:10.5px;color:var(--tx3)}
+.arow .ad{text-align:right;flex:none;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.arow .ad.minus{color:var(--red)}
+.arow .ad.plus{color:var(--green)}
+.arow .ad.zero{color:var(--tx3)}
+.arow .ad em{display:block;font-style:normal;font-size:10px;color:var(--tx3);font-weight:700;margin-top:2px}
+
+/* ---------- 시트(모달) ---------- */
+.sheetwrap{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.sheetwrap.head{display:none}
+.sheetbg{position:absolute;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(1px)}
+.sheet{position:relative;background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;max-height:92vh;display:flex;flex-direction:column;
+  box-shadow:0 -14px 40px rgba(16,24,40,.2);animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet .bar{width:36px;height:4px;border-radius:2px;background:#e3e8ef;margin:9px auto 0;flex:none}
+.sheet-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 16px 8px;flex:none}
+.sheet-h .t{font-size:16px;font-weight:800;letter-spacing:-.3px}
+.sheet-h .s{font-size:11px;color:var(--tx3);margin-top:2px;line-height:1.5}
+.sheet-x{width:30px;height:30px;border-radius:9px;background:#f4f6fa;color:var(--tx3);display:grid;place-items:center;font-size:16px;flex:none}
+.sheet-b{padding:4px 16px 16px;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
+.sheet-f{padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line2);display:flex;gap:8px;flex:none;background:#fff}
+.sheet-f .btn{height:48px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;font-size:12.5px;
+  font-weight:600;padding:11px 15px;border-radius:12px;box-shadow:0 12px 28px rgba(16,24,40,.28);z-index:120;opacity:0;pointer-events:none;
+  transition:opacity .18s,transform .18s;max-width:min(92vw,440px);text-align:center;line-height:1.45}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 시트 내부 목록 */
+.opt{display:flex;align-items:center;gap:9px;padding:12px 10px;border:1px solid var(--line);border-radius:11px;background:#fff;margin-bottom:7px;width:100%;text-align:left}
+.opt.on{background:#f4f8ff;border-color:var(--blue)}
+.opt .c{font-size:10px;font-weight:800;color:var(--blue-d);background:#eef4ff;border-radius:5px;padding:2px 5px;flex:none}
+.opt .n{font-size:13px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .m{font-size:11px;font-weight:800;color:var(--tx2);font-variant-numeric:tabular-nums;flex:none}
+.opt .ck{color:var(--blue);font-size:13px;font-weight:800;width:14px;flex:none}
+.opt .chev{flex:none}
+.opt.act{justify-content:center;color:var(--blue);font-weight:800;font-size:12px;border-style:dashed}
+.optwrap{margin-top:10px}
+.tgl{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.tgl .c{height:40px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13.5px;
+  font-weight:800;color:var(--tx2);background:#fff}
+.tgl .c.on{background:var(--blue-l);border-color:var(--blue);color:var(--blue-d)}
+
+/* 관리 표 */
+.mrow{display:flex;align-items:center;gap:9px;padding:11px 0;border-top:1px solid var(--line3)}
+.mrow .c{font-size:10.5px;font-weight:800;color:var(--blue-d);background:#eef4ff;border-radius:6px;padding:3px 6px;flex:none;min-width:26px;text-align:center}
+.mrow .n{flex:1;min-width:0}
+.mrow .n b{display:block;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .n span{display:block;font-size:10.5px;color:var(--tx3);margin-top:1px}
+.mrow .w{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--tx2);flex:none}
+.switch{width:40px;height:23px;border-radius:12px;background:#cfd6e2;position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.2);transition:left .15s}
+.switch.on{background:var(--blue)}
+.switch.on::after{left:19px}
+.addrow{display:flex;gap:6px;margin-top:12px}
+.addrow input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:13px;outline:none}
+.addrow input.narrow{flex:none;width:74px}
+.addrow .btn.sm{flex:none;height:42px;border-radius:10px}
+
+/* 폼 그리드 */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fgrid .full{grid-column:1/-1}
+.fgrid label{display:block}
+.fgrid label > span{display:block;font-size:11px;font-weight:800;color:var(--tx3);margin-bottom:5px}
+
+/* 필터 시트 */
+.fsec{margin-top:14px}
+.fsec > .lbl{margin-bottom:7px}
+.qbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* 실사 입력 */
+.audrow{padding:11px 0;border-top:1px solid var(--line3)}
+.audrow .ah{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.audrow .an{font-size:12.5px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audrow .ab{font-size:10.5px;color:var(--tx3);margin-top:2px;font-variant-numeric:tabular-nums}
+.audrow .ai{display:flex;gap:7px;margin-top:7px;align-items:center}
+.audrow .ai label{flex:1;min-width:0;display:block;border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:#fff}
+.audrow .ai label span{font-size:9.5px;color:var(--tx3);font-weight:800;display:block}
+.audrow .ai input{width:100%;border:0;background:none;outline:none;font-size:13.5px;font-weight:800;padding:0;margin-top:1px;font-variant-numeric:tabular-nums}
+.audrow .dif{flex:none;width:66px;text-align:right;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.audrow .dif.plus{color:var(--green)}
+.audrow .dif.minus{color:var(--red)}
+.audrow .dif.zero{color:var(--tx3)}
+.audsum{display:flex;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #e8ecf2;border-radius:10px;padding:9px 11px;font-size:11.5px;
+  font-weight:700;color:var(--tx2);margin-top:12px}
+.audsum b{font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums}
+
+/* 상세 표 */
+.dtable{width:100%;border-collapse:collapse;margin-top:6px;table-layout:fixed}
+.dtable th{font-size:10px;color:var(--tx3);font-weight:800;text-align:right;padding:8px 5px;background:#f8fafc;border-bottom:1px solid #e8ecf2}
+.dtable th:first-child{text-align:left;width:38%}
+.dtable td{font-size:11.5px;padding:8px 5px;border-bottom:1px solid var(--line3);text-align:right;font-variant-numeric:tabular-nums}
+.dtable td:first-child{text-align:left}
+.dtable td b{font-weight:800}
+.dtable td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px;background:#f8fafc;border:1px solid #e8ecf2;border-radius:11px;padding:10px 12px;margin-bottom:10px}
+.kv dt{color:var(--tx3);font-weight:700;font-size:11px}
+.kv dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.legendline{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--tx3);margin-top:8px}
+.legendline i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.footnote{font-size:10.5px;color:var(--tx4);line-height:1.6;margin-top:14px;text-align:center}
+
+/* ---------- 데스크톱 ---------- */
+@media (min-width:860px){
+  #app{padding:0 24px}
+  :root{--board-cols:66px minmax(0,2fr) minmax(0,.8fr) minmax(0,1fr) 62px 88px minmax(0,.8fr) 52px}
+  body{font-size:14px}
+  .top{padding:22px 0 16px}
+  .brand .t{font-size:19px}
+  .logo{width:42px;height:42px;border-radius:13px}
+  .tabs{position:sticky;top:10px;max-width:760px;margin:0 auto}
+  main{padding-top:18px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .grid2 > .card + .card,.grid2 > div + div > .card:first-child{margin-top:0}
+  .sticky-col{position:sticky;top:74px}
+  .sheetwrap{align-items:center;padding:24px}
+  .sheet{border-radius:18px;max-height:86vh;max-width:540px}
+  .sheet .bar{display:none}
+  .sheet-h{padding-top:18px}
+  .listcard{padding:0 18px}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .page-head h2{font-size:21px}
+  .lhead{display:grid;grid-template-columns:var(--board-cols);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:10px;color:var(--tx3);font-weight:800;letter-spacing:.2px}
+  .lhead .r{text-align:right}
+  .lhead .h-memo,.lhead .h-m{display:none}
+  .lrow{display:grid;grid-template-columns:var(--board-cols);align-items:center;gap:10px;padding:10px 0}
+  .c-dt{grid-area:auto;padding-top:0}
+  .c-dt b,.c-dt em{display:inline;margin-left:0}
+  .c-dt em{margin-left:3px}
+  .c-dt em.od{display:block;margin-left:0;font-size:9.5px}
+  .c-prod{grid-area:auto}
+  .c-prod .up{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c-prod .sub{display:none}
+  .c-mat,.c-partner,.c-width,.c-m2{display:block}
+  .c-memo,.c-m{display:none}
+  .c-width,.c-m2{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--tx2);white-space:nowrap}
+  .c-partner{font-size:11.5px;color:var(--tx2)}
+  .c-kg{grid-area:auto}
+  .c-kg .q2{display:none}
+  .c-act{grid-area:auto;flex-direction:row;justify-content:flex-end;gap:4px}
+  .aggcards{display:none !important}
+  table.agg{display:table}
+  .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .fgrp.half{flex:1}
+  #app.wide{max-width:1180px}
+  .aggwrap{overflow:visible}
+  .summarywide{display:flex;gap:10px}
+  .summarywide > *{flex:1}
+}
+@media (min-width:1200px){
+  #app{max-width:1440px;padding:0 32px}
+  :root{--board-cols:82px minmax(0,2.4fr) 96px minmax(0,1.1fr) 88px minmax(0,1fr) 116px 104px 96px 58px}
+  .c-memo,.c-m{display:block}
+  .c-m{margin-left:0}
+  .lhead .h-memo,.lhead .h-m{display:block}
+  .grid2{grid-template-columns:minmax(0,1.02fr) minmax(420px,.98fr);gap:22px}
+  .inputside{position:static}
+  .tab{font-size:13.5px;padding:10px 0}
+  .card{padding:16px}
+  .aggwrap{overflow:visible}
+}
+@media (max-width:859px){
+  table.agg{display:none}
+  .aggcards{display:block}
+  .aggwrap{padding-bottom:6px}
+  .live{display:none}
+  .page-head{align-items:center;margin-top:2px}
+  .page-head h2{font-size:17px}
+  .ph-r .btn.sm.lg{height:38px;font-size:12.5px;padding:0 12px}
+}
+@media (max-width:560px){
+  .lrow .act{gap:3px}
+}
+@media print{body{background:#fff}.tabs,.top-r,.toolbar,.fbtn,.ph-r{display:none}}</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7c4.5-2.2 11.5-2.2 16 0M4 12c4.5-2.2 11.5-2.2 16 0M4 17c4.5-2.2 11.5-2.2 16 0"/>
+        </svg>
+      </div>
+      <div>
+        <div class="t">자재 재고</div>
+        <div class="s">코일 · 판재 자재 재고관리</div>
+      </div>
+    </div>
+    <div class="top-r">
+      <span class="savepill" id="saveState"><i></i><span>저장됨</span></span>
+      <button class="iconbtn" id="btnSettings" title="설정 (재질 · 비중 · 백업)" aria-label="설정">⚙</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button class="tab on" data-tab="input" data-testid="tab-input" role="tab">입력</button>
+    <button class="tab" data-tab="in" data-testid="tab-in" role="tab">입고판</button>
+    <button class="tab" data-tab="out" data-testid="tab-out" role="tab">출고판</button>
+    <button class="tab" data-tab="agg" data-testid="tab-agg" role="tab">집계판</button>
+  </nav>
+
+  <main>
+    <!-- ================= 입력 ================= -->
+    <section class="section on" id="view-input">
+      <div class="grid2">
+        <div>
+          <div class="seg" id="ioSeg">
+            <button class="s on" data-io="in" data-testid="io-in"><span class="dot"></span>입고</button>
+            <button class="s out" data-io="out" data-testid="io-out"><span class="dot"></span>출고</button>
+          </div>
+          <div class="card">
+            <div class="fgrp">
+              <div class="lbl"><span>제품</span><span class="rt" id="prodHint">제품 기준</span></div>
+              <button class="field" id="pickProduct" data-testid="pick-product"><span class="val ph">제품을 선택하세요</span><span class="chev"></span></button>
+              <div class="hintline" id="matAutoHint" data-testid="mat-auto-hint">제품을 고르면 재질·비중이 자동으로 적용됩니다.</div>
+            </div>
+            <div class="fgrp">
+              <div class="lbl"><span>두께</span><span class="rt">이 제품의 두께</span></div>
+              <div class="chips" id="thickChips"></div>
+            </div>
+            <div class="fgrp">
+              <div class="lbl"><span>색상</span><span class="rt" id="colorHint">제품에 등록된 색상</span></div>
+              <div class="chips" id="colorChips"></div>
+            </div>
+            <div class="fgrp">
+              <div class="lbl"><span>판폭</span><span class="rt">규격 선택 · 직접 입력</span></div>
+              <div class="chips" id="widthChips"></div>
+              <div class="row" style="margin-top:8px">
+                <input class="inp" id="widthCustom" data-testid="width-custom" inputmode="numeric" placeholder="비규격 판폭 직접 입력 (mm)" style="height:40px;font-size:13px">
+              </div>
+              <div class="hintline" id="widthHint">판폭을 선택하거나 mm 단위로 직접 입력하세요.</div>
+            </div>
+
+            <div class="fgrp">
+              <div class="lbl"><span>무게 · 면적 · 길이</span><span class="rt">하나만 입력하면 자동 계산</span></div>
+              <div class="conv">
+                <div class="tri">
+                  <div class="kf" data-kf="weight">
+                    <div class="k"><span>무게</span><em>kg</em></div>
+                    <input id="cvWeight" data-testid="cv-weight" inputmode="decimal" autocomplete="off" placeholder="0">
+                  </div>
+                  <div class="kf" data-kf="area">
+                    <div class="k"><span>면적</span><em>㎡</em></div>
+                    <input id="cvArea" data-testid="cv-area" inputmode="decimal" autocomplete="off" placeholder="0">
+                  </div>
+                  <div class="kf" data-kf="len">
+                    <div class="k"><span>길이</span><em>m</em></div>
+                    <input id="cvLen" data-testid="cv-len" inputmode="decimal" autocomplete="off" placeholder="0">
+                  </div>
+                </div>
+                <div class="fx" id="convFx">두께와 비중이 정해지면 1㎡의 무게가 표시됩니다.</div>
+                <div class="corebox">
+                  <button class="cl" id="coreToggle" style="width:100%;text-align:left">
+                    <span>지관 무게 차감 <span style="font-weight:600;color:#8a93a2">· 추후 기준 연결</span></span>
+                    <span id="coreArrow" style="color:#8a93a2">▾</span>
+                  </button>
+                  <div id="coreBody" class="hide">
+                    <div class="coregrid">
+                      <label><span>총 무게(kg)</span><input id="grossWeight" data-testid="gross-weight" inputmode="decimal" placeholder="0"></label>
+                      <label><span>지관 무게(kg)</span><input id="coreWeight" data-testid="core-weight" inputmode="decimal" placeholder="0" value="0"></label>
+                    </div>
+                    <div class="coreout" id="coreOut">총 무게 − 지관 무게 = <b>순무게</b> 로 면적·길이를 계산합니다.</div>
+                    <div class="hintline">지관 무게 기준표가 정해지면 이 칸에 자동으로 채워집니다. 지금은 직접 입력하거나 0으로 두세요.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row" style="margin-bottom:12px">
+              <div>
+                <div class="lbl"><span id="partnerLabel">입고업체</span></div>
+                <input class="inp" id="partnerInput" data-testid="partner" list="partnerList" placeholder="업체명 입력">
+                <datalist id="partnerList"></datalist>
+              </div>
+              <div style="flex:0 0 42%">
+                <div class="lbl"><span>날짜</span></div>
+                <input class="inp" type="date" id="dateInput" data-testid="date">
+              </div>
+            </div>
+            <div class="fgrp">
+              <div class="lbl"><span>비고</span><span class="rt">선택</span></div>
+              <textarea class="inp" id="memoInput" data-testid="memo" rows="1" placeholder="메모 (선택)"></textarea>
+            </div>
+            <div class="errline" id="inputErr"></div>
+            <button class="btn" id="btnSubmit" data-testid="submit-move">입고 등록</button>
+            <div class="note mt12"><i class="i">i</i><span><b>단가는 기록하지 않습니다.</b> 수량(무게·면적)만 관리하고, 입·출고 기록은 이 기기에 자동 저장됩니다.</span></div>
+          </div>
+        </div>
+
+        <div class="sticky-col inputside">
+          <div class="card live" id="liveCard">
+            <div class="card-h">
+              <div><div class="t">실시간 환산</div><div class="card-sub">선택한 제품 기준으로 바로 계산됩니다</div></div>
+            </div>
+            <div id="liveBody"></div>
+          </div>
+          <div class="card">
+            <div class="card-h">
+              <div><div class="t">최근 등록</div><div class="card-sub">방금 넣은 기록이 바로 보입니다</div></div>
+              <div class="mini2">
+                <button class="card-h a" data-goto="in" style="flex:none;font-size:11px">입고판 ›</button>
+                <button class="card-h a" data-goto="out" style="flex:none;font-size:11px">출고판 ›</button>
+              </div>
+            </div>
+            <div id="recentList"></div>
+          </div>
+          <div class="card">
+            <div class="card-h">
+              <div><div class="t">2차 구분 · 제품 기준</div><div class="card-sub">제품마다 재질 · 두께 · 색상 · 판폭</div></div>
+              <button class="card-h a" data-open="products" data-testid="open-products" style="flex:none">관리 ›</button>
+            </div>
+            <div id="productsMini"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 입고판 ================= -->
+    <section class="section" id="view-in">
+      <div class="page-head">
+        <div><h2>입고판</h2><p>입고 기록 · 기간 합계 · 행별 수정/삭제</p></div>
+        <div class="ph-r">
+          <button class="fbtn" data-filter="in" data-testid="filter-in">필터 <span class="b" id="fbIn">0</span></button>
+          <button class="btn sm lg" data-quick="in" data-testid="quick-in">+ 입고 입력</button>
+        </div>
+      </div>
+      <div class="kpis" id="sumIn"></div>
+      <div class="card">
+        <div class="toolbar">
+          <label class="search">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17" stroke-linecap="round"/></svg>
+            <input id="qIn" data-testid="search-in" placeholder="업체 · 제품 · 색상 · 비고 검색">
+          </label>
+        </div>
+        <div class="af" id="chipsIn"></div>
+      </div>
+      <div class="listcard" id="listIn"></div>
+    </section>
+
+    <!-- ================= 출고판 ================= -->
+    <section class="section" id="view-out">
+      <div class="page-head">
+        <div><h2>출고판</h2><p>출고 기록 · 기간 합계 · 테스트 출고도 바로 기록</p></div>
+        <div class="ph-r">
+          <button class="fbtn" data-filter="out" data-testid="filter-out">필터 <span class="b" id="fbOut">0</span></button>
+          <button class="btn sm lg" data-quick="out" data-testid="quick-out">+ 출고 입력</button>
+        </div>
+      </div>
+      <div class="kpis" id="sumOut"></div>
+      <div class="card">
+        <div class="toolbar">
+          <label class="search">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17" stroke-linecap="round"/></svg>
+            <input id="qOut" data-testid="search-out" placeholder="업체 · 제품 · 색상 · 비고 검색">
+          </label>
+        </div>
+        <div class="af" id="chipsOut"></div>
+      </div>
+      <div class="listcard" id="listOut"></div>
+    </section>
+
+    <!-- ================= 집계판 ================= -->
+    <section class="section" id="view-agg">
+      <div class="page-head">
+        <div><h2>집계판</h2><p id="aggSub">이번 달 기준</p></div>
+        <div class="ph-r">
+          <button class="btn sm ghost" id="btnAudit" data-testid="open-audit">재고 실사</button>
+          <button class="btn sm" id="btnExcel" data-testid="export-excel">엑셀 내보내기</button>
+        </div>
+      </div>
+      <div class="kpis k4" id="aggKpis"></div>
+      <div class="card">
+        <div class="modes" id="aggModes">
+          <button class="mode on" data-mode="period" data-testid="mode-period">① 선택 기간 입·출고</button>
+          <button class="mode" data-mode="current" data-testid="mode-current">② 현재고</button>
+          <button class="mode" data-mode="closing" data-testid="mode-closing">③ 월말 마감 재고</button>
+        </div>
+        <div id="closingRow" class="hide" style="margin-top:10px">
+          <div class="row" style="align-items:flex-end;gap:8px">
+            <div style="flex:1;min-width:0"><div class="lbl"><span>기준 월</span><span class="rt">그 달 마지막 날 기준</span></div>
+              <input class="inp" type="month" id="closingMonth" data-testid="closing-month" style="height:40px"></div>
+            <button class="btn sm ghost" id="btnClosingApply" style="height:40px;flex:none" data-testid="closing-apply">조회</button>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:flex-start">
+          <div class="af" id="chipsAgg" style="flex:1;margin-top:0"></div>
+          <button class="fbtn" data-filter="agg" data-testid="filter-agg" style="height:34px;font-size:11.5px;flex:none">필터 <span class="b" id="fbAgg">0</span></button>
+        </div>
+      </div>
+
+      <div class="aggwrap">
+        <div class="aggtop">
+          <div><div class="t" id="aggTitle">제품별 재고</div><div class="s" id="aggRange"></div></div>
+          <div class="aggexp" id="aggCount"></div>
+        </div>
+        <table class="agg" id="aggTable">
+          <colgroup><col style="width:34%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup>
+          <thead><tr><th>제품종류</th><th class="r">입고량</th><th class="r">출고량</th><th class="r">재고량</th></tr></thead>
+          <tbody id="aggBody"></tbody>
+        </table>
+        <div class="aggcards" id="aggCards"></div>
+        <div style="padding:10px 14px 14px"><div class="note"><i class="i">i</i><span id="aggNote">무게·면적은 1차 비중 × 두께로 자동 환산됩니다. 입고 − 출고 = 재고.</span></div></div>
+      </div>
+
+      <div class="card mt12" id="auditCard">
+        <div class="card-h">
+          <div><div class="t">재고 실사 · 보정 이력</div><div class="card-sub" id="auditSub">월초 실사로 장부 수량을 실제 수량에 맞춥니다</div></div>
+          <button class="card-h a" id="btnAudit2" style="flex:none" data-testid="open-audit2">+ 실사 기록</button>
+        </div>
+        <div id="auditList"></div>
+        <div class="hintline" style="margin-top:10px">기준 월(YYYY-MM)과 실사 날짜(YYYY-MM-DD)를 함께 저장하며, 기준 월의 월말 마감 재고에 반영됩니다. 적재대 실사 테이블은 추후 연결됩니다.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="sheetRoot"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="restoreInput" accept=".json,application/json" hidden>
+<script>
+(function () {
+'use strict';
+
+/* ========================================================================
+   자재 재고 기록 웹앱 v1.0.2
+   - 단가 제외, 코일/판재 입·출고·재고 기록
+   - 1차(재질 비중) / 2차(제품 묶음) 기준 관리
+   - 무게·면적·길이 3방향 자동 환산 (+ 지관 무게 확장 자리)
+   - 입고판 / 출고판 / 집계판 (①기간 ②현재고 ③월말 마감)
+   - 월초 실사(기준 월 + 실사 날짜) 영구 보관 · 재조회
+   - .xlsx 3시트(입고/출고/집계) 내보내기 (인라인 생성)
+   ======================================================================== */
+
+const APP_ID = 'material-inventory';
+const APP_VERSION = '1.0.2';
+const SCHEMA_VERSION = 1;
+const LS_KEY = 'material-inventory:data:v1';
+const LS_FILTER = 'material-inventory:filters:v1';
+const LS_UI = 'material-inventory:ui:v1';
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const r3 = n => Math.round((+n || 0) * 1000) / 1000;
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const nowISO = () => new Date().toISOString();
+const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function todayStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function monthStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+function firstDay(ym) { return ym + '-01'; }
+function lastDay(ym) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); const d = new Date(y, m, 0); return y + '-' + pad2(m) + '-' + pad2(d.getDate()); }
+function addMonths(ym, delta) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); const d = new Date(y, m - 1 + delta, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+function monthLabel(ym) { return ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월'; }
+function dateParts(s) {
+  const y = +s.slice(0, 4), m = +s.slice(5, 7), d = +s.slice(8, 10);
+  const wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
+  return { md: pad2(m) + '-' + pad2(d), wd };
+}
+function nf(n, d) {
+  if (n === null || n === undefined || n === '' || isNaN(+n)) return '';
+  return (+n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+}
+const fmtAuto = n => (n === null || n === undefined || n === '') ? '' : nf(n, Number.isInteger(+n) ? 0 : 1);
+const fmtKg = fmtAuto, fmtM2 = fmtAuto, fmtM = fmtAuto;
+function num(v) {
+  if (v === null || v === undefined) return null;
+  const s = String(v).replace(/,/g, '').replace(/\s/g, '').trim();
+  if (!s) return null;
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+
+/* ========================================================================
+   기본값 · 저장
+   ======================================================================== */
+const DEFAULT_PALETTE = {
+  '백색': '#F5F5F5', '은색': '#C9CDD2', '흑색': '#2B2F36', '청색': '#2F63C9',
+  '적색': '#C0392B', '회색': '#8A9099', '녹색': '#2E7D57', '황색': '#D4A72C',
+  '주황': '#D97706', '갈색': '#7B5E3B', '보라': '#6B3FD1', '아이보리': '#EFE7D6'
+};
+
+function newDB() {
+  const t = nowISO();
+  return {
+    app: APP_ID, schemaVersion: SCHEMA_VERSION, version: APP_VERSION,
+    createdAt: t, updatedAt: t,
+    settings: { defaultWidthMm: 1000 },
+    palette: Object.assign({}, DEFAULT_PALETTE),
+    materials: [
+      { id: 'mat_01', code: '01', name: '강판', note: '냉연 · 칼라 · 아연도금', sg: 7.85, enabled: true, createdAt: t, updatedAt: t },
+      { id: 'mat_02', code: '02', name: '알루미늄', note: 'AL판', sg: 2.71, enabled: true, createdAt: t, updatedAt: t },
+      { id: 'mat_03', code: '03', name: '동판', note: '구리', sg: 8.96, enabled: true, createdAt: t, updatedAt: t }
+    ],
+    products: [],
+    inbounds: [],
+    outbounds: [],
+    stocktakes: []
+  };
+}
+
+let db = null;
+let ui = null;
+
+function normalizeDB(raw) {
+  const d = Object.assign(newDB(), raw || {});
+  d.app = APP_ID;
+  d.schemaVersion = SCHEMA_VERSION;
+  d.version = APP_VERSION;
+  d.settings = Object.assign({ defaultWidthMm: 1000 }, d.settings || {});
+  d.palette = Object.assign({}, DEFAULT_PALETTE, d.palette || {});
+  ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  d.products.forEach(p => {
+    if (!Array.isArray(p.thicknesses)) p.thicknesses = [];
+    if (!Array.isArray(p.colors)) p.colors = [];
+    if (!Array.isArray(p.widths)) p.widths = [];
+    if (!p.trackingMode) p.trackingMode = 'converted';   // 'converted' | 'quantity'
+    if (p.unit === undefined) p.unit = null;             // 'EA' | 'BOX' | 'ROLL' ...
+  });
+  d.inbounds.concat(d.outbounds).forEach(r => {
+    if (!r.trackingMode) r.trackingMode = 'converted';
+    if (r.unit === undefined) r.unit = null;
+    if (r.quantity === undefined) r.quantity = null;
+    if (!r.source) r.source = 'manual';
+    if (r.externalRefId === undefined) r.externalRefId = null;
+    if (r.orderDate === undefined) r.orderDate = null;
+    if (r.externalOrderId === undefined) r.externalOrderId = null;
+    if (r.externalSlipId === undefined) r.externalSlipId = null;
+    if (r.externalLineId === undefined) r.externalLineId = null;
+    if (r.lineIndex === undefined) r.lineIndex = null;
+    if (!r.key && r.productId) r.key = r.productId + '|' + (+r.thickness) + '|' + r.color;
+  });
+  d.stocktakes.forEach(s => {
+    if (!Array.isArray(s.items)) s.items = [];
+    if (!s.targetMonth && s.date) s.targetMonth = String(s.date).slice(0, 7);
+    if (!s.countedDate) s.countedDate = s.date || todayStr();
+  });
+  return d;
+}
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return newDB();
+    return normalizeDB(JSON.parse(raw));
+  } catch (e) {
+    console.warn('저장된 데이터를 읽지 못했습니다. 새로 시작합니다.', e);
+    return newDB();
+  }
+}
+
+let saveTimer = null;
+function saveDB(immediate) {
+  db.updatedAt = nowISO();
+  const pill = $('#saveState');
+  if (pill) { pill.classList.add('busy'); pill.querySelector('span').textContent = '저장 중'; }
+  const write = () => {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(db));
+      if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장됨'; }
+    } catch (e) {
+      if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장 실패'; }
+      toast('저장 공간이 부족합니다. JSON으로 백업한 뒤 정리해 주세요.');
+    }
+  };
+  if (immediate) { clearTimeout(saveTimer); write(); }
+  else { clearTimeout(saveTimer); saveTimer = setTimeout(write, 120); }
+}
+
+function defaultFilters() {
+  const t = todayStr();
+  return { from: firstDay(monthStr()), to: t, preset: 'month', materialId: '', productId: '', thicknesses: [], colors: [], partner: '' };
+}
+
+function loadFilters() {
+  try {
+    const raw = localStorage.getItem(LS_FILTER);
+    if (!raw) return defaultFilters();
+    return Object.assign(defaultFilters(), JSON.parse(raw));
+  } catch (e) { return defaultFilters(); }
+}
+
+function saveFilters() {
+  try { localStorage.setItem(LS_FILTER, JSON.stringify(ui.filters)); } catch (e) { }
+}
+
+/* ========================================================================
+   조회 도우미
+   ======================================================================== */
+const matById = id => db.materials.find(m => m.id === id) || null;
+const prodById = id => db.products.find(p => p.id === id) || null;
+const productsOf = mid => db.products.filter(p => p.materialId === mid);
+const paletteOf = name => db.palette[name] || '#C9CDD2';
+
+function recordKey(productId, thickness, color) { return productId + '|' + (+thickness) + '|' + color; }
+
+function allKeys() {
+  const map = new Map();
+  const add = r => {
+    if (!r || !r.key) return;
+    if (!map.has(r.key)) {
+      map.set(r.key, {
+        key: r.key, productId: r.productId, materialId: r.materialId,
+        materialCode: r.materialCode || '', materialName: r.materialName || '',
+        productName: r.productName || '', thickness: +r.thickness, color: r.color || '',
+        colorHex: r.colorHex || paletteOf(r.color), sg: +r.specificGravity || 0,
+        trackingMode: r.trackingMode || 'converted', unit: r.unit || null, widthMm: +r.widthMm || 0
+      });
+    }
+  };
+  db.inbounds.forEach(add); db.outbounds.forEach(add);
+  return Array.from(map.values());
+}
+
+function productCombos() {
+  const out = [];
+  db.products.filter(p => p.enabled !== false).forEach(p => {
+    const m = matById(p.materialId);
+    if (!m) return;
+    p.thicknesses.forEach(t => p.colors.forEach(c => {
+      out.push({
+        key: recordKey(p.id, t, c), productId: p.id, materialId: m.id, materialCode: m.code,
+        materialName: m.name, productName: p.name, thickness: +t, color: c,
+        colorHex: paletteOf(c), sg: +m.sg || 0,
+        trackingMode: p.trackingMode || 'converted', unit: p.unit || null,
+        widthMm: p.widths.length ? +p.widths[0] : (db.settings.defaultWidthMm || 1000)
+      });
+    }));
+  });
+  return out;
+}
+
+function keyLabel(k) { return k.productName + ' ' + (+k.thickness) + 'T ' + k.color; }
+
+function partners() {
+  const set = new Set();
+  db.inbounds.concat(db.outbounds).forEach(r => { if (r.partner) set.add(r.partner); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'));
+}
+
+function distinctThicknesses() {
+  const set = new Set();
+  db.products.forEach(p => p.thicknesses.forEach(t => set.add(+t)));
+  db.inbounds.concat(db.outbounds).forEach(r => set.add(+r.thickness));
+  return Array.from(set).filter(n => !isNaN(n)).sort((a, b) => a - b);
+}
+
+function distinctColors() {
+  const set = new Set();
+  db.products.forEach(p => p.colors.forEach(c => set.add(c)));
+  db.inbounds.concat(db.outbounds).forEach(r => { if (r.color) set.add(r.color); });
+  return Array.from(set);
+}
+
+/* ========================================================================
+   계산
+   ======================================================================== */
+// 면적(㎡) = 판폭(m) × 길이(m)
+// 순무게(kg) = 면적(㎡) × 두께(mm) × 비중
+// 총무게 − 지관무게 = 순무게
+function metricsFrom(source, v, basis) {
+  if (!basis || !v || v <= 0) return null;
+  const { widthM, thickness, sg } = basis;
+  if (source === 'weight') {
+    const area = v / (thickness * sg);
+    return { netWeightKg: v, areaM2: area, lengthM: area / widthM };
+  }
+  if (source === 'area') {
+    return { netWeightKg: v * thickness * sg, areaM2: v, lengthM: v / widthM };
+  }
+  if (source === 'length') {
+    const area = v * widthM;
+    return { netWeightKg: area * thickness * sg, areaM2: area, lengthM: v };
+  }
+  return null;
+}
+
+function balanceOf(key, asOf) {
+  let kg = 0, m2 = 0, qty = 0;
+  db.inbounds.forEach(r => { if (r.key === key && r.date <= asOf) { kg += +r.netWeightKg || 0; m2 += +r.areaM2 || 0; qty += +r.quantity || 0; } });
+  db.outbounds.forEach(r => { if (r.key === key && r.date <= asOf) { kg -= +r.netWeightKg || 0; m2 -= +r.areaM2 || 0; qty -= +r.quantity || 0; } });
+  const asOfMonth = asOf.slice(0, 7);
+  db.stocktakes.forEach(a => {
+    if (!a.targetMonth || a.targetMonth > asOfMonth) return;
+    a.items.forEach(it => {
+      if (it.key !== key) return;
+      if (it.countedWeightKg !== null && it.countedWeightKg !== undefined) {
+        kg += +it.diffWeightKg || 0;
+        m2 += +it.diffAreaM2 || 0;
+      }
+      if (it.countedQuantity !== null && it.countedQuantity !== undefined) qty += +it.diffQuantity || 0;
+    });
+  });
+  return { kg: r3(kg), m2: r3(m2), qty: r3(qty) };
+}
+
+function rowIsQuantity(k) { return k.trackingMode === 'quantity'; }
+function rowUnit(k) { return k.unit || (rowIsQuantity(k) ? 'EA' : 'kg'); }
+
+function aggAmount(k, vKg, vM2, vQty, sign) {
+  if (rowIsQuantity(k)) {
+    return '<div class="qn">' + (sign && vQty ? '−' : '') + fmtKg(vQty) + '<i>' + esc(rowUnit(k)) + '</i></div>';
+  }
+  return '<div class="qn">' + (sign && vKg ? '−' : '') + fmtKg(vKg) + '<i>kg</i></div><div class="qn2">' + fmtM2(vM2) + ' ㎡</div>';
+}
+function aggAmountText(k, vKg, vM2, vQty, sign) {
+  if (rowIsQuantity(k)) return (sign && vQty ? '−' : '') + fmtKg(vQty) + ' ' + rowUnit(k);
+  return (sign && vKg ? '−' : '') + fmtKg(vKg) + ' kg · ' + (sign && vM2 ? '−' : '') + fmtM2(vM2) + ' ㎡';
+}
+function totalQtyText(rows) {
+  const qs = rows.filter(rowIsQuantity);
+  if (!qs.length) return '';
+  const byUnit = {};
+  qs.forEach(r => { const u = rowUnit(r); byUnit[u] = (byUnit[u] || 0) + (+r.stockQty || 0); });
+  return ' · 수량 ' + Object.keys(byUnit).map(u => fmtKg(r3(byUnit[u])) + u).join(' · ');
+}
+
+/* ========================================================================
+   필터
+   ======================================================================== */
+function matchProductFilter(r, f) {
+  if (f.materialId && r.materialId !== f.materialId) return false;
+  if (f.productId && r.productId !== f.productId) return false;
+  if (f.thicknesses && f.thicknesses.length && !f.thicknesses.some(t => +t === +r.thickness)) return false;
+  if (f.colors && f.colors.length && !f.colors.some(c => c === r.color)) return false;
+  return true;
+}
+
+function matchFilter(r, f, opts) {
+  opts = opts || {};
+  if (!opts.ignorePeriod) {
+    if (f.from && r.date < f.from) return false;
+    if (f.to && r.date > f.to) return false;
+  }
+  if (!matchProductFilter(r, f)) return false;
+  if (f.partner && r.partner !== f.partner) return false;
+  return true;
+}
+
+function activeFilterCount(f) {
+  let n = 0;
+  if (f.preset !== 'month') n++;
+  if (f.materialId) n++; if (f.productId) n++; if (f.thicknesses.length) n++;
+  if (f.colors.length) n++; if (f.partner) n++;
+  return n;
+}
+
+function filterChips(f, compact) {
+  const out = [];
+  const range = f.preset === 'all' ? '전체 기간' : (f.from + ' ~ ' + f.to);
+  out.push({ k: 'range', label: range });
+  if (f.materialId) { const m = matById(f.materialId); out.push({ k: 'material', label: m ? (m.code + ' ' + m.name) : '재질' }); }
+  if (f.productId) { const p = prodById(f.productId); out.push({ k: 'product', label: p ? p.name : '제품' }); }
+  if (f.thicknesses.length) out.push({ k: 'thicknesses', label: f.thicknesses.map(t => t + 'T').join(' · ') });
+  if (f.colors.length) out.push({ k: 'colors', label: f.colors.join(' · ') });
+  if (f.partner) out.push({ k: 'partner', label: f.partner });
+  return out;
+}
+
+/* ========================================================================
+   토스트 · 시트
+   ======================================================================== */
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+}
+
+const sheetStack = [];
+function openSheet(opts) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sheetwrap';
+  wrap.innerHTML =
+    '<div class="sheetbg" data-close="1"></div>' +
+    '<div class="sheet" role="dialog" aria-modal="true">' +
+      '<div class="bar"></div>' +
+      '<div class="sheet-h"><div style="min-width:0"><div class="t">' + opts.title + '</div>' +
+        (opts.sub ? '<div class="s">' + opts.sub + '</div>' : '') + '</div>' +
+        '<button class="sheet-x" data-close="1" aria-label="닫기">✕</button></div>' +
+      '<div class="sheet-b">' + (opts.body || '') + '</div>' +
+      (opts.footer ? '<div class="sheet-f">' + opts.footer + '</div>' : '') +
+    '</div>';
+  document.body.appendChild(wrap);
+  document.body.style.overflow = 'hidden';
+  sheetStack.push(wrap);
+  wrap.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(wrap); });
+  if (opts.onMount) opts.onMount(wrap);
+  return wrap;
+}
+
+function closeSheet(wrap) {
+  const w = wrap || sheetStack[sheetStack.length - 1];
+  if (!w) return;
+  const i = sheetStack.indexOf(w);
+  if (i >= 0) sheetStack.splice(i, 1);
+  if (w.parentNode) w.parentNode.removeChild(w);
+  if (!sheetStack.length) document.body.style.overflow = '';
+}
+
+function closeAllSheets() { while (sheetStack.length) closeSheet(sheetStack[sheetStack.length - 1]); }
+
+function confirmSheet(o) {
+  return new Promise(resolve => {
+    const w = openSheet({
+      title: o.title,
+      body: '<div style="font-size:13px;color:#4b5563;line-height:1.65;padding:2px 0 6px">' + o.text + '</div>',
+      footer: '<button class="btn ghost" data-c>' + (o.cancel || '취소') + '</button>' +
+              '<button class="btn ' + (o.danger ? 'danger' : '') + '" data-ok data-testid="confirm-ok">' + (o.ok || '확인') + '</button>',
+      onMount(node) {
+        node.querySelector('[data-c]').addEventListener('click', () => { closeSheet(node); resolve(false); });
+        node.querySelector('[data-ok]').addEventListener('click', () => { closeSheet(node); resolve(true); });
+      }
+    });
+    w.dataset.confirm = '1';
+  });
+}
+
+/* ========================================================================
+   입력 폼 상태
+   ======================================================================== */
+const F = {
+  type: 'in', materialId: '', productId: '', thickness: null, color: '', widthMm: null,
+  weightKg: null, areaM2: null, lengthM: null, source: 'weight',
+  grossKg: null, coreKg: 0, partner: '', date: todayStr(), memo: '', coreOpen: false
+};
+
+const fMaterial = () => matById(F.materialId);
+const fProduct = () => prodById(F.productId);
+
+function basisOf(material, thickness, widthMm) {
+  const sg = material ? +material.sg : 0;
+  const t = +thickness, w = (+widthMm) / 1000;
+  if (!sg || !t || !w) return null;
+  return { sg: sg, thickness: t, widthM: w };
+}
+
+function formBasis() {
+  const m = fMaterial();
+  if (!m || !F.productId) return null;
+  return basisOf(m, F.thickness, F.widthMm);
+}
+
+function recalcForm(source) {
+  const b = formBasis();
+  F.source = source;
+  if (!b) { syncConvFields(); return; }
+  const raw = source === 'weight' ? num(F.weightKg) : source === 'area' ? num(F.areaM2) : num(F.lengthM);
+  if (raw === null || raw <= 0) {
+    if (source === 'weight') { F.areaM2 = null; F.lengthM = null; }
+    if (source === 'area') { F.weightKg = null; F.lengthM = null; }
+    if (source === 'length') { F.weightKg = null; F.areaM2 = null; }
+    syncConvFields(); return;
+  }
+  const m = metricsFrom(source, raw, b);
+  if (!m) { syncConvFields(); return; }
+  F.weightKg = r3(m.netWeightKg); F.areaM2 = r3(m.areaM2); F.lengthM = r3(m.lengthM);
+  syncConvFields();
+}
+
+function syncConvFields() {
+  const w = $('#cvWeight'), a = $('#cvArea'), l = $('#cvLen');
+  if (!w) return;
+  const val = (n, d) => (n === null || n === undefined) ? '' : String(r3(n));
+  if (F.source !== 'weight' || !document.activeElement || document.activeElement.id !== 'cvWeight') w.value = val(F.weightKg);
+  if (F.source !== 'area' || !document.activeElement || document.activeElement.id !== 'cvArea') a.value = val(F.areaM2);
+  if (F.source !== 'length' || !document.activeElement || document.activeElement.id !== 'cvLen') l.value = val(F.lengthM);
+  $$('.kf').forEach(k => {
+    const key = k.dataset.kf;
+    k.classList.toggle('auto', (key === 'weight' && F.source !== 'weight') || (key === 'area' && F.source !== 'area') || (key === 'len' && F.source !== 'length'));
+  });
+  const b = formBasis();
+  const fx = $('#convFx');
+  const mat = fMaterial();
+  if (b && mat) {
+    const perM2 = r3(b.thickness * b.sg);
+    const perKg = r3(1 / (b.thickness * b.sg));
+    fx.innerHTML = esc(mat.name) + ' · 비중 ' + b.sg + ' · ' + (+F.thickness).toFixed(2).replace(/0$/, '') + 'T → 1㎡ = <b>' + nf(perM2, 2) + 'kg</b>, 1kg = <b>' + nf(perKg, 3) + '㎡</b> · 판폭 ' + nf(F.widthMm) + 'mm';
+  } else if (fProduct()) {
+    fx.textContent = '두께와 판폭을 정하면 1㎡의 무게가 표시됩니다.';
+  } else {
+    fx.textContent = '제품을 고르면 연결된 재질·비중으로 무게·면적·길이가 자동 환산됩니다.';
+  }
+  renderCore();
+  renderLive();
+}
+
+function renderCore() {
+  const body = $('#coreBody'), arrow = $('#coreArrow');
+  if (!body) return;
+  body.classList.toggle('hide', !F.coreOpen);
+  arrow.textContent = F.coreOpen ? '▴' : '▾';
+  const out = $('#coreOut');
+  const net = netFromCore();
+  if (F.coreOpen) {
+    out.innerHTML = '총 ' + (fmtKg(num($('#grossWeight').value)) || 0) + 'kg − 지관 ' + (fmtKg(num($('#coreWeight').value)) || 0) + 'kg = <b>순 ' + (net === null ? '—' : fmtKg(net)) + 'kg</b>';
+  }
+}
+
+function netFromCore() {
+  const g = num($('#grossWeight').value);
+  const c = num($('#coreWeight').value) || 0;
+  if (g === null) return null;
+  const n = g - c;
+  return n > 0 ? r3(n) : null;
+}
+
+/* ========================================================================
+   입력 화면 렌더
+   ======================================================================== */
+function renderInput() {
+  const m = fMaterial(), p = fProduct();
+
+  const prodBtn = $('#pickProduct');
+  if (!p) prodBtn.innerHTML = '<span class="val ph">제품을 선택하세요</span><span class="chev"></span>';
+  else prodBtn.innerHTML = '<span class="val">' + esc(p.name) + '</span>' +
+    '<span class="hint">' + (m ? esc(m.name + ' · 비중 ' + m.sg) : '재질 없음') + '</span><span class="chev"></span>';
+  $('#prodHint').textContent = p ? (p.thicknesses.length + '개 두께 · ' + p.colors.length + '개 색상') : '제품 기준';
+  const autoHint = $('#matAutoHint');
+  if (autoHint) {
+    if (p && m) autoHint.innerHTML = '연결된 재질 <b>' + esc(m.code + ' ' + m.name) + ' · 비중 ' + esc(m.sg) + '</b> · 재질·비중은 설정(⚙)에서 관리';
+    else if (p) autoHint.textContent = '이 제품에 연결된 재질이 없습니다. 설정(⚙)의 재질 기준을 확인하세요.';
+    else autoHint.textContent = '제품을 고르면 재질·비중이 자동으로 적용됩니다.';
+  }
+
+  const th = $('#thickChips');
+  if (!p) th.innerHTML = '<span class="hintline">제품을 선택하면 두께가 표시됩니다.</span>';
+  else if (!p.thicknesses.length) th.innerHTML = '<span class="hintline">이 제품에 등록된 두께가 없습니다. 2차 구분에서 추가하세요.</span>';
+  else th.innerHTML = p.thicknesses.map(t =>
+    '<button class="chip' + (+t === +F.thickness ? ' on' : '') + '" data-thickness="' + esc(t) + '" data-testid="thick-' + esc(t) + '">' + (+t) + 'T</button>').join('');
+
+  const co = $('#colorChips');
+  if (!p) co.innerHTML = '<span class="hintline">제품을 선택하면 색상이 표시됩니다.</span>';
+  else if (!p.colors.length) co.innerHTML = '<span class="hintline">이 제품에 등록된 색상이 없습니다. 2차 구분에서 추가하세요.</span>';
+  else co.innerHTML = p.colors.map(c =>
+    '<button class="chip' + (c === F.color ? ' on' : '') + '" data-color="' + esc(c) + '" data-testid="color-' + esc(c) + '">' + esc(c) + '</button>').join('');
+  $('#colorHint').textContent = p ? (p.colors.length + '색 · ' + (p.colors.slice(0, 3).join(' · ') || '—') + (p.colors.length > 3 ? ' 외' : '')) : '제품에 등록된 색상';
+
+  const wi = $('#widthChips');
+  if (!p) wi.innerHTML = '<span class="hintline">제품을 선택하면 기본 판폭이 표시됩니다.</span>';
+  else {
+    wi.innerHTML = p.widths.map(w =>
+      '<button class="chip' + (+w === +F.widthMm ? ' on' : '') + '" data-width="' + esc(w) + '" data-testid="width-' + esc(w) + '">' + nf(w) + 'mm</button>').join('') ||
+      '<span class="hintline">등록된 기본 판폭이 없습니다. 아래에 직접 입력하세요.</span>';
+  }
+  const wc = $('#widthCustom');
+  if (p && F.widthMm && !p.widths.some(w => +w === +F.widthMm)) wc.value = String(F.widthMm);
+  else if (document.activeElement !== wc) wc.value = '';
+  $('#widthHint').innerHTML = (p && F.widthMm)
+    ? '현재 판폭 <b>' + nf(F.widthMm) + 'mm</b>' + (p.widths.some(w => +w === +F.widthMm) ? ' (규격)' : ' (비규격 직접 입력)')
+    : '판폭을 선택하거나 mm 단위로 직접 입력하세요.';
+
+  $('#partnerLabel').textContent = F.type === 'in' ? '입고업체' : '출고업체';
+  const sb = $('#btnSubmit');
+  sb.textContent = (F.type === 'in' ? '입고' : '출고') + ' 등록';
+  sb.classList.toggle('ghost', false);
+
+  $('#ioSeg').querySelectorAll('.s').forEach(b => b.classList.toggle('on', b.dataset.io === F.type));
+  $('#dateInput').value = F.date;
+  $('#partnerInput').value = F.partner;
+  $('#memoInput').value = F.memo;
+  if (!F.coreOpen) { $('#grossWeight').value = ''; $('#coreWeight').value = '0'; }
+
+  const dl = $('#partnerList');
+  dl.innerHTML = partners().map(pn => '<option value="' + esc(pn) + '">').join('');
+  syncConvFields();
+}
+
+function renderProductsMini() {
+  const box = $('#productsMini');
+  if (!db.products.length) {
+    box.innerHTML = '<div class="empty" style="padding:16px 4px"><b>등록된 제품이 없습니다</b>' +
+      '<button class="btn sm" data-open="products" data-testid="mini-add-product">+ 새 제품 등록</button></div>';
+    return;
+  }
+  box.innerHTML = db.products.slice(0, 6).map(p => {
+    const m = matById(p.materialId);
+    return '<div class="mrow" style="padding:9px 0">' +
+      '<span class="c">' + esc(m ? m.code : '--') + '</span>' +
+      '<span class="n"><b>' + esc(p.name) + '</b><span>' + esc(m ? m.name : '삭제된 재질') + ' · ' + p.thicknesses.map(t => t + 'T').join(' ') + ' · 색상 ' + esc(p.colors.slice(0, 4).join(' ') || '없음') + (p.colors.length > 4 ? ' 외' : '') + '</span></span>' +
+      '<button class="ibtn" data-edit-product="' + esc(p.id) + '" aria-label="제품 수정">✎</button>' +
+    '</div>';
+  }).join('') + (db.products.length > 6 ? '<div class="hintline">외 ' + (db.products.length - 6) + '개 제품은 관리에서 확인하세요.</div>' : '');
+}
+
+/* ========================================================================
+   선택 시트
+   ======================================================================== */
+function openProductPicker() {
+  const body = '<label class="search" style="height:40px"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5 17 17" stroke-linecap="round"/></svg><input id="prodq" placeholder="제품명 · 재질 검색" data-testid="product-search"></label>' +
+    '<div class="optwrap" id="prodList"></div>' +
+    '<button class="opt act" id="newProd" style="margin-top:12px">+ 새 제품 등록</button>';
+  openSheet({
+    title: '제품 선택', sub: '제품을 고르면 연결된 재질 · 비중이 자동으로 적용됩니다', body,
+    onMount(node) {
+      const list = node.querySelector('#prodList');
+      const q = node.querySelector('#prodq');
+      const paint = () => {
+        const k = q.value.trim().toLowerCase();
+        const ps = db.products.filter(p => p.enabled !== false)
+          .map(p => ({ p: p, m: matById(p.materialId) }))
+          .filter(x => x.m && x.m.enabled !== false)
+          .filter(x => !k || (x.p.name + ' ' + x.m.name + ' ' + x.p.colors.join(' ')).toLowerCase().includes(k))
+          .sort((a, b) => (a.m.code + a.p.name).localeCompare(b.m.code + b.p.name, 'ko'));
+        list.innerHTML = ps.length ? ps.map(({ p, m }) =>
+          '<button class="opt' + (p.id === F.productId ? ' on' : '') + '" data-prod="' + esc(p.id) + '" data-testid="prod-opt-' + esc(p.name) + '">' +
+            '<span class="n" style="min-width:0"><b style="display:block;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.name) + '</b>' +
+              '<span style="display:block;font-size:10.5px;color:#8a93a2;font-weight:700;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+                '<i class="mtag">' + esc(m.code + ' ' + m.name) + '</i>비중 ' + esc(m.sg) + ' · ' + p.thicknesses.map(t => t + 'T').join(' · ') + ' · ' + esc(p.colors.join('·') || '색상 없음') + '</span></span>' +
+            '<span class="ck">' + (p.id === F.productId ? '✓' : '') + '</span></button>').join('')
+          : '<div class="empty"><b>제품이 없습니다</b>' +
+            (db.products.length ? '사용 중인 재질에 연결된 제품이 없습니다. 설정(⚙)의 재질 기준을 확인하세요.' : '새 제품을 등록하면 재질 · 두께 · 색상 · 판폭을 함께 정할 수 있습니다.') + '</div>';
+        list.querySelectorAll('[data-prod]').forEach(b => b.addEventListener('click', () => {
+          selectProduct(b.dataset.prod);
+          closeSheet(node);
+        }));
+      };
+      q.addEventListener('input', paint);
+      paint();
+      node.querySelector('#newProd').addEventListener('click', () => { closeSheet(node); openProductEditor(null); });
+    }
+  });
+}
+
+function selectProduct(pid) {
+  const p = prodById(pid);
+  if (!p) return;
+  F.productId = p.id;
+  F.materialId = p.materialId;
+  F.thickness = p.thicknesses.length ? +p.thicknesses[0] : null;
+  F.color = p.colors.length ? p.colors[0] : '';
+  F.widthMm = p.widths.length ? +p.widths[0] : (db.settings.defaultWidthMm || 1000);
+  F.source = 'weight'; F.weightKg = F.areaM2 = F.lengthM = null;
+  F.grossKg = null; F.coreKg = 0;
+  $('#grossWeight').value = ''; $('#coreWeight').value = '0';
+  renderInput();
+  scrollToInputTop();
+}
+
+function scrollToInputTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ========================================================================
+   기준 관리 — 1차 재질
+   ======================================================================== */
+function openSettings() {
+  const counts = {
+    inb: db.inbounds.length, outb: db.outbounds.length, stk: db.stocktakes.length, prd: db.products.length, mat: db.materials.length
+  };
+  openSheet({
+    title: '설정 · 백업', sub: '재질 · 비중 기준과 백업을 한곳에서 관리합니다 · v' + APP_VERSION,
+    body:
+      '<div class="fsec" style="margin-top:0">' +
+        '<div class="lbl"><span>재질 · 비중 (1차 기준)</span><span class="rt">코드 · 재질명 · 비중</span></div>' +
+        '<div class="hintline" style="margin:-2px 0 2px">여기서 정한 비중이 제품에 연결되어 무게 ↔ 면적 ↔ 길이 환산의 기준이 됩니다.</div>' +
+        '<div id="matMgrList" data-testid="mat-mgr-list"></div>' +
+        '<div class="addrow"><input id="newCode" placeholder="코드" style="flex:0 0 62px" inputmode="numeric">' +
+          '<input id="newName" placeholder="재질명"><input id="newSg" class="narrow" placeholder="비중" inputmode="decimal">' +
+          '<button class="btn sm" id="addMat" data-testid="add-material">추가</button></div>' +
+        '<div class="hintline">예: 01 강판 7.85 · 02 알루미늄 2.71 · 03 동판 8.96</div>' +
+      '</div>' +
+      '<div style="margin-top:16px">' +
+        '<div class="lbl"><span>데이터 · 백업</span><span class="rt">이 기기 자동 저장</span></div>' +
+        '<dl class="kv" style="margin-bottom:10px"><dt>재질</dt><dd id="stMat">' + counts.mat + '개</dd><dt>제품</dt><dd id="stPrd">' + counts.prd + '개</dd>' +
+          '<dt>입고 기록</dt><dd id="stInb">' + counts.inb + '건</dd><dt>출고 기록</dt><dd id="stOutb">' + counts.outb + '건</dd>' +
+          '<dt>실사 기록</dt><dd>' + counts.stk + '건</dd></dl>' +
+        '<div style="display:grid;gap:8px">' +
+          '<button class="btn ghost" id="btnBackup" data-testid="json-backup" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex">JSON 전체 백업 내려받기</button>' +
+          '<button class="btn ghost" id="btnRestore" data-testid="json-restore" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex">JSON 백업 복원 (파일 선택)</button>' +
+          '<button class="btn ghost" id="btnReset" style="height:46px;justify-content:flex-start;padding:0 14px;display:flex;color:#b42318">모든 데이터 초기화</button>' +
+        '</div>' +
+        '<div class="note mt12"><i class="i">i</i><span>백업 파일에는 재질 · 제품 기준, 입 · 출고 기록, 월초 실사 기록이 모두 들어 있습니다. v1.0.0 · v1.0.1 백업도 그대로 복원됩니다.</span></div>' +
+        '<div class="hintline mt8">앱 ID: ' + APP_ID + ' · 스키마 v' + SCHEMA_VERSION + ' · 앱 v' + APP_VERSION + '</div>' +
+      '</div>',
+    onMount(node) {
+      const list = node.querySelector('#matMgrList');
+      const syncCounts = () => {
+        const put = (sel, txt) => { const el = node.querySelector(sel); if (el) el.textContent = txt; };
+        put('#stMat', db.materials.length + '개');
+        put('#stPrd', db.products.length + '개');
+        put('#stInb', db.inbounds.length + '건');
+        put('#stOutb', db.outbounds.length + '건');
+      };
+      const paint = () => {
+        list.innerHTML = db.materials.length ? db.materials.slice().sort((a, b) => a.code.localeCompare(b.code)).map(m =>
+          '<div class="mrow">' +
+            '<span class="c">' + esc(m.code) + '</span>' +
+            '<span class="n"><b>' + esc(m.name) + '</b><span>' + (m.note ? esc(m.note) + ' · ' : '') + '비중 ' + esc(m.sg) + '</span></span>' +
+            '<button class="switch' + (m.enabled !== false ? ' on' : '') + '" data-toggle-mat="' + esc(m.id) + '" aria-label="사용 여부" data-testid="toggle-mat-' + esc(m.code) + '"></button>' +
+            '<button class="ibtn" data-edit-mat="' + esc(m.id) + '" aria-label="수정">✎</button>' +
+            '<button class="ibtn" data-del-mat="' + esc(m.id) + '" aria-label="삭제">✕</button>' +
+          '</div>').join('') : '<div class="empty" style="padding:14px 4px"><b>등록된 재질이 없습니다</b>아래에서 첫 재질을 추가하세요.</div>';
+        list.querySelectorAll('[data-toggle-mat]').forEach(b => b.addEventListener('click', () => {
+          const m = matById(b.dataset.toggleMat); if (!m) return;
+          m.enabled = m.enabled === false; m.updatedAt = nowISO();
+          if (m.enabled === false && F.productId) {
+            const p = prodById(F.productId);
+            if (p && p.materialId === m.id) { F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null; }
+          }
+          saveDB(); paint(); renderInput(); renderProductsMini();
+        }));
+        list.querySelectorAll('[data-edit-mat]').forEach(b => b.addEventListener('click', () =>
+          editMaterial(b.dataset.editMat, () => { paint(); syncCounts(); })));
+        list.querySelectorAll('[data-del-mat]').forEach(b => b.addEventListener('click', () =>
+          delMaterial(b.dataset.delMat, () => { paint(); syncCounts(); })));
+      };
+      paint();
+
+      const add = () => {
+        const code = node.querySelector('#newCode').value.trim();
+        const name = node.querySelector('#newName').value.trim();
+        const sg = num(node.querySelector('#newSg').value);
+        if (!name) { toast('재질명을 입력하세요.'); return; }
+        if (!sg || sg <= 0) { toast('비중을 숫자로 입력하세요. 예) 강판 7.85'); return; }
+        if (db.materials.some(m => m.code === code && code)) { toast('같은 코드가 이미 있습니다.'); return; }
+        const c = code || String(db.materials.length + 1).padStart(2, '0');
+        const t = nowISO();
+        db.materials.push({ id: uid('mat'), code: c, name, note: '', sg: r3(sg), enabled: true, createdAt: t, updatedAt: t });
+        saveDB(); node.querySelector('#newCode').value = ''; node.querySelector('#newName').value = ''; node.querySelector('#newSg').value = '';
+        paint(); syncCounts(); renderInput(); renderProductsMini(); toast('재질을 추가했습니다.');
+      };
+      node.querySelector('#addMat').addEventListener('click', add);
+      node.querySelector('#newSg').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+
+      node.querySelector('#btnBackup').addEventListener('click', () => {
+        const payload = { app: APP_ID, version: APP_VERSION, schemaVersion: SCHEMA_VERSION, exportedAt: nowISO(), data: db };
+        downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), '자재재고-백업-' + todayStr() + '.json');
+        toast('JSON 백업 파일을 내려받았습니다.');
+      });
+      node.querySelector('#btnRestore').addEventListener('click', () => {
+        $('#restoreInput').value = '';
+        $('#restoreInput').click();
+      });
+      node.querySelector('#btnReset').addEventListener('click', () => {
+        confirmSheet({ title: '모든 데이터 초기화', text: '재질 · 제품 기준과 입 · 출고 · 실사 기록이 모두 지워집니다.<br>먼저 JSON으로 백업했는지 확인하세요.', ok: '초기화', danger: true })
+          .then(ok => {
+            if (!ok) return;
+            db = newDB(); saveDB(true); ui.filters = defaultFilters(); saveFilters(); renderAll(); toast('모든 데이터를 초기화했습니다.');
+          });
+      });
+    }
+  });
+}
+
+function editMaterial(id, after) {
+  const m = matById(id); if (!m) return;
+  const w = openSheet({
+    title: '재질 수정', sub: '비중을 바꾸면 이후 환산식에 바로 적용됩니다',
+    body:
+      '<div class="fgrid">' +
+        '<label><span>코드</span><input class="inp" id="emCode" value="' + esc(m.code) + '"></label>' +
+        '<label><span>비중 (g/㎤)</span><input class="inp" id="emSg" inputmode="decimal" value="' + esc(m.sg) + '"></label>' +
+        '<label class="full"><span>재질명</span><input class="inp" id="emName" value="' + esc(m.name) + '"></label>' +
+        '<label class="full"><span>설명 (선택)</span><input class="inp" id="emNote" value="' + esc(m.note || '') + '"></label>' +
+      '</div>',
+    footer: '<button class="btn ghost" data-close="1">취소</button><button class="btn" id="emSave" data-testid="save-material">저장</button>',
+    onMount(node) {
+      node.querySelector('#emSave').addEventListener('click', () => {
+        const code = node.querySelector('#emCode').value.trim();
+        const name = node.querySelector('#emName').value.trim();
+        const sg = num(node.querySelector('#emSg').value);
+        if (!name) { toast('재질명을 입력하세요.'); return; }
+        if (!sg || sg <= 0) { toast('비중을 숫자로 입력하세요.'); return; }
+        m.code = code; m.name = name; m.sg = r3(sg); m.note = node.querySelector('#emNote').value.trim(); m.updatedAt = nowISO();
+        saveDB(); closeSheet(node); if (after) after(); renderInput(); toast('재질을 수정했습니다.');
+      });
+    }
+  });
+  return w;
+}
+
+function delMaterial(id, after) {
+  const m = matById(id); if (!m) return;
+  const prods = productsOf(id);
+  const msg = prods.length
+    ? '이 재질과 등록된 제품 ' + prods.length + '개가 함께 삭제됩니다.<br>이미 기록된 입·출고 내역은 제품명이 그대로 남습니다.'
+    : '이 재질을 삭제할까요?';
+  confirmSheet({ title: '재질 삭제', text: msg, ok: '삭제', danger: true }).then(ok => {
+    if (!ok) return;
+    db.materials = db.materials.filter(x => x.id !== id);
+    db.products = db.products.filter(p => p.materialId !== id);
+    if (F.materialId === id || (F.productId && !prodById(F.productId))) {
+      F.materialId = ''; F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null;
+    }
+    saveDB(); if (after) after(); renderInput(); renderProductsMini(); toast('삭제했습니다.');
+  });
+}
+
+/* ========================================================================
+   기준 관리 — 2차 제품
+   ======================================================================== */
+function openProductsManager() {
+  const body = '<div id="prodMgrList"></div>' +
+    '<button class="btn ghost mt12" id="addProdBtn" data-testid="add-product">+ 새 제품 등록</button>';
+  openSheet({
+    title: '2차 구분 · 제품 기준', sub: '재질 → 제품명 → 두께 · 색상 · 판폭', body,
+    onMount(node) {
+      const paint = () => {
+        const list = node.querySelector('#prodMgrList');
+        if (!db.products.length) {
+          list.innerHTML = '<div class="empty"><b>등록된 제품이 없습니다</b>제품을 등록하면 입력 화면에서 두께·색상·판폭을 고를 수 있습니다.</div>';
+          return;
+        }
+        const groups = {};
+        db.products.forEach(p => { (groups[p.materialId] = groups[p.materialId] || []).push(p); });
+        list.innerHTML = Object.keys(groups).map(mid => {
+          const m = matById(mid);
+          return '<div class="lbl" style="margin-top:12px">' + (m ? esc(m.code + ' ' + m.name) : '삭제된 재질') + '<span class="rt">' + groups[mid].length + '개</span></div>' +
+            groups[mid].map(p =>
+              '<div class="mrow">' +
+                '<span class="n"><b>' + esc(p.name) + '</b><span>두께 ' + (p.thicknesses.map(t => t + 'T').join(' · ') || '—') + ' / 판폭 ' + (p.widths.map(w => nf(w)).join(' · ') || '—') + '</span>' +
+                '<span style="color:#4b5563;font-weight:700">색상 ' + esc(p.colors.join(' · ') || '—') + '</span></span>' +
+                '<button class="ibtn" data-edit-prod="' + esc(p.id) + '" aria-label="수정">✎</button>' +
+                '<button class="ibtn" data-del-prod="' + esc(p.id) + '" aria-label="삭제">✕</button>' +
+              '</div>').join('');
+        }).join('');
+        list.querySelectorAll('[data-edit-prod]').forEach(b => b.addEventListener('click', () => openProductEditor(b.dataset.editProd, paint)));
+        list.querySelectorAll('[data-del-prod]').forEach(b => b.addEventListener('click', () => delProduct(b.dataset.delProd, paint, node)));
+      };
+      paint();
+      node.querySelector('#addProdBtn').addEventListener('click', () => openProductEditor(null, paint));
+    }
+  });
+}
+
+function openProductEditor(id, after) {
+  const p = id ? prodById(id) : null;
+  if (db.materials.length === 0) { toast('재질 기준을 먼저 등록하세요.'); return; }
+  const mats = db.materials.slice().sort((a, b) => a.code.localeCompare(b.code));
+  const fallbackMat = mats.find(m => m.enabled !== false) || mats[0];
+  const selMat = p ? p.materialId : (mats.some(m => m.id === F.materialId) ? F.materialId : fallbackMat.id);
+  const colors = p ? p.colors.slice() : [];
+  const widths = p ? p.widths.copyWithin ? p.widths.slice() : p.widths : [1000, 1219];
+  const ths = p ? p.thicknesses.slice() : [0.5, 0.6, 0.7, 0.8];
+
+  const body =
+    '<div class="fgrid">' +
+      '<label class="full"><span>재질 (1차 기준)</span><select class="inp" id="peMat">' +
+        mats.map(m => '<option value="' + esc(m.id) + '"' + (m.id === selMat ? ' selected' : '') + '>' + esc(m.code + ' · ' + m.name + ' (비중 ' + m.sg + ')') + '</option>').join('') +
+      '</select></label>' +
+      '<label class="full"><span>제품명</span><input class="inp" id="peName" data-testid="product-name" value="' + esc(p ? p.name : '') + '" placeholder="예: 칼라강판 유광"></label>' +
+      '<label class="full"><span>두께 (mm, 쉼표로 구분)</span><input class="inp" id="peThick" data-testid="product-thickness" value="' + esc(ths.join(', ')) + '" placeholder="0.5, 0.6, 0.7, 0.8"></label>' +
+      '<label class="full"><span>기본 판폭 (mm, 쉼표로 구분)</span><input class="inp" id="peWidth" data-testid="product-width" value="' + esc(widths.join(', ')) + '" placeholder="1000, 1219"></label>' +
+      '<label class="full"><span>색상 (쉼표로 구분)</span><input class="inp" id="peColor" data-testid="product-color" value="' + esc(colors.join(', ')) + '" placeholder="백색, 은색, 흑색, 청색"></label>' +
+    '</div>' +
+    '<div class="hintline" style="margin-top:8px">두께·판폭처럼 색상도 이름만 쉼표로 넣으면 됩니다. 입력 화면에서는 색상 이름 칩으로 곷립니다.</div>';
+
+  openSheet({
+    title: p ? '제품 수정' : '새 제품 등록', sub: '제품마다 쓸 수 있는 두께 · 색상 · 판폭을 정합니다',
+    body,
+    footer: (p ? '<button class="btn ghost" id="peDel" style="flex:0 0 46px;color:#b42318">✕</button>' : '') +
+      '<button class="btn ghost" data-close="1">취소</button><button class="btn" id="peSave" data-testid="save-product">저장</button>',
+    onMount(node) {
+      node.querySelector('#peSave').addEventListener('click', () => {
+        const name = node.querySelector('#peName').value.trim();
+        const mid = node.querySelector('#peMat').value;
+        const th = node.querySelector('#peThick').value.split(',').map(v => num(v)).filter(v => v !== null && v > 0);
+        const wi = node.querySelector('#peWidth').value.split(',').map(v => num(v)).filter(v => v !== null && v > 0);
+        const cl = [];
+        node.querySelector('#peColor').value.split(',').forEach(v => {
+          const c = v.trim();
+          if (c && !cl.includes(c)) cl.push(c);
+        });
+        if (!name) { toast('제품명을 입력하세요.'); return; }
+        if (!th.length) { toast('두께를 하나 이상 입력하세요. 예) 0.5, 0.6'); return; }
+        if (!cl.length) { toast('색상을 하나 이상 입력하세요. 예) 백색, 은색'); return; }
+        if (!wi.length) { toast('기본 판폭을 하나 이상 입력하세요. 예) 1000, 1219'); return; }
+        const t = nowISO();
+        if (p) {
+          if (p.materialId !== mid && recordCount(p.id) > 0) {
+            toast('이 제품의 기존 기록이 있어 재질은 바꿀 수 없습니다.');
+            return;
+          }
+          p.name = name; p.materialId = mid; p.thicknesses = th; p.colors = cl; p.widths = wi; p.updatedAt = t;
+        } else {
+          db.products.push({ id: uid('prd'), materialId: mid, name, trackingMode: 'converted', unit: null, thicknesses: th, colors: cl, widths: wi, enabled: true, createdAt: t, updatedAt: t });
+        }
+        saveDB(); closeSheet(node);
+        if (after) after();
+        if (!p && !after) {
+          const created = db.products[db.products.length - 1];
+          selectProduct(created.id);
+        } else if (p && F.productId === p.id) {
+          renderInput();
+        }
+        renderProductsMini(); renderBoards(); renderAgg();
+        toast(p ? '제품을 수정했습니다.' : '제품을 등록했습니다.');
+      });
+
+      if (p) {
+        node.querySelector('#peDel').addEventListener('click', () => {
+          closeSheet(node);
+          delProduct(p.id, null, null);
+        });
+      }
+    }
+  });
+}
+
+function recordCount(productId) {
+  return db.inbounds.filter(r => r.productId === productId).length + db.outbounds.filter(r => r.productId === productId).length;
+}
+
+function delProduct(id, after, sheetNode) {
+  const p = prodById(id); if (!p) return;
+  const n = recordCount(id);
+  confirmSheet({
+    title: '제품 삭제',
+    text: '“' + esc(p.name) + '” 제품을 삭제할까요?' + (n ? '<br>기존 입·출고 기록 ' + n + '건은 그대로 남고, 제품명도 기록에 보존됩니다.' : ''),
+    ok: '삭제', danger: true
+  }).then(ok => {
+    if (!ok) return;
+    db.products = db.products.filter(x => x.id !== id);
+    if (F.productId === id) { F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null; }
+    saveDB();
+    if (after) after(); else if (sheetNode) { }
+    renderInput(); renderProductsMini(); renderBoards(); renderAgg(); renderAuditHistory();
+    toast('제품을 삭제했습니다.');
+  });
+}
+
+/* ========================================================================
+   입력 처리
+   ======================================================================== */
+function setFormType(t) {
+  F.type = t;
+  renderInput();
+  if ($('#inputErr')) $('#inputErr').classList.remove('on');
+}
+
+function showInputError(msg) {
+  const e = $('#inputErr');
+  e.textContent = msg; e.classList.add('on');
+  e.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function submitMovement() {
+  const m = fMaterial(), p = fProduct();
+  if (!p) return showInputError('제품을 선택하세요.');
+  if (!m) return showInputError('이 제품에 연결된 재질이 없습니다. 설정(⚙)의 재질 기준을 확인하세요.');
+  if (!F.thickness) return showInputError('두께를 하나 이상 선택하세요.');
+  if (!F.color) return showInputError('색상을 선택하세요.');
+  if (!F.widthMm || F.widthMm <= 0) return showInputError('판폭을 선택하거나 직접 입력하세요.');
+  if (!F.date) return showInputError('날짜를 입력하세요.');
+  const net = num(F.weightKg);
+  if (!net || net <= 0) return showInputError('무게를 입력하세요. 무게만 넣어도 면적·길이가 자동 계산됩니다.');
+  if (!F.partner.trim()) return showInputError((F.type === 'in' ? '입고업체' : '출고업체') + '명을 입력하세요.');
+
+  const basis = basisOf(m, F.thickness, F.widthMm);
+  const met = metricsFrom('weight', net, basis);
+  const t = nowISO();
+  const gross = F.coreOpen ? (num($('#grossWeight').value) || net + (num($('#coreWeight').value) || 0)) : net;
+  const core = F.coreOpen ? (num($('#coreWeight').value) || 0) : 0;
+
+  const rec = {
+    id: uid(F.type === 'in' ? 'inb' : 'outb'),
+    type: F.type,
+    date: F.date,
+    orderDate: null,                 // 외부 연동 시 발주날짜
+    partner: F.partner.trim(),
+    materialId: m.id, materialCode: m.code, materialName: m.name, specificGravity: +m.sg,
+    productId: p.id, productName: p.name,
+    trackingMode: p.trackingMode || 'converted', unit: p.unit || null, quantity: null,
+    thickness: +F.thickness, color: F.color, colorHex: paletteOf(F.color), widthMm: +F.widthMm,
+    grossWeightKg: r3(gross), coreWeightKg: r3(core), netWeightKg: r3(net), weightKg: r3(net),
+    areaM2: r3(met.areaM2), lengthM: r3(met.lengthM),
+    key: recordKey(p.id, F.thickness, F.color),
+    memo: F.memo.trim(),
+    source: 'manual', externalRefId: null,
+    externalOrderId: null, externalSlipId: null, externalLineId: null, lineIndex: null,
+    createdAt: t, updatedAt: t
+  };
+  (F.type === 'in' ? db.inbounds : db.outbounds).push(rec);
+  saveDB();
+
+  // 다음 기록을 위해 수량만 비우고 선택은 유지한다.
+  F.weightKg = null; F.areaM2 = null; F.lengthM = null; F.source = 'weight';
+  F.grossKg = null; F.coreKg = 0; F.memo = '';
+  $('#grossWeight').value = ''; $('#coreWeight').value = '0';
+  $('#inputErr').classList.remove('on');
+  renderInput();
+  renderRecent();
+  renderBoards(); renderAgg(); renderAuditHistory();
+  toast((F.type === 'in' ? '입고' : '출고') + ' 1건을 기록했습니다 · ' + fmtKg(net) + 'kg');
+}
+
+/* ========================================================================
+   입고판 · 출고판
+   ======================================================================== */
+const uiState = () => ui;
+
+function boardRows(type) {
+  const f = ui.filters;
+  const q = (type === 'in' ? ui.qIn : ui.qOut).trim().toLowerCase();
+  const arr = type === 'in' ? db.inbounds : db.outbounds;
+  return arr.filter(r => {
+    if (!matchFilter(r, f)) return false;
+    if (!q) return true;
+    const hay = (r.partner + ' ' + r.productName + ' ' + r.materialName + ' ' + r.color + ' ' + (r.memo || '')).toLowerCase();
+    return hay.includes(q);
+  }).sort((a, b) => (a.date === b.date ? (b.createdAt || '').localeCompare(a.createdAt || '') : b.date.localeCompare(a.date)));
+}
+
+function presetLabel(f) {
+  if (f.preset === 'today') return '오늘';
+  if (f.preset === 'week') return '이번 주';
+  if (f.preset === 'month') return '이번 달';
+  if (f.preset === 'last') return '지난 달';
+  if (f.preset === 'all') return '전체';
+  return f.from + ' ~ ' + f.to;
+}
+
+function renderBoard(type) {
+  const rows = boardRows(type);
+  const f = ui.filters;
+  const limitKey = type === 'in' ? 'limitIn' : 'limitOut';
+  const limit = ui[limitKey] || 30;
+  const isOut = type === 'out';
+  const sumKg = rows.reduce((s, r) => s + (+r.netWeightKg || 0), 0);
+  const sumM2 = rows.reduce((s, r) => s + (+r.areaM2 || 0), 0);
+  const sumM = rows.reduce((s, r) => s + (+r.lengthM || 0), 0);
+  const avg = rows.length ? sumKg / rows.length : 0;
+  const sum = $('#sum' + (type === 'in' ? 'In' : 'Out'));
+  sum.innerHTML =
+    '<div class="kpi accent"><div class="k">' + presetLabel(f) + ' ' + (isOut ? '출고' : '입고') + '량</div>' +
+      '<div class="v">' + (isOut ? '−' : '') + fmtKg(r3(sumKg)) + '<i>kg</i></div>' +
+      '<div class="s">' + rows.length + '건 · 건당 평균 ' + fmtKg(r3(avg)) + 'kg</div></div>' +
+    '<div class="kpi"><div class="k">면적 합계</div><div class="v">' + fmtM2(r3(sumM2)) + '<i>㎡</i></div>' +
+      '<div class="s">길이 ' + fmtM(r3(sumM)) + ' m</div></div>' +
+    '<div class="kpi"><div class="k">기록 건수</div><div class="v">' + rows.length + '<i>건</i></div>' +
+      '<div class="s">' + presetLabel(f) + '</div></div>' +
+    '<div class="kpi"><div class="k">최근 기록</div><div class="v" style="font-size:15px">' + (rows.length ? dateParts(rows[0].date).md : '—') + '</div>' +
+      '<div class="s">' + (rows.length ? esc(rows[0].partner || '업체 미지정') : '기록 없음') + '</div></div>';
+
+  const list = $('#list' + (type === 'in' ? 'In' : 'Out'));
+  const head = '<div class="lhead"><div>날짜</div><div>제품 · 두께 · 색상</div><div>재질</div><div>업체</div>' +
+    '<div class="r">판폭</div><div class="h-memo">비고</div><div class="r">무게</div><div class="r">면적</div><div class="r h-m">길이</div><div class="r">관리</div></div>';
+  if (!rows.length) {
+    list.innerHTML = head + '<div class="empty"><b>' + (type === 'in' ? '입고' : '출고') + ' 기록이 없습니다</b>' +
+      (db.inbounds.length + db.outbounds.length ? '필터를 풀거나 기간을 넓혀 보세요.' : (type === 'in' ? '위 + 입고 입력을 눌러 첫 기록을 남겨 보세요.' : '위 + 출고 입력을 눌러 테스트 출고를 남겨 보세요.')) +
+      '<br><button class="btn sm mt12" data-quick="' + type + '">+ ' + (isOut ? '출고' : '입고') + ' 입력</button></div>';
+  } else {
+    list.innerHTML = head + rows.slice(0, limit).map(r => {
+      const d = dateParts(r.date);
+      const badge = (r.source && r.source !== 'manual') ? '<i class="mtag src">' + (r.source === 'finished-outbound' ? '완성자재 연동' : '연동') + '</i>' : '';
+      return '<div class="lrow" data-testid="row-' + esc(r.id) + '">' +
+        '<div class="c-dt"><b>' + d.md + '</b><em>' + d.wd + '</em>' + (r.orderDate ? '<em class="od">발주 ' + r.orderDate.slice(5) + '</em>' : '') + '</div>' +
+        '<div class="c-prod">' +
+          '<span class="up">' + badge + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) + '</span>' +
+          '<span class="sub"><i class="mtag">' + esc(r.materialName) + '</i>' + esc(r.partner || '업체 미지정') + ' · ' + nf(r.widthMm) + 'mm' +
+            (r.orderDate ? ' · 발주 ' + r.orderDate.slice(5) : '') + (r.memo ? ' · ' + esc(r.memo) : '') + '</span>' +
+        '</div>' +
+        '<div class="c-mat"><i class="mtag">' + esc(r.materialName) + '</i></div>' +
+        '<div class="c-partner ell">' + esc(r.partner || '—') + '</div>' +
+        '<div class="c-width">' + nf(r.widthMm) + '<span class="u">mm</span></div>' +
+        '<div class="c-memo ell">' + esc(r.memo || '—') + '</div>' +
+        '<div class="c-kg"><div class="q1' + (isOut ? ' m' : '') + '">' + (isOut ? '−' : '') + fmtKg(r.netWeightKg) + '<span class="u">kg</span></div>' +
+          '<div class="q2">' + fmtM2(r.areaM2) + ' ㎡ · ' + fmtM(r.lengthM) + ' m</div></div>' +
+        '<div class="c-m2">' + fmtM2(r.areaM2) + '<span class="u">㎡</span></div>' +
+        '<div class="c-m">' + fmtM(r.lengthM) + '<span class="u">m</span></div>' +
+        '<div class="c-act"><button class="ibtn" data-edit-rec="' + esc(r.id) + '" aria-label="수정">✎</button>' +
+          '<button class="ibtn" data-del-rec="' + esc(r.id) + '" aria-label="삭제">✕</button></div>' +
+      '</div>';
+    }).join('') + (rows.length > limit ? '<button class="more" data-more="' + type + '">전체 ' + rows.length + '건 보기</button>' : '');
+  }
+
+  // 필터 칩 · 배지
+  const chipsBox = $('#chips' + (type === 'in' ? 'In' : 'Out'));
+  const chips = filterChips(f);
+  chipsBox.innerHTML = chips.map(c => '<span class="afc">' + esc(c.label) + '<span data-clear-chip="' + c.k + '" role="button" aria-label="해제">×</span></span>').join('');
+  $('#fb' + (type === 'in' ? 'In' : 'Out')).textContent = activeFilterCount(f);
+}
+
+function renderBoards() { renderBoard('in'); renderBoard('out'); renderAggChips(); }
+
+/* ---------- 실시간 환산 · 최근 등록 (PC 우측) ---------- */
+function renderLive() {
+  const box = $('#liveBody');
+  if (!box) return;
+  const m = fMaterial(), p = fProduct();
+  if (!p) {
+    box.innerHTML = '<div class="lsum">제품을 선택하세요<span>제품을 고르면 연결된 재질 · 비중으로 무게 · 면적 · 길이가 바로 계산됩니다</span></div>' +
+      '<div class="l3"><div><span>무게</span><b>—</b></div><div><span>면적</span><b>—</b></div><div><span>길이</span><b>—</b></div></div>' +
+      '<div class="lfx">재질과 비중은 설정(⚙)에서 관리합니다. 제품만 고르면 자동으로 따라옵니다.</div>';
+    return;
+  }
+  const b = formBasis();
+  const matTxt = m ? (m.name + ' · 비중 ' + (+m.sg)) : '재질 정보 없음';
+  const spec = [matTxt, (F.thickness ? (+F.thickness) + 'T' : '두께 —'), (F.color || '색상 —'), (F.widthMm ? nf(F.widthMm) + 'mm' : '판폭 —')].join(' · ');
+  const v = n => (n === null || n === undefined) ? '—' : fmtAuto(r3(n));
+  box.innerHTML =
+    '<div class="lsum">' + esc(p.name) + '<span>' + esc(spec) + '</span></div>' +
+    '<div class="l3">' +
+      '<div><span>무게</span><b>' + v(F.weightKg) + '<em>kg</em></b></div>' +
+      '<div><span>면적</span><b>' + v(F.areaM2) + '<em>㎡</em></b></div>' +
+      '<div><span>길이</span><b>' + v(F.lengthM) + '<em>m</em></b></div>' +
+    '</div>' +
+    (b ? '<div class="lfx">1㎡ = <b>' + nf(r3(b.thickness * b.sg), 2) + 'kg</b> · 1kg = <b>' + nf(r3(1 / (b.thickness * b.sg)), 3) + '㎡</b><br>' +
+      (F.coreOpen && F.grossKg !== null && F.grossKg !== undefined
+        ? '총 ' + fmtKg(F.grossKg) + 'kg − 지관 ' + fmtKg(F.coreKg || 0) + 'kg = 순무게를 기준으로 계산합니다.'
+        : '입력한 값을 기준으로 계산합니다.') + '</div>'
+        : '<div class="lfx">두께와 판폭을 정하면 1㎡의 무게가 표시됩니다.</div>');
+}
+
+function renderRecent() {
+  const box = $('#recentList');
+  if (!box) return;
+  const all = db.inbounds.map(r => ({ r: r, t: 'in' })).concat(db.outbounds.map(r => ({ r: r, t: 'out' })))
+    .sort((a, b) => String(b.r.createdAt || '').localeCompare(String(a.r.createdAt || '')) || String(b.r.date).localeCompare(String(a.r.date)));
+  if (!all.length) {
+    box.innerHTML = '<div class="empty" style="padding:16px 4px"><b>아직 기록이 없습니다</b>입고 또는 출고를 등록하면 여기에 쌓입니다.</div>';
+    return;
+  }
+  box.innerHTML = all.slice(0, 6).map(({ r, t }) =>
+    '<div class="rec">' +
+      '<span class="bd' + (t === 'out' ? ' o' : '') + '">' + (t === 'in' ? '입고' : '출고') + '</span>' +
+      '<span class="n"><b>' + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) + '</b>' +
+        '<span>' + String(r.date).slice(5) + ' · ' + esc(r.partner || '—') + '</span></span>' +
+      '<span class="q' + (t === 'out' ? ' o' : '') + '">' + (t === 'out' ? '−' : '') + fmtKg(r.netWeightKg) + 'kg</span>' +
+    '</div>').join('');
+}
+
+/* ---------- 판에서 바로 입력 ---------- */
+function quickEntry(type) {
+  F.type = (type === 'out' ? 'out' : 'in');
+  setTab('input');
+  renderInput();
+  const el = $('#pickProduct');
+  if (el) {
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+    try { el.focus({ preventScroll: true }); } catch (e) { }
+  }
+  toast((F.type === 'in' ? '입고' : '출고') + ' 입력 · 제품을 고르면 재질·비중이 자동으로 적용됩니다');
+}
+
+function renderAggChips() {
+  const chips = filterChips(ui.filters).filter(c => !(c.k === 'range' && ui.mode !== 'period'));
+  $('#chipsAgg').innerHTML = chips.map(c => '<span class="afc">' + esc(c.label) + '<span data-clear-chip="' + c.k + '" role="button" aria-label="해제">×</span></span>').join('');
+  $('#fbAgg').textContent = activeFilterCount(ui.filters);
+}
+
+function bindClearChips() {
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-clear-chip]');
+    if (!el) return;
+    const k = el.dataset.clearChip;
+    const f = ui.filters;
+    if (k === 'range') { f.from = firstDay(monthStr()); f.to = todayStr(); f.preset = 'month'; f.preset = 'month'; }
+    if (k === 'material') f.materialId = '';
+    if (k === 'product') f.productId = '';
+    if (k === 'thicknesses') f.thicknesses = [];
+    if (k === 'colors') f.colors = [];
+    if (k === 'partner') f.partner = '';
+    saveFilters(); renderBoards(); renderAgg();
+  });
+}
+
+/* ========================================================================
+   기록 수정 · 삭제
+   ======================================================================== */
+function findRecord(id) {
+  return db.inbounds.find(r => r.id === id) || db.outbounds.find(r => r.id === id) || null;
+}
+
+function openRecordEditor(id) {
+  const r = findRecord(id); if (!r) return;
+  const mats = db.materials.slice();
+  const m = matById(r.materialId);
+  const prods = db.products.filter(p => p.materialId === r.materialId);
+  const cur = {
+    type: r.type, date: r.date, partner: r.partner || '',
+    productId: r.productId, materialId: r.materialId,
+    thickness: +r.thickness, color: r.color, widthMm: +r.widthMm,
+    weightKg: +r.netWeightKg, areaM2: +r.areaM2, lengthM: +r.lengthM, source: 'weight',
+    memo: r.memo || '', gross: +r.grossWeightKg || +r.netWeightKg, core: +r.coreWeightKg || 0
+  };
+  const hasProduct = prods.some(p => p.id === r.productId);
+
+  const body =
+    '<div class="seg" id="erSeg" style="margin-bottom:14px">' +
+      '<button class="s' + (r.type === 'in' ? ' on' : '') + '" data-t="in">입고</button>' +
+      '<button class="s out' + (r.type === 'out' ? ' on' : '') + '" data-t="out">출고</button>' +
+    '</div>' +
+    '<div class="fgrid">' +
+      '<label class="full"><span>제품</span><select class="inp" id="erProd">' +
+        (hasProduct ? '' : '<option value="">' + esc(r.productName + ' (' + r.materialName + ', 기록 당시)') + '</option>') +
+        prods.map(p => '<option value="' + esc(p.id) + '"' + (p.id === r.productId ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') +
+        (hasProduct ? '<option value="">기록 당시 제품으로 유지</option>' : '') +
+      '</select></label>' +
+      '<label><span>두께 (mm)</span><input class="inp" id="erThick" inputmode="decimal" value="' + esc(r.thickness) + '"></label>' +
+      '<label><span>색상</span><input class="inp" id="erColor" value="' + esc(r.color) + '" list="erColorList">' +
+        '<datalist id="erColorList">' + (prods.find(p => p.id === r.productId) || { colors: [] }).colors.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></label>' +
+      '<label><span>판폭 (mm)</span><input class="inp" id="erWidth" inputmode="numeric" value="' + esc(r.widthMm) + '"></label>' +
+      '<label><span>날짜</span><input class="inp" type="date" id="erDate" value="' + esc(r.date) + '"></label>' +
+      '<label class="full"><span>업체</span><input class="inp" id="erPartner" value="' + esc(r.partner || '') + '"></label>' +
+    '</div>' +
+    '<div class="conv mt12"><div class="tri">' +
+      '<div class="kf"><div class="k"><span>무게</span><em>kg</em></div><input id="erWeight" inputmode="decimal" value="' + r3(r.netWeightKg) + '"></div>' +
+      '<div class="kf"><div class="k"><span>면적</span><em>㎡</em></div><input id="erArea" inputmode="decimal" value="' + r3(r.areaM2) + '"></div>' +
+      '<div class="kf"><div class="k"><span>길이</span><em>m</em></div><input id="erLen" inputmode="decimal" value="' + r3(r.lengthM) + '"></div>' +
+    '</div><div class="fx" id="erFx"></div></div>' +
+    '<div class="fgrp mt12"><div class="lbl"><span>비고</span></div><textarea class="inp" id="erMemo" rows="1">' + esc(r.memo || '') + '</textarea></div>';
+
+  openSheet({
+    title: '기록 수정', sub: r.productName + ' ' + (+r.thickness) + 'T ' + r.color,
+    body,
+    footer: '<button class="btn ghost" id="erDel" style="flex:0 0 46px;color:#b42318">✕</button><button class="btn" id="erSave" data-testid="save-record">저장</button>',
+    onMount(node) {
+      const basis = () => {
+        const mid = (prods.find(p => p.id === node.querySelector('#erProd').value) || {}).materialId || cur.materialId;
+        const mm = matById(mid) || m;
+        return basisOf(mm, num(node.querySelector('#erThick').value), num(node.querySelector('#erWidth').value));
+      };
+      const recalc = src => {
+        const b = basis();
+        const inputs = { weight: node.querySelector('#erWeight'), area: node.querySelector('#erArea'), len: node.querySelector('#erLen') };
+        const v = num(inputs[src].value);
+        if (!b || v === null || v <= 0) return;
+        const met = metricsFrom(src, v, b);
+        if (!met) return;
+        if (src !== 'weight') inputs.weight.value = r3(met.netWeightKg);
+        if (src !== 'area') inputs.area.value = r3(met.areaM2);
+        if (src !== 'len') inputs.len.value = r3(met.lengthM);
+        node.querySelector('#erFx').innerHTML = '1㎡ = <b>' + nf(r3(b.thickness * b.sg), 2) + 'kg</b> · 판폭 ' + nf(num(node.querySelector('#erWidth').value)) + 'mm';
+      };
+      ['#erWeight', '#erArea', '#erLen'].forEach((sel, i) => {
+        const src = ['weight', 'area', 'len'][i];
+        node.querySelector(sel).addEventListener('input', () => recalc(src));
+      });
+      node.querySelector('#erWidth').addEventListener('input', () => recalc('weight'));
+      node.querySelector('#erThick').addEventListener('input', () => recalc('weight'));
+      recalc('weight');
+
+      node.querySelectorAll('#erSeg [data-t]').forEach(b => b.addEventListener('click', () => {
+        cur.type = b.dataset.t;
+        node.querySelectorAll('#erSeg .s').forEach(x => x.classList.toggle('on', x.dataset.t === cur.type));
+      }));
+
+      node.querySelector('#erSave').addEventListener('click', () => {
+        const pid = node.querySelector('#erProd').value;
+        const p = prodById(pid);
+        const mm = matById(p ? p.materialId : cur.materialId) || m;
+        const th = num(node.querySelector('#erThick').value);
+        const width = num(node.querySelector('#erWidth').value);
+        const color = node.querySelector('#erColor').value.trim();
+        const net = num(node.querySelector('#erWeight').value);
+        const date = node.querySelector('#erDate').value;
+        if (!th || !width || !color || !net || !date) { toast('두께·색상·판폭·무게·날짜를 확인하세요.'); return; }
+        const b = basisOf(mm, th, width);
+        const met = b ? metricsFrom('weight', net, b) : null;
+        const target = cur.type === 'in' ? db.inbounds : db.outbounds;
+        const other = cur.type === 'in' ? db.outbounds : db.inbounds;
+        let rec = other.find(x => x.id === r.id);
+        if (rec) { other.splice(other.indexOf(rec), 1); }
+        else rec = target.find(x => x.id === r.id);
+        if (!rec) rec = r;
+        if (!target.includes(rec)) target.push(rec);
+        rec.type = cur.type; rec.date = date;
+        rec.partner = node.querySelector('#erPartner').value.trim();
+        rec.materialId = mm.id; rec.materialCode = mm.code; rec.materialName = mm.name; rec.specificGravity = +mm.sg;
+        rec.productId = p ? p.id : r.productId;
+        rec.productName = p ? p.name : r.productName;
+        rec.thickness = +th; rec.color = color; rec.colorHex = paletteOf(color); rec.widthMm = +width;
+        rec.netWeightKg = r3(net); rec.weightKg = r3(net);
+        rec.grossWeightKg = r3(net + (rec.coreWeightKg || 0));
+        rec.areaM2 = r3(met ? met.areaM2 : 0); rec.lengthM = r3(met ? met.lengthM : 0);
+        rec.key = recordKey(rec.productId, th, color);
+        rec.memo = node.querySelector('#erMemo').value.trim();
+        rec.updatedAt = nowISO();
+        saveDB(); closeSheet(node); renderAll();
+        toast('기록을 수정했습니다.');
+      });
+
+      node.querySelector('#erDel').addEventListener('click', () => {
+        closeSheet(node);
+        confirmSheet({ title: '기록 삭제', text: '이 ' + (r.type === 'in' ? '입고' : '출고') + ' 기록을 삭제할까요?', ok: '삭제', danger: true })
+          .then(ok => {
+            if (!ok) return;
+            db.inbounds = db.inbounds.filter(x => x.id !== r.id);
+            db.outbounds = db.outbounds.filter(x => x.id !== r.id);
+            saveDB(); renderAll(); toast('삭제했습니다.');
+          });
+      });
+    }
+  });
+}
+
+function deleteRecord(id) {
+  const r = findRecord(id); if (!r) return;
+  const d = dateParts(r.date);
+  confirmSheet({
+    title: '기록 삭제',
+    text: d.md + ' · ' + esc(r.partner || '업체 미지정') + ' · ' + esc(r.productName + ' ' + (+r.thickness) + 'T ' + r.color) + '<br>' + fmtKg(r.netWeightKg) + 'kg 기록을 삭제할까요?',
+    ok: '삭제', danger: true
+  }).then(ok => {
+    if (!ok) return;
+    db.inbounds = db.inbounds.filter(x => x.id !== id);
+    db.outbounds = db.outbounds.filter(x => x.id !== id);
+    saveDB(); renderAll(); toast('삭제했습니다.');
+  });
+}
+
+/* ========================================================================
+   공통 필터 시트
+   ======================================================================== */
+function openFilterSheet() {
+  const f = ui.filters;
+  const copy = JSON.parse(JSON.stringify(f));
+  const mats = db.materials.slice().sort((a, b) => a.code.localeCompare(b.code));
+  const ths = distinctThicknesses();
+  const cols = distinctColors();
+  const ps = partners();
+
+  const body =
+    '<div class="fsec" style="margin-top:4px"><div class="lbl"><span>기간</span><span class="rt">목록 · 집계 공통</span></div>' +
+      '<div class="row"><input class="inp" type="date" id="fFrom" value="' + esc(copy.from) + '"><input class="inp" type="date" id="fTo" value="' + esc(copy.to) + '"></div>' +
+      '<div class="qbtns"><button class="chip mini' + (copy.preset === 'today' ? ' on' : '') + '" data-q="today">오늘</button>' +
+      '<button class="chip mini' + (copy.preset === 'week' ? ' on' : '') + '" data-q="week">이번 주</button>' +
+      '<button class="chip mini' + (copy.preset === 'month' ? ' on' : '') + '" data-q="month">이번 달</button>' +
+      '<button class="chip mini' + (copy.preset === 'last' ? ' on' : '') + '" data-q="last">지난 달</button>' +
+      '<button class="chip mini' + (copy.preset === 'all' ? ' on' : '') + '" data-q="all">전체</button></div></div>' +
+    '<div class="fsec"><div class="lbl"><span>재질</span><span class="rt">1차 기준</span></div><div class="chips" id="fMats">' +
+      '<button class="chip mini' + (!copy.materialId ? ' on' : '') + '" data-m="">전체</button>' +
+      mats.map(m => '<button class="chip mini' + (copy.materialId === m.id ? ' on' : '') + '" data-m="' + esc(m.id) + '">' + esc(m.code + ' ' + m.name) + '</button>').join('') +
+    '</div></div>' +
+    '<div class="fsec"><div class="lbl"><span>제품명</span></div><select class="inp" id="fProd" style="height:42px"><option value="">전체 제품</option>' +
+      db.products.map(p => '<option value="' + esc(p.id) + '"' + (copy.productId === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') +
+    '</select></div>' +
+    '<div class="fsec"><div class="lbl"><span>두께</span><span class="rt">여러 개 선택 가능</span></div><div class="chips" id="fTh">' +
+      ths.map(t => '<button class="chip mini' + (copy.thicknesses.some(x => +x === +t) ? ' on' : '') + '" data-t="' + t + '">' + t + 'T</button>').join('') +
+      (ths.length ? '' : '<span class="hintline">등록된 두께가 없습니다.</span>') + '</div></div>' +
+    '<div class="fsec"><div class="lbl"><span>색상</span><span class="rt">여러 개 선택 가능</span></div><div class="chips" id="fCol">' +
+      cols.map(c => '<button class="chip mini' + (copy.colors.includes(c) ? ' on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') +
+      (cols.length ? '' : '<span class="hintline">등록된 색상이 없습니다.</span>') + '</div></div>' +
+    '<div class="fsec"><div class="lbl"><span>업체</span></div><select class="inp" id="fPartner" style="height:42px"><option value="">전체 업체</option>' +
+      ps.map(p => '<option value="' + esc(p) + '"' + (copy.partner === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('') +
+    '</select><div class="hintline">업체 필터는 입·출고 목록과 집계의 입고량·출고량에 적용됩니다. 재고량은 업체와 무관한 전체 재고입니다.</div></div>';
+
+  openSheet({
+    title: '필터', sub: '입고판 · 출고판 · 집계판에 같은 조건으로 열립니다',
+    body,
+    footer: '<button class="btn ghost" id="fReset" data-testid="filter-reset" style="flex:0 0 96px">초기화</button><button class="btn" id="fApply" data-testid="filter-apply">필터 적용</button>',
+    onMount(node) {
+      const q = node.querySelectorAll('[data-q]');
+      q.forEach(b => b.addEventListener('click', () => {
+        const v = b.dataset.q; copy.preset = v;
+        const t = new Date();
+        if (v === 'today') { copy.from = copy.to = todayStr(t); }
+        if (v === 'week') { const day = (t.getDay() + 6) % 7; const s = new Date(t); s.setDate(t.getDate() - day); copy.from = todayStr(s); copy.to = todayStr(t); }
+        if (v === 'month') { copy.from = firstDay(monthStr(t)); copy.to = todayStr(t); }
+        if (v === 'last') { const lm = addMonths(monthStr(t), -1); copy.from = firstDay(lm); copy.to = lastDay(lm); }
+        if (v === 'all') { copy.from = '2000-01-01'; copy.to = todayStr(t); }
+        node.querySelector('#fFrom').value = copy.from; node.querySelector('#fTo').value = copy.to;
+        q.forEach(x => x.classList.toggle('on', x === b));
+      }));
+      node.querySelectorAll('#fMats [data-m]').forEach(b => b.addEventListener('click', () => {
+        copy.materialId = b.dataset.m;
+        node.querySelectorAll('#fMats [data-m]').forEach(x => x.classList.toggle('on', x === b));
+      }));
+      node.querySelectorAll('#fTh [data-t]').forEach(b => b.addEventListener('click', () => {
+        const v = +b.dataset.t;
+        const i = copy.thicknesses.findIndex(x => +x === v);
+        if (i >= 0) copy.thicknesses.splice(i, 1); else copy.thicknesses.push(v);
+        b.classList.toggle('on');
+      }));
+      node.querySelectorAll('#fCol [data-c]').forEach(b => b.addEventListener('click', () => {
+        const c = b.dataset.c;
+        const i = copy.colors.indexOf(c);
+        if (i >= 0) copy.colors.splice(i, 1); else copy.colors.push(c);
+        b.classList.toggle('on');
+      }));
+      node.querySelector('#fApply').addEventListener('click', () => {
+        const from = node.querySelector('#fFrom').value || firstDay(monthStr());
+        const to = node.querySelector('#fTo').value || todayStr();
+        if (from > to) { toast('시작일이 종료일보다 늦습니다.'); return; }
+        copy.from = from; copy.to = to;
+        copy.productId = node.querySelector('#fProd').value;
+        copy.partner = node.querySelector('#fPartner').value;
+        if (!['today', 'week', 'month', 'last', 'all'].includes(copy.preset)) copy.preset = 'custom';
+        ui.filters = copy; ui.limitIn = 30; ui.limitOut = 30;
+        saveFilters(); closeSheet(node); renderBoards(); renderAgg();
+        toast('필터를 적용했습니다.');
+      });
+      node.querySelector('#fReset').addEventListener('click', () => {
+        ui.filters = defaultFilters(); saveFilters(); closeSheet(node); renderBoards(); renderAgg();
+        toast('필터를 초기화했습니다.');
+      });
+    }
+  });
+}
+
+/* 모드별 기준 */
+function aggBasis() {
+  const f = ui.filters;
+  if (ui.mode === 'current') return { from: '2000-01-01', to: todayStr(), asOf: todayStr(), label: '현재고', rangeLabel: '전체 누계 · 오늘 기준' };
+  if (ui.mode === 'closing') {
+    const m = ui.aggMonth;
+    return { from: firstDay(m), to: lastDay(m), asOf: lastDay(m), label: monthLabel(m) + ' 마감', rangeLabel: monthLabel(m) + ' (월말 기준)' };
+  }
+  return { from: f.from, to: f.to, asOf: f.to, label: presetLabel(f), rangeLabel: f.preset === 'all' ? '전체 기간' : (f.from + ' ~ ' + f.to) };
+}
+
+function aggregateRows() {
+  const f = ui.filters;
+  const basis = aggBasis();
+  const keys = allKeys();
+  const rows = [];
+  keys.forEach(k => {
+    if (!matchProductFilter(k, f)) return;
+    let inKg = 0, inM2 = 0, outKg = 0, outM2 = 0, inQty = 0, outQty = 0;
+    db.inbounds.forEach(r => {
+      if (r.key !== k.key || r.date < basis.from || r.date > basis.to) return;
+      if (f.partner && r.partner !== f.partner) return;
+      inKg += +r.netWeightKg || 0; inM2 += +r.areaM2 || 0; inQty += +r.quantity || 0;
+    });
+    db.outbounds.forEach(r => {
+      if (r.key !== k.key || r.date < basis.from || r.date > basis.to) return;
+      if (f.partner && r.partner !== f.partner) return;
+      outKg += +r.netWeightKg || 0; outM2 += +r.areaM2 || 0; outQty += +r.quantity || 0;
+    });
+    const bal = balanceOf(k.key, basis.asOf);
+    const q = rowIsQuantity(k);
+    if (q ? (inQty === 0 && outQty === 0 && bal.qty === 0) : (inKg === 0 && outKg === 0 && bal.kg === 0)) return;
+    rows.push(Object.assign({}, k, {
+      inKg: r3(inKg), inM2: r3(inM2), outKg: r3(outKg), outM2: r3(outM2),
+      stockKg: bal.kg, stockM2: bal.m2,
+      inQty: r3(inQty), outQty: r3(outQty), stockQty: bal.qty, unit: rowUnit(k)
+    }));
+  });
+  rows.sort((a, b) => (a.materialCode + a.productName + a.thickness + a.color).localeCompare(b.materialCode + b.productName + b.thickness + b.color, 'ko'));
+  return rows;
+}
+
+function renderAgg() {
+  if (!ui) return;
+  renderAggChips();
+  const basis = aggBasis();
+  const rows = aggregateRows();
+  const f = ui.filters;
+
+  $$('#aggModes .mode').forEach(b => b.classList.toggle('on', b.dataset.mode === ui.mode));
+  $('#closingRow').classList.toggle('hide', ui.mode !== 'closing');
+  $('#closingMonth').value = ui.aggMonth;
+  $('#aggTitle').textContent = ui.mode === 'closing' ? monthLabel(ui.aggMonth) + ' 마감 재고' : (ui.mode === 'current' ? '현재고' : '제품별 재고');
+  $('#aggRange').textContent = basis.rangeLabel + ' · ' + rows.length + '개 제품';
+  const totalKg = rows.reduce((s, r) => s + r.stockKg, 0);
+  $('#aggCount').textContent = '재고 ' + fmtKg(r3(totalKg)) + 'kg';
+  $('#aggSub').textContent = ui.mode === 'closing' ? (monthLabel(ui.aggMonth) + ' 마지막 날 기준') : (ui.mode === 'current' ? '오늘 기준 누계' : presetLabel(f) + ' 기준');
+  $('#aggNote').innerHTML = '무게·면적은 1차 비중 × 두께로 자동 환산됩니다. 입고 − 출고 = 재고.' +
+    (ui.mode === 'closing' ? ' <b>기준 월 마감 재고는 그 달 마지막 날까지의 기록과 월초 실사 보정을 반영하며, 기간 필터 대신 기준 월을 사용합니다.</b>' : '') +
+    (ui.mode === 'current' ? ' 현재고는 기간과 무관하게 전체 누계와 실사 보정을 반영합니다.' : '');
+
+  const sumInKg = r3(rows.reduce((s, r) => s + r.inKg, 0));
+  const sumInM2 = r3(rows.reduce((s, r) => s + r.inM2, 0));
+  const sumOutKg = r3(rows.reduce((s, r) => s + r.outKg, 0));
+  const sumOutM2 = r3(rows.reduce((s, r) => s + r.outM2, 0));
+  const sumStKg = r3(rows.reduce((s, r) => s + r.stockKg, 0));
+  const sumStM2 = r3(rows.reduce((s, r) => s + r.stockM2, 0));
+
+  const kbox = $('#aggKpis');
+  if (kbox) {
+    const unit = 'kg';
+    kbox.innerHTML =
+      '<div class="kpi accent"><div class="k">총 재고</div><div class="v">' + fmtKg(sumStKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumStM2) + ' ㎡ · ' + rows.length + '개 품목</div></div>' +
+      '<div class="kpi"><div class="k">' + esc(basis.label) + ' 입고</div><div class="v">' + fmtKg(sumInKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumInM2) + ' ㎡</div></div>' +
+      '<div class="kpi warn"><div class="k">' + esc(basis.label) + ' 출고</div><div class="v">' + (sumOutKg ? '−' : '') + fmtKg(sumOutKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumOutM2) + ' ㎡</div></div>' +
+      '<div class="kpi"><div class="k">조회 기준</div><div class="v" style="font-size:14px">' + esc(ui.mode === 'closing' ? monthLabel(ui.aggMonth) + ' 마감' : (ui.mode === 'current' ? '현재고' : presetLabel(f))) + '</div><div class="s">' + esc(basis.rangeLabel) + '</div></div>';
+  }
+
+  const body = $('#aggBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="4"><div class="empty"><b>표시할 제품이 없습니다</b>입고·출고를 기록하거나 필터를 조정하세요.</div></td></tr>';
+  } else {
+    body.innerHTML = rows.map(r =>
+      '<tr data-testid="agg-row-' + esc(r.key) + '">' +
+        '<td class="pn"><span class="pname"><i class="tagm">' + esc(r.materialName) + '</i>' + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) + '</span>' +
+          '<span class="pmeta">' + (rowIsQuantity(r) ? ('단순 수량 · 단위 ' + esc(rowUnit(r))) : ('비중 ' + esc(r.sg) + ' · 두께 ' + (+r.thickness) + 'T · 판폭 ' + nf(r.widthMm) + 'mm')) + '</span></td>' +
+        '<td class="r">' + aggAmount(r, r.inKg, r.inM2, r.inQty, false) + '</td>' +
+        '<td class="r">' + aggAmount(r, r.outKg, r.outM2, r.outQty, true) + '</td>' +
+        '<td class="r" style="color:' + (r.stockKg < 0 ? '#b42318' : '') + '">' + aggAmount(r, r.stockKg, r.stockM2, r.stockQty, false) + '</td>' +
+      '</tr>').join('') +
+      '<tr class="sumrow"><td><span class="pname">합계</span><span class="pmeta">' + rows.length + '개 품목' + totalQtyText(rows) + '</span></td>' +
+        '<td class="r">' + aggAmount({ trackingMode: 'converted' }, sumInKg, sumInM2, 0, false) + '</td>' +
+        '<td class="r">' + aggAmount({ trackingMode: 'converted' }, sumOutKg, sumOutM2, 0, true) + '</td>' +
+        '<td class="r" style="color:#1d4ed8">' + aggAmount({ trackingMode: 'converted' }, sumStKg, sumStM2, 0, false) + '</td></tr>';
+  }
+
+  const cards = $('#aggCards');
+  if (!rows.length) {
+    cards.innerHTML = '<div class="empty"><b>표시할 제품이 없습니다</b>입고·출고를 기록하거나 필터를 조정하세요.</div>';
+  } else {
+    cards.innerHTML = rows.map(r =>
+      '<div class="acard" data-testid="agg-card-' + esc(r.key) + '">' +
+        '<div class="ah"><div style="min-width:0"><span class="pname"><i class="tagm">' + esc(r.materialName) + '</i>' + esc(r.productName) + '</span>' +
+          '<span class="pmeta">' + (rowIsQuantity(r) ? ('단순 수량 · ' + esc(rowUnit(r))) : ((+r.thickness) + 'T · ' + esc(r.color) + ' · 판폭 ' + nf(r.widthMm) + 'mm')) + '</span></div>' +
+          '<div class="r"><div class="qn" style="color:#1d4ed8">' + aggAmount(r, r.stockKg, r.stockM2, r.stockQty, false) + '</div></div></div>' +
+        '<div style="margin-top:8px">' +
+          '<div class="g"><span>입고량</span><b>' + aggAmountText(r, r.inKg, r.inM2, r.inQty, false) + '</b></div>' +
+          '<div class="g"><span>출고량</span><b>' + aggAmountText(r, r.outKg, r.outM2, r.outQty, true) + '</b></div>' +
+          '<div class="g stock"><span>재고량</span><b>' + aggAmountText(r, r.stockKg, r.stockM2, r.stockQty, false) + '</b></div>' +
+        '</div></div>').join('') +
+      '<div class="acard" style="background:#f8fafc"><div class="ah"><div><span class="pname">합계</span><span class="pmeta">' + rows.length + '개 품목' + totalQtyText(rows) + '</span></div>' +
+        '<div class="r"><div class="qn" style="color:#1d4ed8">' + fmtKg(sumStKg) + '<i>kg</i></div><div class="qn2">' + fmtM2(sumStM2) + ' ㎡</div></div></div>' +
+        '<div style="margin-top:8px"><div class="g"><span>입고량</span><b>' + fmtKg(sumInKg) + ' kg · ' + fmtM2(sumInM2) + ' ㎡</b></div>' +
+        '<div class="g"><span>출고량</span><b>' + (sumOutKg ? '−' : '') + fmtKg(sumOutKg) + ' kg · ' + (sumOutM2 ? '−' : '') + fmtM2(sumOutM2) + ' ㎡</b></div></div></div>';
+  }
+
+  renderAuditHistory();
+}
+
+/* ========================================================================
+   재고 실사 (stocktake)
+   ======================================================================== */
+function renderAuditHistory() {
+  const box = $('#auditList');
+  if (!box) return;
+  const list = db.stocktakes.slice().sort((a, b) => (b.countedDate || '').localeCompare(a.countedDate || ''));
+  if (!list.length) {
+    box.innerHTML = '<div class="empty" style="padding:18px 6px"><b>실사 기록이 없습니다</b>월초에 적재대 재고를 확인하고 장부와 차이를 보정하세요.</div>';
+    $('#auditSub').textContent = '월초 실사로 장부 수량을 실제 수량에 맞춥니다';
+    return;
+  }
+  $('#auditSub').textContent = list.length + '건 보관 · 기준 월 / 실사 날짜별로 다시 볼 수 있습니다';
+  box.innerHTML = list.map(a => {
+    const n = a.items.filter(i => i.countedWeightKg !== null && i.countedWeightKg !== undefined).length;
+    const diffKg = r3(a.items.reduce((s, i) => s + (+i.diffWeightKg || 0), 0));
+    const diffM2 = r3(a.items.reduce((s, i) => s + (+i.diffAreaM2 || 0), 0));
+    const cls = diffKg > 0 ? 'plus' : diffKg < 0 ? 'minus' : 'zero';
+    return '<div class="arow" data-audit="' + esc(a.id) + '" data-testid="audit-row-' + esc(a.id) + '">' +
+      '<div class="am"><b>' + esc(a.targetMonth) + '</b><em>실사 ' + esc(a.countedDate.slice(5)) + '</em></div>' +
+      '<div class="ai"><b>' + monthLabel(a.targetMonth) + ' 마감 실사 · ' + n + '건 보정</b><span>' + esc(a.memo || '재고 실사') + ' · ' + (a.countedDate ? dateParts(a.countedDate).md : '') + '</span></div>' +
+      '<div class="ad ' + cls + '">' + (diffKg > 0 ? '+' : '') + fmtKg(diffKg) + ' kg<em>' + (diffM2 > 0 ? '+' : '') + fmtM2(diffM2) + ' ㎡</em></div>' +
+    '</div>';
+  }).join('');
+  box.querySelectorAll('[data-audit]').forEach(el => el.addEventListener('click', () => openAuditDetail(el.dataset.audit)));
+}
+
+function auditBookRows(targetMonth, countedDate) {
+  const map = new Map();
+  allKeys().forEach(k => map.set(k.key, k));
+  productCombos().forEach(k => { if (!map.has(k.key)) map.set(k.key, k); });
+  const out = [];
+  map.forEach(k => {
+    const bal = balanceOf(k.key, countedDate);
+    out.push(Object.assign({}, k, { bookKg: bal.kg, bookM2: bal.m2 }));
+  });
+  out.sort((a, b) => (a.materialCode + a.productName + a.thickness + a.color).localeCompare(b.materialCode + b.productName + b.thickness + b.color, 'ko'));
+  return out;
+}
+
+function openAuditSheet() {
+  const today = todayStr();
+  const defMonth = ui.aggMonth || addMonths(monthStr(), -1);
+  const state = { targetMonth: defMonth, countedDate: today, memo: '', values: {} };
+  let rows = [];
+
+  const body =
+    '<div class="fgrid">' +
+      '<label><span>기준 월</span><input class="inp" type="month" id="auMonth" data-testid="audit-month" value="' + esc(state.targetMonth) + '"></label>' +
+      '<label><span>실사 날짜</span><input class="inp" type="date" id="auDate" data-testid="audit-date" value="' + esc(today) + '"></label>' +
+      '<label class="full"><span>비고 (선택)</span><input class="inp" id="auMemo" placeholder="예: 12월 2일 적재대 실사"></label>' +
+    '</div>' +
+    '<div class="note mt12"><i class="i">i</i><span><b>기준 월</b>은 마감할 달, <b>실사 날짜</b>는 실제로 세어 본 날입니다. 예) 12월 2일에 11월 말 기준 실사 → 기준 월 2026-11, 실사 날짜 2026-12-02.</span></div>' +
+    '<div class="lbl mt16"><span>품목별 실사</span><span class="rt">실제 무게만 입력하면 차이가 자동 계산됩니다</span></div>' +
+    '<div id="auRows"></div>' +
+    '<div class="audsum"><span>보정 합계</span><span id="auSum"><b>0 kg</b> · 0 ㎡</span></div>' +
+    '<div class="hintline">비워 둔 품목은 장부 수량 그대로 둡니다. 저장하면 기준 월 재고가 실제 수량으로 보정되고 이력에 남습니다.</div>';
+
+  openSheet({
+    title: '재고 실사', sub: '기준 월과 실사 날짜를 함께 저장합니다',
+    body,
+    footer: '<button class="btn ghost" data-close="1">취소</button><button class="btn" id="auSave" data-testid="audit-save">실사 저장</button>',
+    onMount(node) {
+      const rowsBox = node.querySelector('#auRows');
+      const paintRows = () => {
+        rows = auditBookRows(state.targetMonth, state.countedDate);
+        if (!rows.length) {
+          rowsBox.innerHTML = '<div class="empty"><b>실사할 품목이 없습니다</b>먼저 제품을 등록하고 입·출고를 기록하세요.</div>';
+          return;
+        }
+        rowsBox.innerHTML = rows.map(r => {
+          const v = state.values[r.key];
+          const counted = v && v.kg !== null && v.kg !== undefined ? v.kg : null;
+          const diff = counted === null ? null : r3(counted - r.bookKg);
+          const cls = diff === null ? '' : diff > 0 ? 'plus' : diff < 0 ? 'minus' : 'zero';
+          const colorTxt = counted === null ? '장부 유지' : (diff > 0 ? '+' : '') + fmtKg(diff) + 'kg';
+          return '<div class="audrow" data-key="' + esc(r.key) + '">' +
+            '<div class="ah"><div style="min-width:0"><div class="an"><i class="tagm">' + esc(r.materialName) + '</i>' + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) + '</div>' +
+              '<div class="ab">장부 ' + fmtKg(r.bookKg) + ' kg · ' + fmtM2(r.bookM2) + ' ㎡ · 판폭 ' + nf(r.widthMm) + 'mm</div></div>' +
+              '<div class="dif ' + cls + '">' + colorTxt + '</div></div>' +
+            '<div class="ai"><label><span>실제 무게(kg)</span><input class="auKg" data-key="' + esc(r.key) + '" inputmode="decimal" placeholder="미입력" value="' + (counted === null ? '' : counted) + '"></label>' +
+              '<label><span>실제 면적(㎡)</span><input class="auM2" data-key="' + esc(r.key) + '" inputmode="decimal" placeholder="자동" value="' + (v && v.m2 !== null && v.m2 !== undefined ? v.m2 : '') + '"></label></div>' +
+          '</div>';
+        }).join('');
+        bindRowInputs();
+      };
+      const autoArea = (key, kg) => {
+        const r = rows.find(x => x.key === key); if (!r) return null;
+        if (!r.sg || !r.thickness || kg === null) return null;
+        return r3(kg / (r.thickness * r.sg));
+      };
+      const updateSum = () => {
+        let kg = 0, m2 = 0, n = 0;
+        Object.keys(state.values).forEach(k => {
+          const v = state.values[k];
+          if (v.kg === null || v.kg === undefined) return;
+          const r = rows.find(x => x.key === k); if (!r) return;
+          const m = v.m2 === null || v.m2 === undefined ? autoArea(k, v.kg) : v.m2;
+          kg += (v.kg - r.bookKg); m2 += ((m || 0) - r.bookM2); n++;
+        });
+        node.querySelector('#auSum').innerHTML = '<b>' + (kg > 0 ? '+' : '') + fmtKg(r3(kg)) + ' kg</b> · ' + (m2 > 0 ? '+' : '') + fmtM2(r3(m2)) + ' ㎡ <span style="color:#8a93a2;font-weight:600">(' + n + '건)</span>';
+      };
+      const bindRowInputs = () => {
+        rowsBox.querySelectorAll('.auKg').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const key = inp.dataset.key;
+            const kg = num(inp.value);
+            state.values[key] = state.values[key] || {};
+            state.values[key].kg = kg;
+            const m2inp = rowsBox.querySelector('.auM2[data-key="' + cssEsc(key) + '"]');
+            if (kg !== null) {
+              const a = autoArea(key, kg);
+              state.values[key].m2 = a;
+              if (m2inp) m2inp.value = a === null ? '' : a;
+            } else { state.values[key].m2 = null; if (m2inp) m2inp.value = ''; }
+            const r = rows.find(x => x.key === key);
+            if (r) {
+              const dif = kg === null ? null : r3(kg - r.bookKg);
+              const el = inp.closest('.audrow').querySelector('.dif');
+              el.className = 'dif ' + (dif === null ? '' : dif > 0 ? 'plus' : dif < 0 ? 'minus' : 'zero');
+              el.textContent = dif === null ? '장부 유지' : (dif > 0 ? '+' : '') + fmtKg(dif) + 'kg';
+            }
+            updateSum();
+          });
+        });
+        rowsBox.querySelectorAll('.auM2').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const key = inp.dataset.key;
+            state.values[key] = state.values[key] || {};
+            state.values[key].m2 = num(inp.value);
+            updateSum();
+          });
+        });
+      };
+      const repaint = () => { paintRows(); updateSum(); };
+      node.querySelector('#auMonth').addEventListener('change', e => { state.targetMonth = e.target.value || defMonth; repaint(); });
+      node.querySelector('#auMonth').addEventListener('input', e => { state.targetMonth = e.target.value || defMonth; });
+      node.querySelector('#auDate').addEventListener('change', e => { state.countedDate = e.target.value || today; repaint(); });
+      node.querySelector('#auDate').addEventListener('input', e => { state.countedDate = e.target.value || today; });
+      node.querySelector('#auMemo').addEventListener('input', e => { state.memo = e.target.value; });
+      repaint();
+
+      node.querySelector('#auSave').addEventListener('click', () => {
+        const targetMonth = node.querySelector('#auMonth').value;
+        const countedDate = node.querySelector('#auDate').value;
+        if (!targetMonth) { toast('기준 월을 선택하세요.'); return; }
+        if (!countedDate) { toast('실사 날짜를 입력하세요.'); return; }
+        const items = rows.map(r => {
+          const v = state.values[r.key] || {};
+          const counted = (v.kg === null || v.kg === undefined) ? null : r3(v.kg);
+          const countedM2 = counted === null ? null : (v.m2 === null || v.m2 === undefined ? autoArea(r.key, counted) : r3(v.m2));
+          return {
+            key: r.key, productId: r.productId, materialId: r.materialId, materialCode: r.materialCode, materialName: r.materialName,
+            productName: r.productName, thickness: r.thickness, color: r.color, colorHex: r.colorHex, sg: r.sg, widthMm: r.widthMm,
+            bookWeightKg: r.bookKg, bookAreaM2: r.bookM2,
+            countedWeightKg: counted, countedAreaM2: countedM2,
+            diffWeightKg: counted === null ? null : r3(counted - r.bookKg),
+            diffAreaM2: counted === null ? null : r3((countedM2 || 0) - r.bookM2),
+            countedQuantity: null, diffQuantity: null,
+            memo: ''
+          };
+        }).filter(i => i.countedWeightKg !== null);
+        if (!items.length) { toast('실제 수량을 하나 이상 입력하세요.'); return; }
+        const t = nowISO();
+        const rec = {
+          id: uid('stk'), kind: 'monthly', tableType: 'manual', rackSnapshotId: null,
+          targetMonth, countedDate, memo: state.memo.trim() || '재고 실사',
+          source: 'manual', createdAt: t, updatedAt: t,
+          totalDiffWeightKg: r3(items.reduce((s, i) => s + i.diffWeightKg, 0)),
+          totalDiffAreaM2: r3(items.reduce((s, i) => s + i.diffAreaM2, 0)),
+          items
+        };
+        db.stocktakes.push(rec);
+        saveDB(); closeSheet(node);
+        ui.aggMonth = targetMonth;
+        renderAll();
+        toast('실사를 저장했습니다 · ' + items.length + '건 보정');
+      });
+    }
+  });
+}
+
+function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
+
+function openAuditDetail(id) {
+  const a = db.stocktakes.find(x => x.id === id); if (!a) return;
+  const n = a.items.filter(i => i.countedWeightKg !== null && i.countedWeightKg !== undefined).length;
+  const rows = a.items.map(i =>
+    '<tr><td><b>' + esc(i.productName) + ' ' + (+i.thickness) + 'T ' + esc(i.color) + '</b><span class="sm">' + esc(i.materialName) + ' · ' + nf(i.widthMm) + 'mm</span></td>' +
+      '<td>' + fmtKg(i.bookWeightKg) + '</td><td><b>' + fmtKg(i.countedWeightKg) + '</b></td>' +
+      '<td style="color:' + ((i.diffWeightKg || 0) > 0 ? '#0b7a55' : (i.diffWeightKg || 0) < 0 ? '#b42318' : '#8a93a2') + '">' + ((i.diffWeightKg || 0) > 0 ? '+' : '') + fmtKg(i.diffWeightKg || 0) + '</td></tr>').join('');
+  openSheet({
+    title: '실사 상세', sub: monthLabel(a.targetMonth) + ' 기준 · 실사 ' + a.countedDate,
+    body:
+      '<dl class="kv"><dt>기준 월</dt><dd>' + esc(a.targetMonth) + ' (' + esc(monthLabel(a.targetMonth)) + ')</dd>' +
+      '<dt>실사 날짜</dt><dd>' + esc(a.countedDate) + '</dd>' +
+      '<dt>보정 품목</dt><dd>' + n + '건</dd>' +
+      '<dt>보정 합계</dt><dd>' + ((a.totalDiffWeightKg || 0) > 0 ? '+' : '') + fmtKg(a.totalDiffWeightKg || 0) + ' kg · ' + ((a.totalDiffAreaM2 || 0) > 0 ? '+' : '') + fmtM2(a.totalDiffAreaM2 || 0) + ' ㎡</dd>' +
+      '<dt>비고</dt><dd>' + esc(a.memo || '—') + '</dd></dl>' +
+      '<table class="dtable"><thead><tr><th>품목</th><th>장부(kg)</th><th>실사(kg)</th><th>차이</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="hintline">실사 데이터는 JSON 백업에 함께 저장됩니다. ' + esc((a.createdAt || '').slice(0, 10)) + ' 저장.</div>',
+    footer: '<button class="btn ghost" id="adDel" style="flex:0 0 48px;color:#b42318">✕</button><button class="btn" data-close="1">닫기</button>',
+    onMount(node) {
+      node.querySelector('#adDel').addEventListener('click', () => {
+        closeSheet(node);
+        confirmSheet({ title: '실사 기록 삭제', text: monthLabel(a.targetMonth) + ' 기준 실사 기록을 삭제할까요?<br>이 실사의 보정이 재고에서 빠집니다.', ok: '삭제', danger: true })
+          .then(ok => {
+            if (!ok) return;
+            db.stocktakes = db.stocktakes.filter(x => x.id !== a.id);
+            saveDB(); renderAll(); toast('실사 기록을 삭제했습니다.');
+          });
+      });
+    }
+  });
+}
+
+/* ========================================================================
+   엑셀 (.xlsx) — 외부 라이브러리 없이 생성
+   ======================================================================== */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+const te = new TextEncoder();
+function zipStore(files) {
+  const chunks = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() / 2)) & 0xFFFF;
+  const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+
+  files.forEach(f => {
+    const name = te.encode(f.name);
+    const data = f.data;
+    const crc = crc32(data);
+    const lh = new Uint8Array(30 + name.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0x0800, true); // UTF-8
+    dv.setUint16(8, 0, true);      // store
+    dv.setUint16(10, dosTime, true);
+    dv.setUint16(12, dosDate, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true);
+    dv.setUint32(22, data.length, true);
+    dv.setUint16(26, name.length, true);
+    dv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    chunks.push(lh, data);
+
+    const cd = new Uint8Array(46 + name.length);
+    const cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cd.set(name, 46);
+    central.push(cd);
+    offset += lh.length + data.length;
+  });
+
+  const centralSize = central.reduce((s, c) => s + c.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  const all = chunks.concat(central, [end]);
+  const total = all.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(total);
+  let p = 0;
+  all.forEach(c => { out.set(c, p); p += c.length; });
+  return out;
+}
+
+function xmlEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+}
+
+function colName(i) {
+  let s = '';
+  i++;
+  while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+  return s;
+}
+
+function sheetXml(rows) {
+  const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 1);
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>' +
+    '<cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/>' +
+    '<col min="3" max="3" width="10" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/>' +
+    '<col min="5" max="5" width="24" customWidth="1"/><col min="6" max="9" width="11" customWidth="1"/>' +
+    '<col min="10" max="16" width="13" customWidth="1"/></cols><sheetData>';
+  rows.forEach((row, ri) => {
+    x += '<row r="' + (ri + 1) + '">';
+    row.forEach((cell, ci) => {
+      const ref = colName(ci) + (ri + 1);
+      if (cell === null || cell === undefined || cell === '') {
+        // 빈 셀은 생략
+      } else if (typeof cell === 'number' && isFinite(cell)) {
+        x += '<c r="' + ref + '"' + (ri === 0 ? ' s="1"' : '') + '><v>' + cell + '</v></c>';
+      } else if (typeof cell === 'object' && cell && cell.n !== undefined) {
+        x += '<c r="' + ref + '"' + (ri === 0 ? ' s="1"' : '') + '><v>' + cell.n + '</v></c>';
+      } else {
+        x += '<c r="' + ref + '" t="inlineStr"' + (ri === 0 ? ' s="1"' : '') + '><is><t xml:space="preserve">' + xmlEsc(cell) + '</t></is></c>';
+      }
+    });
+    x += '</row>';
+  });
+  return x + '</sheetData><autoFilter ref="A1:' + colName(maxCols - 1) + rows.length + '"/></worksheet>';
+}
+
+function buildXlsxBlob(sheets) {
+  const t = nowISO();
+  const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') +
+    '</Types>';
+
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    '</Relationships>';
+
+  const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets>' + sheets.map((s, i) => '<sheet name="' + xmlEsc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>';
+
+  const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') +
+    '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+
+  const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts>' +
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+    '<dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>' +
+    '</styleSheet>';
+
+  const files = [
+    { name: '[Content_Types].xml', data: te.encode(ct) },
+    { name: '_rels/.rels', data: te.encode(rels) },
+    { name: 'xl/workbook.xml', data: te.encode(workbook) },
+    { name: 'xl/_rels/workbook.xml.rels', data: te.encode(wbRels) },
+    { name: 'xl/styles.xml', data: te.encode(styles) }
+  ];
+  sheets.forEach((s, i) => files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: te.encode(sheetXml(s.rows)) }));
+  const bytes = zipStore(files);
+  return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+}
+
+function buildExcelSheets() {
+  const f = ui.filters;
+  const inRecs = db.inbounds.filter(r => matchFilter(r, f)).sort((a, b) => a.date.localeCompare(b.date));
+  const outRecs = db.outbounds.filter(r => matchFilter(r, f)).sort((a, b) => a.date.localeCompare(b.date));
+
+  const head = ['날짜', '업체', '재질코드', '재질명', '제품명', '두께(mm)', '색상', '판폭(mm)', '무게(kg)', '면적(㎡)', '길이(m)', '비고'];
+  const recRows = arr => arr.map(r => [r.date, r.partner || '', r.materialCode || '', r.materialName || '', r.productName,
+    +r.thickness, r.color, +r.widthMm, r3(r.netWeightKg), r3(r.areaM2), r3(r.lengthM), r.memo || '']);
+  const total = arr => ['합계', '', '', '', '', '', '', '', r3(arr.reduce((s, r) => s + (+r.netWeightKg || 0), 0)),
+    r3(arr.reduce((s, r) => s + (+r.areaM2 || 0), 0)), r3(arr.reduce((s, r) => s + (+r.lengthM || 0), 0)), ''];
+
+  const inRows = [head].concat(recRows(inRecs), inRecs.length ? [total(inRecs)] : []);
+  const outRows = [head].concat(recRows(outRecs), outRecs.length ? [total(outRecs)] : []);
+
+  const aggRows = aggregateRows();
+  const aggHead = ['제품종류', '재질', '두께(mm)', '색상', '입고량(kg)', '입고면적(㎡)', '출고량(kg)', '출고면적(㎡)', '재고량(kg)', '재고면적(㎡)', '비중', '판폭(mm)', '입고수량', '출고수량', '재고수량', '단위'];
+  const aggData = aggRows.map(r => [r.productName, r.materialName, +r.thickness, r.color, r3(r.inKg), r3(r.inM2), r3(r.outKg), r3(r.outM2), r3(r.stockKg), r3(r.stockM2), r.sg, +r.widthMm,
+    r3(r.inQty || 0), r3(r.outQty || 0), r3(r.stockQty || 0), rowUnit(r)]);
+  const aggTot = ['합계', '', '', '', r3(aggRows.reduce((s, r) => s + r.inKg, 0)), r3(aggRows.reduce((s, r) => s + r.inM2, 0)),
+    r3(aggRows.reduce((s, r) => s + r.outKg, 0)), r3(aggRows.reduce((s, r) => s + r.outM2, 0)),
+    r3(aggRows.reduce((s, r) => s + r.stockKg, 0)), r3(aggRows.reduce((s, r) => s + r.stockM2, 0)), '', '', '', '', '', ''];
+  const basis = aggBasis();
+  const aggSheetRows = [aggHead].concat(aggData);
+  if (aggData.length) aggSheetRows.push(aggTot);
+  aggSheetRows.push([]);
+  aggSheetRows.push(['조회 기준', basis.label + ' / ' + basis.rangeLabel, '', '내보낸 날짜', todayStr()]);
+
+  return [
+    { name: '입고', rows: inRows },
+    { name: '출고', rows: outRows },
+    { name: '집계', rows: aggSheetRows }
+  ];
+}
+
+function exportExcel() {
+  try {
+    const sheets = buildExcelSheets();
+    const blob = buildXlsxBlob(sheets);
+    const name = '자재재고_' + todayStr().replace(/-/g, '') + '.xlsx';
+    downloadBlob(blob, name);
+    toast('엑셀(.xlsx) 3시트를 내보냈습니다 · 입고 ' + db.inbounds.filter(r => matchFilter(r, ui.filters)).length + '건 / 출고 ' + db.outbounds.filter(r => matchFilter(r, ui.filters)).length + '건');
+  } catch (e) {
+    console.error(e);
+    toast('엑셀 파일을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  }
+}
+
+/* ========================================================================
+   설정 · JSON 백업/복원
+   ======================================================================== */
+function handleRestoreFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      const data = parsed && parsed.data ? parsed.data : parsed;
+      if (!data || !Array.isArray(data.materials)) throw new Error('형식이 맞지 않습니다.');
+      const counts = {
+        m: (data.materials || []).length, p: (data.products || []).length,
+        i: (data.inbounds || []).length, o: (data.outbounds || []).length, s: (data.stocktakes || []).length
+      };
+      confirmSheet({
+        title: 'JSON 백업 복원',
+        text: '이 기기의 데이터를 백업 파일로 바꿉니다.<br>재질 ' + counts.m + '개 · 제품 ' + counts.p + '개 · 입고 ' + counts.i + '건 · 출고 ' + counts.o + '건 · 실사 ' + counts.s + '건',
+        ok: '복원', danger: true
+      }).then(ok => {
+        if (!ok) return;
+        db = normalizeDB(data);
+        saveDB(true);
+        closeAllSheets();
+        renderAll();
+        toast('백업을 복원했습니다.');
+      });
+    } catch (e) {
+      console.error(e);
+      toast('복원하지 못했습니다. 자재 재고 백업 JSON 파일인지 확인하세요.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ========================================================================
+   전체 렌더 · 이벤트
+   ======================================================================== */
+function setTab(name) {
+  ui.tab = name;
+  $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  ['input'].concat(['in', 'out', 'agg']).forEach(t => {
+    const v = $('#view-' + t);
+    if (v) v.classList.toggle('on', t === name);
+  });
+  if (name === 'input') renderInput();
+  if (name === 'in' || name === 'out') renderBoard(name);
+  if (name === 'agg') renderAgg();
+  window.scrollTo({ top: 0 });
+  try { localStorage.setItem(LS_UI, JSON.stringify({ tab: name, mode: ui.mode, aggMonth: ui.aggMonth })); } catch (e) { }
+}
+
+function renderAll() {
+  renderInput();
+  renderProductsMini();
+  renderRecent();
+  renderBoards();
+  renderAgg();
+  renderAuditHistory();
+}
+
+function bindEvents() {
+  $('#tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab);
+  });
+  $('#ioSeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-io]');
+    if (b) setFormType(b.dataset.io);
+  });
+  $('#pickProduct').addEventListener('click', openProductPicker);
+
+  document.addEventListener('click', e => {
+    const q = e.target.closest('[data-quick]');
+    if (q) { quickEntry(q.dataset.quick); return; }
+    const g = e.target.closest('[data-goto]');
+    if (g) { setTab(g.dataset.goto); return; }
+    const open = e.target.closest('[data-open]');
+    if (open) {
+      if (open.dataset.open === 'products') openProductsManager();
+      return;
+    }
+  });
+
+  $('#thickChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-thickness]'); if (!b) return;
+    F.thickness = +b.dataset.thickness;
+    renderInput(); recalcForm(F.source);
+    syncConvFields();
+  });
+  $('#colorChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-color]'); if (!b) return;
+    F.color = b.dataset.color;
+    renderInput();
+  });
+  $('#widthChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-width]'); if (!b) return;
+    F.widthMm = +b.dataset.width;
+    renderInput(); recalcForm(F.source); syncConvFields();
+  });
+  $('#widthCustom').addEventListener('input', e => {
+    const v = num(e.target.value);
+    if (v && v > 0) {
+      F.widthMm = v;
+      $$('#widthChips [data-width]').forEach(x => x.classList.toggle('on', +x.dataset.width === v));
+    }
+    recalcForm(F.source); syncConvFields();
+    const p2 = fProduct();
+    if (p2) $$('#widthChips [data-width]').forEach(x => x.classList.toggle('on', +x.dataset.width === +F.widthMm));
+    $('#widthHint').innerHTML = F.widthMm
+      ? '현재 판폭 <b>' + nf(F.widthMm) + 'mm</b>' + (p2 && p2.widths.some(w => +w === +F.widthMm) ? ' (규격)' : ' (비규격 직접 입력)')
+      : '판폭을 선택하거나 mm 단위로 직접 입력하세요.';
+  });
+  $('#widthCustom').addEventListener('blur', () => {
+    const v = num($('#widthCustom').value);
+    if (v && v > 0) { F.widthMm = v; renderInput(); }
+  });
+
+  ['weight', 'area', 'length'].forEach((k, i) => {
+    const id = ['cvWeight', 'cvArea', 'cvLen'][i];
+    $('#' + id).addEventListener('input', e => {
+      const v = num(e.target.value);
+      if (k === 'weight') F.weightKg = v;
+      if (k === 'area') F.areaM2 = v;
+      if (k === 'length') F.lengthM = v;
+      if (k === 'weight' && v !== null && F.coreOpen) {
+        const core = num($('#coreWeight').value) || 0;
+        $('#grossWeight').value = r3(v + core);
+      }
+      recalcForm(k);
+      syncConvFields();
+    });
+  });
+
+  $('#coreToggle').addEventListener('click', () => {
+    F.coreOpen = !F.coreOpen;
+    if (!F.coreOpen) {
+      const net = num($('#cvWeight').value);
+      F.weightKg = net; F.coreKg = 0;
+      recalcForm('weight');
+    }
+    renderCore();
+  });
+  ['#grossWeight', '#coreWeight'].forEach(sel => {
+    $(sel).addEventListener('input', () => {
+      const net = netFromCore();
+      if (net !== null) {
+        F.weightKg = net;
+        $('#cvWeight').value = String(net);
+        F.grossKg = num($('#grossWeight').value);
+        F.coreKg = num($('#coreWeight').value) || 0;
+        recalcForm('weight');
+      }
+      syncConvFields();
+    });
+  });
+
+  $('#partnerInput').addEventListener('input', e => { F.partner = e.target.value; });
+  $('#dateInput').addEventListener('change', e => { F.date = e.target.value || todayStr(); });
+  $('#dateInput').addEventListener('input', e => { F.date = e.target.value || todayStr(); });
+  $('#memoInput').addEventListener('input', e => { F.memo = e.target.value; });
+  $('#btnSubmit').addEventListener('click', submitMovement);
+
+  $('#qIn').addEventListener('input', e => { ui.qIn = e.target.value; ui.limitIn = 30; renderBoard('in'); });
+  $('#qOut').addEventListener('input', e => { ui.qOut = e.target.value; ui.limitOut = 30; renderBoard('out'); });
+
+  document.addEventListener('click', e => {
+    const f = e.target.closest('[data-filter]'); if (f) { openFilterSheet(); return; }
+    const more = e.target.closest('[data-more]');
+    if (more) {
+      if (more.dataset.more === 'in') { ui.limitIn = (ui.limitIn || 30) + 50; renderBoard('in'); }
+      else { ui.limitOut = (ui.limitOut || 30) + 50; renderBoard('out'); }
+      return;
+    }
+    const ed = e.target.closest('[data-edit-rec]');
+    if (ed) { openRecordEditor(ed.dataset.editRec); return; }
+    const del = e.target.closest('[data-del-rec]');
+    if (del) { deleteRecord(del.dataset.delRec); return; }
+    const ep = e.target.closest('[data-edit-product]');
+    if (ep) { openProductEditor(ep.dataset.editProduct); return; }
+  });
+
+  $('#aggModes').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]'); if (!b) return;
+    ui.mode = b.dataset.mode;
+    renderAgg();
+    try { localStorage.setItem(LS_UI, JSON.stringify({ tab: ui.tab, mode: ui.mode, aggMonth: ui.aggMonth })); } catch (err) { }
+  });
+  $('#closingMonth').addEventListener('change', e => {
+    ui.aggMonth = e.target.value || addMonths(monthStr(), -1);
+    renderAgg();
+  });
+  $('#closingMonth').addEventListener('input', e => {
+    if (e.target.value) { ui.aggMonth = e.target.value; }
+  });
+  $('#btnClosingApply').addEventListener('click', () => {
+    ui.aggMonth = $('#closingMonth').value || addMonths(monthStr(), -1);
+    renderAgg();
+  });
+
+  $('#btnAudit').addEventListener('click', openAuditSheet);
+  $('#btnAudit2').addEventListener('click', openAuditSheet);
+  $('#btnExcel').addEventListener('click', exportExcel);
+  $('#btnSettings').addEventListener('click', openSettings);
+  $('#restoreInput').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) handleRestoreFile(f);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sheetStack.length) closeSheet();
+  });
+  bindClearChips();
+}
+
+/* ========================================================================
+   시작
+   ======================================================================== */
+function boot() {
+  db = loadDB();
+  ui = { tab: 'input', mode: 'period', aggMonth: addMonths(monthStr(), -1), filters: loadFilters(), qIn: '', qOut: '', limitIn: 30, limitOut: 30 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_UI) || '{}');
+    if (saved.tab) ui.tab = saved.tab;
+    if (saved.mode) ui.mode = saved.mode;
+    if (saved.aggMonth) ui.aggMonth = saved.aggMonth;
+  } catch (e) { }
+  if (!db.stocktakes.length && db.materials.length) { /* 최초 상태 */ }
+  bindEvents();
+  renderAll();
+  // 마지막 탭 복원 (입력 탭은 폼 상태 유지)
+  if (ui.tab && ui.tab !== 'input') {
+    $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+    ['input'].concat(['in', 'out', 'agg']).forEach(t => {
+      const v = $('#view-' + t);
+      if (v) v.classList.toggle('on', t === ui.tab);
+    });
+    if (ui.tab === 'agg') renderAgg();
+    if (ui.tab === 'in' || ui.tab === 'out') renderBoard(ui.tab);
+  }
+  saveDB(true);
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { });
+    });
+  }
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+
+})();
+</script>
+</body>
+</html>
