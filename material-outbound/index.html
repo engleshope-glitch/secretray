@@ -4,6 +4,204 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="완성자재 출고">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<script>
+/* ===== PWA · 홈 화면에 추가 (v1.0.1) =====
+   beforeinstallprompt는 페이지 로드 직후 한 번만 발생하므로
+   다른 스크립트보다 먼저, <head> 맨 앞에서 리스너를 등록한다. */
+(function () {
+  'use strict';
+  var S = window.__PWA = window.__PWA || {};
+  S.deferred = null;
+  S.installed = false;
+  S.dismissed = false;
+
+  function mq(q) {
+    try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; }
+  }
+  S.isStandalone = function () {
+    if (mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)') ||
+        mq('(display-mode: minimal-ui)') || mq('(display-mode: window-controls-overlay)')) return true;
+    try { if (window.navigator && window.navigator.standalone === true) return true; } catch (e) {}
+    return false;
+  };
+  S.env = function () {
+    var ua = '';
+    try { ua = String(navigator.userAgent || ''); } catch (e) {}
+    var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (+navigator.maxTouchPoints || 0) > 1);
+    var android = /Android/i.test(ua);
+    if (/KAKAOTALK|NAVER|DaumApps|Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|EverytimeApp|WhatsApp|MicroMessenger|Snapchat|Pinterest|; wv\)/i.test(ua)) return 'inapp';
+    if (ios) return /CriOS|FxiOS|EdgiOS|Whale/i.test(ua) ? 'ios-other' : 'ios-safari';
+    if (android) {
+      if (/SamsungBrowser/i.test(ua)) return 'samsung';
+      if (/EdgA\//i.test(ua)) return 'edge-android';
+      if (/Firefox|FxiOS/i.test(ua)) return 'firefox-android';
+      if (/Chrome\//i.test(ua)) return 'chrome-android';
+      return 'android-other';
+    }
+    if (/Edg\//i.test(ua)) return 'edge-desktop';
+    if (/Chrome\//.test(ua) || /Chromium\//.test(ua)) return 'chrome-desktop';
+    if (/Firefox\//.test(ua)) return 'firefox-desktop';
+    return 'other';
+  };
+  S.guide = function () {
+    var env = S.env();
+    var G = {
+      'ios-safari': { title: 'Safari에서 추가할 수 있어요', steps: ['하단의 공유 버튼(□↑)을 누릅니다.', '목록에서 “홈 화면에 추가”를 선택합니다.', '오른쪽 위 “추가”를 누르면 끝입니다.'] },
+      'ios-other': { title: 'Safari에서 열어 주세요', steps: ['아래 “주소 복사”를 누릅니다.', 'Safari를 열어 주소창에 붙여넣습니다.', '하단 공유 버튼(□↑) → “홈 화면에 추가”.'], copy: true },
+      'samsung': { title: '삼성 인터넷에서 추가', steps: ['오른쪽 아래 ≡ 메뉴를 누릅니다.', '“현재 페이지 추가”를 선택합니다.', '“홈 화면”을 누르면 끝입니다.'] },
+      'chrome-android': { title: 'Chrome에서 추가', steps: ['오른쪽 위 ⋮ 메뉴를 누릅니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.', '“설치”를 누르면 끝입니다.'], note: '설치 항목이 안 보이면 이 페이지를 한 번 새로 고친 뒤 다시 열어 보세요.' },
+      'edge-android': { title: 'Edge에서 추가', steps: ['아래쪽 ⋯ 메뉴를 누릅니다.', '“홈 화면에 추가”를 선택합니다.'] },
+      'firefox-android': { title: 'Firefox에서 추가', steps: ['오른쪽 위 ⋮ 메뉴를 누릅니다.', '“홈 화면에 추가”를 선택합니다.'], note: 'Firefox는 주소창 없는 앱 모드를 지원하지 않을 수 있어요.' },
+      'android-other': { title: '브라우저 메뉴에서 추가', steps: ['브라우저 메뉴(⋮ 또는 ≡)를 누릅니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.'] },
+      'inapp': { title: '앱 안의 브라우저예요', steps: ['오른쪽 위 ⋯(또는 공유) → “다른 브라우저로 열기”를 선택합니다.', 'Chrome·삼성 인터넷으로 열린 페이지에서 다시 “홈 화면에 추가”를 눌러 주세요.'], copy: true },
+      'chrome-desktop': { title: 'PC에서 앱처럼 설치', steps: ['주소창 오른쪽의 설치 아이콘(모니터 모양)을 누릅니다.', '없으면 ⋮ 메뉴 → “앱 설치”를 선택합니다.'] },
+      'edge-desktop': { title: 'PC에서 앱처럼 설치', steps: ['주소창 오른쪽의 앱 설치 아이콘을 누릅니다.', '없으면 ⋯ 메뉴 → “앱” → “이 사이트를 앱으로 설치”.'] },
+      'firefox-desktop': { title: 'Chrome·Edge에서 설치할 수 있어요', steps: ['Chrome 또는 Edge로 이 주소를 엽니다.', '주소창 오른쪽 설치 아이콘을 누릅니다.'] },
+      'other': { title: '브라우저 메뉴에서 추가', steps: ['브라우저 메뉴를 엽니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.'] }
+    };
+    var g = G[env] || G['other'];
+    g.env = env;
+    return g;
+  };
+
+  var COLOR = {
+    line: 'var(--line,#e3e8ef)',
+    tx: 'var(--tx,var(--text,#111827))',
+    tx2: 'var(--tx2,var(--text2,#4b5563))',
+    tx3: 'var(--tx3,var(--muted,#8a93a2))',
+    blue: 'var(--blue,var(--accent,#2563eb))'
+  };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  S.render = function () {
+    var standalone = S.isStandalone();
+    var g = S.guide();
+    if (standalone) {
+      return '<div data-pwa-state="installed" data-pwa-env="' + g.env + '" style="font-size:12.5px;line-height:1.65;color:' + COLOR.tx2 + '">' +
+        '<b style="color:' + COLOR.tx + '">✓ 이미 앱으로 실행 중이에요.</b><br>주소창 없이 열리고 있어요. 홈 화면 아이콘을 눌러도 같은 앱이 열립니다.</div>';
+    }
+    if (S.installed) {
+      return '<div data-pwa-state="installed" data-pwa-env="' + g.env + '" style="font-size:12.5px;line-height:1.65;color:' + COLOR.tx2 + '">' +
+        '<b style="color:' + COLOR.tx + '">✓ 홈 화면에 추가했어요.</b><br>홈 화면의 아이콘으로 열면 주소창 없이 실행됩니다.</div>';
+    }
+    if (S.deferred) {
+      return '<div data-pwa-state="ready" data-pwa-env="' + g.env + '">' +
+        '<div style="font-size:12px;line-height:1.6;color:' + COLOR.tx2 + ';margin-bottom:8px">브라우저 주소창 없이 앱처럼 열 수 있어요. 홈 화면에 추가해 두면 바로 열립니다.</div>' +
+        '<button type="button" data-pwa-install style="width:100%;height:44px;border:0;border-radius:11px;background:' + COLOR.blue + ';color:#fff;font-size:14px;font-weight:800;cursor:pointer">＋ 홈 화면에 추가</button>' +
+        (S.dismissed ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:7px">설치를 취소했어요. 위 버튼으로 다시 시도할 수 있습니다.</div>' : '') +
+        '</div>';
+    }
+    var steps = (g.steps || []).map(function (s) { return '<li style="margin:3px 0">' + esc(s) + '</li>'; }).join('');
+    return '<div data-pwa-state="manual" data-pwa-env="' + g.env + '">' +
+      '<div style="font-size:12.5px;font-weight:800;color:' + COLOR.tx + '">' + esc(g.title) + '</div>' +
+      '<ol style="margin:7px 0 0 17px;padding:0;font-size:12px;line-height:1.7;color:' + COLOR.tx2 + '">' + steps + '</ol>' +
+      (g.note ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:6px">' + esc(g.note) + '</div>' : '') +
+      (g.copy ? '<button type="button" data-pwa-copy style="margin-top:9px;height:36px;padding:0 13px;border-radius:9px;border:1px solid ' + COLOR.line + ';background:transparent;color:' + COLOR.tx2 + ';font-size:12px;font-weight:700;cursor:pointer">주소 복사</button>' : '') +
+      (S.dismissed ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:7px">방금 설치를 취소했어요. 위 방법으로 언제든 다시 추가할 수 있습니다.</div>' : '') +
+      '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:8px">이미 홈 화면에 있다면 홈 화면의 아이콘으로 열어 주세요.</div>' +
+      '</div>';
+  };
+
+  S.paint = function (root) {
+    var host = root || document;
+    if (!host.querySelectorAll) return;
+    var slots = host.querySelectorAll('[data-pwa-slot]');
+    for (var i = 0; i < slots.length; i++) slots[i].innerHTML = S.render();
+  };
+
+  S.install = function () {
+    var e = S.deferred;
+    if (!e) return Promise.resolve('unavailable');
+    S.deferred = null;
+    var p, choice;
+    try { p = e.prompt(); } catch (err) { return Promise.resolve('unavailable'); }
+    choice = e.userChoice || Promise.resolve({});
+    return Promise.resolve(p).catch(function () {}).then(function () { return choice; }).then(function (c) {
+      var outcome = (c && c.outcome) ? c.outcome : 'dismissed';
+      if (outcome === 'accepted') { S.installed = true; S.dismissed = false; }
+      else { S.dismissed = true; }
+      S.paint();
+      return outcome;
+    }).catch(function () { S.dismissed = true; S.paint(); return 'dismissed'; });
+  };
+
+  S.copyLink = function (btn) {
+    var url = '';
+    try { url = location.href; } catch (e) {}
+    var label = btn ? btn.textContent : '';
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? '주소를 복사했어요' : '주소를 길게 눌러 복사해 주세요';
+      setTimeout(function () { btn.textContent = label; }, 2200);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+        return;
+      }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = url; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(!!ok);
+    } catch (e2) { done(false); }
+  };
+
+  /* 프롬프트는 로드 직후 한 번만 온다 — 어떤 스크립트보다 먼저 잡는다. */
+  window.addEventListener('beforeinstallprompt', function (e) {
+    try { e.preventDefault(); } catch (err) {}
+    S.deferred = e;
+    S.paint();
+  });
+  window.addEventListener('appinstalled', function () {
+    S.installed = true;
+    S.deferred = null;
+    S.paint();
+  });
+
+  /* 설치 카드의 버튼 — 앱마다 따로 배선하지 않아도 되게 여기서 처리한다. */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var inst = t.closest('[data-pwa-install]');
+    if (inst) {
+      e.preventDefault();
+      if (S.deferred) S.install();
+      else S.paint();
+      return;
+    }
+    var cp = t.closest('[data-pwa-copy]');
+    if (cp) { e.preventDefault(); S.copyLink(cp); }
+  }, false);
+
+  /* 설정 창이 열려 있는 동안 프롬프트가 도착해도 카드가 바로 바뀐다.
+     (위 beforeinstallprompt 핸들러의 S.paint()가 화면의 카드를 다시 그린다.) */
+
+  /* 서비스 워커 — 설치 조건(오프라인 fetch 핸들러 포함)을 갖추도록 즉시 등록. */
+  S.register = function () {
+    if (!('serviceWorker' in navigator)) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    } catch (e) {}
+  };
+  S.register();
+})();
+</script>
 <meta name="description" content="발주날짜·업체·출고날짜·출고품목을 전표로 기록하고 자재 재고 웹앱과 연동하는 완성자재 출고현황 웹앱">
 <title>완성자재 출고현황</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 24h20v16H12zM32 30h10l8 8v2H32z'/%3E%3Ccircle cx='20' cy='44' r='4'/%3E%3Ccircle cx='42' cy='44' r='4'/%3E%3C/g%3E%3C/svg%3E">
@@ -630,7 +828,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   완성자재 출고현황 웹앱 v1.0.0
+   완성자재 출고현황 웹앱 v1.0.1
    - 발주날짜 · 업체명 · 출고날짜 · 출고품목(다품목 행 추가) · 출고량
    - 자재 재고 기록 웹앱(material-inventory:data:v1)과 localStorage 연동
      · 출고 입력/수정/삭제 → outbounds 멱등 upsert / 갱신 / 제거 (재고 자동 차감·복원)
@@ -640,7 +838,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
    ======================================================================== */
 
 const APP_ID = 'finished-outbound';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'finished-outbound:data:v1';
 const LS_UI = 'finished-outbound:ui:v1';
@@ -726,6 +924,7 @@ function newDB() {
     products: [],
     docs: [],
     trash: [],
+    productTombstones: {},
     sync: { at: null, ok: null, mode: null, created: 0, updated: 0, removed: 0, msg: '' }
   };
 }
@@ -779,6 +978,7 @@ function normalizeDB(raw) {
   if (!Array.isArray(d.products)) d.products = [];
   if (!Array.isArray(d.docs)) d.docs = [];
   if (!Array.isArray(d.trash)) d.trash = [];
+  d.productTombstones = Object.assign({}, d.productTombstones || {});
   d.docs = d.docs.map(normalizeDoc);
   d.products = d.products.filter(p => p && p.name).map(p => Object.assign({
     id: uid('fpr'), name: '', materialName: '', materialCode: '', specificGravity: 0,
@@ -806,6 +1006,7 @@ function saveDB(immediate) {
   const write = () => {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(db));
+      if (window.__FINCLOUD) window.__FINCLOUD.schedulePush();
       if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장됨'; }
     } catch (e) {
       if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장 실패'; }
@@ -842,6 +1043,8 @@ function normalizeInv(raw) {
 const Inv = {
   cache: null, cacheAt: 0, cacheKey: '',
   read(force) {
+    const cloud = window.__FINCLOUD && window.__FINCLOUD.invData;
+    if (cloud) return { ok: true, data: cloud, source: 'cloud' };
     const now = Date.now();
     if (!force && this.cache && now - this.cacheAt < 900) return this.cache;
     const r = readJSON(INV_KEY);
@@ -944,6 +1147,7 @@ const InvCache = {
 /* 재고 데이터 소스: localStorage 우선, 없으면 불러온 JSON */
 function invSource() {
   const live = Inv.read();
+  if (live.ok && live.source === 'cloud') return Object.assign({ source: 'cloud', imported: false }, live);
   if (live.ok) return Object.assign({ source: 'local', imported: false }, live);
   const file = SyncAdapters.fileJson.read();
   if (file.ok) return Object.assign({ source: 'file', imported: true }, file);
@@ -1207,6 +1411,7 @@ function setSyncResult(res) {
 
 function reconcileInventory(opts) {
   opts = opts || {};
+  if (window.__FINCLOUD && window.__FINCLOUD.active()) return window.__FINCLOUD.reconcile(opts);
   const r = Inv.read(true);
   if (!r.ok) {
     const msg = r.reason === 'empty'
@@ -1274,6 +1479,10 @@ function autoSync(silent) {
 function linkStatus() {
   const s = invSource();
   const pending = db.docs.length > 0 && (!db.sync.at || (db.changedAt && db.changedAt > db.sync.at) || db.sync.ok === false);
+  if (s.ok && s.source === 'cloud') {
+    const cnt = ((s.data.products || []).length);
+    return { tone: pending ? 'warn' : 'ok', label: (pending ? '동기화 필요 · ' : '클라우드 연동 · 제품 ') + cnt, mode: 'cloud', count: cnt, pending: !!pending, data: s.data };
+  }
   if (s.ok && s.source === 'local') {
     const cnt = ((s.data.products || []).length);
     return { tone: pending ? 'warn' : 'ok', label: pending ? '동기화 필요' : ('연동됨 · 제품 ' + cnt), mode: 'local', count: cnt, pending: !!pending, data: s.data };
@@ -1292,14 +1501,15 @@ function renderLinkStatus() {
   if (badge) {
     badge.className = 'linkpill ' + st.tone;
     badge.querySelector('span').textContent = st.label;
-    badge.title = st.mode === 'local' ? '자재 재고 앱과 같은 브라우저 저장소로 연결되어 있습니다'
+    badge.title = st.mode === 'cloud' ? '로그인한 계정의 클라우드 자료로 자재 재고와 연결되어 있습니다'
+      : st.mode === 'local' ? '자재 재고 앱과 같은 브라우저 저장소로 연결되어 있습니다'
       : st.mode === 'file' ? '불러온 자재 재고 JSON을 기준으로 연결되어 있습니다'
         : '자재 재고 앱 데이터를 찾지 못했습니다 · 설정에서 JSON을 불러올 수 있습니다';
     badge.dataset.mode = st.mode;
   }
   const card = $('#linkCard');
   if (card) {
-    if (st.mode === 'local') {
+    if (st.mode === 'cloud' || st.mode === 'local') {
       const recs = Inv.ourRecords(st.data);
       const last = db.sync && db.sync.at ? new Date(db.sync.at) : null;
       card.innerHTML = '<div class="linkmini"><i class="dot ok"></i><div><b>재고 앱과 연결됨</b><span>제품 ' + st.count + '개 · 연동 출고 ' + recs.length + '건</span></div></div>' +
@@ -1307,6 +1517,7 @@ function renderLinkStatus() {
         '<div><span>대기 중</span><b style="font-size:12.5px">' + (st.pending ? '있음' : '없음') + '</b></div>' +
         '<div><span>모드</span><b style="font-size:12.5px">자동</b></div></div>' +
         '<div class="hintline" style="margin-top:8px">전표를 저장하면 자재 재고 앱 출고판에 바로 반영되고 재고가 차감됩니다.</div>';
+      if (st.mode === 'cloud') card.querySelector('.hintline').textContent = '클라우드에 저장된 자재 재고와 출고를 기준으로 재고를 보여 줍니다. 전표를 저장하면 동기화할 때 자재 재고 앱 출고판에 반영됩니다.';
     } else if (st.mode === 'file') {
       card.innerHTML = '<div class="linkmini"><i class="dot warn"></i><div><b>불러온 JSON으로 연결</b><span>제품 ' + st.count + '개 · ' + (st.name ? esc(st.name) : '자재 재고 백업') + '</span></div></div>' +
         '<div class="hintline" style="margin-top:8px">이 환경에서는 저장소가 공유되지 않아, 전표를 저장한 뒤 <b>JSON 내보내기</b>로 자재 재고 앱에 적용합니다.</div>';
@@ -2681,6 +2892,10 @@ function settingsHtml() {
     '<div class="sec"><div class="sec-h"><div class="t">직접 등록 제품</div><button class="a" data-new-user-product>＋ 추가</button></div>' + productBody + '</div>' +
     '<div class="sec"><div class="sec-h"><div class="t">데이터</div></div>' + dataBody + '</div>' +
     '<div class="sec"><div class="sec-h"><div class="t">삭제 보관함</div><span class="a" style="color:#8a93a2">최근 8건</span></div>' + trashBody + '</div>' +
+    '<div class="sec"><div class="sec-h"><div class="t">계정 · 클라우드</div><span class="a" style="color:#8a93a2">폰 · PC 동기화</span></div>' +
+      '<div data-cloud-slot data-testid="cloud-slot"><div class="hintline">계정 상태를 불러오는 중…</div></div></div>' +
+    '<div class="sec"><div class="sec-h"><div class="t">홈 화면에 추가</div><span class="a" style="color:#8a93a2">앱처럼 설치</span></div>' +
+      '<div data-pwa-slot data-testid="pwa-slot">' + (window.__PWA ? window.__PWA.render() : '') + '</div></div>' +
     '<div class="sec"><div class="sec-h"><div class="t">앱 정보</div></div>' +
       '<div class="kv"><dt>앱</dt><dd>' + APP_ID + '</dd><dt>버전</dt><dd>v' + APP_VERSION + '</dd><dt>스키마</dt><dd>v' + SCHEMA_VERSION + '</dd>' +
       '<dt>동기화 어댑터</dt><dd style="font-size:10.5px">localStorage · fileJson · supabase(예정)</dd></div>' +
@@ -2693,6 +2908,8 @@ function openSettings() {
     sub: '자재 재고 연동 · JSON · 백업',
     body: '<div id="settingsBody">' + settingsHtml() + '</div>',
     onMount(node) {
+      if (window.__PWA) window.__PWA.paint(node);
+      if (window.__FINCLOUD) window.__FINCLOUD.paint(node);
       node.addEventListener('click', async e => {
         if (e.target.closest('[data-sync-now]')) {
           const res = reconcileInventory({});
@@ -2733,6 +2950,7 @@ function openSettings() {
         const dpu = e.target.closest('[data-del-user-product]');
         if (dpu) {
           db.products = db.products.filter(p => p.id !== dpu.dataset.delUserProduct);
+          db.productTombstones[dpu.dataset.delUserProduct] = nowISO();
           saveDB(true); catalogCache = null; renderAll();
           node.querySelector('#settingsBody').innerHTML = settingsHtml();
           return;
@@ -2742,6 +2960,7 @@ function openSettings() {
           const i = db.trash.findIndex(t => t.doc && t.doc.id === tr.dataset.trashRestore);
           if (i < 0) return;
           const doc = normalizeDoc(db.trash[i].doc);
+          doc.updatedAt = nowISO();
           db.trash.splice(i, 1);
           db.docs.push(doc);
           touch();
@@ -3101,16 +3320,478 @@ function boot() {
     if (!verifyLink()) autoSync(true);
   }, 400);
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => { });
-    });
-  }
+  /* 서비스 워커는 <head>의 __PWA 모듈이 ./sw.js를 scope './'로 등록한다. */
 }
+
+window.__FIN = {
+  get db() { return db; },
+  set db(v) { db = v; },
+  APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
+  normalizeDB, saveDB, renderAll, toast, esc, nowISO,
+  desiredOutbounds, sameOutbound,
+  invalidate() { catalogCache = null; catalogAt = 0; Inv.invalidate(); }
+};
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
+})();
+</script>
+<script>
+/* ===== Supabase 클라우드 동기화 (완성자재 출고현황 v1.0.1) =====
+   - 원판 재고(panel-inventory)와 같은 Supabase 프로젝트 · 같은 계정을 쓴다.
+   - 테이블: finished_outbound_state(이 앱), material_inventory_state(자재 재고 앱)
+   - 로그인 전에는 지금처럼 localStorage만 쓰고, 로그인하면 병합해서 올린다. */
+(function () {
+  'use strict';
+  var FIN = window.__FIN;
+  if (!FIN) return;
+
+  var CFG = {
+    URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
+    KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
+    TABLE: 'finished_outbound_state',
+    MAT: 'material_inventory_state'
+  };
+  var AUTH_KEY = 'finished-outbound.auth.v1';
+  var SQL_FILE = 'material-outbound-supabase.sql';
+
+  var Cloud = window.__FINCLOUD = {
+    auth: null, mode: 'login', busy: false, applying: false, err: '',
+    tableMissing: false, permErr: false, lastPull: 0, lastPush: 0,
+    pushTimer: null, pollTimer: null, started: false, msg: '', invData: null
+  };
+
+  /* ---------------- 인증 ---------------- */
+  function loadAuth() {
+    try {
+      var a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+      if (a && a.access_token && a.user_id) return a;
+    } catch (e) { }
+    return null;
+  }
+  function saveAuth(a) {
+    try {
+      if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+      else localStorage.removeItem(AUTH_KEY);
+    } catch (e) { }
+  }
+  function authHeaders(tk) {
+    return { apikey: CFG.KEY, Authorization: 'Bearer ' + (tk || CFG.KEY) };
+  }
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('timeout')); }, ms || 15000);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+  function authErrorText(status, msg) {
+    var m = String(msg || '').toLowerCase();
+    if (status === 429 || m.indexOf('rate limit') >= 0) return '시도가 너무 잦아요. 잠시 뒤 다시 시도해 주세요.';
+    if (m.indexOf('invalid login') >= 0 || m.indexOf('invalid credentials') >= 0) return '이메일 또는 비밀번호가 맞지 않아요.';
+    if (m.indexOf('email not confirmed') >= 0) return '이메일 인증이 아직 안 됐어요. 메일함의 인증 링크를 먼저 눌러 주세요.';
+    if (m.indexOf('already registered') >= 0 || m.indexOf('already been registered') >= 0 || m.indexOf('user already') >= 0) return '이미 가입된 이메일이에요. 로그인해 주세요.';
+    if (m.indexOf('signup') >= 0 && m.indexOf('disabled') >= 0) return '새 가입은 지원하지 않아요. 쓰던 계정으로 로그인해 주세요.';
+    if (m.indexOf('invalid email') >= 0) return '이메일 주소를 확인해 주세요.';
+    if (m.indexOf('password') >= 0 && (m.indexOf('weak') >= 0 || m.indexOf('6') >= 0 || m.indexOf('short') >= 0)) return '비밀번호는 6자 이상으로 정해 주세요.';
+    if (m.indexOf('failed to fetch') >= 0 || m === 'timeout') return '인터넷 연결을 확인해 주세요. (오프라인도 앱은 그대로 쓸 수 있어요)';
+    return msg || '로그인하지 못했어요.';
+  }
+  function sessionOf(j, email) {
+    return {
+      access_token: j.access_token, refresh_token: j.refresh_token || '',
+      expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
+      user_id: (j.user && j.user.id) || '', email: (j.user && j.user.email) || email
+    };
+  }
+  function signIn(email, password) {
+    return withTimeout(fetch(CFG.URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: CFG.KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password })
+    }), 15000).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        if (!res.ok || !j || !j.access_token) throw new Error(authErrorText(res.status, (j && (j.error_description || j.msg || j.error || j.message)) || ''));
+        return sessionOf(j, email);
+      });
+    });
+  }
+  function signUp(email, password) {
+    return withTimeout(fetch(CFG.URL + '/auth/v1/signup', {
+      method: 'POST',
+      headers: { apikey: CFG.KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password, data: { app: 'finished_outbound' } })
+    }), 15000).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        if (!res.ok) throw new Error(authErrorText(res.status, (j && (j.error_description || j.msg || j.error || j.message)) || ''));
+        if (j && j.access_token) return sessionOf(j, email);
+        return null;
+      });
+    });
+  }
+  function refreshSession() {
+    if (!Cloud.auth || !Cloud.auth.refresh_token) return Promise.reject(new Error('세션이 만료됐어요. 다시 로그인해 주세요.'));
+    return withTimeout(fetch(CFG.URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { apikey: CFG.KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: Cloud.auth.refresh_token })
+    }), 15000).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        if (!res.ok || !j || !j.access_token) throw new Error('세션이 만료됐어요. 다시 로그인해 주세요.');
+        Cloud.auth = {
+          access_token: j.access_token, refresh_token: j.refresh_token || Cloud.auth.refresh_token,
+          expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
+          user_id: (j.user && j.user.id) || Cloud.auth.user_id, email: (j.user && j.user.email) || Cloud.auth.email
+        };
+        saveAuth(Cloud.auth);
+        return Cloud.auth;
+      });
+    });
+  }
+  function tokenOK() {
+    if (!Cloud.auth) return Promise.resolve(null);
+    if (Cloud.auth.expires_at && Cloud.auth.expires_at - Date.now() > 90000) return Promise.resolve(Cloud.auth.access_token);
+    return refreshSession().then(function (a) { return a.access_token; });
+  }
+
+  /* ---------------- 서버 오류 해석 ---------------- */
+  function isPermErr(text) { return /42501|permission denied|row-level security|insufficient_privilege/i.test(String(text || '')); }
+  function tableErr(status, text) {
+    var t = String(text || '');
+    if (status === 404 || /42P01|PGRST205|Could not find the table|does not exist/i.test(t)) {
+      Cloud.tableMissing = true; Cloud.permErr = false;
+      return '서버에 테이블이 아직 없어요. Supabase SQL Editor에서 ' + SQL_FILE + '을 한 번 실행해 주세요.';
+    }
+    if (status === 401 || status === 403) {
+      if (isPermErr(t)) {
+        Cloud.permErr = true;
+        return '테이블 권한(GRANT/RLS)이 부족해요. ' + SQL_FILE + '의 GRANT 문까지 실행해 주세요.';
+      }
+      return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    }
+    return '서버 오류 (' + status + ')';
+  }
+  function restRequest(url, init) {
+    init = init || {};
+    function send(tk) {
+      return withTimeout(fetch(url, {
+        method: init.method || 'GET',
+        headers: Object.assign(authHeaders(tk), init.headers || {}),
+        body: init.body
+      }), 15000);
+    }
+    return tokenOK().then(send).then(function (res) {
+      if (res.ok) return res;
+      return res.text().then(function (t) {
+        if (res.status === 401 && !isPermErr(t) && Cloud.auth && Cloud.auth.refresh_token) {
+          return refreshSession().then(function (a) { return send(a.access_token); }).then(function (res2) {
+            if (res2.ok) return res2;
+            return res2.text().then(function (t2) { throw new Error(tableErr(res2.status, t2)); });
+          });
+        }
+        throw new Error(tableErr(res.status, t));
+      });
+    });
+  }
+  function getRow(table) {
+    var url = CFG.URL + '/rest/v1/' + table + '?select=user_id,data,updated_at&user_id=eq.' + encodeURIComponent(Cloud.auth.user_id);
+    return restRequest(url).then(function (res) { return res.json(); }).then(function (arr) {
+      return (Array.isArray(arr) && arr[0]) ? arr[0] : null;
+    });
+  }
+  function putRow(table, data) {
+    var body = [{ user_id: Cloud.auth.user_id, data: data, updated_at: new Date().toISOString() }];
+    return restRequest(CFG.URL + '/rest/v1/' + table + '?on_conflict=user_id', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(body)
+    });
+  }
+
+  /* ---------------- 병합 ---------------- */
+  function stamp(o) { return String((o && (o.updatedAt || o.createdAt || o.deletedAt)) || ''); }
+  function newer(a, b) { return stamp(a) >= stamp(b); }
+  function mergeTomb(a, b) {
+    var out = Object.assign({}, a || {});
+    Object.keys(b || {}).forEach(function (k) { if (!out[k] || b[k] > out[k]) out[k] = b[k]; });
+    return out;
+  }
+  function mergeById(local, remote, tomb, stampKey) {
+    var map = new Map();
+    (remote || []).forEach(function (r) { if (r && r.id) map.set(r.id, r); });
+    (local || []).forEach(function (r) {
+      if (!r || !r.id) return;
+      var o = map.get(r.id);
+      if (!o || stamp(r) >= stamp(o)) map.set(r.id, r);
+    });
+    var out = [];
+    map.forEach(function (r) { if (!(tomb && tomb[r.id])) out.push(r); });
+    return out;
+  }
+  function mergeTrash(local, remote) {
+    var map = new Map();
+    (remote || []).forEach(function (t) { if (t && t.doc && t.doc.id) map.set(t.doc.id, t); });
+    (local || []).forEach(function (t) {
+      if (!t || !t.doc || !t.doc.id) return;
+      var o = map.get(t.doc.id);
+      if (!o || String(t.deletedAt || '') >= String(o.deletedAt || '')) map.set(t.doc.id, t);
+    });
+    var arr = Array.from(map.values()).sort(function (a, b) { return String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')); });
+    return arr.slice(0, 100);
+  }
+  function mergeDocList(local, remote, trash) {
+    var deleted = new Map();
+    (trash || []).forEach(function (t) { if (t && t.doc && t.doc.id) deleted.set(t.doc.id, String(t.deletedAt || '')); });
+    var merged = mergeById(local, remote, null);
+    return merged.filter(function (d) {
+      var del = deleted.get(d.id);
+      if (!del) return true;
+      return String(d.updatedAt || d.createdAt || '') > del;   /* 삭제 뒤에 되살린 전표만 남긴다 */
+    });
+  }
+  function mergeDB(local, remote) {
+    var out = FIN.normalizeDB(JSON.parse(JSON.stringify(remote)));
+    out.productTombstones = mergeTomb(local.productTombstones, remote.productTombstones);
+    out.trash = mergeTrash(local.trash, remote.trash);
+    out.products = mergeById(local.products, remote.products, out.productTombstones);
+    out.docs = mergeDocList(local.docs, remote.docs, out.trash);
+    /* 자동 반영(autoSync) 설정은 기기별 환경 설정 — 클라우드 값으로 덮지 않는다. */
+    out.settings = Object.assign({ autoSync: true }, local.settings || {});
+    out.createdAt = [local.createdAt, remote.createdAt].filter(Boolean).sort()[0] || out.createdAt;
+    return out;
+  }
+  function sortedIds(arr) { return (arr || []).map(function (r) { return r && r.id; }).filter(Boolean).sort(); }
+  function sigDB(d) {
+    if (!d) return '';
+    return JSON.stringify({
+      docs: sortedIds(d.docs), products: sortedIds(d.products),
+      trash: (d.trash || []).map(function (t) { return t && t.doc && t.doc.id; }).sort(),
+      ptomb: Object.keys(d.productTombstones || {}).sort()
+    });
+  }
+
+  /* ---------------- 클라우드 자재 재고로 재고 계산 ----------------
+     자재 재고 테이블은 읽기만 한다(쓰기는 자재 재고 앱이 맡는다).
+     이 기기의 전표를 합친 '보기용' 재고를 만들어 화면에 쓴다. */
+  Cloud.reconcile = function (opts) {
+    opts = opts || {};
+    if (!Cloud.invData) {
+      return { ok: false, mode: 'cloud', msg: '클라우드 자재 재고를 아직 받지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+    }
+    var inv = JSON.parse(JSON.stringify(Cloud.invData));
+    var want = new Map();
+    FIN.desiredOutbounds().forEach(function (r) { want.set(r.externalLineId, r); });
+    var created = 0, updated = 0, removed = 0, unchanged = 0;
+    var out = [];
+    (inv.outbounds || []).forEach(function (rec) {
+      if (!rec || rec.source !== 'finished-outbound') { out.push(rec); return; }
+      var d = want.get(rec.externalLineId);
+      if (!d) { removed++; return; }
+      if (FIN.sameOutbound(rec, d)) { unchanged++; out.push(rec); }
+      else { updated++; out.push(Object.assign({}, d, { id: rec.id || d.id, createdAt: rec.createdAt || d.createdAt })); }
+      want.delete(rec.externalLineId);
+    });
+    want.forEach(function (d) { out.push(d); created++; });
+    inv.outbounds = out;
+    Cloud.invData = inv;
+    FIN.invalidate();
+    var changed = created + updated + removed;
+    FIN.db.sync = Object.assign({ at: FIN.nowISO(), ok: true, mode: 'cloud', created: created, updated: updated, removed: removed, msg: '' }, { unchanged: unchanged });
+    FIN.saveDB(true);
+    FIN.renderAll();
+    if (!opts.silent) {
+      FIN.toast(changed
+        ? '클라우드 자재 재고에 반영했습니다 · 신규 ' + created + ' · 수정 ' + updated + ' · 삭제 ' + removed + '건'
+        : '자재 재고와 이미 같습니다 · ' + out.filter(function (x) { return x && x.source === 'finished-outbound'; }).length + '건 연동됨');
+    }
+    return { ok: true, mode: 'cloud', created: created, updated: updated, removed: removed, unchanged: unchanged, total: out.filter(function (x) { return x && x.source === 'finished-outbound'; }).length };
+  };
+
+  /* ---------------- UI ---------------- */
+  function statusLine() {
+    if (!Cloud.auth) return '로그인 전 · 이 기기에만 저장';
+    if (Cloud.busy) return '동기화 중…';
+    if (Cloud.tableMissing) return '테이블 준비 필요 · SQL을 한 번 실행해 주세요';
+    if (Cloud.permErr) return '테이블 권한(GRANT) 필요';
+    if (Cloud.err) return Cloud.err;
+    if (Cloud.lastPull) return '동기화됨 · ' + new Date(Cloud.lastPull).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    return '로그인됨 · 동기화 대기';
+  }
+  function html() {
+    if (!Cloud.auth) {
+      var su = Cloud.mode === 'signup';
+      return '<div class="hintline" style="margin:0 0 8px">폰과 PC에서 같은 자료를 쓰려면 로그인하세요. 로그인하지 않아도 이 기기에 저장됩니다.</div>' +
+        '<form data-cloud-form style="display:grid;gap:8px">' +
+          '<input class="inp" data-testid="cloud-email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="이메일" required>' +
+          '<input class="inp" data-testid="cloud-password" name="password" type="password" autocomplete="' + (su ? 'new-password' : 'current-password') + '" placeholder="' + (su ? '비밀번호 (6자 이상)' : '비밀번호') + '" required' + (su ? ' minlength="6"' : '') + '>' +
+          (su ? '<input class="inp" name="password2" type="password" autocomplete="new-password" placeholder="비밀번호 한 번 더" required minlength="6">' : '') +
+          '<div data-testid="cloud-msg" class="hintline" style="margin:0;color:#b42318">' + (Cloud.msg ? FIN.esc(Cloud.msg) : '') + '</div>' +
+          '<button class="btn" data-testid="cloud-submit" type="submit" style="height:44px">' + (su ? '가입하고 시작' : '로그인') + '</button>' +
+        '</form>' +
+        '<div class="hintline" style="margin-top:8px">' + (su ? '이미 계정이 있으면' : '처음이면') +
+          ' <button type="button" data-cloud-act="mode" style="border:0;background:none;color:#2563eb;font-weight:800;font-size:11px;cursor:pointer;padding:0">' + (su ? '로그인' : '회원가입') + '</button>' +
+        '</div>';
+    }
+    return '<div style="font-size:12px;color:' + (Cloud.err || Cloud.permErr || Cloud.tableMissing ? '#b42318' : '#4b5563') + '" data-testid="cloud-status">' + FIN.esc(statusLine()) + '</div>' +
+      '<div class="hintline" style="margin-top:4px">' + FIN.esc(Cloud.auth.email || '') + ' · 완성자재 출고 ⇄ 자재 재고</div>' +
+      (Cloud.tableMissing || Cloud.permErr
+        ? '<div class="hintline" style="margin-top:6px;color:#b45309">Supabase SQL Editor에서 <b>' + SQL_FILE + '</b>을 한 번 실행해 주세요.</div>'
+        : '') +
+      '<div style="display:flex;gap:8px;margin-top:9px">' +
+        '<button class="btn ghost" data-testid="cloud-sync" data-cloud-act="sync" style="flex:1;height:40px;font-size:12.5px">지금 동기화</button>' +
+        '<button class="btn ghost" data-testid="cloud-logout" data-cloud-act="logout" style="flex:1;height:40px;font-size:12.5px">로그아웃</button>' +
+      '</div>' +
+      '<div class="hintline" style="margin-top:7px">전표를 저장하면 이 기기와 클라우드에 저장되고, 자재 재고 앱이 동기화할 때 출고 기록·재고에 반영됩니다.</div>';
+  }
+  function paint(root) {
+    var host = root || document;
+    var slots = host.querySelectorAll ? host.querySelectorAll('[data-cloud-slot]') : [];
+    for (var i = 0; i < slots.length; i++) slots[i].innerHTML = html();
+  }
+
+  /* ---------------- 동기화 ---------------- */
+  async function pull(opts) {
+    opts = opts || {};
+    if (!Cloud.auth || Cloud.busy) return;
+    Cloud.busy = true; Cloud.err = '';
+    if (!opts.silent) paint();
+    try {
+      var matErr = null;
+      var rows = await Promise.all([getRow(CFG.TABLE), getRow(CFG.MAT).catch(function (e) { matErr = e; return null; })]);
+      var finRow = rows[0], matRow = rows[1];
+      var local = FIN.db;
+      var remote = finRow ? (finRow.data || null) : null;
+      var merged = remote ? mergeDB(local, remote) : FIN.normalizeDB(JSON.parse(JSON.stringify(local)));
+
+      Cloud.applying = true;
+      FIN.db = merged;
+      if (matRow && matRow.data) Cloud.invData = matRow.data;
+      FIN.invalidate();
+      var changed = !remote || sigDB(merged) !== sigDB(remote);
+      FIN.saveDB(true);
+      FIN.renderAll();
+      if (Cloud.invData) Cloud.reconcile({ silent: true });
+      Cloud.applying = false;
+      Cloud.lastPull = Date.now();
+      Cloud.tableMissing = false; Cloud.permErr = false; Cloud.err = '';
+      if (matErr) {
+        if (/테이블|SQL|권한|GRANT/.test(matErr.message || '')) {
+          Cloud.tableMissing = true;
+          Cloud.err = matErr.message;
+        }
+      }
+      if (changed) await pushNow(merged, true);
+      paint();
+    } catch (e) {
+      Cloud.err = e.message || '동기화에 실패했어요.';
+      if (/로그인|세션/.test(Cloud.err)) { Cloud.auth = null; saveAuth(null); }
+      paint();
+    } finally {
+      Cloud.busy = false; Cloud.applying = false;
+      paint();
+    }
+  }
+  async function pushNow(data, fromPull) {
+    if (!Cloud.auth) return;
+    if (!fromPull) { Cloud.busy = true; Cloud.err = ''; paint(); }
+    try {
+      var clean = FIN.normalizeDB(JSON.parse(JSON.stringify(data || FIN.db)));
+      clean.productTombstones = clean.productTombstones || {};
+      clean.updatedAt = FIN.nowISO();
+      await putRow(CFG.TABLE, clean);
+      FIN.db.updatedAt = clean.updatedAt;
+      Cloud.lastPush = Date.now();
+      Cloud.lastPull = Cloud.lastPull || Date.now();
+      Cloud.tableMissing = false; Cloud.permErr = false; Cloud.err = '';
+    } catch (e) {
+      Cloud.err = e.message || '저장하지 못했어요.';
+    } finally {
+      if (!fromPull) { Cloud.busy = false; paint(); }
+    }
+  }
+  function schedulePush() {
+    if (!Cloud.auth || Cloud.applying) return;
+    clearTimeout(Cloud.pushTimer);
+    Cloud.pushTimer = setTimeout(function () { pushNow(); }, 900);
+  }
+
+  /* ---------------- 로그인 폼 이벤트 ---------------- */
+  async function submitAuth(form) {
+    var msg = form.querySelector('[data-testid=cloud-msg]');
+    var btn = form.querySelector('[data-testid=cloud-submit]');
+    var email = (form.email && form.email.value || '').trim();
+    var pw = (form.password && form.password.value) || '';
+    var su = Cloud.mode === 'signup';
+    function fail(t) { Cloud.msg = t; if (msg) msg.textContent = t; }
+    if (!email || !pw) return fail('이메일과 비밀번호를 입력해 주세요.');
+    if (su) {
+      if (pw.length < 6) return fail('비밀번호는 6자 이상으로 정해 주세요.');
+      if (form.password2 && pw !== form.password2.value) return fail('두 비밀번호가 달라요.');
+    }
+    Cloud.msg = ''; if (msg) msg.textContent = '';
+    if (btn) { btn.disabled = true; btn.textContent = su ? '가입 중…' : '로그인 중…'; }
+    try {
+      var s = su ? await signUp(email, pw) : await signIn(email, pw);
+      if (!s) {
+        Cloud.mode = 'login';
+        Cloud.msg = '가입은 됐어요. 메일함의 인증 링크를 누른 뒤 로그인해 주세요.';
+        paint(); return;
+      }
+      Cloud.auth = s; saveAuth(s);
+      Cloud.err = ''; Cloud.msg = '';
+      FIN.toast(su ? '가입하고 로그인했어요. 동기화를 시작합니다.' : '로그인했어요. 동기화를 시작합니다.');
+      paint();
+      await pull({});
+    } catch (e) {
+      fail(e.message || '로그인하지 못했어요.');
+      if (btn) { btn.disabled = false; btn.textContent = su ? '가입하고 시작' : '로그인'; }
+    }
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target && e.target.closest ? e.target.closest('[data-cloud-form]') : null;
+    if (!f) return;
+    e.preventDefault();
+    submitAuth(f);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-cloud-act]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-cloud-act');
+    if (act === 'mode') { Cloud.mode = Cloud.mode === 'signup' ? 'login' : 'signup'; Cloud.msg = ''; paint(); }
+    else if (act === 'sync') { pull({}); }
+    else if (act === 'logout') {
+      Cloud.auth = null; saveAuth(null);
+      Cloud.err = ''; Cloud.lastPull = 0; Cloud.invData = null;
+      FIN.invalidate();
+      FIN.toast('로그아웃했어요. 이 기기 자료는 그대로 남아 있습니다.');
+      paint();
+    }
+  });
+
+  /* ---------------- 자동 동기화 ---------------- */
+  Cloud.boot = function () {
+    Cloud.auth = loadAuth();
+    paint();
+    if (!Cloud.auth) return;
+    pull({ silent: true });
+    if (Cloud.started) return;
+    Cloud.started = true;
+    Cloud.pollTimer = setInterval(function () {
+      if (Cloud.auth && document.visibilityState !== 'hidden') pull({ silent: true });
+    }, 20000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && Cloud.auth) pull({ silent: true });
+    });
+    window.addEventListener('focus', function () { if (Cloud.auth) pull({ silent: true }); });
+    window.addEventListener('online', function () { if (Cloud.auth) pull({ silent: true }); });
+  };
+  Cloud.pull = pull; Cloud.push = function () { return pushNow(); };
+  Cloud.schedulePush = schedulePush;
+  Cloud.paint = paint;
+  Cloud.active = function () { return !!Cloud.auth; };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { Cloud.boot(); });
+  else Cloud.boot();
 })();
 </script>
 </body>
