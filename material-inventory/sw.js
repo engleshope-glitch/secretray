@@ -1,4 +1,4 @@
-const CACHE = 'material-inventory-v1.0.2';
+const CACHE = 'material-inventory-v1.0.3';
 const ASSETS = ['./', './index.html', './sw.js'];
 
 self.addEventListener('install', (e) => {

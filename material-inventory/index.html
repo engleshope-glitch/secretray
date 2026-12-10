@@ -614,10 +614,9 @@ table.agg td.pn{min-width:0}
     <!-- ================= 출고판 ================= -->
     <section class="section" id="view-out">
       <div class="page-head">
-        <div><h2>출고판</h2><p>출고 기록 · 기간 합계 · 테스트 출고도 바로 기록</p></div>
+        <div><h2>출고판</h2><p>출고 기록 · 기간 합계 · 완성자재 출고현황 연동</p></div>
         <div class="ph-r">
           <button class="fbtn" data-filter="out" data-testid="filter-out">필터 <span class="b" id="fbOut">0</span></button>
-          <button class="btn sm lg" data-quick="out" data-testid="quick-out">+ 출고 입력</button>
         </div>
       </div>
       <div class="kpis" id="sumOut"></div>
@@ -696,7 +695,7 @@ table.agg td.pn{min-width:0}
 'use strict';
 
 /* ========================================================================
-   자재 재고 기록 웹앱 v1.0.2
+   자재 재고 기록 웹앱 v1.0.3
    - 단가 제외, 코일/판재 입·출고·재고 기록
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리
    - 무게·면적·길이 3방향 자동 환산 (+ 지관 무게 확장 자리)
@@ -706,7 +705,7 @@ table.agg td.pn{min-width:0}
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -1714,9 +1713,11 @@ function renderBoard(type) {
   const head = '<div class="lhead"><div>날짜</div><div>제품 · 두께 · 색상</div><div>재질</div><div>업체</div>' +
     '<div class="r">판폭</div><div class="h-memo">비고</div><div class="r">무게</div><div class="r">면적</div><div class="r h-m">길이</div><div class="r">관리</div></div>';
   if (!rows.length) {
-    list.innerHTML = head + '<div class="empty"><b>' + (type === 'in' ? '입고' : '출고') + ' 기록이 없습니다</b>' +
-      (db.inbounds.length + db.outbounds.length ? '필터를 풀거나 기간을 넓혀 보세요.' : (type === 'in' ? '위 + 입고 입력을 눌러 첫 기록을 남겨 보세요.' : '위 + 출고 입력을 눌러 테스트 출고를 남겨 보세요.')) +
-      '<br><button class="btn sm mt12" data-quick="' + type + '">+ ' + (isOut ? '출고' : '입고') + ' 입력</button></div>';
+    const emptyHint = db.inbounds.length + db.outbounds.length
+      ? '필터를 풀거나 기간을 넓혀 보세요.'
+      : (isOut ? '완성자재 출고현황 앱에서 출고가 기록되면 이곳에 표시됩니다.' : '위 + 입고 입력을 눌러 첫 기록을 남겨 보세요.');
+    list.innerHTML = head + '<div class="empty"><b>' + (type === 'in' ? '입고' : '출고') + ' 기록이 없습니다</b>' + emptyHint +
+      (isOut ? '' : '<br><button class="btn sm mt12" data-quick="in" data-testid="empty-quick-in">+ 입고 입력</button>') + '</div>';
   } else {
     list.innerHTML = head + rows.slice(0, limit).map(r => {
       const d = dateParts(r.date);
