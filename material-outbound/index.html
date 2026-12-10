@@ -1949,7 +1949,7 @@ function specChipsHtml(line, i, field) {
   const cur = isThick ? line.thickness : isColor ? line.color : line.widthMm;
   const curStr = (cur === null || cur === undefined) ? '' : String(cur);
   const kind = isThick ? 'thick' : isColor ? 'color' : 'width';
-  if (!line.productName) return '<span class="hintline">제품을 선택하면 ' + (isThick ? '두께' : isColor ? '색상' : '기본 판폭') + '이 표시됩니다.</span>';
+  if (!line.productName) return '<span class="hintline">제품을 선택하면 ' + (isThick ? '두께가' : isColor ? '색상이' : '기본 판폭이') + ' 표시됩니다.</span>';
   if (!vals.length) {
     const lblCur = isThick ? fmtT(cur) + 'T' : isColor ? curStr : nf(+cur) + 'mm';
     const keep = curStr !== '' ? chipHtml(line, i, kind, curStr, lblCur, true, 'line' + i + '-' + kind + '-current') : '';
@@ -2004,13 +2004,14 @@ function convKfHtml(line, i, u, label, unit) {
 function lineStockBody(line) {
   const cns = lineIsConsign(line);
   const label = cns ? '사급 잔량' : '현재고';
+  const labelGa = cns ? '이' : '가';
   const dim = txt => '<div class="lsrow"><span class="k">' + label + '</span><span class="v dim">' + txt + '</span></div>';
   if (!line.productName) return dim(cns ? '사급 품목을 고르면 잔량이 표시됩니다.' : '제품을 고르면 현재고가 표시됩니다.');
-  if (!invSource().ok) return dim('자재관리 데이터를 연결하면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
+  if (!invSource().ok) return dim('자재관리 데이터를 연결하면 ' + label + labelGa + ' 표시됩니다.');
   const qtyType = (line.trackingMode || 'converted') === 'quantity';
-  if (!qtyType && !(+line.thickness > 0 || +line.widthMm > 0)) return dim('두께 · 판폭을 고르면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
-  if (!qtyType && !line.color) return dim('색상을 고르면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
-  if (!qtyType && !(+line.widthMm > 0)) return dim('판폭을 고르면 ' + (cns ? '사급 잔량' : '현재고') + '가 표시됩니다.');
+  if (!qtyType && !(+line.thickness > 0 || +line.widthMm > 0)) return dim('두께 · 판폭을 고르면 ' + label + labelGa + ' 표시됩니다.');
+  if (!qtyType && !line.color) return dim('색상을 고르면 ' + label + labelGa + ' 표시됩니다.');
+  if (!qtyType && !(+line.widthMm > 0)) return dim('판폭을 고르면 ' + label + labelGa + ' 표시됩니다.');
   if (cns && !line.consignPartner) return dim('맡긴 거래처가 없습니다. 제품을 다시 선택하세요.');
   const { bal } = lineBalance(line);
   if (!bal) return dim((cns ? '사급 잔량' : '현재고') + '를 계산하지 못했습니다.');
