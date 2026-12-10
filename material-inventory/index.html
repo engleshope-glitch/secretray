@@ -326,15 +326,27 @@ main{padding-top:14px}
 .kf.lock{background:#f7f9fc}
 .conv .fx{font-size:10.5px;color:#7b8494;margin-top:8px;line-height:1.55}
 .conv .fx b{color:var(--blue-d);font-weight:800}
-.corebox{margin-top:9px;border-top:1px dashed #cfdcf3;padding-top:9px}
-.corebox .cl{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6b7482;font-weight:700}
-.corebox .cl b{color:var(--blue-d)}
-.coregrid{display:flex;gap:7px;margin-top:7px}
-.coregrid label{flex:1;min-width:0;background:#fff;border:1px solid #d9e2f2;border-radius:9px;padding:5px 8px;display:block}
-.coregrid label span{font-size:9.5px;color:var(--tx3);font-weight:800;display:block}
-.coregrid input{width:100%;border:0;background:none;outline:none;font-size:14px;font-weight:800;padding:0;margin-top:1px;
-  font-variant-numeric:tabular-nums}
-.coreout{font-size:10.5px;color:#6b7482;margin-top:7px}
+/* 지관 차감 (v1.0.6) */
+.corepanel{margin-top:9px;border-top:1px dashed #cfdcf3;padding-top:9px}
+.coretop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.coretop .ct{font-size:11px;color:#5b6b86;font-weight:800;letter-spacing:.1px}
+.cchk{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:#4b5563;background:#fff;
+  border:1px solid #d9e2f2;border-radius:8px;padding:3px 8px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.cchk input{width:14px;height:14px;margin:0;accent-color:var(--blue)}
+.coregrid{display:flex;gap:7px;margin-top:7px;align-items:stretch}
+.coregrid > label,.coregrid > .cnet{flex:1;min-width:0;background:#fff;border:1px solid #d9e2f2;border-radius:9px;padding:5px 8px}
+.coregrid .cw{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:2px}
+.coregrid .cw span{grid-column:1 / -1;align-self:start;font-size:9.5px;color:var(--tx3);font-weight:800;display:block}
+.coregrid .cw input{width:100%;border:0;background:none;outline:none;font-size:15px;font-weight:800;padding:0;margin-top:1px;
+  font-variant-numeric:tabular-nums;min-width:0}
+.coregrid .cw em{font-style:normal;font-size:9.5px;color:var(--tx3);font-weight:700;margin-left:2px;padding-bottom:3px}
+.coregrid .cw.disabled{background:#f7f9fc}
+.coregrid .cw.disabled input{color:#aeb6c2}
+.coregrid .cnet{background:#eef4ff;border-color:#cfddfb}
+.coregrid .cnet span{font-size:9.5px;color:#5b6b86;font-weight:800;display:block}
+.coregrid .cnet b{font-size:16px;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.coregrid .cnet em{font-style:normal;font-size:9.5px;color:#5b6b86;font-weight:700;margin-left:2px}
+.coreout{font-size:10.5px;color:#6b7482;margin-top:7px;line-height:1.5}
 .coreout b{color:var(--blue-d)}
 
 textarea.inp{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;resize:vertical;
@@ -413,6 +425,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .c-prod .sub{display:block;font-size:10.5px;color:var(--tx3);margin-top:2px;line-height:1.4}
 .mtag{display:inline-block;font-size:9.5px;font-weight:800;border-radius:5px;padding:1px 4px;margin-right:4px;vertical-align:1px;background:#eef4ff;color:var(--blue-d)}
 .mtag.src{background:#e8f5ee;color:#0b7a55}
+.mtag.core{background:#fff4e5;color:#a4600c;margin:0 0 0 4px}
 .c-mat,.c-partner,.c-width,.c-memo,.c-m2,.c-m{display:none;min-width:0}
 .c-kg{grid-area:kg;text-align:right;font-variant-numeric:tabular-nums}
 .c-kg .q1{font-size:12.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
@@ -452,6 +465,13 @@ table.agg td.pn{min-width:0}
 .qn{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
 .qn i{font-size:9.5px;font-weight:700;color:var(--tx3);font-style:normal;margin-left:2px}
 .qn2{font-size:10.5px;color:var(--tx3);font-variant-numeric:tabular-nums;margin-top:2px}
+/* 집계판 3단위(kg · ㎡ · m) 동시 표기 */
+.u3{display:grid;gap:1px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.u3 > div{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;white-space:nowrap}
+.u3 .uv{font-size:9px;font-weight:800;color:var(--tx3);min-width:14px;text-align:left}
+.u3 b{font-size:11.5px;font-weight:800}
+.u3 .r1 b{font-size:12.5px;color:inherit}
+.acard .u3 > div{justify-content:flex-end}
 .tagm{display:inline-block;font-size:9.5px;font-weight:800;border-radius:5px;padding:2px 5px;margin-right:4px;vertical-align:1px;
   background:#eef4ff;color:var(--blue-d)}
 .tagm.c2{background:var(--green-l);color:var(--green)}
@@ -714,7 +734,7 @@ table.agg td.pn{min-width:0}
               <div class="conv">
                 <div class="tri">
                   <div class="kf" data-kf="weight">
-                    <div class="k"><span>무게</span><em>kg</em></div>
+                    <div class="k"><span id="wLabel">총중량</span><em>kg</em></div>
                     <input id="cvWeight" data-testid="cv-weight" inputmode="decimal" autocomplete="off" placeholder="0">
                   </div>
                   <div class="kf" data-kf="area">
@@ -726,21 +746,19 @@ table.agg td.pn{min-width:0}
                     <input id="cvLen" data-testid="cv-len" inputmode="decimal" autocomplete="off" placeholder="0">
                   </div>
                 </div>
-                <div class="fx" id="convFx">두께와 비중이 정해지면 1㎡의 무게가 표시됩니다.</div>
-                <div class="corebox">
-                  <button class="cl" id="coreToggle" style="width:100%;text-align:left">
-                    <span>지관 무게 차감 <span style="font-weight:600;color:#8a93a2">· 추후 기준 연결</span></span>
-                    <span id="coreArrow" style="color:#8a93a2">▾</span>
-                  </button>
-                  <div id="coreBody" class="hide">
-                    <div class="coregrid">
-                      <label><span>총 무게(kg)</span><input id="grossWeight" data-testid="gross-weight" inputmode="decimal" placeholder="0"></label>
-                      <label><span>지관 무게(kg)</span><input id="coreWeight" data-testid="core-weight" inputmode="decimal" placeholder="0" value="0"></label>
-                    </div>
-                    <div class="coreout" id="coreOut">총 무게 − 지관 무게 = <b>순무게</b> 로 면적·길이를 계산합니다.</div>
-                    <div class="hintline">지관 무게 기준표가 정해지면 이 칸에 자동으로 채워집니다. 지금은 직접 입력하거나 0으로 두세요.</div>
+                <div class="corepanel" id="corePanel" data-testid="core-panel">
+                  <div class="coretop">
+                    <span class="ct">지관 차감</span>
+                    <label class="cchk"><input type="checkbox" id="coreNone" data-testid="core-none"><span>지관 없음</span></label>
                   </div>
+                  <div class="coregrid">
+                    <label class="cw" id="coreWrap"><span>지관 무게</span><input id="coreWeight" data-testid="core-weight" inputmode="decimal" autocomplete="off" placeholder="0"><em>kg</em></label>
+                    <div class="cnet"><span>순중량</span><b id="coreNet" data-testid="core-net">—</b><em>kg</em></div>
+                  </div>
+                  <div class="coreout" id="coreOut" data-testid="core-out">총 — kg − 지관 — kg = <b>순 — kg</b></div>
+                  <div class="hintline" id="coreHint">지관 무게는 설정(⚙)의 기본값이 자동으로 들어갑니다. 지관이 없는 판재는 <b>지관 없음</b>을 체크하세요.</div>
                 </div>
+                <div class="fx" id="convFx">두께와 비중이 정해지면 1㎡의 무게가 표시됩니다.</div>
               </div>
             </div>
 
@@ -876,7 +894,7 @@ table.agg td.pn{min-width:0}
           <tbody id="aggBody"></tbody>
         </table>
         <div class="aggcards" id="aggCards"></div>
-        <div style="padding:10px 14px 14px"><div class="note"><i class="i">i</i><span id="aggNote">무게·면적은 1차 비중 × 두께로 자동 환산됩니다. 입고 − 출고 = 재고.</span></div></div>
+        <div style="padding:10px 14px 14px"><div class="note"><i class="i">i</i><span id="aggNote">재고량을 무게(kg) · 면적(㎡) · 길이(m) 세 단위로 함께 보여 줍니다. 입고 − 출고 = 재고.</span></div></div>
       </div>
 
       <div class="card mt12" id="auditCard">
@@ -899,17 +917,18 @@ table.agg td.pn{min-width:0}
 'use strict';
 
 /* ========================================================================
-   자재 재고 기록 웹앱 v1.0.5
+   자재 재고 기록 웹앱 v1.0.6
    - 단가 제외, 코일/판재 입·출고·재고 기록
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리
-   - 무게·면적·길이 3방향 자동 환산 (+ 지관 무게 확장 자리)
+   - 무게·면적·길이 3방향 자동 환산 + 지관 무게 차감(총중량 → 순중량)
+   - 집계판 재고량을 kg · ㎡ · m 3단위 동시 표기
    - 입고판 / 출고판 / 집계판 (①기간 ②현재고 ③월말 마감)
    - 월초 실사(기준 월 + 실사 날짜) 영구 보관 · 재조회
    - .xlsx 3시트(입고/출고/집계) 내보내기 (인라인 생성)
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '1.0.5';
+const APP_VERSION = '1.0.6';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -976,7 +995,7 @@ function newDB() {
   return {
     app: APP_ID, schemaVersion: SCHEMA_VERSION, version: APP_VERSION,
     createdAt: t, updatedAt: t,
-    settings: { defaultWidthMm: 1000 },
+    settings: { defaultWidthMm: 1000, coreWeightKg: 20 },
     palette: Object.assign({}, DEFAULT_PALETTE),
     materials: [
       { id: 'mat_01', code: '01', name: '강판', note: '냉연 · 칼라 · 아연도금', sg: 7.85, enabled: true, createdAt: t, updatedAt: t },
@@ -999,7 +1018,9 @@ function normalizeDB(raw) {
   d.app = APP_ID;
   d.schemaVersion = SCHEMA_VERSION;
   d.version = APP_VERSION;
-  d.settings = Object.assign({ defaultWidthMm: 1000 }, d.settings || {});
+  d.settings = Object.assign({ defaultWidthMm: 1000, coreWeightKg: 20 }, d.settings || {});
+  if (num(d.settings.coreWeightKg) === null || +d.settings.coreWeightKg < 0) d.settings.coreWeightKg = 20;
+  d.settings.coreWeightKg = r3(d.settings.coreWeightKg);
   d.palette = Object.assign({}, DEFAULT_PALETTE, d.palette || {});
   ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   d.tombstones = Object.assign({}, d.tombstones || {});
@@ -1022,6 +1043,9 @@ function normalizeDB(raw) {
     if (r.externalLineId === undefined) r.externalLineId = null;
     if (r.lineIndex === undefined) r.lineIndex = null;
     if (!r.key && r.productId) r.key = r.productId + '|' + (+r.thickness) + '|' + r.color;
+    /* v1.0.5 이하 기록에는 지관 필드가 없다 — 순중량은 그대로 두고 지관 0으로 채워 재고가 틀어지지 않게 한다. */
+    if (r.coreWeightKg === undefined || r.coreWeightKg === null) r.coreWeightKg = 0;
+    if (r.grossWeightKg === undefined || r.grossWeightKg === null) r.grossWeightKg = r3(r.netWeightKg || 0);
   });
   d.stocktakes.forEach(s => {
     if (!Array.isArray(s.items)) s.items = [];
@@ -1191,15 +1215,29 @@ function balanceOf(key, asOf) {
 function rowIsQuantity(k) { return k.trackingMode === 'quantity'; }
 function rowUnit(k) { return k.unit || (rowIsQuantity(k) ? 'EA' : 'kg'); }
 
-function aggAmount(k, vKg, vM2, vQty, sign) {
+/* 집계판은 한 칸에 무게(kg) · 면적(㎡) · 길이(m)를 함께 보여 준다. */
+function lengthOfM2(m2, widthMm) {
+  const w = (+widthMm || 0) / 1000;
+  if (!(w > 0)) return null;
+  return r3((+m2 || 0) / w);
+}
+function aggAmount(k, vKg, vM2, vM, vQty, sign) {
   if (rowIsQuantity(k)) {
     return '<div class="qn">' + (sign && !isZero(vQty) ? '−' : '') + fmtKg(vQty) + '<i>' + esc(rowUnit(k)) + '</i></div>';
   }
-  return '<div class="qn">' + (sign && !isZero(vKg) ? '−' : '') + fmtKg(vKg) + '<i>kg</i></div><div class="qn2">' + fmtM2(vM2) + ' ㎡</div>';
+  const p = sign && !isZero(vKg) ? '−' : '';
+  const p2 = sign && !isZero(vM2) ? '−' : '';
+  const p3 = sign && !isZero(vM) ? '−' : '';
+  return '<div class="u3">' +
+    '<div class="r1"><span class="uv">kg</span><b>' + p + fmtKg(vKg) + '</b></div>' +
+    '<div><span class="uv">㎡</span><b>' + p2 + fmtM2(vM2) + '</b></div>' +
+    '<div><span class="uv">m</span><b>' + (vM === null || vM === undefined ? '—' : p3 + fmtM(vM)) + '</b></div>' +
+    '</div>';
 }
-function aggAmountText(k, vKg, vM2, vQty, sign) {
+function aggAmountText(k, vKg, vM2, vM, vQty, sign) {
   if (rowIsQuantity(k)) return (sign && !isZero(vQty) ? '−' : '') + fmtKg(vQty) + ' ' + rowUnit(k);
-  return (sign && !isZero(vKg) ? '−' : '') + fmtKg(vKg) + ' kg · ' + (sign && !isZero(vM2) ? '−' : '') + fmtM2(vM2) + ' ㎡';
+  return (sign && !isZero(vKg) ? '−' : '') + fmtKg(vKg) + ' kg · ' + (sign && !isZero(vM2) ? '−' : '') + fmtM2(vM2) + ' ㎡ · '
+    + (vM === null || vM === undefined ? '—' : (sign && !isZero(vM) ? '−' : '') + fmtM(vM) + ' m');
 }
 function totalQtyText(rows) {
   const qs = rows.filter(rowIsQuantity);
@@ -1318,8 +1356,18 @@ function confirmSheet(o) {
 const F = {
   materialId: '', productId: '', thickness: null, color: '', widthMm: null,
   weightKg: null, areaM2: null, lengthM: null, source: 'weight',
-  grossKg: null, coreKg: 0, partner: '', date: todayStr(), memo: '', coreOpen: false
+  grossKg: null, coreKg: 20, coreNone: false,
+  partner: '', date: todayStr(), memo: ''
 };
+
+/* 기본 지관 무게 — 설정(⚙)에서 바꾸면 이 기기·클라우드에 함께 저장된다. */
+function coreDefaultKg() {
+  const v = num(db && db.settings ? db.settings.coreWeightKg : null);
+  if (v === null) return 20;
+  return v < 0 ? 0 : r3(v);
+}
+/* 이번 기록에 실제로 차감할 지관 무게(kg) — `지관 없음`이면 0. */
+function coreEffective() { return F.coreNone ? 0 : Math.max(0, +F.coreKg || 0); }
 
 const fMaterial = () => matById(F.materialId);
 const fProduct = () => prodById(F.productId);
@@ -1340,25 +1388,34 @@ function formBasis() {
 function recalcForm(source) {
   const b = formBasis();
   F.source = source;
+  const core = coreEffective();
   if (!b) { syncConvFields(); return; }
-  const raw = source === 'weight' ? num(F.weightKg) : source === 'area' ? num(F.areaM2) : num(F.lengthM);
+  const raw = source === 'weight' ? num(F.grossKg) : source === 'area' ? num(F.areaM2) : num(F.lengthM);
   if (raw === null || raw <= 0) {
-    if (source === 'weight') { F.areaM2 = null; F.lengthM = null; }
-    if (source === 'area') { F.weightKg = null; F.lengthM = null; }
-    if (source === 'length') { F.weightKg = null; F.areaM2 = null; }
+    if (source === 'weight') { F.weightKg = null; F.areaM2 = null; F.lengthM = null; }
+    if (source === 'area') { F.weightKg = null; F.lengthM = null; F.grossKg = null; }
+    if (source === 'length') { F.weightKg = null; F.areaM2 = null; F.grossKg = null; }
     syncConvFields(); return;
   }
-  const m = metricsFrom(source, raw, b);
+  /* 무게 칸은 총중량이다 — 지관 무게를 빼고 남은 순중량으로 면적·길이를 구한다. */
+  const net = source === 'weight' ? r3(raw - core) : raw;
+  if (net === null || net <= 0) {
+    F.weightKg = null; F.areaM2 = null; F.lengthM = null;
+    if (source === 'weight') F.grossKg = r3(raw);
+    syncConvFields(); return;
+  }
+  const m = metricsFrom(source, source === 'weight' ? net : raw, b);
   if (!m) { syncConvFields(); return; }
   F.weightKg = r3(m.netWeightKg); F.areaM2 = r3(m.areaM2); F.lengthM = r3(m.lengthM);
+  F.grossKg = r3(F.weightKg + core);
   syncConvFields();
 }
 
 function syncConvFields() {
   const w = $('#cvWeight'), a = $('#cvArea'), l = $('#cvLen');
   if (!w) return;
-  const val = (n, d) => (n === null || n === undefined) ? '' : String(r3(n));
-  if (F.source !== 'weight' || !document.activeElement || document.activeElement.id !== 'cvWeight') w.value = val(F.weightKg);
+  const val = (n) => (n === null || n === undefined) ? '' : String(r3(n));
+  if (F.source !== 'weight' || !document.activeElement || document.activeElement.id !== 'cvWeight') w.value = val(F.grossKg);
   if (F.source !== 'area' || !document.activeElement || document.activeElement.id !== 'cvArea') a.value = val(F.areaM2);
   if (F.source !== 'length' || !document.activeElement || document.activeElement.id !== 'cvLen') l.value = val(F.lengthM);
   $$('.kf').forEach(k => {
@@ -1382,23 +1439,28 @@ function syncConvFields() {
 }
 
 function renderCore() {
-  const body = $('#coreBody'), arrow = $('#coreArrow');
-  if (!body) return;
-  body.classList.toggle('hide', !F.coreOpen);
-  arrow.textContent = F.coreOpen ? '▴' : '▾';
-  const out = $('#coreOut');
-  const net = netFromCore();
-  if (F.coreOpen) {
-    out.innerHTML = '총 ' + (fmtKg(num($('#grossWeight').value)) || 0) + 'kg − 지관 ' + (fmtKg(num($('#coreWeight').value)) || 0) + 'kg = <b>순 ' + (net === null ? '—' : fmtKg(net)) + 'kg</b>';
+  const panel = $('#corePanel');
+  if (!panel) return;
+  const p = fProduct();
+  panel.classList.toggle('hide', !!p && p.trackingMode === 'quantity');
+  const core = coreEffective();
+  const cw = $('#coreWeight');
+  if (cw && (!document.activeElement || document.activeElement.id !== 'coreWeight')) {
+    cw.value = F.coreNone ? '0' : String(r3(F.coreKg || 0));
   }
-}
-
-function netFromCore() {
-  const g = num($('#grossWeight').value);
-  const c = num($('#coreWeight').value) || 0;
-  if (g === null) return null;
-  const n = g - c;
-  return n > 0 ? r3(n) : null;
+  if (cw) cw.disabled = !!F.coreNone;
+  const wrap = $('#coreWrap');
+  if (wrap) wrap.classList.toggle('disabled', !!F.coreNone);
+  const cn = $('#coreNone');
+  if (cn) cn.checked = !!F.coreNone;
+  const net = (F.weightKg === null || F.weightKg === undefined) ? null : r3(F.weightKg);
+  const gross = F.grossKg !== null && F.grossKg !== undefined ? r3(F.grossKg) : (net === null ? null : r3(net + core));
+  const netTxt = $('#coreNet');
+  if (netTxt) netTxt.textContent = net === null ? '—' : fmtKg(net);
+  const out = $('#coreOut');
+  if (out) out.innerHTML = '총 ' + (gross === null ? '—' : fmtKg(gross)) + ' kg − 지관 ' + fmtKg(core) + ' kg = <b>순 ' + (net === null ? '—' : fmtKg(net)) + ' kg</b>';
+  const wl = $('#wLabel');
+  if (wl) wl.textContent = core > 0 ? '총중량' : '무게';
 }
 
 /* ========================================================================
@@ -1454,7 +1516,6 @@ function renderInput() {
   $('#dateInput').value = F.date;
   $('#partnerInput').value = F.partner;
   $('#memoInput').value = F.memo;
-  if (!F.coreOpen) { $('#grossWeight').value = ''; $('#coreWeight').value = '0'; }
 
   const dl = $('#partnerList');
   dl.innerHTML = partners().map(pn => '<option value="' + esc(pn) + '">').join('');
@@ -1525,9 +1586,8 @@ function selectProduct(pid) {
   F.thickness = p.thicknesses.length ? +p.thicknesses[0] : null;
   F.color = p.colors.length ? p.colors[0] : '';
   F.widthMm = p.widths.length ? +p.widths[0] : (db.settings.defaultWidthMm || 1000);
-  F.source = 'weight'; F.weightKg = F.areaM2 = F.lengthM = null;
-  F.grossKg = null; F.coreKg = 0;
-  $('#grossWeight').value = ''; $('#coreWeight').value = '0';
+  F.source = 'weight'; F.weightKg = F.areaM2 = F.lengthM = F.grossKg = null;
+  F.coreKg = coreDefaultKg(); F.coreNone = false;
   renderInput();
   scrollToInputTop();
 }
@@ -1546,7 +1606,16 @@ function openSettings() {
   openSheet({
     title: '설정 · 백업', sub: '재질 · 비중 기준과 백업을 한곳에서 관리합니다 · v' + APP_VERSION,
     body:
-      '<div class="fsec" style="margin-top:0">' +
+      '<div class="fsec" style="margin-top:0" data-core-setting>' +
+        '<div class="lbl"><span>지관 무게 기준</span><span class="rt">입고 입력에 자동 적용</span></div>' +
+        '<div class="hintline" style="margin:-2px 0 6px">입고 입력·수정에서 <b>총중량</b>을 넣으면 이 지관 무게를 빼고 <b>순중량</b>으로 환산합니다. 지관이 없는 판재는 입력 화면에서 <b>지관 없음</b>을 체크하세요.</div>' +
+        '<div class="coregrid" style="margin-top:0">' +
+          '<label class="cw"><span>기본 지관 무게</span><input id="setCoreWeight" data-testid="set-core-weight" inputmode="decimal" value="' + esc(db.settings.coreWeightKg) + '"><em>kg</em></label>' +
+          '<button class="btn sm" id="saveCoreWeight" data-testid="save-core-weight" style="flex:0 0 78px;align-self:stretch">저장</button>' +
+        '</div>' +
+        '<div class="coreout" id="setCoreOut" data-testid="set-core-out">현재 기본값 <b>' + fmtKg(coreDefaultKg()) + ' kg</b> · 폰·PC 동기화에 함께 저장됩니다.</div>' +
+      '</div>' +
+      '<div class="fsec" style="margin-top:14px">' +
         '<div class="lbl"><span>재질 · 비중 (1차 기준)</span><span class="rt">코드 · 재질명 · 비중</span></div>' +
         '<div class="hintline" style="margin:-2px 0 2px">여기서 정한 비중이 제품에 연결되어 무게 ↔ 면적 ↔ 길이 환산의 기준이 됩니다.</div>' +
         '<div id="matMgrList" data-testid="mat-mgr-list"></div>' +
@@ -1579,6 +1648,22 @@ function openSettings() {
     onMount(node) {
       if (window.__PWA) window.__PWA.paint(node);
       if (window.__MATCLOUD) window.__MATCLOUD.paint(node);
+      const saveCore = () => {
+        const el = node.querySelector('#setCoreWeight');
+        const v = num(el.value);
+        if (v === null || v < 0) { toast('지관 무게를 0 이상 숫자로 입력하세요.'); return; }
+        db.settings.coreWeightKg = r3(v);
+        db.settingsUpdatedAt = nowISO();
+        el.value = String(r3(v));
+        saveDB();
+        F.coreKg = coreDefaultKg();
+        const out = node.querySelector('#setCoreOut');
+        if (out) out.innerHTML = '현재 기본값 <b>' + fmtKg(coreDefaultKg()) + ' kg</b> · 폰·PC 동기화에 함께 저장됩니다.';
+        renderInput();
+        toast('기본 지관 무게를 ' + fmtKg(coreDefaultKg()) + 'kg으로 저장했습니다.');
+      };
+      node.querySelector('#saveCoreWeight').addEventListener('click', saveCore);
+      node.querySelector('#setCoreWeight').addEventListener('keydown', e => { if (e.key === 'Enter') saveCore(); });
       const list = node.querySelector('#matMgrList');
       const syncCounts = () => {
         const put = (sel, txt) => { const el = node.querySelector(sel); if (el) el.textContent = txt; };
@@ -1601,7 +1686,7 @@ function openSettings() {
           m.enabled = m.enabled === false; m.updatedAt = nowISO();
           if (m.enabled === false && F.productId) {
             const p = prodById(F.productId);
-            if (p && p.materialId === m.id) { F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null; }
+            if (p && p.materialId === m.id) { F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = F.grossKg = null; }
           }
           saveDB(); paint(); renderInput(); renderProductsMini();
         }));
@@ -1692,7 +1777,7 @@ function delMaterial(id, after) {
     markDeleted(id);
     markDeleted(prods.map(p => p.id));
     if (F.materialId === id || (F.productId && !prodById(F.productId))) {
-      F.materialId = ''; F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null;
+      F.materialId = ''; F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = F.grossKg = null;
     }
     saveDB(); if (after) after(); renderInput(); renderProductsMini(); toast('삭제했습니다.');
   });
@@ -1839,7 +1924,7 @@ function delProduct(id, after, sheetNode) {
     if (!ok) return;
     db.products = db.products.filter(x => x.id !== id);
     markDeleted(id);
-    if (F.productId === id) { F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null; }
+    if (F.productId === id) { F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = F.grossKg = null; }
     saveDB();
     if (after) after(); else if (sheetNode) { }
     renderInput(); renderProductsMini(); renderBoards(); renderAgg(); renderAuditHistory();
@@ -1864,6 +1949,11 @@ function submitMovement() {
   if (!F.color) return showInputError('색상을 선택하세요.');
   if (!F.widthMm || F.widthMm <= 0) return showInputError('판폭을 선택하거나 직접 입력하세요.');
   if (!F.date) return showInputError('날짜를 입력하세요.');
+  const core = coreEffective();
+  const grossTyped = num(F.grossKg);
+  if (grossTyped !== null && core > 0 && r3(grossTyped - core) <= 0) {
+    return showInputError('지관 무게(' + fmtKg(core) + 'kg)가 총중량보다 큽니다. 지관 무게를 확인하세요.');
+  }
   const net = num(F.weightKg);
   if (!net || net <= 0) return showInputError('무게를 입력하세요. 무게만 넣어도 면적·길이가 자동 계산됩니다.');
   if (!F.partner.trim()) return showInputError('입고업체명을 입력하세요.');
@@ -1871,8 +1961,8 @@ function submitMovement() {
   const basis = basisOf(m, F.thickness, F.widthMm);
   const met = metricsFrom('weight', net, basis);
   const t = nowISO();
-  const gross = F.coreOpen ? (num($('#grossWeight').value) || net + (num($('#coreWeight').value) || 0)) : net;
-  const core = F.coreOpen ? (num($('#coreWeight').value) || 0) : 0;
+  /* 무게 칸은 총중량 — 지관 무게를 뺀 순중량을 저장하고 재고에 쓰다. */
+  const gross = r3(net + core);
 
   const rec = {
     id: uid('inb'),
@@ -1897,13 +1987,12 @@ function submitMovement() {
 
   // 다음 기록을 위해 수량만 비우고 선택은 유지한다.
   F.weightKg = null; F.areaM2 = null; F.lengthM = null; F.source = 'weight';
-  F.grossKg = null; F.coreKg = 0; F.memo = '';
-  $('#grossWeight').value = ''; $('#coreWeight').value = '0';
+  F.grossKg = null; F.coreKg = coreDefaultKg(); F.memo = '';
   $('#inputErr').classList.remove('on');
   renderInput();
   renderRecent();
   renderBoards(); renderAgg(); renderAuditHistory();
-  toast('입고 1건을 기록했습니다 · ' + fmtKg(net) + 'kg');
+  toast('입고 1건을 기록했습니다 · 순 ' + fmtKg(net) + 'kg' + (core > 0 ? ' (총 ' + fmtKg(gross) + ' · 지관 ' + fmtKg(core) + ')' : ''));
 }
 
 /* ========================================================================
@@ -1970,7 +2059,8 @@ function renderBoard(type) {
       return '<div class="lrow" data-testid="row-' + esc(r.id) + '">' +
         '<div class="c-dt"><b>' + d.md + '</b><em>' + d.wd + '</em>' + (r.orderDate ? '<em class="od">발주 ' + r.orderDate.slice(5) + '</em>' : '') + '</div>' +
         '<div class="c-prod">' +
-          '<span class="up">' + badge + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) + '</span>' +
+          '<span class="up">' + badge + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) +
+            (+r.coreWeightKg > 0 ? ' <i class="mtag core" title="지관 무게 차감">지관 ' + fmtKg(r.coreWeightKg) + 'kg</i>' : '') + '</span>' +
           '<span class="sub"><i class="mtag">' + esc(r.materialName) + '</i>' + esc(r.partner || '업체 미지정') + ' · ' + nf(r.widthMm) + 'mm' +
             (r.orderDate ? ' · 발주 ' + r.orderDate.slice(5) : '') + (r.memo ? ' · ' + esc(r.memo) : '') + '</span>' +
         '</div>' +
@@ -2012,17 +2102,18 @@ function renderLive() {
   const matTxt = m ? (m.name + ' · 비중 ' + (+m.sg)) : '재질 정보 없음';
   const spec = [matTxt, (F.thickness ? (+F.thickness) + 'T' : '두께 —'), (F.color || '색상 —'), (F.widthMm ? nf(F.widthMm) + 'mm' : '판폭 —')].join(' · ');
   const v = n => (n === null || n === undefined) ? '—' : fmtAuto(r3(n));
+  const core = coreEffective();
   box.innerHTML =
     '<div class="lsum">' + esc(p.name) + '<span>' + esc(spec) + '</span></div>' +
     '<div class="l3">' +
-      '<div><span>무게</span><b>' + v(F.weightKg) + '<em>kg</em></b></div>' +
+      '<div><span>순중량</span><b>' + v(F.weightKg) + '<em>kg</em></b></div>' +
       '<div><span>면적</span><b>' + v(F.areaM2) + '<em>㎡</em></b></div>' +
       '<div><span>길이</span><b>' + v(F.lengthM) + '<em>m</em></b></div>' +
     '</div>' +
     (b ? '<div class="lfx">1㎡ = <b>' + nf(r3(b.thickness * b.sg), 2) + 'kg</b> · 1kg = <b>' + nf(r3(1 / (b.thickness * b.sg)), 3) + '㎡</b><br>' +
-      (F.coreOpen && F.grossKg !== null && F.grossKg !== undefined
-        ? '총 ' + fmtKg(F.grossKg) + 'kg − 지관 ' + fmtKg(F.coreKg || 0) + 'kg = 순무게를 기준으로 계산합니다.'
-        : '입력한 값을 기준으로 계산합니다.') + '</div>'
+      (core > 0
+        ? '총 ' + fmtKg(F.grossKg) + 'kg − 지관 ' + fmtKg(core) + 'kg = 순무게를 기준으로 계산합니다.'
+        : '지관 차감 없이 입력한 값을 그대로 순중량으로 계산합니다.') + '</div>'
         : '<div class="lfx">두께와 판폭을 정하면 1㎡의 무게가 표시됩니다.</div>');
 }
 
@@ -2132,10 +2223,19 @@ function openRecordEditor(id) {
       '</div>' +
     '</div>' +
     '<div class="conv mt12" id="erConv" style="display:' + (startQty ? 'none' : '') + '"><div class="tri">' +
-      '<div class="kf"><div class="k"><span>무게</span><em>kg</em></div><input id="erWeight" inputmode="decimal" value="' + r3(r.netWeightKg) + '"></div>' +
+      '<div class="kf"><div class="k"><span id="erWeightLabel">총중량</span><em>kg</em></div><input id="erWeight" data-testid="edit-weight" inputmode="decimal" value="' + r3(cur.gross) + '"></div>' +
       '<div class="kf"><div class="k"><span>면적</span><em>㎡</em></div><input id="erArea" inputmode="decimal" value="' + r3(r.areaM2) + '"></div>' +
       '<div class="kf"><div class="k"><span>길이</span><em>m</em></div><input id="erLen" inputmode="decimal" value="' + r3(r.lengthM) + '"></div>' +
-    '</div><div class="fx" id="erFx"></div></div>' +
+    '</div><div class="fx" id="erFx"></div>' +
+    '<div class="corepanel" id="erCorePanel" data-testid="edit-core-panel">' +
+      '<div class="coretop"><span class="ct">지관 차감</span>' +
+        '<label class="cchk"><input type="checkbox" id="erCoreNone" data-testid="edit-core-none"><span>지관 없음</span></label></div>' +
+      '<div class="coregrid">' +
+        '<label class="cw" id="erCoreWrap"><span>지관 무게</span><input id="erCoreWeight" data-testid="edit-core-weight" inputmode="decimal"><em>kg</em></label>' +
+        '<div class="cnet"><span>순중량</span><b id="erCoreNet">—</b><em>kg</em></div>' +
+      '</div>' +
+      '<div class="coreout" id="erCoreOut">총 — kg − 지관 — kg = 순 — kg</div>' +
+    '</div></div>' +
     '<div class="fgrp mt12"><div class="lbl"><span>비고</span></div><textarea class="inp" id="erMemo" rows="1">' + esc(r.memo || '') + '</textarea></div>';
 
   openSheet({
@@ -2143,23 +2243,58 @@ function openRecordEditor(id) {
     body,
     footer: '<button class="btn ghost" id="erDel" style="flex:0 0 46px;color:#b42318">✕</button><button class="btn" id="erSave" data-testid="save-record">저장</button>',
     onMount(node) {
+      const q = sel => node.querySelector(sel);
+      /* 기록에 저장된 지관 무게를 그대로 불러온다. v1.0.5 이하 기록은 0kg(지관 없음)으로 열린다. */
+      const ec = { none: !(+r.coreWeightKg > 0), core: (+r.coreWeightKg > 0 ? +r.coreWeightKg : coreDefaultKg()) };
+      const coreVal = () => ec.none ? 0 : Math.max(0, +ec.core || 0);
       const basis = () => {
-        const mid = (prods.find(p => p.id === node.querySelector('#erProd').value) || {}).materialId || cur.materialId;
+        const mid = (prods.find(p => p.id === q('#erProd').value) || {}).materialId || cur.materialId;
         const mm = matById(mid) || m;
-        return basisOf(mm, num(node.querySelector('#erThick').value), num(node.querySelector('#erWidth').value));
+        return basisOf(mm, num(q('#erThick').value), num(q('#erWidth').value));
+      };
+      const paintEq = () => {
+        const gross = num(q('#erWeight').value);
+        const core = coreVal();
+        const net = (gross === null || gross <= 0) ? null : r3(gross - core);
+        const okNet = net !== null && net > 0;
+        const netEl = q('#erCoreNet');
+        if (netEl) netEl.textContent = okNet ? fmtKg(net) : '—';
+        const outEl = q('#erCoreOut');
+        if (outEl) outEl.innerHTML = '총 ' + (gross === null ? '—' : fmtKg(gross)) + ' kg − 지관 ' + fmtKg(core) + ' kg = <b>순 ' + (okNet ? fmtKg(net) : '—') + ' kg</b>';
+        const wl = q('#erWeightLabel');
+        if (wl) wl.textContent = core > 0 ? '총중량' : '무게';
+      };
+      const paintCore = () => {
+        const cw = q('#erCoreWeight');
+        if (!cw) return;
+        if (document.activeElement !== cw) cw.value = ec.none ? '0' : String(r3(ec.core || 0));
+        cw.disabled = !!ec.none;
+        const wrap = q('#erCoreWrap');
+        if (wrap) wrap.classList.toggle('disabled', !!ec.none);
+        q('#erCoreNone').checked = !!ec.none;
+        paintEq();
       };
       const recalc = src => {
-        if (node.querySelector('#erConv').style.display === 'none') return;
+        if (node.querySelector('#erConv').style.display === 'none') { paintEq(); return; }
         const b = basis();
+        const core = coreVal();
         const inputs = { weight: node.querySelector('#erWeight'), area: node.querySelector('#erArea'), len: node.querySelector('#erLen') };
         const v = num(inputs[src].value);
-        if (!b || v === null || v <= 0) return;
-        const met = metricsFrom(src, v, b);
-        if (!met) return;
-        if (src !== 'weight') inputs.weight.value = r3(met.netWeightKg);
+        if (!b || v === null || v <= 0) { paintEq(); return; }
+        let met;
+        if (src === 'weight') {
+          const net = r3(v - core);
+          if (net <= 0) { paintEq(); return; }
+          met = metricsFrom('weight', net, b);
+        } else {
+          met = metricsFrom(src, v, b);
+        }
+        if (!met) { paintEq(); return; }
+        if (src !== 'weight') inputs.weight.value = r3(met.netWeightKg + core);
         if (src !== 'area') inputs.area.value = r3(met.areaM2);
         if (src !== 'len') inputs.len.value = r3(met.lengthM);
         node.querySelector('#erFx').innerHTML = '1㎡ = <b>' + nf(r3(b.thickness * b.sg), 2) + 'kg</b> · 판폭 ' + nf(num(node.querySelector('#erWidth').value)) + 'mm';
+        paintEq();
       };
       ['#erWeight', '#erArea', '#erLen'].forEach((sel, i) => {
         const src = ['weight', 'area', 'len'][i];
@@ -2167,7 +2302,21 @@ function openRecordEditor(id) {
       });
       node.querySelector('#erWidth').addEventListener('input', () => recalc('weight'));
       node.querySelector('#erThick').addEventListener('input', () => recalc('weight'));
+      node.querySelector('#erCoreWeight').addEventListener('input', e => {
+        if (ec.none) return;
+        const v = num(e.target.value);
+        ec.core = v === null ? 0 : Math.max(0, v);
+        recalc('weight');
+      });
+      node.querySelector('#erCoreWeight').addEventListener('blur', () => paintCore());
+      node.querySelector('#erCoreNone').addEventListener('change', e => {
+        ec.none = !!e.target.checked;
+        if (!ec.none && !(ec.core > 0)) ec.core = coreDefaultKg();
+        paintCore();
+        recalc('weight');
+      });
       recalc('weight');
+      paintCore();
 
       /* 제품을 바꾸면 그 제품의 재질·비중·색상 목록으로 환산 기준을 다시 잡는다. */
       const selectedProduct = () => prodById(node.querySelector('#erProd').value) || null;
@@ -2212,12 +2361,14 @@ function openRecordEditor(id) {
         const width = num(node.querySelector('#erWidth').value);
         const color = node.querySelector('#erColor').value.trim();
         const qty = num(node.querySelector('#erQty').value);
-        const net = num(node.querySelector('#erWeight').value);
+        const gross = num(node.querySelector('#erWeight').value);
+        const core = coreVal();
+        const net = (gross === null || gross <= 0) ? null : r3(gross - core);
         const date = node.querySelector('#erDate').value;
         if (!date) { toast('날짜를 확인하세요.'); return; }
         if (qtyMode) {
           if (!qty || qty <= 0) { toast('수량을 숫자로 입력하세요.'); return; }
-        } else if (!th || !width || !color || !net) {
+        } else if (!th || !width || !color || net === null || net <= 0) {
           toast('두께·색상·판폭·무게를 확인하세요.'); return;
         }
         const b = qtyMode ? null : basisOf(mm, th, width);
@@ -2246,7 +2397,7 @@ function openRecordEditor(id) {
           rec.trackingMode = 'converted'; rec.unit = null; rec.quantity = null;
           rec.thickness = +th; rec.color = color; rec.colorHex = paletteOf(color); rec.widthMm = +width;
           rec.netWeightKg = r3(net); rec.weightKg = r3(net);
-          rec.grossWeightKg = r3(net + (rec.coreWeightKg || 0));
+          rec.grossWeightKg = r3(gross); rec.coreWeightKg = r3(core);
           rec.areaM2 = r3(met ? met.areaM2 : 0); rec.lengthM = r3(met ? met.lengthM : 0);
           rec.key = recordKey(rec.productId, th, color);
         }
@@ -2408,7 +2559,8 @@ function aggregateRows() {
     if (q ? (inQty === 0 && outQty === 0 && bal.qty === 0) : (inKg === 0 && outKg === 0 && bal.kg === 0)) return;
     rows.push(Object.assign({}, k, {
       inKg: r3(inKg), inM2: r3(inM2), outKg: r3(outKg), outM2: r3(outM2),
-      stockKg: bal.kg, stockM2: bal.m2,
+      inM: lengthOfM2(inM2, k.widthMm), outM: lengthOfM2(outM2, k.widthMm),
+      stockKg: bal.kg, stockM2: bal.m2, stockM: lengthOfM2(bal.m2, k.widthMm),
       inQty: r3(inQty), outQty: r3(outQty), stockQty: bal.qty, unit: rowUnit(k)
     }));
   });
@@ -2431,24 +2583,27 @@ function renderAgg() {
   const totalKg = rows.reduce((s, r) => s + r.stockKg, 0);
   $('#aggCount').textContent = '재고 ' + fmtKg(r3(totalKg)) + 'kg';
   $('#aggSub').textContent = ui.mode === 'closing' ? (monthLabel(ui.aggMonth) + ' 마지막 날 기준') : (ui.mode === 'current' ? '오늘 기준 누계' : presetLabel(f) + ' 기준');
-  $('#aggNote').innerHTML = '무게·면적은 1차 비중 × 두께로 자동 환산됩니다. 입고 − 출고 = 재고.' +
+  $('#aggNote').innerHTML = '재고량을 무게(kg) · 면적(㎡) · 길이(m) 세 단위로 함께 보여 줍니다. 길이는 면적 ÷ 판폭(m)으로 계산합니다. 입고 − 출고 = 재고.' +
     (ui.mode === 'closing' ? ' <b>기준 월 마감 재고는 그 달 마지막 날까지의 기록과 월초 실사 보정을 반영하며, 기간 필터 대신 기준 월을 사용합니다.</b>' : '') +
     (ui.mode === 'current' ? ' 현재고는 기간과 무관하게 전체 누계와 실사 보정을 반영합니다.' : '');
 
   const sumInKg = r3(rows.reduce((s, r) => s + r.inKg, 0));
   const sumInM2 = r3(rows.reduce((s, r) => s + r.inM2, 0));
+  const sumInM = r3(rows.reduce((s, r) => s + (r.inM || 0), 0));
   const sumOutKg = r3(rows.reduce((s, r) => s + r.outKg, 0));
   const sumOutM2 = r3(rows.reduce((s, r) => s + r.outM2, 0));
+  const sumOutM = r3(rows.reduce((s, r) => s + (r.outM || 0), 0));
   const sumStKg = r3(rows.reduce((s, r) => s + r.stockKg, 0));
   const sumStM2 = r3(rows.reduce((s, r) => s + r.stockM2, 0));
+  const sumStM = r3(rows.reduce((s, r) => s + (r.stockM || 0), 0));
 
   const kbox = $('#aggKpis');
   if (kbox) {
     const unit = 'kg';
     kbox.innerHTML =
-      '<div class="kpi accent"><div class="k">총 재고</div><div class="v">' + fmtKg(sumStKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumStM2) + ' ㎡ · ' + rows.length + '개 품목</div></div>' +
-      '<div class="kpi"><div class="k">' + esc(basis.label) + ' 입고</div><div class="v">' + fmtKg(sumInKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumInM2) + ' ㎡</div></div>' +
-      '<div class="kpi warn"><div class="k">' + esc(basis.label) + ' 출고</div><div class="v">' + signPrefix(sumOutKg) + fmtKg(sumOutKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumOutM2) + ' ㎡</div></div>' +
+      '<div class="kpi accent"><div class="k">총 재고</div><div class="v">' + fmtKg(sumStKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumStM2) + ' ㎡ · ' + fmtM(sumStM) + ' m · ' + rows.length + '개 품목</div></div>' +
+      '<div class="kpi"><div class="k">' + esc(basis.label) + ' 입고</div><div class="v">' + fmtKg(sumInKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumInM2) + ' ㎡ · ' + fmtM(sumInM) + ' m</div></div>' +
+      '<div class="kpi warn"><div class="k">' + esc(basis.label) + ' 출고</div><div class="v">' + signPrefix(sumOutKg) + fmtKg(sumOutKg) + '<i>' + unit + '</i></div><div class="s">' + fmtM2(sumOutM2) + ' ㎡ · ' + fmtM(sumOutM) + ' m</div></div>' +
       '<div class="kpi"><div class="k">조회 기준</div><div class="v" style="font-size:14px">' + esc(ui.mode === 'closing' ? monthLabel(ui.aggMonth) + ' 마감' : (ui.mode === 'current' ? '현재고' : presetLabel(f))) + '</div><div class="s">' + esc(basis.rangeLabel) + '</div></div>';
   }
 
@@ -2460,14 +2615,14 @@ function renderAgg() {
       '<tr data-testid="agg-row-' + esc(r.key) + '">' +
         '<td class="pn"><span class="pname"><i class="tagm">' + esc(r.materialName) + '</i>' + esc(r.productName) + ' ' + (+r.thickness) + 'T ' + esc(r.color) + '</span>' +
           '<span class="pmeta">' + (rowIsQuantity(r) ? ('단순 수량 · 단위 ' + esc(rowUnit(r))) : ('비중 ' + esc(r.sg) + ' · 두께 ' + (+r.thickness) + 'T · 판폭 ' + nf(r.widthMm) + 'mm')) + '</span></td>' +
-        '<td class="r">' + aggAmount(r, r.inKg, r.inM2, r.inQty, false) + '</td>' +
-        '<td class="r">' + aggAmount(r, r.outKg, r.outM2, r.outQty, true) + '</td>' +
-        '<td class="r" style="color:' + (r.stockKg < 0 ? '#b42318' : '') + '">' + aggAmount(r, r.stockKg, r.stockM2, r.stockQty, false) + '</td>' +
+        '<td class="r">' + aggAmount(r, r.inKg, r.inM2, r.inM, r.inQty, false) + '</td>' +
+        '<td class="r">' + aggAmount(r, r.outKg, r.outM2, r.outM, r.outQty, true) + '</td>' +
+        '<td class="r" style="color:' + (r.stockKg < 0 ? '#b42318' : '') + '">' + aggAmount(r, r.stockKg, r.stockM2, r.stockM, r.stockQty, false) + '</td>' +
       '</tr>').join('') +
       '<tr class="sumrow"><td><span class="pname">합계</span><span class="pmeta">' + rows.length + '개 품목' + totalQtyText(rows) + '</span></td>' +
-        '<td class="r">' + aggAmount({ trackingMode: 'converted' }, sumInKg, sumInM2, 0, false) + '</td>' +
-        '<td class="r">' + aggAmount({ trackingMode: 'converted' }, sumOutKg, sumOutM2, 0, true) + '</td>' +
-        '<td class="r" style="color:#1d4ed8">' + aggAmount({ trackingMode: 'converted' }, sumStKg, sumStM2, 0, false) + '</td></tr>';
+        '<td class="r">' + aggAmount({ trackingMode: 'converted' }, sumInKg, sumInM2, sumInM, 0, false) + '</td>' +
+        '<td class="r">' + aggAmount({ trackingMode: 'converted' }, sumOutKg, sumOutM2, sumOutM, 0, true) + '</td>' +
+        '<td class="r" style="color:#1d4ed8">' + aggAmount({ trackingMode: 'converted' }, sumStKg, sumStM2, sumStM, 0, false) + '</td></tr>';
   }
 
   const cards = $('#aggCards');
@@ -2478,16 +2633,16 @@ function renderAgg() {
       '<div class="acard" data-testid="agg-card-' + esc(r.key) + '">' +
         '<div class="ah"><div style="min-width:0"><span class="pname"><i class="tagm">' + esc(r.materialName) + '</i>' + esc(r.productName) + '</span>' +
           '<span class="pmeta">' + (rowIsQuantity(r) ? ('단순 수량 · ' + esc(rowUnit(r))) : ((+r.thickness) + 'T · ' + esc(r.color) + ' · 판폭 ' + nf(r.widthMm) + 'mm')) + '</span></div>' +
-          '<div class="r"><div class="qn" style="color:#1d4ed8">' + aggAmount(r, r.stockKg, r.stockM2, r.stockQty, false) + '</div></div></div>' +
+          '<div class="r"><div class="qn" style="color:#1d4ed8">' + aggAmount(r, r.stockKg, r.stockM2, r.stockM, r.stockQty, false) + '</div></div></div>' +
         '<div style="margin-top:8px">' +
-          '<div class="g"><span>입고량</span><b>' + aggAmountText(r, r.inKg, r.inM2, r.inQty, false) + '</b></div>' +
-          '<div class="g"><span>출고량</span><b>' + aggAmountText(r, r.outKg, r.outM2, r.outQty, true) + '</b></div>' +
-          '<div class="g stock"><span>재고량</span><b>' + aggAmountText(r, r.stockKg, r.stockM2, r.stockQty, false) + '</b></div>' +
+          '<div class="g"><span>입고량</span><b>' + aggAmountText(r, r.inKg, r.inM2, r.inM, r.inQty, false) + '</b></div>' +
+          '<div class="g"><span>출고량</span><b>' + aggAmountText(r, r.outKg, r.outM2, r.outM, r.outQty, true) + '</b></div>' +
+          '<div class="g stock"><span>재고량</span><b>' + aggAmountText(r, r.stockKg, r.stockM2, r.stockM, r.stockQty, false) + '</b></div>' +
         '</div></div>').join('') +
       '<div class="acard" style="background:#f8fafc"><div class="ah"><div><span class="pname">합계</span><span class="pmeta">' + rows.length + '개 품목' + totalQtyText(rows) + '</span></div>' +
-        '<div class="r"><div class="qn" style="color:#1d4ed8">' + fmtKg(sumStKg) + '<i>kg</i></div><div class="qn2">' + fmtM2(sumStM2) + ' ㎡</div></div></div>' +
-        '<div style="margin-top:8px"><div class="g"><span>입고량</span><b>' + fmtKg(sumInKg) + ' kg · ' + fmtM2(sumInM2) + ' ㎡</b></div>' +
-        '<div class="g"><span>출고량</span><b>' + signPrefix(sumOutKg) + fmtKg(sumOutKg) + ' kg · ' + signPrefix(sumOutM2) + fmtM2(sumOutM2) + ' ㎡</b></div></div></div>';
+        '<div class="r">' + aggAmount({ trackingMode: 'converted' }, sumStKg, sumStM2, sumStM, 0, false) + '</div></div>' +
+        '<div style="margin-top:8px"><div class="g"><span>입고량</span><b>' + fmtKg(sumInKg) + ' kg · ' + fmtM2(sumInM2) + ' ㎡ · ' + fmtM(sumInM) + ' m</b></div>' +
+        '<div class="g"><span>출고량</span><b>' + signPrefix(sumOutKg) + fmtKg(sumOutKg) + ' kg · ' + signPrefix(sumOutM2) + fmtM2(sumOutM2) + ' ㎡ · ' + signPrefix(sumOutM) + fmtM(sumOutM) + ' m</b></div></div></div>';
   }
 
   renderAuditHistory();
@@ -2901,22 +3056,27 @@ function buildExcelSheets() {
   const inRecs = db.inbounds.filter(r => matchFilter(r, f)).sort((a, b) => a.date.localeCompare(b.date));
   const outRecs = db.outbounds.filter(r => matchFilter(r, f)).sort((a, b) => a.date.localeCompare(b.date));
 
-  const head = ['날짜', '업체', '재질코드', '재질명', '제품명', '두께(mm)', '색상', '판폭(mm)', '무게(kg)', '면적(㎡)', '길이(m)', '비고'];
+  const head = ['날짜', '업체', '재질코드', '재질명', '제품명', '두께(mm)', '색상', '판폭(mm)', '무게(kg)', '면적(㎡)', '길이(m)', '비고', '총중량(kg)', '지관(kg)'];
   const recRows = arr => arr.map(r => [r.date, r.partner || '', r.materialCode || '', r.materialName || '', r.productName,
-    +r.thickness, r.color, +r.widthMm, r3(r.netWeightKg), r3(r.areaM2), r3(r.lengthM), r.memo || '']);
+    +r.thickness, r.color, +r.widthMm, r3(r.netWeightKg), r3(r.areaM2), r3(r.lengthM), r.memo || '',
+    r3(r.grossWeightKg === undefined ? r.netWeightKg : r.grossWeightKg), r3(r.coreWeightKg || 0)]);
   const total = arr => ['합계', '', '', '', '', '', '', '', r3(arr.reduce((s, r) => s + (+r.netWeightKg || 0), 0)),
-    r3(arr.reduce((s, r) => s + (+r.areaM2 || 0), 0)), r3(arr.reduce((s, r) => s + (+r.lengthM || 0), 0)), ''];
+    r3(arr.reduce((s, r) => s + (+r.areaM2 || 0), 0)), r3(arr.reduce((s, r) => s + (+r.lengthM || 0), 0)), '',
+    r3(arr.reduce((s, r) => s + (+r.grossWeightKg || +r.netWeightKg || 0), 0)),
+    r3(arr.reduce((s, r) => s + (+r.coreWeightKg || 0), 0))];
 
   const inRows = [head].concat(recRows(inRecs), inRecs.length ? [total(inRecs)] : []);
   const outRows = [head].concat(recRows(outRecs), outRecs.length ? [total(outRecs)] : []);
 
   const aggRows = aggregateRows();
-  const aggHead = ['제품종류', '재질', '두께(mm)', '색상', '입고량(kg)', '입고면적(㎡)', '출고량(kg)', '출고면적(㎡)', '재고량(kg)', '재고면적(㎡)', '비중', '판폭(mm)', '입고수량', '출고수량', '재고수량', '단위'];
+  const aggHead = ['제품종류', '재질', '두께(mm)', '색상', '입고량(kg)', '입고면적(㎡)', '출고량(kg)', '출고면적(㎡)', '재고량(kg)', '재고면적(㎡)', '비중', '판폭(mm)', '입고수량', '출고수량', '재고수량', '단위', '입고길이(m)', '출고길이(m)', '재고길이(m)'];
   const aggData = aggRows.map(r => [r.productName, r.materialName, +r.thickness, r.color, r3(r.inKg), r3(r.inM2), r3(r.outKg), r3(r.outM2), r3(r.stockKg), r3(r.stockM2), r.sg, +r.widthMm,
-    r3(r.inQty || 0), r3(r.outQty || 0), r3(r.stockQty || 0), rowUnit(r)]);
+    r3(r.inQty || 0), r3(r.outQty || 0), r3(r.stockQty || 0), rowUnit(r),
+    r3(r.inM || 0), r3(r.outM || 0), r3(r.stockM || 0)]);
   const aggTot = ['합계', '', '', '', r3(aggRows.reduce((s, r) => s + r.inKg, 0)), r3(aggRows.reduce((s, r) => s + r.inM2, 0)),
     r3(aggRows.reduce((s, r) => s + r.outKg, 0)), r3(aggRows.reduce((s, r) => s + r.outM2, 0)),
-    r3(aggRows.reduce((s, r) => s + r.stockKg, 0)), r3(aggRows.reduce((s, r) => s + r.stockM2, 0)), '', '', '', '', '', ''];
+    r3(aggRows.reduce((s, r) => s + r.stockKg, 0)), r3(aggRows.reduce((s, r) => s + r.stockM2, 0)), '', '', '', '', '', '',
+    r3(aggRows.reduce((s, r) => s + (r.inM || 0), 0)), r3(aggRows.reduce((s, r) => s + (r.outM || 0), 0)), r3(aggRows.reduce((s, r) => s + (r.stockM || 0), 0))];
   const basis = aggBasis();
   const aggSheetRows = [aggHead].concat(aggData);
   if (aggData.length) aggSheetRows.push(aggTot);
@@ -3059,39 +3219,26 @@ function bindEvents() {
     const id = ['cvWeight', 'cvArea', 'cvLen'][i];
     $('#' + id).addEventListener('input', e => {
       const v = num(e.target.value);
-      if (k === 'weight') F.weightKg = v;
+      if (k === 'weight') F.grossKg = v;
       if (k === 'area') F.areaM2 = v;
       if (k === 'length') F.lengthM = v;
-      if (k === 'weight' && v !== null && F.coreOpen) {
-        const core = num($('#coreWeight').value) || 0;
-        $('#grossWeight').value = r3(v + core);
-      }
       recalcForm(k);
       syncConvFields();
     });
   });
 
-  $('#coreToggle').addEventListener('click', () => {
-    F.coreOpen = !F.coreOpen;
-    if (!F.coreOpen) {
-      const net = num($('#cvWeight').value);
-      F.weightKg = net; F.coreKg = 0;
-      recalcForm('weight');
-    }
-    renderCore();
+  /* 지관 차감 — 지관 무게를 직접 고치거나 `지관 없음`을 체크한다. */
+  $('#coreWeight').addEventListener('input', e => {
+    if (F.coreNone) return;
+    const v = num(e.target.value);
+    F.coreKg = v === null ? 0 : Math.max(0, v);
+    recalcForm('weight');
   });
-  ['#grossWeight', '#coreWeight'].forEach(sel => {
-    $(sel).addEventListener('input', () => {
-      const net = netFromCore();
-      if (net !== null) {
-        F.weightKg = net;
-        $('#cvWeight').value = String(net);
-        F.grossKg = num($('#grossWeight').value);
-        F.coreKg = num($('#coreWeight').value) || 0;
-        recalcForm('weight');
-      }
-      syncConvFields();
-    });
+  $('#coreWeight').addEventListener('blur', () => { renderCore(); });
+  $('#coreNone').addEventListener('change', e => {
+    F.coreNone = !!e.target.checked;
+    renderCore();
+    recalcForm('weight');
   });
 
   $('#partnerInput').addEventListener('input', e => { F.partner = e.target.value; });
@@ -3195,7 +3342,7 @@ else boot();
 })();
 </script>
 <script>
-/* ===== Supabase 클라우드 동기화 (자재 재고 v1.0.5) =====
+/* ===== Supabase 클라우드 동기화 (자재 재고 v1.0.6) =====
    - 원판 재고(panel-inventory)와 같은 Supabase 프로젝트 · 같은 계정을 쓴다.
    - 테이블: material_inventory_state(이 앱), finished_outbound_state(출고관리 앱)
    - 로그인 전에는 지금처럼 localStorage만 쓰고, 로그인하면 병합해서 올린다. */
@@ -3399,12 +3546,19 @@ else boot();
     ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(function (k) {
       out[k] = mergeList(local[k], remote[k], out.tombstones);
     });
-    if (String(local.updatedAt || '') > String(remote.updatedAt || '')) {
+    /* 설정도 기기 간에 맞춘다. 설정을 직접 바꾸지 않은 기기는 서버 값을 따른다.
+       (settingsUpdatedAt은 설정을 바꿀 때만 찍히므로, 새 기기의 기본값이 서버 값을 덮지 않는다.) */
+    var ls = String(local.settingsUpdatedAt || '');
+    var rs = String(remote.settingsUpdatedAt || '');
+    var keepLocal = !!(ls && (!rs || ls > rs));
+    if (keepLocal) {
       out.settings = Object.assign({}, local.settings);
       out.palette = Object.assign({}, local.palette);
+      out.settingsUpdatedAt = ls;
     } else {
-      out.settings = Object.assign({ defaultWidthMm: 1000 }, remote.settings || {});
+      out.settings = Object.assign({ defaultWidthMm: 1000, coreWeightKg: 20 }, remote.settings || {});
       out.palette = Object.assign({}, MAT.DEFAULT_PALETTE, remote.palette || {});
+      if (rs) out.settingsUpdatedAt = rs;
     }
     out.createdAt = [local.createdAt, remote.createdAt].filter(Boolean).sort()[0] || out.createdAt;
     return out;
