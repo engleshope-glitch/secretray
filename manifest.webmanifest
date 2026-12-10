@@ -1,23 +1,22 @@
 {
+  "id": "./",
   "name": "일정수첩",
   "short_name": "일정수첩",
-  "description": "김진현님 전용 일정수첩 — 오늘의 브리핑, 일정, 할 일, AI 허브, 바로가기를 한 화면에",
+  "description": "오늘의 일정과 할 일, 메모, 월간 달력을 한 화면에 담는 일정수첩",
   "lang": "ko",
   "dir": "ltr",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
-  "orientation": "portrait-primary",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#f1f3f7",
   "theme_color": "#f1f3f7",
-  "categories": ["productivity", "utilities"],
+  "categories": ["productivity", "lifestyle", "utilities"],
   "icons": [
-    { "src": "icon-192.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-192-maskable.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon-512-maskable.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon.svg?v=3", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

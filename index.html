@@ -10,7 +10,27 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="일정수첩">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>
+/* v1.33 — PWA 설치 이벤트(beforeinstallprompt)는 첫 페인트 전에 올 수 있다.
+   앱 스크립트보다 먼저 붙잡아 두어야 이벤트를 놓치지 않는다(모바일 '홈 화면에 추가'가 안 되던 원인). */
+(function () {
+  var s = window.__PWA__ = { deferred: null, installed: false };
+  try {
+    if (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches)) s.installed = true;
+  } catch (e) {}
+  window.addEventListener('beforeinstallprompt', function (e) {
+    try { e.preventDefault(); } catch (err) {}
+    s.deferred = e;
+    try { window.dispatchEvent(new CustomEvent('pwa-available')); } catch (err) {}
+  });
+  window.addEventListener('appinstalled', function () {
+    s.deferred = null;
+    s.installed = true;
+    try { window.dispatchEvent(new CustomEvent('pwa-installed')); } catch (err) {}
+  });
+})();
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 width=%22512%22 height=%22512%22%3E%3Crect width=%22512%22 height=%22512%22 fill=%22%233E38C8%22/%3E%3Crect x=%22147%22 y=%2299%22 width=%22244%22 height=%22328%22 rx=%2224%22 fill=%22%23FEFEFE%22/%3E%3Crect x=%22136%22 y=%2284%22 width=%22244%22 height=%22328%22 rx=%2224%22 fill=%22%23FEFEFE%22/%3E%3Cg fill=%22%23FEFEFE%22%3E%3Crect x=%22119%22 y=%22119.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3Crect x=%22119%22 y=%22155.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3Crect x=%22119%22 y=%22191.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3Crect x=%22119%22 y=%22227.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3Crect x=%22119%22 y=%22263.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3Crect x=%22119%22 y=%22299.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3Crect x=%22119%22 y=%22335.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3Crect x=%22119%22 y=%22371.5%22 width=%2240%22 height=%2213%22 rx=%226.5%22/%3E%3C/g%3E%3Cg fill=%22%233E38C8%22%3E%3Ccircle cx=%22163%22 cy=%22126%22 r=%224.2%22/%3E%3Ccircle cx=%22163%22 cy=%22162%22 r=%224.2%22/%3E%3Ccircle cx=%22163%22 cy=%22198%22 r=%224.2%22/%3E%3Ccircle cx=%22163%22 cy=%22234%22 r=%224.2%22/%3E%3Ccircle cx=%22163%22 cy=%22270%22 r=%224.2%22/%3E%3Ccircle cx=%22163%22 cy=%22306%22 r=%224.2%22/%3E%3Ccircle cx=%22163%22 cy=%22342%22 r=%224.2%22/%3E%3Ccircle cx=%22163%22 cy=%22378%22 r=%224.2%22/%3E%3C/g%3E%3Cpath d=%22M292 84h51v80l-25.5-20-25.5 20z%22 fill=%22%2355A6F6%22/%3E%3Cg fill=%22%233E38C8%22%3E%3Crect x=%22196%22 y=%22178%22 width=%22122%22 height=%229%22 rx=%224.5%22/%3E%3Crect x=%22196%22 y=%22200%22 width=%2296%22 height=%229%22 rx=%224.5%22/%3E%3Crect x=%22196%22 y=%22221%22 width=%2271%22 height=%229%22 rx=%224.5%22/%3E%3C/g%3E%3Cg fill=%22%233E38C8%22%3E%3Crect x=%22196%22 y=%22262%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22238%22 y=%22262%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22279%22 y=%22262%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22320%22 y=%22262%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22196%22 y=%22302%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22238%22 y=%22302%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22279%22 y=%22302%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22320%22 y=%22302%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22196%22 y=%22343%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22238%22 y=%22343%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22279%22 y=%22343%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3Crect x=%22320%22 y=%22343%22 width=%2229%22 height=%2229%22 rx=%224%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
 <meta name="description" content="일정수첩 — 오늘의 일정과 할 일, 메모, 월간 달력을 한 화면에">
@@ -268,6 +288,16 @@ html[data-theme="dark"] .tgl.on{background:var(--accent-solid)}
 .card-h h2{font-size:15px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;min-width:0}
 .card-h .sub{font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap}
 .card-note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.6;font-weight:600}
+/* v1.33 · 홈 화면에 추가(PWA) — 설치 창을 띄울 수 있을 때만 보이는 안내 줄 */
+.pwa-bar{display:flex;align-items:center;gap:9px;margin:2px 0 10px;padding:9px 9px 9px 12px;border-radius:14px;background:var(--accent-soft);border:1px solid rgba(79,70,229,.16);font-size:12px;line-height:1.45;color:var(--text);word-break:keep-all}
+.pwa-bar[hidden]{display:none}
+.pwa-bar .pb-ico{font-size:15px;line-height:1;flex:none}
+.pwa-bar .pb-t{flex:1;min-width:0;font-weight:600}
+.pwa-bar .btn{flex:none;height:30px;padding:0 12px;font-size:12px;border-radius:10px;box-shadow:none}
+.pwa-bar .pb-x{flex:none;border:0;background:transparent;color:var(--muted);font-size:14px;line-height:1;padding:6px 4px;cursor:pointer}
+.pwa-steps{margin:8px 0 0;padding-left:18px;font-size:12px;line-height:1.65;color:var(--muted);font-weight:600}
+.pwa-steps li{margin:2px 0}
+.pwa-steps b{color:var(--text)}
 .foot-note{font-size:11.5px;color:var(--muted);line-height:1.6;font-weight:600;padding:11px 4px 0}
 .mini-btn{flex:none;height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--accent);font-size:11.5px;font-weight:800;white-space:nowrap}
 .mini-btn:active{transform:scale(.97)}
@@ -1137,6 +1167,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
 </nav>
 
 <main class="app-main">
+  <div class="pwa-bar" id="pwaBar" hidden></div>
   <section class="view active" data-view="home">
     <div class="hero">
       <div class="eyebrow">오늘의 일정수첩</div>
@@ -1278,7 +1309,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.32</span>
+      <span class="page-sub">v1.33</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1339,11 +1370,15 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="btn-row"><button class="btn btn-danger-ghost" type="button" data-action="reset">모두 지우고 처음으로</button></div>
         <p class="card-note" id="storeWarn">이 브라우저에만 저장됩니다. 폰과 태블릿을 함께 쓰려면 위의 클라우드 동기화를 켜거나 JSON으로 옮겨 주세요.</p>
       </section>
+      <section class="card" id="pwaCard">
+        <div class="card-h"><h2>📲 홈 화면에 추가</h2><span class="sub">앱처럼 열기</span></div>
+        <div id="pwaBody"></div>
+      </section>
       <section class="card">
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.32</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.33</span></div>
       </section>
     </div>
   </section>
@@ -1380,7 +1415,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.32',
+  APP_VERSION: 'v1.33',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -7282,6 +7317,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     tick();
     try { setInterval(tick, 30000); } catch (e) {}
     expose();
+    /* v1.33 · 홈 화면에 추가 — 설치 이벤트가 늦게 와도 안내 줄·설정 카드를 바로 다시 그린다 */
+    try {
+      window.addEventListener('pwa-available', pwaRefreshUi);
+      window.addEventListener('pwa-installed', pwaRefreshUi);
+      renderPwaBar();
+    } catch (e) {}
     sync.start();
     renderSync();
     renderGcal();
@@ -9345,6 +9386,13 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     switch (action){
       case 'toggle-theme': toggleTheme(); break;
       case 'go-settings': setTab('settings'); break;
+      /* v1.33 · 홈 화면에 추가(PWA) */
+      case 'pwa-install': pwaInstallNow(); break;
+      case 'pwa-open-browser': pwaOpenInChrome(); break;
+      case 'pwa-bar-close':
+        try { localStorage.setItem(PWA_BAR_KEY, '1'); } catch (e) {}
+        renderPwaBar();
+        break;
       /* v1.27: 통합 검색 — 상단 돋보기·결과 줄 */
       case 'open-search': openSearch(); break;
       case 'search-clear': searchClear(); break;
@@ -9698,8 +9746,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       renderEventViewSeg();
       if (viewChanged){ saveDevice(); if (eventViewName() === 'calendar') renderCalendar(); else renderEvents(); }
     }
-    /* v1.24: 설정을 열면 서버에 맡긴 구글 승인을 한 번 확인한다(앱에서 연결해 둔 상태 이어받기) */
-    if (tab === 'settings'){ try { gcalMaybeRefreshServer(); } catch (e) {} }
+    /* v1.24: 설정을 열면 서버에 맡긴 구글 승인을 한 번 확인한다(앱에서 연결해 둔 상태 이어받기)
+       v1.33: 설정 화면은 다시 그리지 않으므로, '홈 화면에 추가' 카드만 현재 상태로 맞춰 둔다. */
+    if (tab === 'settings'){ try { renderPwaCard(); } catch (e) {} try { gcalMaybeRefreshServer(); } catch (e) {} }
     try { window.scrollTo(0, 0); } catch (e) {}
     /* 홈 탭으로 돌아오면 미뤄 둔 두 열 높이 맞추기를 지금 한다(숨은 동안엔 잴 수 없다) */
     if (tab === 'home' && dashNeedsBalance){
@@ -11205,6 +11254,123 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     toast('메모를 저장했어요' + (item.pinned ? ' · 위에 고정' : ''));
   }
 
+  /* ------------------------------ 홈 화면에 추가(PWA, v1.33) ------------------------------
+     head 의 작은 스크립트가 beforeinstallprompt 를 먼저 받아 window.__PWA__ 에 담아 둔다.
+     이벤트가 있으면 설치 버튼을, 없으면(인앱·iOS·삼성·이미 설치) 브라우저별 수동 안내를 보여 준다. */
+  var PWA_BAR_KEY = 'jinhyun.secretary.pwa.bar';
+  function pwaState(){
+    if (!window.__PWA__) window.__PWA__ = { deferred: null, installed: false };
+    return window.__PWA__;
+  }
+  function pwaMatch(m){
+    try { return !!(window.matchMedia && window.matchMedia(m).matches); } catch (e) { return false; }
+  }
+  function pwaStandalone(){
+    return !!pwaState().installed || pwaMatch('(display-mode: standalone)') || pwaMatch('(display-mode: minimal-ui)') ||
+      pwaMatch('(display-mode: fullscreen)') || window.navigator.standalone === true ||
+      String(document.referrer || '').indexOf('android-app://') === 0;
+  }
+  function pwaEnv(){
+    var ua = navigator.userAgent || '';
+    if (pwaStandalone()) return 'installed';
+    if (/KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|Snapchat|Pinterest|WhatsApp|Everytime|GoogleApp/i.test(ua)) return 'inapp';
+    if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/SamsungBrowser/i.test(ua)) return 'samsung';
+    if (/Android/i.test(ua)) return 'android';
+    if (/Edg\//i.test(ua)) return 'edge';
+    if (/Chrome\//i.test(ua) || /Chromium/i.test(ua)) return 'chromepc';
+    return 'other';
+  }
+  function pwaOpenInChrome(){
+    var href = String(location.href);
+    if (href.indexOf('https://') !== 0) return false;
+    location.href = 'intent://' + href.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+    return true;
+  }
+  function pwaSteps(env){
+    if (env === 'inapp') return {
+      intro: '지금은 <b>앱 안의 브라우저</b>라 설치 창이 뜨지 않아요. Chrome 으로 열면 설치할 수 있어요.',
+      steps: ['오른쪽 위 <b>⋯</b>(또는 <b>≡</b>) → <b>다른 브라우저로 열기</b>', 'Chrome 에서 <b>⋮ → 홈 화면에 추가</b>'],
+      cta: /Android/i.test(navigator.userAgent || '') ? '<button type="button" class="btn btn-ghost" data-action="pwa-open-browser" style="width:100%;margin-top:10px">Chrome 으로 열기</button>' : ''
+    };
+    if (env === 'ios') return {
+      intro: 'Safari 에서 열어야 홈 화면에 추가할 수 있어요.',
+      steps: ['아래 <b>공유</b> 버튼(□↑)을 누릅니다', '<b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>'],
+      cta: ''
+    };
+    if (env === 'samsung') return {
+      intro: '삼성 인터넷은 메뉴에서 추가합니다.',
+      steps: ['아래 <b>≡</b> → <b>현재 페이지 추가</b>', '<b>홈 화면</b>을 고르고 <b>추가</b>'],
+      cta: ''
+    };
+    if (env === 'android') return {
+      intro: 'Chrome 메뉴에서 추가합니다.',
+      steps: ['오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)', '<b>추가</b>·<b>설치</b>를 누릅니다'],
+      cta: ''
+    };
+    if (env === 'edge') return {
+      intro: 'PC Edge 는 주소창의 설치 아이콘으로 추가합니다.',
+      steps: ['주소창 오른쪽 <b>앱 설치</b> 아이콘', '또는 <b>⋯ → 앱 → 이 사이트를 앱으로 설치</b>'],
+      cta: ''
+    };
+    if (env === 'chromepc') return {
+      intro: 'PC Chrome 은 주소창의 설치 아이콘으로 추가합니다.',
+      steps: ['주소창 오른쪽 <b>설치</b> 아이콘(모니터↓)', '또는 <b>⋮ → 저장 및 공유 → 바로가기 만들기</b>'],
+      cta: ''
+    };
+    return { intro: '브라우저 메뉴에서 <b>홈 화면에 추가</b>를 찾아 눌러 주세요.', steps: [], cta: '' };
+  }
+  function pwaBodyHtml(){
+    var s = pwaState(), env = pwaEnv();
+    if (env === 'installed') {
+      return '<p class="card-note" style="margin-top:0"><b>✅ 홈 화면 앱으로 실행 중</b>이에요. 주소창 없이 전체 화면으로 열리고 있어요.</p>';
+    }
+    if (s.deferred) {
+      return '<p class="card-note" style="margin-top:0">주소창 없이 앱처럼 열 수 있어요. 홈 화면에 아이콘이 생기고, 누르면 바로 시작합니다.</p>' +
+        '<div class="btn-row"><button type="button" class="btn btn-primary" data-action="pwa-install">＋ 홈 화면에 추가</button></div>' +
+        '<p class="card-note">설치 창이 안 뜨면 브라우저 메뉴의 <b>홈 화면에 추가</b>를 써 주세요.</p>';
+    }
+    var t = pwaSteps(env);
+    return '<p class="card-note" style="margin-top:0">' + t.intro + '</p>' +
+      (t.steps.length ? '<ol class="pwa-steps">' + t.steps.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ol>' : '') +
+      t.cta;
+  }
+  function renderPwaCard(){
+    var body = byId('pwaBody');
+    if (body) body.innerHTML = pwaBodyHtml();
+  }
+  function pwaBarHidden(){
+    try { return localStorage.getItem(PWA_BAR_KEY) === '1'; } catch (e) { return false; }
+  }
+  function renderPwaBar(){
+    var bar = byId('pwaBar');
+    if (!bar) return;
+    if (!pwaState().deferred || pwaStandalone() || pwaBarHidden()){ bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.innerHTML = '<span class="pb-ico" aria-hidden="true">📲</span>' +
+      '<span class="pb-t">홈 화면에 추가하면 앱처럼 바로 열려요.</span>' +
+      '<button type="button" class="btn btn-primary" data-action="pwa-install" style="flex:none;height:30px;padding:0 12px;font-size:12px;border-radius:10px;box-shadow:none">추가</button>' +
+      '<button type="button" class="pb-x" data-action="pwa-bar-close" aria-label="설치 안내 닫기">✕</button>';
+    bar.hidden = false;
+  }
+  function pwaRefreshUi(){
+    renderPwaBar();
+    if (state.tab === 'settings') renderPwaCard();
+  }
+  function pwaInstallNow(){
+    var s = pwaState();
+    if (!s.deferred){ toast('브라우저 메뉴에서 홈 화면에 추가를 눌러 주세요'); pwaRefreshUi(); return; }
+    var ev = s.deferred;
+    s.deferred = null;
+    try { ev.prompt(); } catch (e) {}
+    if (ev.userChoice && ev.userChoice.then){
+      ev.userChoice.then(function(res){
+        if (res && res.outcome === 'accepted'){ s.installed = true; toast('홈 화면에 추가했어요'); }
+        else toast('설치를 취소했어요. 브라우저 메뉴에서 언제든 추가할 수 있어요');
+        pwaRefreshUi();
+      }).catch(function(){ pwaRefreshUi(); });
+    } else pwaRefreshUi();
+  }
+
   function renderSettings(){
     var pref = (state.data.settings && state.data.settings.theme) || 'auto';    $$('#themeSeg button').forEach(function(b){
       if (b.classList) b.classList.toggle('on', b.getAttribute('data-theme-opt') === pref);
@@ -11274,6 +11440,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           ' aria-checked="' + (on2 ? 'true' : 'false') + '" aria-label="' + C.esc(t.title) + '"></button></div>';
       }).join('');
     }
+    /* v1.33 · 홈 화면에 추가 카드 */
+    renderPwaCard();
   }
 
   function fmtSaved(iso){
