@@ -4,6 +4,204 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="자재 재고">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<script>
+/* ===== PWA · 홈 화면에 추가 (v1.0.5) =====
+   beforeinstallprompt는 페이지 로드 직후 한 번만 발생하므로
+   다른 스크립트보다 먼저, <head> 맨 앞에서 리스너를 등록한다. */
+(function () {
+  'use strict';
+  var S = window.__PWA = window.__PWA || {};
+  S.deferred = null;
+  S.installed = false;
+  S.dismissed = false;
+
+  function mq(q) {
+    try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; }
+  }
+  S.isStandalone = function () {
+    if (mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)') ||
+        mq('(display-mode: minimal-ui)') || mq('(display-mode: window-controls-overlay)')) return true;
+    try { if (window.navigator && window.navigator.standalone === true) return true; } catch (e) {}
+    return false;
+  };
+  S.env = function () {
+    var ua = '';
+    try { ua = String(navigator.userAgent || ''); } catch (e) {}
+    var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (+navigator.maxTouchPoints || 0) > 1);
+    var android = /Android/i.test(ua);
+    if (/KAKAOTALK|NAVER|DaumApps|Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|EverytimeApp|WhatsApp|MicroMessenger|Snapchat|Pinterest|; wv\)/i.test(ua)) return 'inapp';
+    if (ios) return /CriOS|FxiOS|EdgiOS|Whale/i.test(ua) ? 'ios-other' : 'ios-safari';
+    if (android) {
+      if (/SamsungBrowser/i.test(ua)) return 'samsung';
+      if (/EdgA\//i.test(ua)) return 'edge-android';
+      if (/Firefox|FxiOS/i.test(ua)) return 'firefox-android';
+      if (/Chrome\//i.test(ua)) return 'chrome-android';
+      return 'android-other';
+    }
+    if (/Edg\//i.test(ua)) return 'edge-desktop';
+    if (/Chrome\//.test(ua) || /Chromium\//.test(ua)) return 'chrome-desktop';
+    if (/Firefox\//.test(ua)) return 'firefox-desktop';
+    return 'other';
+  };
+  S.guide = function () {
+    var env = S.env();
+    var G = {
+      'ios-safari': { title: 'Safari에서 추가할 수 있어요', steps: ['하단의 공유 버튼(□↑)을 누릅니다.', '목록에서 “홈 화면에 추가”를 선택합니다.', '오른쪽 위 “추가”를 누르면 끝입니다.'] },
+      'ios-other': { title: 'Safari에서 열어 주세요', steps: ['아래 “주소 복사”를 누릅니다.', 'Safari를 열어 주소창에 붙여넣습니다.', '하단 공유 버튼(□↑) → “홈 화면에 추가”.'], copy: true },
+      'samsung': { title: '삼성 인터넷에서 추가', steps: ['오른쪽 아래 ≡ 메뉴를 누릅니다.', '“현재 페이지 추가”를 선택합니다.', '“홈 화면”을 누르면 끝입니다.'] },
+      'chrome-android': { title: 'Chrome에서 추가', steps: ['오른쪽 위 ⋮ 메뉴를 누릅니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.', '“설치”를 누르면 끝입니다.'], note: '설치 항목이 안 보이면 이 페이지를 한 번 새로 고친 뒤 다시 열어 보세요.' },
+      'edge-android': { title: 'Edge에서 추가', steps: ['아래쪽 ⋯ 메뉴를 누릅니다.', '“홈 화면에 추가”를 선택합니다.'] },
+      'firefox-android': { title: 'Firefox에서 추가', steps: ['오른쪽 위 ⋮ 메뉴를 누릅니다.', '“홈 화면에 추가”를 선택합니다.'], note: 'Firefox는 주소창 없는 앱 모드를 지원하지 않을 수 있어요.' },
+      'android-other': { title: '브라우저 메뉴에서 추가', steps: ['브라우저 메뉴(⋮ 또는 ≡)를 누릅니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.'] },
+      'inapp': { title: '앱 안의 브라우저예요', steps: ['오른쪽 위 ⋯(또는 공유) → “다른 브라우저로 열기”를 선택합니다.', 'Chrome·삼성 인터넷으로 열린 페이지에서 다시 “홈 화면에 추가”를 눌러 주세요.'], copy: true },
+      'chrome-desktop': { title: 'PC에서 앱처럼 설치', steps: ['주소창 오른쪽의 설치 아이콘(모니터 모양)을 누릅니다.', '없으면 ⋮ 메뉴 → “앱 설치”를 선택합니다.'] },
+      'edge-desktop': { title: 'PC에서 앱처럼 설치', steps: ['주소창 오른쪽의 앱 설치 아이콘을 누릅니다.', '없으면 ⋯ 메뉴 → “앱” → “이 사이트를 앱으로 설치”.'] },
+      'firefox-desktop': { title: 'Chrome·Edge에서 설치할 수 있어요', steps: ['Chrome 또는 Edge로 이 주소를 엽니다.', '주소창 오른쪽 설치 아이콘을 누릅니다.'] },
+      'other': { title: '브라우저 메뉴에서 추가', steps: ['브라우저 메뉴를 엽니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.'] }
+    };
+    var g = G[env] || G['other'];
+    g.env = env;
+    return g;
+  };
+
+  var COLOR = {
+    line: 'var(--line,#e3e8ef)',
+    tx: 'var(--tx,var(--text,#111827))',
+    tx2: 'var(--tx2,var(--text2,#4b5563))',
+    tx3: 'var(--tx3,var(--muted,#8a93a2))',
+    blue: 'var(--blue,var(--accent,#2563eb))'
+  };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  S.render = function () {
+    var standalone = S.isStandalone();
+    var g = S.guide();
+    if (standalone) {
+      return '<div data-pwa-state="installed" data-pwa-env="' + g.env + '" style="font-size:12.5px;line-height:1.65;color:' + COLOR.tx2 + '">' +
+        '<b style="color:' + COLOR.tx + '">✓ 이미 앱으로 실행 중이에요.</b><br>주소창 없이 열리고 있어요. 홈 화면 아이콘을 눌러도 같은 앱이 열립니다.</div>';
+    }
+    if (S.installed) {
+      return '<div data-pwa-state="installed" data-pwa-env="' + g.env + '" style="font-size:12.5px;line-height:1.65;color:' + COLOR.tx2 + '">' +
+        '<b style="color:' + COLOR.tx + '">✓ 홈 화면에 추가했어요.</b><br>홈 화면의 아이콘으로 열면 주소창 없이 실행됩니다.</div>';
+    }
+    if (S.deferred) {
+      return '<div data-pwa-state="ready" data-pwa-env="' + g.env + '">' +
+        '<div style="font-size:12px;line-height:1.6;color:' + COLOR.tx2 + ';margin-bottom:8px">브라우저 주소창 없이 앱처럼 열 수 있어요. 홈 화면에 추가해 두면 바로 열립니다.</div>' +
+        '<button type="button" data-pwa-install style="width:100%;height:44px;border:0;border-radius:11px;background:' + COLOR.blue + ';color:#fff;font-size:14px;font-weight:800;cursor:pointer">＋ 홈 화면에 추가</button>' +
+        (S.dismissed ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:7px">설치를 취소했어요. 위 버튼으로 다시 시도할 수 있습니다.</div>' : '') +
+        '</div>';
+    }
+    var steps = (g.steps || []).map(function (s) { return '<li style="margin:3px 0">' + esc(s) + '</li>'; }).join('');
+    return '<div data-pwa-state="manual" data-pwa-env="' + g.env + '">' +
+      '<div style="font-size:12.5px;font-weight:800;color:' + COLOR.tx + '">' + esc(g.title) + '</div>' +
+      '<ol style="margin:7px 0 0 17px;padding:0;font-size:12px;line-height:1.7;color:' + COLOR.tx2 + '">' + steps + '</ol>' +
+      (g.note ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:6px">' + esc(g.note) + '</div>' : '') +
+      (g.copy ? '<button type="button" data-pwa-copy style="margin-top:9px;height:36px;padding:0 13px;border-radius:9px;border:1px solid ' + COLOR.line + ';background:transparent;color:' + COLOR.tx2 + ';font-size:12px;font-weight:700;cursor:pointer">주소 복사</button>' : '') +
+      (S.dismissed ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:7px">방금 설치를 취소했어요. 위 방법으로 언제든 다시 추가할 수 있습니다.</div>' : '') +
+      '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:8px">이미 홈 화면에 있다면 홈 화면의 아이콘으로 열어 주세요.</div>' +
+      '</div>';
+  };
+
+  S.paint = function (root) {
+    var host = root || document;
+    if (!host.querySelectorAll) return;
+    var slots = host.querySelectorAll('[data-pwa-slot]');
+    for (var i = 0; i < slots.length; i++) slots[i].innerHTML = S.render();
+  };
+
+  S.install = function () {
+    var e = S.deferred;
+    if (!e) return Promise.resolve('unavailable');
+    S.deferred = null;
+    var p, choice;
+    try { p = e.prompt(); } catch (err) { return Promise.resolve('unavailable'); }
+    choice = e.userChoice || Promise.resolve({});
+    return Promise.resolve(p).catch(function () {}).then(function () { return choice; }).then(function (c) {
+      var outcome = (c && c.outcome) ? c.outcome : 'dismissed';
+      if (outcome === 'accepted') { S.installed = true; S.dismissed = false; }
+      else { S.dismissed = true; }
+      S.paint();
+      return outcome;
+    }).catch(function () { S.dismissed = true; S.paint(); return 'dismissed'; });
+  };
+
+  S.copyLink = function (btn) {
+    var url = '';
+    try { url = location.href; } catch (e) {}
+    var label = btn ? btn.textContent : '';
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? '주소를 복사했어요' : '주소를 길게 눌러 복사해 주세요';
+      setTimeout(function () { btn.textContent = label; }, 2200);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+        return;
+      }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = url; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(!!ok);
+    } catch (e2) { done(false); }
+  };
+
+  /* 프롬프트는 로드 직후 한 번만 온다 — 어떤 스크립트보다 먼저 잡는다. */
+  window.addEventListener('beforeinstallprompt', function (e) {
+    try { e.preventDefault(); } catch (err) {}
+    S.deferred = e;
+    S.paint();
+  });
+  window.addEventListener('appinstalled', function () {
+    S.installed = true;
+    S.deferred = null;
+    S.paint();
+  });
+
+  /* 설치 카드의 버튼 — 앱마다 따로 배선하지 않아도 되게 여기서 처리한다. */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var inst = t.closest('[data-pwa-install]');
+    if (inst) {
+      e.preventDefault();
+      if (S.deferred) S.install();
+      else S.paint();
+      return;
+    }
+    var cp = t.closest('[data-pwa-copy]');
+    if (cp) { e.preventDefault(); S.copyLink(cp); }
+  }, false);
+
+  /* 설정 창이 열려 있는 동안 프롬프트가 도착해도 카드가 바로 바뀐다.
+     (위 beforeinstallprompt 핸들러의 S.paint()가 화면의 카드를 다시 그린다.) */
+
+  /* 서비스 워커 — 설치 조건(오프라인 fetch 핸들러 포함)을 갖추도록 즉시 등록. */
+  S.register = function () {
+    if (!('serviceWorker' in navigator)) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    } catch (e) {}
+  };
+  S.register();
+})();
+</script>
 <meta name="description" content="코일·판재 자재 입·출고와 재고를 기록하는 자재 재고 웹앱">
 <title>자재 재고</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M18 22h28M18 32h28M18 42h28'/%3E%3C/g%3E%3C/svg%3E">
@@ -227,6 +425,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .pulse{animation:pl .9s ease-out 2}
 @keyframes pl{0%{box-shadow:0 0 0 0 rgba(37,99,235,.35)}100%{box-shadow:0 0 0 10px rgba(37,99,235,0)}}
 .ibtn{width:26px;height:24px;border-radius:7px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--tx3);font-size:11px}
+.ibtn.edit{width:30px;height:28px;border-color:var(--blue-line);background:var(--blue-l);color:var(--blue-d);font-size:13px;font-weight:800}
 .ibtn:active{background:#f6f8fb}
 .more{text-align:center;font-size:11px;color:var(--tx3);font-weight:700;padding:12px 0 2px;display:block;width:100%}
 
@@ -700,7 +899,7 @@ table.agg td.pn{min-width:0}
 'use strict';
 
 /* ========================================================================
-   자재 재고 기록 웹앱 v1.0.4
+   자재 재고 기록 웹앱 v1.0.5
    - 단가 제외, 코일/판재 입·출고·재고 기록
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리
    - 무게·면적·길이 3방향 자동 환산 (+ 지관 무게 확장 자리)
@@ -710,7 +909,7 @@ table.agg td.pn{min-width:0}
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -724,6 +923,13 @@ const r3 = n => { const v = Math.round((+n || 0) * 1000) / 1000; return Object.i
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const nowISO = () => new Date().toISOString();
 const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* 삭제 표시(tombstone) — 클라우드 동기화에서 지운 항목이 되살아나지 않게 한다. */
+function markDeleted() {
+  const t = nowISO();
+  const ids = Array.isArray(arguments[0]) ? arguments[0] : Array.prototype.slice.call(arguments);
+  ids.filter(Boolean).forEach(id => { db.tombstones[id] = t; });
+}
 
 function todayStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function monthStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
@@ -780,7 +986,8 @@ function newDB() {
     products: [],
     inbounds: [],
     outbounds: [],
-    stocktakes: []
+    stocktakes: [],
+    tombstones: {}
   };
 }
 
@@ -795,6 +1002,7 @@ function normalizeDB(raw) {
   d.settings = Object.assign({ defaultWidthMm: 1000 }, d.settings || {});
   d.palette = Object.assign({}, DEFAULT_PALETTE, d.palette || {});
   ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  d.tombstones = Object.assign({}, d.tombstones || {});
   d.products.forEach(p => {
     if (!Array.isArray(p.thicknesses)) p.thicknesses = [];
     if (!Array.isArray(p.colors)) p.colors = [];
@@ -842,6 +1050,7 @@ function saveDB(immediate) {
   const write = () => {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(db));
+      if (window.__MATCLOUD) window.__MATCLOUD.schedulePush();
       if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장됨'; }
     } catch (e) {
       if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장 실패'; }
@@ -1264,7 +1473,7 @@ function renderProductsMini() {
     return '<div class="mrow" style="padding:9px 0">' +
       '<span class="c">' + esc(m ? m.code : '--') + '</span>' +
       '<span class="n"><b>' + esc(p.name) + '</b><span>' + esc(m ? m.name : '삭제된 재질') + ' · ' + p.thicknesses.map(t => t + 'T').join(' ') + ' · 색상 ' + esc(p.colors.slice(0, 4).join(' ') || '없음') + (p.colors.length > 4 ? ' 외' : '') + '</span></span>' +
-      '<button class="ibtn" data-edit-product="' + esc(p.id) + '" aria-label="제품 수정">✎</button>' +
+      '<button class="ibtn edit" title="수정" data-edit-product="' + esc(p.id) + '" aria-label="제품 수정">✎</button>' +
     '</div>';
   }).join('') + (db.products.length > 6 ? '<div class="hintline">외 ' + (db.products.length - 6) + '개 제품은 관리에서 확인하세요.</div>' : '');
 }
@@ -1358,8 +1567,18 @@ function openSettings() {
         '</div>' +
         '<div class="note mt12"><i class="i">i</i><span>백업 파일에는 재질 · 제품 기준, 입 · 출고 기록, 월초 실사 기록이 모두 들어 있습니다. v1.0.0 · v1.0.1 백업도 그대로 복원됩니다.</span></div>' +
         '<div class="hintline mt8">앱 ID: ' + APP_ID + ' · 스키마 v' + SCHEMA_VERSION + ' · 앱 v' + APP_VERSION + '</div>' +
+      '</div>' +
+      '<div class="fsec" style="margin-top:16px" data-cloud-section>' +
+        '<div class="lbl"><span>계정 · 클라우드</span><span class="rt">폰 · PC 동기화</span></div>' +
+        '<div data-cloud-slot data-testid="cloud-slot"><div class="hintline">계정 상태를 불러오는 중…</div></div>' +
+      '</div>' +
+      '<div class="fsec" style="margin-top:16px" data-pwa-section>' +
+        '<div class="lbl"><span>홈 화면에 추가</span><span class="rt">앱처럼 설치</span></div>' +
+        '<div data-pwa-slot data-testid="pwa-slot">' + (window.__PWA ? window.__PWA.render() : '') + '</div>' +
       '</div>',
     onMount(node) {
+      if (window.__PWA) window.__PWA.paint(node);
+      if (window.__MATCLOUD) window.__MATCLOUD.paint(node);
       const list = node.querySelector('#matMgrList');
       const syncCounts = () => {
         const put = (sel, txt) => { const el = node.querySelector(sel); if (el) el.textContent = txt; };
@@ -1374,7 +1593,7 @@ function openSettings() {
             '<span class="c">' + esc(m.code) + '</span>' +
             '<span class="n"><b>' + esc(m.name) + '</b><span>' + (m.note ? esc(m.note) + ' · ' : '') + '비중 ' + esc(m.sg) + '</span></span>' +
             '<button class="switch' + (m.enabled !== false ? ' on' : '') + '" data-toggle-mat="' + esc(m.id) + '" aria-label="사용 여부" data-testid="toggle-mat-' + esc(m.code) + '"></button>' +
-            '<button class="ibtn" data-edit-mat="' + esc(m.id) + '" aria-label="수정">✎</button>' +
+            '<button class="ibtn edit" title="수정" data-edit-mat="' + esc(m.id) + '" aria-label="수정">✎</button>' +
             '<button class="ibtn" data-del-mat="' + esc(m.id) + '" aria-label="삭제">✕</button>' +
           '</div>').join('') : '<div class="empty" style="padding:14px 4px"><b>등록된 재질이 없습니다</b>아래에서 첫 재질을 추가하세요.</div>';
         list.querySelectorAll('[data-toggle-mat]').forEach(b => b.addEventListener('click', () => {
@@ -1422,7 +1641,11 @@ function openSettings() {
         confirmSheet({ title: '모든 데이터 초기화', text: '재질 · 제품 기준과 입 · 출고 · 실사 기록이 모두 지워집니다.<br>먼저 JSON으로 백업했는지 확인하세요.', ok: '초기화', danger: true })
           .then(ok => {
             if (!ok) return;
-            db = newDB(); saveDB(true); ui.filters = defaultFilters(); saveFilters(); renderAll(); toast('모든 데이터를 초기화했습니다.');
+            const oldIds = [].concat(db.materials, db.products, db.inbounds, db.outbounds, db.stocktakes).map(x => x.id);
+            db = newDB();
+            const t = nowISO();
+            oldIds.forEach(id => { db.tombstones[id] = t; });
+            saveDB(true); ui.filters = defaultFilters(); saveFilters(); renderAll(); toast('모든 데이터를 초기화했습니다.');
           });
       });
     }
@@ -1466,6 +1689,8 @@ function delMaterial(id, after) {
     if (!ok) return;
     db.materials = db.materials.filter(x => x.id !== id);
     db.products = db.products.filter(p => p.materialId !== id);
+    markDeleted(id);
+    markDeleted(prods.map(p => p.id));
     if (F.materialId === id || (F.productId && !prodById(F.productId))) {
       F.materialId = ''; F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null;
     }
@@ -1497,7 +1722,7 @@ function openProductsManager() {
               '<div class="mrow">' +
                 '<span class="n"><b>' + esc(p.name) + '</b><span>두께 ' + (p.thicknesses.map(t => t + 'T').join(' · ') || '—') + ' / 판폭 ' + (p.widths.map(w => nf(w)).join(' · ') || '—') + '</span>' +
                 '<span style="color:#4b5563;font-weight:700">색상 ' + esc(p.colors.join(' · ') || '—') + '</span></span>' +
-                '<button class="ibtn" data-edit-prod="' + esc(p.id) + '" aria-label="수정">✎</button>' +
+                '<button class="ibtn edit" title="수정" data-edit-prod="' + esc(p.id) + '" aria-label="수정">✎</button>' +
                 '<button class="ibtn" data-del-prod="' + esc(p.id) + '" aria-label="삭제">✕</button>' +
               '</div>').join('');
         }).join('');
@@ -1508,6 +1733,23 @@ function openProductsManager() {
       node.querySelector('#addProdBtn').addEventListener('click', () => openProductEditor(null, paint));
     }
   });
+}
+
+/* 제품 기준을 고치면 그 제품으로 남은 입·출고 기록의 이름·재질·환산값도 함께 맞춘다. */
+function syncRecordsToProduct(p, t) {
+  const mm = matById(p.materialId);
+  [db.inbounds, db.outbounds].forEach(list => list.forEach(r => {
+    if (!r || r.productId !== p.id) return;
+    r.productName = p.name;
+    if (mm) { r.materialId = mm.id; r.materialCode = mm.code; r.materialName = mm.name; r.specificGravity = +mm.sg; }
+    if (r.trackingMode !== 'quantity') {
+      const b = mm ? basisOf(mm, r.thickness, r.widthMm) : null;
+      const met = b ? metricsFrom('weight', r.netWeightKg, b) : null;
+      if (met) { r.areaM2 = r3(met.areaM2); r.lengthM = r3(met.lengthM); }
+    }
+    r.key = recordKey(r.productId, r.thickness, r.color);
+    r.updatedAt = t;
+  }));
 }
 
 function openProductEditor(id, after) {
@@ -1554,11 +1796,9 @@ function openProductEditor(id, after) {
         if (!wi.length) { toast('기본 판폭을 하나 이상 입력하세요. 예) 1000, 1219'); return; }
         const t = nowISO();
         if (p) {
-          if (p.materialId !== mid && recordCount(p.id) > 0) {
-            toast('이 제품의 기존 기록이 있어 재질은 바꿀 수 없습니다.');
-            return;
-          }
           p.name = name; p.materialId = mid; p.thicknesses = th; p.colors = cl; p.widths = wi; p.updatedAt = t;
+          /* 제품명·재질이 바뀌면 기존 입·출고 기록에도 그대로 이어 준다. */
+          syncRecordsToProduct(p, t);
         } else {
           db.products.push({ id: uid('prd'), materialId: mid, name, trackingMode: 'converted', unit: null, thicknesses: th, colors: cl, widths: wi, enabled: true, createdAt: t, updatedAt: t });
         }
@@ -1598,6 +1838,7 @@ function delProduct(id, after, sheetNode) {
   }).then(ok => {
     if (!ok) return;
     db.products = db.products.filter(x => x.id !== id);
+    markDeleted(id);
     if (F.productId === id) { F.productId = ''; F.thickness = null; F.color = ''; F.widthMm = null; F.weightKg = F.areaM2 = F.lengthM = null; }
     saveDB();
     if (after) after(); else if (sheetNode) { }
@@ -1741,7 +1982,7 @@ function renderBoard(type) {
           '<div class="q2">' + fmtM2(r.areaM2) + ' ㎡ · ' + fmtM(r.lengthM) + ' m</div></div>' +
         '<div class="c-m2">' + fmtM2(r.areaM2) + '<span class="u">㎡</span></div>' +
         '<div class="c-m">' + fmtM(r.lengthM) + '<span class="u">m</span></div>' +
-        '<div class="c-act"><button class="ibtn" data-edit-rec="' + esc(r.id) + '" aria-label="수정">✎</button>' +
+        '<div class="c-act"><button class="ibtn edit" title="수정" data-edit-rec="' + esc(r.id) + '" aria-label="수정">✎</button>' +
           '<button class="ibtn" data-del-rec="' + esc(r.id) + '" aria-label="삭제">✕</button></div>' +
       '</div>';
     }).join('') + (rows.length > limit ? '<button class="more" data-more="' + type + '">전체 ' + rows.length + '건 보기</button>' : '');
@@ -1848,7 +2089,8 @@ function openRecordEditor(id) {
   const r = findRecord(id); if (!r) return;
   const mats = db.materials.slice();
   const m = matById(r.materialId);
-  const prods = db.products.filter(p => p.materialId === r.materialId);
+  /* 제품은 재질과 관계없이 모두 고를 수 있다 — 잘못 고른 제품도 바로잡을 수 있게. */
+  const prods = db.products.filter(p => p.enabled !== false);
   const cur = {
     type: r.type, date: r.date, partner: r.partner || '',
     productId: r.productId, materialId: r.materialId,
@@ -1857,6 +2099,16 @@ function openRecordEditor(id) {
     memo: r.memo || '', gross: +r.grossWeightKg || +r.netWeightKg, core: +r.coreWeightKg || 0
   };
   const hasProduct = prods.some(p => p.id === r.productId);
+  const matsById = {};
+  mats.forEach(x => { matsById[x.id] = x; });
+  const prodGroups = {};
+  prods.forEach(p => { (prodGroups[p.materialId] = prodGroups[p.materialId] || []).push(p); });
+  const prodOptions = Object.keys(prodGroups).map(mid =>
+    '<optgroup label="' + esc((matsById[mid] || {}).name || '기타') + '">' +
+      prodGroups[mid].map(p => '<option value="' + esc(p.id) + '"' + (p.id === r.productId ? ' selected' : '') + '>' + esc(p.name) +
+        (p.trackingMode === 'quantity' ? ' (수량 ' + esc(p.unit || 'EA') + ')' : '') + '</option>').join('') +
+    '</optgroup>').join('');
+  const startQty = !!((prodById(r.productId) || {}).trackingMode === 'quantity');
 
   const body =
     '<div class="seg" id="erSeg" style="margin-bottom:14px">' +
@@ -1864,19 +2116,22 @@ function openRecordEditor(id) {
       '<button class="s out' + (r.type === 'out' ? ' on' : '') + '" data-t="out">출고</button>' +
     '</div>' +
     '<div class="fgrid">' +
-      '<label class="full"><span>제품</span><select class="inp" id="erProd">' +
+      '<label class="full"><span>제품</span><select class="inp" id="erProd" data-testid="edit-record-product">' +
         (hasProduct ? '' : '<option value="">' + esc(r.productName + ' (' + r.materialName + ', 기록 당시)') + '</option>') +
-        prods.map(p => '<option value="' + esc(p.id) + '"' + (p.id === r.productId ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') +
+        prodOptions +
         (hasProduct ? '<option value="">기록 당시 제품으로 유지</option>' : '') +
       '</select></label>' +
+      '<label id="erQtyWrap" style="display:' + (startQty ? '' : 'none') + '"><span>수량 (<em id="erUnit">' + esc((prodById(r.productId) || {}).unit || 'EA') + '</em>)</span><input class="inp" id="erQty" inputmode="decimal" value="' + esc(r.quantity === null || r.quantity === undefined ? '' : r.quantity) + '"></label>' +
+      '<div id="erConvFields" style="display:contents">' +
       '<label><span>두께 (mm)</span><input class="inp" id="erThick" inputmode="decimal" value="' + esc(r.thickness) + '"></label>' +
       '<label><span>색상</span><input class="inp" id="erColor" value="' + esc(r.color) + '" list="erColorList">' +
         '<datalist id="erColorList">' + (prods.find(p => p.id === r.productId) || { colors: [] }).colors.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></label>' +
       '<label><span>판폭 (mm)</span><input class="inp" id="erWidth" inputmode="numeric" value="' + esc(r.widthMm) + '"></label>' +
       '<label><span>날짜</span><input class="inp" type="date" id="erDate" value="' + esc(r.date) + '"></label>' +
       '<label class="full"><span>업체</span><input class="inp" id="erPartner" value="' + esc(r.partner || '') + '"></label>' +
+      '</div>' +
     '</div>' +
-    '<div class="conv mt12"><div class="tri">' +
+    '<div class="conv mt12" id="erConv" style="display:' + (startQty ? 'none' : '') + '"><div class="tri">' +
       '<div class="kf"><div class="k"><span>무게</span><em>kg</em></div><input id="erWeight" inputmode="decimal" value="' + r3(r.netWeightKg) + '"></div>' +
       '<div class="kf"><div class="k"><span>면적</span><em>㎡</em></div><input id="erArea" inputmode="decimal" value="' + r3(r.areaM2) + '"></div>' +
       '<div class="kf"><div class="k"><span>길이</span><em>m</em></div><input id="erLen" inputmode="decimal" value="' + r3(r.lengthM) + '"></div>' +
@@ -1894,6 +2149,7 @@ function openRecordEditor(id) {
         return basisOf(mm, num(node.querySelector('#erThick').value), num(node.querySelector('#erWidth').value));
       };
       const recalc = src => {
+        if (node.querySelector('#erConv').style.display === 'none') return;
         const b = basis();
         const inputs = { weight: node.querySelector('#erWeight'), area: node.querySelector('#erArea'), len: node.querySelector('#erLen') };
         const v = num(inputs[src].value);
@@ -1913,6 +2169,35 @@ function openRecordEditor(id) {
       node.querySelector('#erThick').addEventListener('input', () => recalc('weight'));
       recalc('weight');
 
+      /* 제품을 바꾸면 그 제품의 재질·비중·색상 목록으로 환산 기준을 다시 잡는다. */
+      const selectedProduct = () => prodById(node.querySelector('#erProd').value) || null;
+      const paintProductMode = () => {
+        const p = selectedProduct();
+        const qty = !!p && p.trackingMode === 'quantity';
+        node.querySelector('#erQtyWrap').style.display = qty ? '' : 'none';
+        node.querySelector('#erConvFields').style.display = qty ? 'none' : 'contents';
+        node.querySelector('#erConv').style.display = qty ? 'none' : '';
+        const unitEl = node.querySelector('#erUnit');
+        if (unitEl) unitEl.textContent = (p && p.unit) || 'EA';
+        const dl = node.querySelector('#erColorList');
+        if (dl) {
+          const colors = (p && p.colors && p.colors.length) ? p.colors : ((prods.find(x => x.id === r.productId) || {}).colors || []);
+          dl.innerHTML = colors.map(c => '<option value="' + esc(c) + '">').join('');
+        }
+        const fx = node.querySelector('#erFx');
+        if (fx && p && !qty) {
+          const mm2 = matById(p.materialId);
+          fx.innerHTML = (mm2 ? '재질 <b>' + esc(mm2.code + ' ' + mm2.name) + '</b> · 비중 ' + mm2.sg : '') +
+            (p.thicknesses && p.thicknesses.length ? ' · 두께 ' + p.thicknesses.map(t => t + 'T').join(' · ') : '') +
+            (p.widths && p.widths.length ? ' · 판폭 ' + p.widths.map(w => nf(w)).join(' · ') : '');
+        }
+      };
+      node.querySelector('#erProd').addEventListener('change', () => {
+        paintProductMode();
+        recalc('weight');
+      });
+      paintProductMode();
+
       node.querySelectorAll('#erSeg [data-t]').forEach(b => b.addEventListener('click', () => {
         cur.type = b.dataset.t;
         node.querySelectorAll('#erSeg .s').forEach(x => x.classList.toggle('on', x.dataset.t === cur.type));
@@ -1922,13 +2207,20 @@ function openRecordEditor(id) {
         const pid = node.querySelector('#erProd').value;
         const p = prodById(pid);
         const mm = matById(p ? p.materialId : cur.materialId) || m;
+        const qtyMode = !!p && p.trackingMode === 'quantity';
         const th = num(node.querySelector('#erThick').value);
         const width = num(node.querySelector('#erWidth').value);
         const color = node.querySelector('#erColor').value.trim();
+        const qty = num(node.querySelector('#erQty').value);
         const net = num(node.querySelector('#erWeight').value);
         const date = node.querySelector('#erDate').value;
-        if (!th || !width || !color || !net || !date) { toast('두께·색상·판폭·무게·날짜를 확인하세요.'); return; }
-        const b = basisOf(mm, th, width);
+        if (!date) { toast('날짜를 확인하세요.'); return; }
+        if (qtyMode) {
+          if (!qty || qty <= 0) { toast('수량을 숫자로 입력하세요.'); return; }
+        } else if (!th || !width || !color || !net) {
+          toast('두께·색상·판폭·무게를 확인하세요.'); return;
+        }
+        const b = qtyMode ? null : basisOf(mm, th, width);
         const met = b ? metricsFrom('weight', net, b) : null;
         const target = cur.type === 'in' ? db.inbounds : db.outbounds;
         const other = cur.type === 'in' ? db.outbounds : db.inbounds;
@@ -1942,13 +2234,22 @@ function openRecordEditor(id) {
         rec.materialId = mm.id; rec.materialCode = mm.code; rec.materialName = mm.name; rec.specificGravity = +mm.sg;
         rec.productId = p ? p.id : r.productId;
         rec.productName = p ? p.name : r.productName;
-        rec.thickness = +th; rec.color = color; rec.colorHex = paletteOf(color); rec.widthMm = +width;
-        rec.netWeightKg = r3(net); rec.weightKg = r3(net);
-        rec.grossWeightKg = r3(net + (rec.coreWeightKg || 0));
-        rec.areaM2 = r3(met ? met.areaM2 : 0); rec.lengthM = r3(met ? met.lengthM : 0);
-        rec.key = recordKey(rec.productId, th, color);
         rec.memo = node.querySelector('#erMemo').value.trim();
         rec.updatedAt = nowISO();
+        if (qtyMode) {
+          rec.trackingMode = 'quantity'; rec.unit = p.unit || 'EA'; rec.quantity = r3(qty);
+          rec.thickness = 0; rec.color = ''; rec.colorHex = '#8a9099'; rec.widthMm = 0;
+          rec.netWeightKg = 0; rec.weightKg = 0; rec.grossWeightKg = 0; rec.coreWeightKg = 0;
+          rec.areaM2 = 0; rec.lengthM = 0;
+          rec.key = recordKey(rec.productId, 0, '');
+        } else {
+          rec.trackingMode = 'converted'; rec.unit = null; rec.quantity = null;
+          rec.thickness = +th; rec.color = color; rec.colorHex = paletteOf(color); rec.widthMm = +width;
+          rec.netWeightKg = r3(net); rec.weightKg = r3(net);
+          rec.grossWeightKg = r3(net + (rec.coreWeightKg || 0));
+          rec.areaM2 = r3(met ? met.areaM2 : 0); rec.lengthM = r3(met ? met.lengthM : 0);
+          rec.key = recordKey(rec.productId, th, color);
+        }
         saveDB(); closeSheet(node); renderAll();
         toast('기록을 수정했습니다.');
       });
@@ -1960,6 +2261,7 @@ function openRecordEditor(id) {
             if (!ok) return;
             db.inbounds = db.inbounds.filter(x => x.id !== r.id);
             db.outbounds = db.outbounds.filter(x => x.id !== r.id);
+            markDeleted(r.id);
             saveDB(); renderAll(); toast('삭제했습니다.');
           });
       });
@@ -1978,6 +2280,7 @@ function deleteRecord(id) {
     if (!ok) return;
     db.inbounds = db.inbounds.filter(x => x.id !== id);
     db.outbounds = db.outbounds.filter(x => x.id !== id);
+    markDeleted(id);
     saveDB(); renderAll(); toast('삭제했습니다.');
   });
 }
@@ -2399,6 +2702,7 @@ function openAuditDetail(id) {
           .then(ok => {
             if (!ok) return;
             db.stocktakes = db.stocktakes.filter(x => x.id !== a.id);
+            markDeleted(a.id);
             saveDB(); renderAll(); toast('실사 기록을 삭제했습니다.');
           });
       });
@@ -2875,16 +3179,536 @@ function boot() {
   }
   saveDB(true);
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => { });
-    });
-  }
+  /* 서비스 워커는 <head>의 __PWA 모듈이 ./sw.js를 scope './'로 등록한다. */
 }
+
+window.__MAT = {
+  get db() { return db; },
+  set db(v) { db = v; },
+  APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
+  normalizeDB, saveDB, renderAll, toast, esc, nowISO, DEFAULT_PALETTE
+};
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
+})();
+</script>
+<script>
+/* ===== Supabase 클라우드 동기화 (자재 재고 v1.0.5) =====
+   - 원판 재고(panel-inventory)와 같은 Supabase 프로젝트 · 같은 계정을 쓴다.
+   - 테이블: material_inventory_state(이 앱), finished_outbound_state(출고관리 앱)
+   - 로그인 전에는 지금처럼 localStorage만 쓰고, 로그인하면 병합해서 올린다. */
+(function () {
+  'use strict';
+  var MAT = window.__MAT;
+  if (!MAT) return;
+
+  var CFG = {
+    URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
+    KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
+    TABLE: 'material_inventory_state',
+    FIN: 'finished_outbound_state'
+  };
+  var AUTH_KEY = 'material-inventory.auth.v1';
+  var SQL_FILE = 'material-outbound-supabase.sql';
+
+  var Cloud = window.__MATCLOUD = {
+    auth: null, mode: 'login', busy: false, applying: false, err: '',
+    tableMissing: false, permErr: false, lastPull: 0, lastPush: 0,
+    pushTimer: null, pollTimer: null, started: false, msg: ''
+  };
+
+  /* ---------------- 인증 ---------------- */
+  function loadAuth() {
+    try {
+      var a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+      if (a && a.access_token && a.user_id) return a;
+    } catch (e) { }
+    return null;
+  }
+  function saveAuth(a) {
+    try {
+      if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+      else localStorage.removeItem(AUTH_KEY);
+    } catch (e) { }
+  }
+  function authHeaders(tk) {
+    return { apikey: CFG.KEY, Authorization: 'Bearer ' + (tk || CFG.KEY) };
+  }
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('timeout')); }, ms || 15000);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+  function authErrorText(status, msg) {
+    var m = String(msg || '').toLowerCase();
+    if (status === 429 || m.indexOf('rate limit') >= 0) return '시도가 너무 잦아요. 잠시 뒤 다시 시도해 주세요.';
+    if (m.indexOf('invalid login') >= 0 || m.indexOf('invalid credentials') >= 0) return '이메일 또는 비밀번호가 맞지 않아요.';
+    if (m.indexOf('email not confirmed') >= 0) return '이메일 인증이 아직 안 됐어요. 메일함의 인증 링크를 먼저 눌러 주세요.';
+    if (m.indexOf('already registered') >= 0 || m.indexOf('already been registered') >= 0 || m.indexOf('user already') >= 0) return '이미 가입된 이메일이에요. 로그인해 주세요.';
+    if (m.indexOf('signup') >= 0 && m.indexOf('disabled') >= 0) return '새 가입은 지원하지 않아요. 쓰던 계정으로 로그인해 주세요.';
+    if (m.indexOf('invalid email') >= 0) return '이메일 주소를 확인해 주세요.';
+    if (m.indexOf('password') >= 0 && (m.indexOf('weak') >= 0 || m.indexOf('6') >= 0 || m.indexOf('short') >= 0)) return '비밀번호는 6자 이상으로 정해 주세요.';
+    if (m.indexOf('failed to fetch') >= 0 || m === 'timeout') return '인터넷 연결을 확인해 주세요. (오프라인도 앱은 그대로 쓸 수 있어요)';
+    return msg || '로그인하지 못했어요.';
+  }
+  function sessionOf(j, email) {
+    return {
+      access_token: j.access_token, refresh_token: j.refresh_token || '',
+      expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
+      user_id: (j.user && j.user.id) || '', email: (j.user && j.user.email) || email
+    };
+  }
+  function signIn(email, password) {
+    return withTimeout(fetch(CFG.URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: CFG.KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password })
+    }), 15000).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        if (!res.ok || !j || !j.access_token) throw new Error(authErrorText(res.status, (j && (j.error_description || j.msg || j.error || j.message)) || ''));
+        return sessionOf(j, email);
+      });
+    });
+  }
+  function signUp(email, password) {
+    return withTimeout(fetch(CFG.URL + '/auth/v1/signup', {
+      method: 'POST',
+      headers: { apikey: CFG.KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password, data: { app: 'material_inventory' } })
+    }), 15000).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        if (!res.ok) throw new Error(authErrorText(res.status, (j && (j.error_description || j.msg || j.error || j.message)) || ''));
+        if (j && j.access_token) return sessionOf(j, email);
+        return null; /* 인증 메일 대기 */
+      });
+    });
+  }
+  function refreshSession() {
+    if (!Cloud.auth || !Cloud.auth.refresh_token) return Promise.reject(new Error('세션이 만료됐어요. 다시 로그인해 주세요.'));
+    return withTimeout(fetch(CFG.URL + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { apikey: CFG.KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: Cloud.auth.refresh_token })
+    }), 15000).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (j) {
+        if (!res.ok || !j || !j.access_token) throw new Error('세션이 만료됐어요. 다시 로그인해 주세요.');
+        Cloud.auth = {
+          access_token: j.access_token, refresh_token: j.refresh_token || Cloud.auth.refresh_token,
+          expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
+          user_id: (j.user && j.user.id) || Cloud.auth.user_id, email: (j.user && j.user.email) || Cloud.auth.email
+        };
+        saveAuth(Cloud.auth);
+        return Cloud.auth;
+      });
+    });
+  }
+  function tokenOK() {
+    if (!Cloud.auth) return Promise.resolve(null);
+    if (Cloud.auth.expires_at && Cloud.auth.expires_at - Date.now() > 90000) return Promise.resolve(Cloud.auth.access_token);
+    return refreshSession().then(function (a) { return a.access_token; });
+  }
+
+  /* ---------------- 서버 오류 해석 ---------------- */
+  function isPermErr(text) { return /42501|permission denied|row-level security|insufficient_privilege/i.test(String(text || '')); }
+  function tableErr(status, text) {
+    var t = String(text || '');
+    if (status === 404 || /42P01|PGRST205|Could not find the table|does not exist/i.test(t)) {
+      Cloud.tableMissing = true;
+      Cloud.permErr = false;
+      return '서버에 테이블이 아직 없어요. Supabase SQL Editor에서 ' + SQL_FILE + '을 한 번 실행해 주세요.';
+    }
+    if (status === 401 || status === 403) {
+      if (isPermErr(t)) {
+        Cloud.permErr = true;
+        return '테이블 권한(GRANT/RLS)이 부족해요. ' + SQL_FILE + '의 GRANT 문까지 실행해 주세요.';
+      }
+      return '로그인이 만료됐어요. 다시 로그인해 주세요.';
+    }
+    return '서버 오류 (' + status + ')';
+  }
+  function restRequest(url, init) {
+    init = init || {};
+    function send(tk) {
+      return withTimeout(fetch(url, {
+        method: init.method || 'GET',
+        headers: Object.assign(authHeaders(tk), init.headers || {}),
+        body: init.body
+      }), 15000);
+    }
+    return tokenOK().then(send).then(function (res) {
+      if (res.ok) return res;
+      return res.text().then(function (t) {
+        /* 실제 토큰 만료(권한 오류 아님)면 1회만 갱신 후 재시도 */
+        if (res.status === 401 && !isPermErr(t) && Cloud.auth && Cloud.auth.refresh_token) {
+          return refreshSession().then(function (a) { return send(a.access_token); }).then(function (res2) {
+            if (res2.ok) return res2;
+            return res2.text().then(function (t2) { throw new Error(tableErr(res2.status, t2)); });
+          });
+        }
+        throw new Error(tableErr(res.status, t));
+      });
+    });
+  }
+  function getRow(table) {
+    var url = CFG.URL + '/rest/v1/' + table + '?select=user_id,data,updated_at&user_id=eq.' + encodeURIComponent(Cloud.auth.user_id);
+    return restRequest(url).then(function (res) { return res.json(); }).then(function (arr) {
+      return (Array.isArray(arr) && arr[0]) ? arr[0] : null;
+    });
+  }
+  function putRow(table, data) {
+    var body = [{ user_id: Cloud.auth.user_id, data: data, updated_at: new Date().toISOString() }];
+    return restRequest(CFG.URL + '/rest/v1/' + table + '?on_conflict=user_id', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(body)
+    });
+  }
+
+  /* ---------------- 병합 ---------------- */
+  function stamp(o) { return String((o && (o.updatedAt || o.createdAt)) || ''); }
+  function newer(a, b) { return stamp(a) >= stamp(b); }
+  function mergeTomb(a, b) {
+    var out = Object.assign({}, a || {});
+    Object.keys(b || {}).forEach(function (k) { if (!out[k] || b[k] > out[k]) out[k] = b[k]; });
+    return out;
+  }
+  function mergeList(local, remote, tomb) {
+    var map = new Map();
+    (remote || []).forEach(function (r) { if (r && r.id) map.set(r.id, r); });
+    (local || []).forEach(function (r) {
+      if (!r || !r.id) return;
+      var o = map.get(r.id);
+      if (!o || newer(r, o)) map.set(r.id, r);
+    });
+    var out = [];
+    map.forEach(function (r) {
+      if (tomb && tomb[r.id]) return;
+      out.push(r);
+    });
+    return out;
+  }
+  function sameJSON(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  function mergeDB(local, remote) {
+    var base = JSON.parse(JSON.stringify(remote));
+    var out = MAT.normalizeDB(base);
+    out.tombstones = mergeTomb(local.tombstones, remote.tombstones);
+    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(function (k) {
+      out[k] = mergeList(local[k], remote[k], out.tombstones);
+    });
+    if (String(local.updatedAt || '') > String(remote.updatedAt || '')) {
+      out.settings = Object.assign({}, local.settings);
+      out.palette = Object.assign({}, local.palette);
+    } else {
+      out.settings = Object.assign({ defaultWidthMm: 1000 }, remote.settings || {});
+      out.palette = Object.assign({}, MAT.DEFAULT_PALETTE, remote.palette || {});
+    }
+    out.createdAt = [local.createdAt, remote.createdAt].filter(Boolean).sort()[0] || out.createdAt;
+    return out;
+  }
+
+  /* ---------------- 출고관리 → 자재관리 반영 ---------------- */
+  var OB_MANAGED = ['date', 'orderDate', 'partner', 'materialId', 'materialCode', 'materialName', 'specificGravity',
+    'productId', 'productName', 'trackingMode', 'unit', 'quantity', 'thickness', 'color', 'widthMm',
+    'netWeightKg', 'areaM2', 'lengthM', 'key', 'memo', 'source', 'externalOrderId', 'externalSlipId', 'externalLineId', 'lineIndex'];
+
+  function sameOB(a, b) {
+    for (var i = 0; i < OB_MANAGED.length; i++) {
+      var k = OB_MANAGED[i];
+      var av = a[k] === undefined ? null : a[k];
+      var bv = b[k] === undefined ? null : b[k];
+      if (typeof av === 'number' || typeof bv === 'number') { if ((+av || 0) !== (+bv || 0)) return false; }
+      else if (String(av == null ? '' : av) !== String(bv == null ? '' : bv)) return false;
+    }
+    return true;
+  }
+  function buildOutbound(doc, line, idx) {
+    var qty = (line.trackingMode || 'converted') === 'quantity';
+    var prod = null;
+    if (line.productId) prod = (MAT.db.products || []).find(function (p) { return p.id === line.productId; }) || null;
+    if (!prod && line.productName) prod = (MAT.db.products || []).find(function (p) { return p.name === line.productName; }) || null;
+    var matId = line.materialId || (prod && prod.materialId) || '';
+    var mat = (MAT.db.materials || []).find(function (m) { return m.id === matId; }) || null;
+    if (!mat && line.materialName) mat = (MAT.db.materials || []).find(function (m) { return m.name === line.materialName; }) || null;
+    var pid = line.productId || (prod && prod.id) ||
+      ('fo_' + String(line.productName || '').replace(/[^0-9a-zA-Z가-힣]+/g, '-').slice(0, 40));
+    var t = qty ? 0 : (+line.thickness || 0);
+    var c = qty ? '' : (line.color || '');
+    var net = qty ? 0 : (+line.netWeightKg || 0);
+    var created = line.createdAt || doc.createdAt || MAT.nowISO();
+    var pal = Object.assign({}, MAT.DEFAULT_PALETTE, MAT.db.palette || {});
+    return {
+      id: 'outb_' + line.id,
+      type: 'out',
+      date: doc.date, orderDate: doc.orderDate || null, partner: doc.company || '',
+      materialId: mat ? mat.id : matId, materialCode: mat ? mat.code : (line.materialCode || ''),
+      materialName: mat ? mat.name : (line.materialName || ''),
+      specificGravity: mat ? +mat.sg : (+line.specificGravity || 0),
+      productId: pid, productName: line.productName || '',
+      trackingMode: qty ? 'quantity' : 'converted',
+      unit: qty ? (line.unit || 'EA') : null,
+      quantity: qty ? (+line.quantity || 0) : null,
+      thickness: t, color: c, colorHex: pal[c] || '#888888',
+      widthMm: qty ? 0 : (+line.widthMm || 0),
+      grossWeightKg: net, coreWeightKg: 0, netWeightKg: net, weightKg: net,
+      areaM2: qty ? 0 : (+line.areaM2 || 0), lengthM: qty ? 0 : (+line.lengthM || 0),
+      key: pid + '|' + t + '|' + c,
+      memo: doc.memo || '',
+      source: 'finished-outbound', externalApp: 'finished-outbound',
+      externalRefId: doc.id, externalOrderId: doc.id, externalSlipId: doc.slipId,
+      externalLineId: line.id, lineIndex: idx,
+      createdAt: created, updatedAt: doc.updatedAt || MAT.nowISO()
+    };
+  }
+  function desiredOutbounds(fin) {
+    var out = [];
+    ((fin && fin.docs) || []).forEach(function (doc) {
+      if (!doc || doc.deletedAt) return;
+      (doc.lines || []).forEach(function (line, i) {
+        if (!line || !line.id || !line.productName) return;
+        if ((line.trackingMode || 'converted') !== 'quantity') {
+          if (!(+line.thickness > 0) || !(+line.widthMm > 0) || !(+line.netWeightKg > 0)) return;
+        } else if (!(+line.quantity > 0)) return;
+        out.push(buildOutbound(doc, line, i));
+      });
+    });
+    return out;
+  }
+  function reconcileFromFinished(fin) {
+    if (!fin || !Array.isArray(fin.docs)) return { changed: false, created: 0, updated: 0, removed: 0 };
+    var want = new Map();
+    desiredOutbounds(fin).forEach(function (r) { want.set(r.externalLineId, r); });
+    var created = 0, updated = 0, removed = 0;
+    var next = [];
+    (MAT.db.outbounds || []).forEach(function (rec) {
+      if (!rec || rec.source !== 'finished-outbound') { next.push(rec); return; }
+      var w = want.get(rec.externalLineId);
+      if (!w) { removed++; return; }
+      if (sameOB(rec, w)) { next.push(rec); }
+      else {
+        updated++;
+        next.push(Object.assign({}, w, { id: rec.id || w.id, createdAt: rec.createdAt || w.createdAt }));
+      }
+      want.delete(rec.externalLineId);
+    });
+    want.forEach(function (w) { next.push(w); created++; });
+    MAT.db.outbounds = next;
+    return { changed: !!(created || updated || removed), created: created, updated: updated, removed: removed };
+  }
+
+  /* ---------------- 변경 감지용 시그니처 ---------------- */
+  function sortedIds(arr) { return (arr || []).map(function (r) { return r && r.id; }).filter(Boolean).sort(); }
+  function sigDB(d) {
+    if (!d) return '';
+    var parts = {};
+    ['materials', 'products', 'inbounds', 'outbounds', 'stocktakes'].forEach(function (k) { parts[k] = sortedIds(d[k]); });
+    parts.tomb = Object.keys(d.tombstones || {}).sort();
+    parts.settings = d.settings;
+    parts.palette = d.palette;
+    return JSON.stringify(parts);
+  }
+  function sigArr(d) {
+    if (!d) return '';
+    return JSON.stringify({
+      docs: sortedIds(d.docs), products: sortedIds(d.products),
+      trash: (d.trash || []).map(function (t) { return t && t.doc && t.doc.id; }).sort(),
+      ptomb: Object.keys(d.productTombstones || {}).sort(),
+      settings: d.settings
+    });
+  }
+
+  /* ---------------- 동기화 ---------------- */
+  function paint(root) {
+    var host = root || document;
+    var slots = host.querySelectorAll ? host.querySelectorAll('[data-cloud-slot]') : [];
+    for (var i = 0; i < slots.length; i++) slots[i].innerHTML = html();
+  }
+  function statusLine() {
+    if (!Cloud.auth) return '로그인 전 · 이 기기에만 저장';
+    if (Cloud.busy) return '동기화 중…';
+    if (Cloud.tableMissing) return '테이블 준비 필요 · SQL을 한 번 실행해 주세요';
+    if (Cloud.permErr) return '테이블 권한(GRANT) 필요';
+    if (Cloud.err) return Cloud.err;
+    if (Cloud.lastPull) return '동기화됨 · ' + new Date(Cloud.lastPull).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    return '로그인됨 · 동기화 대기';
+  }
+  function html() {
+    var tx3 = 'color:#8a93a2';
+    if (!Cloud.auth) {
+      var su = Cloud.mode === 'signup';
+      return '<div class="hintline" style="margin:0 0 8px">폰과 PC에서 같은 자료를 쓰려면 로그인하세요. 로그인하지 않아도 이 기기에 저장됩니다.</div>' +
+        '<form data-cloud-form style="display:grid;gap:8px">' +
+          '<input class="inp" data-testid="cloud-email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="이메일" required>' +
+          '<input class="inp" data-testid="cloud-password" name="password" type="password" autocomplete="' + (su ? 'new-password' : 'current-password') + '" placeholder="' + (su ? '비밀번호 (6자 이상)' : '비밀번호') + '" required' + (su ? ' minlength="6"' : '') + '>' +
+          (su ? '<input class="inp" name="password2" type="password" autocomplete="new-password" placeholder="비밀번호 한 번 더" required minlength="6">' : '') +
+          '<div data-testid="cloud-msg" class="hintline" style="margin:0;color:#b42318">' + (Cloud.msg ? MAT.esc(Cloud.msg) : '') + '</div>' +
+          '<button class="btn" data-testid="cloud-submit" type="submit" style="height:44px">' + (su ? '가입하고 시작' : '로그인') + '</button>' +
+        '</form>' +
+        '<div class="hintline" style="margin-top:8px">' + (su ? '이미 계정이 있으면' : '처음이면') +
+          ' <button type="button" data-cloud-act="mode" style="border:0;background:none;color:#2563eb;font-weight:800;font-size:11px;cursor:pointer;padding:0">' + (su ? '로그인' : '회원가입') + '</button>' +
+        '</div>';
+    }
+    return '<div style="font-size:12px;color:' + (Cloud.err || Cloud.permErr || Cloud.tableMissing ? '#b42318' : '#4b5563') + '" data-testid="cloud-status">' + MAT.esc(statusLine()) + '</div>' +
+      '<div class="hintline" style="margin-top:4px">' + MAT.esc(Cloud.auth.email || '') + ' · 자재 재고 ⇄ 완성자재 출고</div>' +
+      (Cloud.tableMissing || Cloud.permErr
+        ? '<div class="hintline" style="margin-top:6px;color:#b45309">Supabase SQL Editor에서 <b>' + SQL_FILE + '</b>을 한 번 실행해 주세요.</div>'
+        : '') +
+      '<div style="display:flex;gap:8px;margin-top:9px">' +
+        '<button class="btn ghost" data-testid="cloud-sync" data-cloud-act="sync" style="flex:1;height:40px;font-size:12.5px">지금 동기화</button>' +
+        '<button class="btn ghost" data-testid="cloud-logout" data-cloud-act="logout" style="flex:1;height:40px;font-size:12.5px">로그아웃</button>' +
+      '</div>' +
+      '<div class="hintline" style="margin-top:7px">출고관리 앱에서 등록한 출고는 동기화할 때 이 앱의 출고 기록·재고에 자동 반영됩니다.</div>';
+  }
+
+  async function pull(opts) {
+    opts = opts || {};
+    if (!Cloud.auth || Cloud.busy) return;
+    Cloud.busy = true; Cloud.err = '';
+    if (!opts.silent) paint();
+    try {
+      var finErr = null;
+      var rows = await Promise.all([getRow(CFG.TABLE), getRow(CFG.FIN).catch(function (e) { finErr = e; return null; })]);
+      var matRow = rows[0], finRow = rows[1];
+      var local = MAT.db;
+      var remote = matRow ? (matRow.data || null) : null;
+      var merged = remote ? mergeDB(local, remote) : MAT.normalizeDB(JSON.parse(JSON.stringify(local)));
+      merged.tombstones = merged.tombstones || {};
+
+      Cloud.applying = true;
+      MAT.db = merged;
+      if (finRow && finRow.data) reconcileFromFinished(finRow.data);
+
+      var changed = !remote || sigDB(MAT.db) !== sigDB(remote);
+      MAT.saveDB(true);
+      MAT.renderAll();
+      Cloud.applying = false;
+      Cloud.lastPull = Date.now();
+      Cloud.tableMissing = false;
+      Cloud.permErr = false; Cloud.err = '';
+      if (finErr) {
+        /* 자재 재고 자체는 정상인데 출고관리 테이블만 없거나 권한이 없는 경우 — 안내만 남긴다. */
+        if (/테이블|SQL|권한|GRANT/.test(finErr.message || '')) {
+          Cloud.tableMissing = true;
+          Cloud.err = finErr.message;
+        }
+      }
+      if (changed) await pushNow(MAT.db, true);
+      paint();
+    } catch (e) {
+      Cloud.err = e.message || '동기화에 실패했어요.';
+      if (/로그인|세션/.test(Cloud.err)) Cloud.auth = null, saveAuth(null);
+      paint();
+    } finally {
+      Cloud.busy = false; Cloud.applying = false;
+      paint();
+    }
+  }
+
+  async function pushNow(data, fromPull) {
+    if (!Cloud.auth) return;
+    if (!fromPull) { Cloud.busy = true; Cloud.err = ''; paint(); }
+    try {
+      var payload = data || MAT.db;
+      var clean = MAT.normalizeDB(JSON.parse(JSON.stringify(payload)));
+      clean.tombstones = clean.tombstones || {};
+      clean.updatedAt = MAT.nowISO();
+      await putRow(CFG.TABLE, clean);
+      MAT.db.updatedAt = clean.updatedAt;
+      Cloud.lastPush = Date.now();
+      Cloud.lastPull = Cloud.lastPull || Date.now();
+      Cloud.tableMissing = false; Cloud.permErr = false; Cloud.err = '';
+    } catch (e) {
+      Cloud.err = e.message || '저장하지 못했어요.';
+    } finally {
+      if (!fromPull) { Cloud.busy = false; paint(); }
+    }
+  }
+
+  function schedulePush() {
+    if (!Cloud.auth || Cloud.applying) return;
+    clearTimeout(Cloud.pushTimer);
+    Cloud.pushTimer = setTimeout(function () { pushNow(); }, 900);
+  }
+
+  /* ---------------- 로그인 폼 이벤트 ---------------- */
+  async function submitAuth(form) {
+    var msg = form.querySelector('[data-testid=cloud-msg]');
+    var btn = form.querySelector('[data-testid=cloud-submit]');
+    var email = (form.email && form.email.value || '').trim();
+    var pw = (form.password && form.password.value) || '';
+    var su = Cloud.mode === 'signup';
+    function fail(t) { Cloud.msg = t; if (msg) msg.textContent = t; }
+    if (!email || !pw) return fail('이메일과 비밀번호를 입력해 주세요.');
+    if (su) {
+      if (pw.length < 6) return fail('비밀번호는 6자 이상으로 정해 주세요.');
+      if (form.password2 && pw !== form.password2.value) return fail('두 비밀번호가 달라요.');
+    }
+    Cloud.msg = ''; if (msg) msg.textContent = '';
+    if (btn) { btn.disabled = true; btn.textContent = su ? '가입 중…' : '로그인 중…'; }
+    try {
+      var s = su ? await signUp(email, pw) : await signIn(email, pw);
+      if (!s) {
+        Cloud.mode = 'login';
+        Cloud.msg = '가입은 됐어요. 메일함의 인증 링크를 누른 뒤 로그인해 주세요.';
+        paint(); return;
+      }
+      Cloud.auth = s; saveAuth(s);
+      Cloud.err = ''; Cloud.msg = '';
+      MAT.toast(su ? '가입하고 로그인했어요. 동기화를 시작합니다.' : '로그인했어요. 동기화를 시작합니다.');
+      paint();
+      await pull({});
+    } catch (e) {
+      fail(e.message || '로그인하지 못했어요.');
+      if (btn) { btn.disabled = false; btn.textContent = su ? '가입하고 시작' : '로그인'; }
+    }
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target && e.target.closest ? e.target.closest('[data-cloud-form]') : null;
+    if (!f) return;
+    e.preventDefault();
+    submitAuth(f);
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-cloud-act]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-cloud-act');
+    if (act === 'mode') { Cloud.mode = Cloud.mode === 'signup' ? 'login' : 'signup'; Cloud.msg = ''; paint(); }
+    else if (act === 'sync') { pull({}); }
+    else if (act === 'logout') {
+      Cloud.auth = null; saveAuth(null);
+      Cloud.err = ''; Cloud.lastPull = 0;
+      MAT.toast('로그아웃했어요. 이 기기 자료는 그대로 남아 있습니다.');
+      paint();
+    }
+  });
+
+  /* ---------------- 자동 동기화 ---------------- */
+  Cloud.boot = function () {
+    Cloud.auth = loadAuth();
+    paint();
+    if (!Cloud.auth) return;
+    pull({ silent: true });
+    if (Cloud.started) return;
+    Cloud.started = true;
+    Cloud.pollTimer = setInterval(function () {
+      if (Cloud.auth && document.visibilityState !== 'hidden') pull({ silent: true });
+    }, 20000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && Cloud.auth) pull({ silent: true });
+    });
+    window.addEventListener('focus', function () { if (Cloud.auth) pull({ silent: true }); });
+    window.addEventListener('online', function () { if (Cloud.auth) pull({ silent: true }); });
+  };
+  Cloud.pull = pull; Cloud.push = function () { return pushNow(); };
+  Cloud.schedulePush = schedulePush;
+  Cloud.paint = paint;
+  Cloud.active = function () { return !!Cloud.auth; };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { Cloud.boot(); });
+  else Cloud.boot();
 })();
 </script>
 </body>
