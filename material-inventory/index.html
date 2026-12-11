@@ -4848,10 +4848,10 @@ function rackSlotHtml(sid, no, extra) {
       (extra ? '<button type="button" class="rsdel" data-rack-tool="delslot" data-slot="' + esc(sid) + '" data-testid="rack-del-' + esc(sid) + '" title="이 추가 적재 칸을 지웁니다" aria-label="' + esc(label) + ' 칸 삭제">✕</button>' : '') + '</div>' +
     /* ② 색상(과 두께) — 품명 바로 아래에 항상 둔다(v1.0.10) · 색상은 드롭다운(v1.0.11) */
     '<div class="rsvar"><span class="rslab">색상</span>' + rackSlotColorHtml(sid) + '</div>' +
-    '<div class="rsvar rsspec"><span class="rslab">규격</span>' +
-      rackSlotThickHtml(sid) +
-      rackSlotWidthHtml(sid) +
-    '</div>' +
+    (function () {
+      const spec = rackSlotThickHtml(sid) + rackSlotWidthHtml(sid);
+      return spec ? '<div class="rsvar rsspec"><span class="rslab">규격</span>' + spec + '</div>' : '';
+    })() +
     /* ③ 입고날짜 */
     '<div class="rsrow"><span class="rslab">입고</span><input type="date" min="2000-01-01" max="2099-12-31" class="rsdate" data-slot="' + esc(sid) + '" data-testid="rack-date-' + esc(sid) + '" value="' + esc(s.date || '') + '" aria-label="입고날짜" title="입고날짜"></div>' +
     /* ④ 총중량 · 지관 · 순중량 */
