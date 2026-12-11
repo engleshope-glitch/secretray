@@ -4263,12 +4263,17 @@ function repaintRackProducts() {
   });
 }
 
+let rackRepainting = false;                   /* 칸을 다시 그리는 중인지 */
 function repaintRackSlot(sid) {
   const box = $('#rackPanel'); if (!box) return;
   const el = box.querySelector('.rslot[data-slot="' + sid + '"]');
-  if (!el) return;
+  if (!el || !el.parentNode) return;          /* 이미 다시 그려진 칸 */
   const b = RACK_BLOCKS.find(x => x.slots.indexOf(sid) >= 0);
-  el.outerHTML = rackSlotHtml(sid, b ? b.slots.indexOf(sid) + 1 : 1);
+  const html = rackSlotHtml(sid, b ? b.slots.indexOf(sid) + 1 : 1);
+  /* 칸을 다시 그리면 포커스가 있던 입력칸이 blur 되면서 change 이벤트가 한 번 더 온다.
+     그 이벤트는 이미 떨어진(detached) 입력칸에서 오므로 무시한다(v1.0.11). */
+  rackRepainting = true;
+  try { el.outerHTML = html; } finally { rackRepainting = false; }
 }
 
 function refreshRackSlot(sid) {
@@ -4286,6 +4291,7 @@ function updateRackSum() {
 
 function onRackInput(e) {
   const el = e.target; if (!el || !el.classList || !rackForm) return;
+  if (el.isConnected === false || rackRepainting) return;   /* 다시 그리며 생긴 이벤트 */
   if (el.id === 'rkMemo') { rackForm.memo = el.value; return; }
   if (el.id === 'rkMonth') { if (el.value) rackForm.targetMonth = el.value; return; }
   if (el.id === 'rkDate') { if (el.value) rackForm.countedDate = el.value; return; }
@@ -4316,6 +4322,7 @@ function onRackInput(e) {
 
 function onRackChange(e) {
   const el = e.target; if (!el || !el.classList || !rackForm) return;
+  if (el.isConnected === false || rackRepainting) return;   /* 다시 그리며 생긴 이벤트 */
   const sid = el.dataset ? el.dataset.slot : '';
   if (el.classList.contains('rsprod')) {
     /* 목록 맨 아래 `+ 새 품목 등록...` — 그 칸에 넣을 품목을 바로 등록한다. */
