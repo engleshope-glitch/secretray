@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-10T09:36:00Z",
+  "exportedAt": "2026-12-11T02:23:50Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-10T09:36:00Z",
+    "updatedAt": "2026-12-11T02:23:50Z",
     "incomes": [],
     "giveaways": [
       {
@@ -300,6 +300,76 @@
         "incomeId": "",
         "createdAt": "2026-12-10T02:19:49Z",
         "updatedAt": "2026-12-10T02:19:49Z"
+      },
+      {
+        "id": "gw-20261211-koroad",
+        "event": "2026 안전운전통합민원 고객만족도 설문조사",
+        "prize": "디지털 온누리상품권 1만원(75명)+우수 의견 3만원(5명)",
+        "value": 10000,
+        "deadline": "2026-12-11",
+        "announceDate": "",
+        "link": "https://www.koroad.or.kr/common/survey.do?surveyId=933c6939-9fd5-495b-869f-cd2c70deeffd",
+        "status": "응모완료",
+        "memo": "제출 완료(응답번호 26478)·경품 응모 접수. 당첨 발표: 기관 공고",
+        "incomeId": "",
+        "createdAt": "2026-12-11T02:23:50Z",
+        "updatedAt": "2026-12-11T02:23:50Z"
+      },
+      {
+        "id": "gw-20261211-smes",
+        "event": "「참 괜찮은 강소기업」 플랫폼 의견조사(개인)",
+        "prize": "커피 상품권 (100명)",
+        "value": 5000,
+        "deadline": "2026-12-14",
+        "announceDate": "",
+        "link": "https://forms.gle/UEnbJAatU6nXzuAz8",
+        "status": "응모완료",
+        "memo": "제출 완료(응답이 기록되었습니다). 중소벤처기업부·중소기업유통센터",
+        "incomeId": "",
+        "createdAt": "2026-12-11T02:23:50Z",
+        "updatedAt": "2026-12-11T02:23:50Z"
+      },
+      {
+        "id": "gw-20261211-nculture",
+        "event": "2026 지역N문화 만족도 조사 이벤트",
+        "prize": "이디야 아메리카노(100명)+카카오 선물하기 3만원권(10명)",
+        "value": 30000,
+        "deadline": "2026-12-16",
+        "announceDate": "2026-12-18",
+        "link": "https://forms.gle/muEPYC9Xp81wTVfB8",
+        "status": "응모완료",
+        "memo": "제출 완료. 당첨자 12/18 공지사항 발표",
+        "incomeId": "",
+        "createdAt": "2026-12-11T02:23:50Z",
+        "updatedAt": "2026-12-11T02:23:50Z"
+      },
+      {
+        "id": "gw-20261211-gender",
+        "event": "2026년도 성평등가족부 대표 누리집 이용 만족도 조사",
+        "prize": "커피·제과 상품권 1만원권 상당 (300명)",
+        "value": 10000,
+        "deadline": "2026-12-20",
+        "announceDate": "",
+        "link": "https://forms.gle/qBqAYrDdLrEm7ANK9",
+        "status": "응모완료",
+        "memo": "제출 완료(응답이 기록되었습니다)",
+        "incomeId": "",
+        "createdAt": "2026-12-11T02:23:50Z",
+        "updatedAt": "2026-12-11T02:23:50Z"
+      },
+      {
+        "id": "gw-20261211-anyang",
+        "event": "2026 시민이 뽑은 안양시 10대 뉴스 투표",
+        "prize": "메가커피 모바일 기프티콘 (50명)",
+        "value": 5000,
+        "deadline": "2026-12-13",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/E81AltezcIg",
+        "status": "응모완료",
+        "memo": "제출 완료(답변이 제출되었습니다). 12월 중 발송",
+        "incomeId": "",
+        "createdAt": "2026-12-11T02:23:50Z",
+        "updatedAt": "2026-12-11T02:23:50Z"
       }
     ],
     "panels": [],
@@ -335,6 +405,9 @@
       "2026-12-10": [
         "rt-daily-giveaway",
         "rt-daily-survey"
+      ],
+      "2026-12-11": [
+        "rt-daily-giveaway"
       ]
     },
     "deletedIds": {},
