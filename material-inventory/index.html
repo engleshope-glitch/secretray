@@ -1008,6 +1008,8 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 .sumbig .v{white-space:nowrap}
 .sumbig > div:first-child{flex:1 1 auto;min-width:0}
 .sumbig .v{white-space:nowrap}
+.sumbig > div:first-child{flex:1 1 auto;min-width:0}
+.sumbig .v{white-space:nowrap}
 .tabs{flex-wrap:nowrap}
 .tab{flex:1 1 0;min-width:0;padding:9px 4px}
 @media (max-width:640px){
@@ -2787,7 +2789,7 @@ function renderBoard(type) {
   if (!rows.length) {
     const emptyHint = db.inbounds.length + db.outbounds.length
       ? '필터를 풀거나 기간을 넓혀 보세요.'
-      : (isOut ? '완성자재 출고현황 앱에서 출고가 기록되면 이곳에 표시됩니다.' : '위 + 입고 입력을 눌러 첫 기록을 남겨 보세요.');
+      : (isOut ? '출고전표에서 전표를 등록하면 그 출고가 이곳에 표시됩니다.' : '위 + 입고 입력을 눌러 첫 기록을 남겨 보세요.');
     list.innerHTML = head + '<div class="empty"><b>' + (type === 'in' ? '입고' : '출고') + ' 기록이 없습니다</b>' + emptyHint +
       (isOut ? '' : '<br><button class="btn sm mt12" data-quick="in" data-testid="empty-quick-in">+ 입고 입력</button>') + '</div>';
   } else {
@@ -2861,7 +2863,7 @@ function renderRecent() {
   const all = db.inbounds.map(r => ({ r: r, t: 'in' })).concat(db.outbounds.map(r => ({ r: r, t: 'out' })))
     .sort((a, b) => String(b.r.createdAt || '').localeCompare(String(a.r.createdAt || '')) || String(b.r.date).localeCompare(String(a.r.date)));
   if (!all.length) {
-    box.innerHTML = '<div class="empty" style="padding:16px 4px"><b>아직 기록이 없습니다</b>입고를 등록하면 여기에 쌓입니다. 완성자재 출고현황 연동 출고도 함께 표시됩니다.</div>';
+    box.innerHTML = '<div class="empty" style="padding:16px 4px"><b>아직 기록이 없습니다</b>입고를 등록하면 여기에 쌓입니다. 출고전표 연동 출고도 함께 표시됩니다.</div>';
     return;
   }
   box.innerHTML = all.slice(0, 6).map(({ r, t }) =>
@@ -7288,7 +7290,7 @@ function renderStockPreview() {
       ? '출고전용 품목은 재고에서 빠지는 양이 없습니다(재고 미연동).'
       : '품목과 출고량을 넣으면 재고에서 얼마가 빠지는지 표시됩니다.') + '</div>';
   if (!invSource().ok) {
-    return '<div class="hintline" style="margin-top:9px">자재 재고 앱 데이터를 연결하면 <b>출고 후 재고</b>까지 표시됩니다. (⚙ 설정 › 연동)</div>';
+    return '<div class="hintline" style="margin-top:9px">품목을 고르면 <b>출고 후 재고</b>까지 표시됩니다.</div>';
   }
   const rows = ready.map(l => {
     const cns = lineIsConsign(l);
@@ -7611,7 +7613,7 @@ async function deleteDoc(id) {
   const ok = await confirmSheet({
     title: '전표 삭제',
     text: esc(doc.company || '업체 미지정') + ' · ' + esc(doc.date) + ' · 품목 ' + t.lines + '개 ' + fmtKg(t.kg) + 'kg<br><br>' +
-      '이 전표의 <b>자재 재고 앱 출고 기록도 함께 지워져 재고가 복원</b>됩니다.<br>재고 미연동(출고전용) 품목은 재고 변동이 없어 함께 사라지기만 합니다.',
+      '이 전표의 <b>출고 기록도 함께 지워져 재고가 복원</b>됩니다.<br>출고전용(재고 미연동) 품목은 재고 변동 없이 함께 사라집니다.',
     ok: '삭제', danger: true
   });
   if (!ok) return;
