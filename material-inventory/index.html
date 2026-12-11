@@ -949,6 +949,9 @@ input.inp[type=date], input.inp[type=month]{padding-right:10px}
 .seg2{display:flex;background:#e6eaf2;border-radius:10px;padding:3px;gap:2px}
 .seg2 button{height:34px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:800;color:#6b7482;white-space:nowrap}
 .seg2 button.on{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+/* 출고현황의 큰 보기 전환(전체 전표 / 자사재고 사용) — 안쪽 세부 보기와 구분되게 남색으로 */
+.seg2.scope{background:#dde6f4;margin-right:6px}
+.seg2.scope button.on{background:#1f4f9c;color:#fff;box-shadow:0 1px 3px rgba(16,24,40,.2)}
 .slipblock{border-bottom:1px solid var(--line3)}
 .slipblock:last-child{border-bottom:0}
 .sliphead{display:grid;grid-template-columns:42px minmax(0,1fr) 78px 64px;grid-template-areas:"sd sc kg sa";gap:7px;align-items:center; padding:11px 0;cursor:pointer}
