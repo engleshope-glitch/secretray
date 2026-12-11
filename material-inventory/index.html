@@ -671,11 +671,27 @@ table.agg td.pn{min-width:0}
 .rkview td .sm{display:block;font-size:8.5px;color:var(--tx3);font-weight:600}
 .rkscrollhint{display:none;font-size:10px;color:var(--tx3);font-weight:700;margin:4px 0 3px}
 .rkscrollhint.on{display:block}
+/* v2.0.2 — 추가 적재(여분 / 사이 적재) — A1 · A2 · A3 아래, 필요한 만큼 칸을 더 놓는다 */
+.rkextra{margin-top:11px;border:1px dashed #c7d7f0;border-radius:12px;background:#f8fbff;padding:9px 10px 10px}
+.rkextra-h{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:0 2px 8px;margin-bottom:8px;border-bottom:1px solid #e6edf8}
+.rkextra-h b{font-size:13.5px;font-weight:900;letter-spacing:-.4px;color:var(--blue-d)}
+.rkextra-h i{font-style:normal;font-size:10px;font-weight:800;color:var(--tx3)}
+.rkextra-h .cnt{margin-left:auto;font-size:10px;font-weight:800;color:var(--tx3);font-variant-numeric:tabular-nums}
+.rkextra-h .btn{flex:none}
+.rkextra-cells{overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch}
+.rkextra .rblock-cells{grid-template-columns:repeat(var(--cols,3),minmax(176px,260px));justify-content:start}
+.rkextra .none{font-size:11px;color:var(--tx3);font-weight:600;padding:4px 2px}
+.rsno.ext{background:#e7f0ff;color:var(--blue-d);padding:0 5px;white-space:nowrap}
+.rsdel{flex:none;width:19px;height:19px;border:1px solid #f1d8d4;border-radius:5px;background:#fff6f5;color:#b42318;
+  font-size:10px;font-weight:900;line-height:1;display:grid;place-items:center;padding:0}
+.rsdel:active{background:#ffe9e6}
 @media (max-width:479px){
   .rblock-cells,.rkrack[data-rack="A1"] .rblock-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .rkextra .rblock-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 }
 @media (max-width:359px){
   .rblock-cells,.rkrack[data-rack="A1"] .rblock-cells{grid-template-columns:minmax(0,1fr)}
+  .rkextra .rblock-cells{grid-template-columns:minmax(0,1fr)}
 }
 @media (min-width:860px){
   .racks{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1067,7 +1083,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.1</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.2</div>
       </div>
     </div>
     <div class="top-r">
@@ -1483,7 +1499,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.1 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.2 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1495,7 +1511,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.0.2';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -1691,6 +1707,8 @@ function normalizeDB(raw) {
   d.rackAudits.forEach(a => {
     if (!a.slots || typeof a.slots !== 'object') a.slots = {};
     if (!Array.isArray(a.items)) a.items = [];
+    /* v2.0.2 추가 적재 칸 — 목록이 없으면 칸 ID 에서 되살리고, 중복은 한 번만 남긴다. */
+    a.extraSlots = rackExtraList(a);
     if (!a.countedDate) a.countedDate = a.date || todayStr();
     if (!a.targetMonth) a.targetMonth = String(a.countedDate).slice(0, 7);
     Object.keys(a.slots).forEach(sid => {
@@ -4395,9 +4413,36 @@ const RACK_BLOCKS = (() => {
 })();
 const RACK_SLOTS = RACK_BLOCKS.reduce((a, b) => a.concat(b.slots), []);
 
+/* v2.0.2 — 추가 적재(여분 · 사이 적재) 칸.
+   기본 56칸에 없는 칸이라 ID 를 EXT-1 · EXT-2 … 로 따로 둔다. A1 · A2 · A3 블록 아래에서
+   필요한 만큼 넣고 지울 수 있고, 저장하면 extraSlots 목록에 순서대로 남아 다시 열 때 그대로 나온다. */
+const RACK_EXTRA_PREFIX = 'EXT-';
+function isExtraSlotId(sid) { return /^EXT-\d+$/.test(String(sid || '')); }
+function rackExtraIds() { return (rackForm && Array.isArray(rackForm.extra)) ? rackForm.extra.slice() : []; }
+/* 새 칸 ID — 지금 목록의 가장 큰 번호 + 1 (지운 칸의 데이터도 같이 지워 섞이지 않는다). */
+function rackExtraNextId() {
+  let max = 0;
+  rackExtraIds().forEach(id => { const m = /^EXT-(\d+)$/.exec(String(id)); if (m) max = Math.max(max, +m[1]); });
+  return RACK_EXTRA_PREFIX + (max + 1);
+}
+/* 저장된 실사(rec)의 추가 칸 목록 — extraSlots 순서를 그대로 쓰고, 그 필드가 없는 옛 기록은 칸 ID 에서 되살린다. */
+function rackExtraList(rec) {
+  const ids = [];
+  const add = id => { if (id && ids.indexOf(id) < 0) ids.push(id); };
+  ((rec && rec.extraSlots) || []).forEach(add);
+  Object.keys((rec && rec.slots) || {}).filter(isExtraSlotId)
+    .sort((a, b) => (+(/^EXT-(\d+)$/.exec(a) || [0, 0])[1]) - (+(/^EXT-(\d+)$/.exec(b) || [0, 0])[1]))
+    .forEach(add);
+  return ids;
+}
+
 let rackForm = null;
 
 function rackSlotLabel(sid) {
+  if (isExtraSlotId(sid)) {
+    const i = rackExtraIds().indexOf(sid);
+    return '추가 ' + (i >= 0 ? i + 1 : String(sid).replace(RACK_EXTRA_PREFIX, ''));
+  }
   const b = RACK_BLOCKS.find(x => x.slots.indexOf(sid) >= 0);
   if (b) return b.rack + ' ' + b.tierLabel + ' ' + b.sideLabel + ' ' + (b.slots.indexOf(sid) + 1);
   /* 예전 배치(A2 1단 5칸 등)에 남아 있는 칸 ID — 그대로 풀어서 보여 준다. */
@@ -4415,13 +4460,14 @@ function rackOrphanSlots(rack) {
     .sort((a, b) => String(a).localeCompare(String(b), 'ko', { numeric: true }));
 }
 function rackAllSlotIds() {
-  return RACK_SLOTS.concat(RACK_NAMES.reduce((a, r) => a.concat(rackOrphanSlots(r)), []));
+  /* 기본 56칸 + 추가 적재 칸 + 예전 배치에만 남은 칸 — 취합 · 저장 · 엑셀이 모두 이 목록을 쓴다. */
+  return RACK_SLOTS.concat(rackExtraIds(), RACK_NAMES.reduce((a, r) => a.concat(rackOrphanSlots(r)), []));
 }
 
 function rackBlank(targetMonth) {
   return {
     id: '', targetMonth: targetMonth || (ui && ui.aggMonth) || addMonths(monthStr(), -1),
-    countedDate: todayStr(), memo: '', slots: {}
+    countedDate: todayStr(), memo: '', slots: {}, extra: []
   };
 }
 
@@ -4436,6 +4482,8 @@ function rackFromRecord(a) {
   const slots = JSON.parse(JSON.stringify(a.slots || {}));
   Object.keys(slots).forEach(sid => { if (!slots[sid] || !slots[sid].productId) delete slots[sid]; });
   f.slots = slots;
+  /* 추가 적재 칸은 품명을 아직 안 넣었어도 자리를 지킨다(넣어 둔 칸 수 그대로 다시 연다). */
+  f.extra = rackExtraList(a);
   return f;
 }
 
@@ -4649,7 +4697,7 @@ function rackNetText(sid) {
   return '<span class="rsnet' + (c.over ? ' warn' : '') + '" data-net="' + esc(sid) + '"' + tip + '>' + (c.quantity ? '수량 ' : '순 ') + txt + (c.over ? ' ⚠' : '') + '</span>';
 }
 
-function rackSlotHtml(sid, no) {
+function rackSlotHtml(sid, no, extra) {
   const s = rackForm.slots[sid] || {};
   const p = s.productId ? rackProductById(s.productId) : null;
   const ts = p ? (p.thicknesses || []).map(t => +t) : [];
@@ -4657,10 +4705,12 @@ function rackSlotHtml(sid, no) {
   const grossTxt = (s.grossKg === null || s.grossKg === undefined) ? '' : s.grossKg;
   const coreTxt = (s.coreKg === null || s.coreKg === undefined) ? '' : s.coreKg;
   const unit = quantity ? (p.unit || 'EA') : 'kg';
-  return '<div class="rslot' + (p ? ' on' : '') + (rackClip && rackClip.sid === sid ? ' copied' : '') + '" data-slot="' + esc(sid) + '" data-testid="rack-slot-' + esc(sid) + '">' +
-    '<div class="rsi"><span class="rsno">' + no + '</span>' +
-      '<select class="rsprod" data-slot="' + esc(sid) + '" data-testid="rack-product-' + esc(sid) + '" aria-label="' + esc(rackSlotLabel(sid)) + ' 품명">' +
-        rackProductOptions(s.productId) + '</select></div>' +
+  const label = rackSlotLabel(sid);
+  return '<div class="rslot' + (p ? ' on' : '') + (rackClip && rackClip.sid === sid ? ' copied' : '') + (extra ? ' ext' : '') + '" data-slot="' + esc(sid) + '" data-testid="rack-slot-' + esc(sid) + '">' +
+    '<div class="rsi"><span class="rsno' + (extra ? ' ext' : '') + '">' + (extra ? '추가 ' + no : no) + '</span>' +
+      '<select class="rsprod" data-slot="' + esc(sid) + '" data-testid="rack-product-' + esc(sid) + '" aria-label="' + esc(label) + ' 품명">' +
+        rackProductOptions(s.productId) + '</select>' +
+      (extra ? '<button type="button" class="rsdel" data-rack-tool="delslot" data-slot="' + esc(sid) + '" data-testid="rack-del-' + esc(sid) + '" title="이 추가 적재 칸을 지웁니다" aria-label="' + esc(label) + ' 칸 삭제">✕</button>' : '') + '</div>' +
     /* ② 색상(과 두께) — 품명 바로 아래에 항상 둔다(v1.0.10) · 색상은 드롭다운(v1.0.11) */
     '<div class="rsvar"><span class="rslab">색상</span>' +
       (ts.length > 1 ? '<select class="rsthick" data-slot="' + esc(sid) + '" data-testid="rack-thick-' + esc(sid) + '" aria-label="두께">' +
@@ -4734,6 +4784,21 @@ function rackGridHtml() {
     '</div></div></div>';
 }
 
+/* 추가 적재(여분 · 사이 적재) 영역 — A1 · A2 · A3 블록 아래(v2.0.2).
+   `＋ 칸 추가` 로 필요한 만큼 놓고, 칸마다 ✕ 로 지운다. 칸 안의 동작은 기본 56칸과 똑같다. */
+function rackExtraHtml() {
+  const ids = rackExtraIds();
+  const cells = ids.length
+    ? '<div class="rblock-cells" style="--cols:' + Math.min(ids.length, 3) + '">' +
+        ids.map((sid, i) => rackSlotHtml(sid, i + 1, true)).join('') + '</div>'
+    : '<div class="none" data-testid="rack-extra-empty">여분 · 사이 적재할 칸이 있으면 <b>＋ 칸 추가</b>로 넣으세요.</div>';
+  return '<div class="rkextra" id="rackExtra" data-testid="rack-extra">' +
+    '<div class="rkextra-h" data-testid="rack-extra-head"><b>➕ 추가 적재</b><i>여분 / 사이 적재</i>' +
+      '<span class="cnt" data-testid="rack-extra-count">' + ids.length + '칸</span>' +
+      '<button type="button" class="btn xs" data-rack-tool="addslot" data-testid="rack-add-slot">＋ 칸 추가</button>' +
+    '</div><div class="rkextra-cells">' + cells + '</div></div>';
+}
+
 function rackSumHtml() {
   const agg = rackItems();
   const kg = r3(agg.items.filter(i => i.mode === 'weight' && i.stockType !== 'consign').reduce((s, i) => s + i.net, 0));
@@ -4776,6 +4841,7 @@ function rackPanelHtml() {
   '</div>' +
   '<div class="rkscrollhint" data-testid="rack-scroll-hint">화면이 좁으면 표를 좌우로 넘겨 볼 수 있습니다.</div>' +
   rackGridHtml() +
+  rackExtraHtml() +
   '<div class="racksum" id="rackSum" data-testid="rack-sum">' + rackSumHtml() + '</div>' +
   '<div class="rackacts">' +
     '<button class="btn" id="rackSave" data-testid="rack-save">저장</button>' +
@@ -4826,7 +4892,17 @@ function repaintRackGrid() {
   const box = $('#rackPanel'); if (!box) return;
   const r = box.querySelector('.rkgrid');
   if (r) r.innerHTML = RACK_NAMES.map(rackRackHtml).join('');
+  repaintRackExtra();
   updateRackHint();
+}
+
+/* 추가 적재 영역만 다시 그린다 — 칸 추가 · 삭제 뒤 호출한다. */
+function repaintRackExtra() {
+  const box = $('#rackPanel'); if (!box || !rackForm) return;
+  const old = box.querySelector('#rackExtra');
+  if (!old) return;
+  rackRepainting = true;
+  try { old.outerHTML = rackExtraHtml(); } finally { rackRepainting = false; }
 }
 
 /* 새 품목을 적재대에서 바로 등록한다(v1.0.10).
@@ -4862,7 +4938,7 @@ function rackAddProduct(sid) {
 /* 품명 드롭다운들을 새 제품 목록으로 다시 그린다(이미 고른 값은 유지). */
 function repaintRackProducts() {
   const box = $('#rackPanel'); if (!box || !rackForm) return;
-  RACK_SLOTS.forEach(sid => {
+  RACK_SLOTS.concat(rackExtraIds()).forEach(sid => {
     const sel = box.querySelector('.rsprod[data-slot="' + sid + '"]');
     if (!sel) return;
     const cur = (rackForm.slots[sid] && rackForm.slots[sid].productId) || '';
@@ -4876,6 +4952,14 @@ function repaintRackSlot(sid) {
   const box = $('#rackPanel'); if (!box) return;
   const el = box.querySelector('.rslot[data-slot="' + sid + '"]');
   if (!el || !el.parentNode) return;          /* 이미 다시 그려진 칸 */
+  /* 추가 적재 칸 — 번호는 목록에서의 자리(추가 1 · 추가 2 …) */
+  if (isExtraSlotId(sid)) {
+    const idx = rackExtraIds().indexOf(sid);
+    if (idx < 0) return;
+    rackRepainting = true;
+    try { el.outerHTML = rackSlotHtml(sid, idx + 1, true); } finally { rackRepainting = false; }
+    return;
+  }
   const b = RACK_BLOCKS.find(x => x.slots.indexOf(sid) >= 0);
   const html = rackSlotHtml(sid, b ? b.slots.indexOf(sid) + 1 : 1);
   /* 칸을 다시 그리면 포커스가 있던 입력칸이 blur 되면서 change 이벤트가 한 번 더 온다.
@@ -5039,6 +5123,42 @@ function onRackClick(e) {
       return;
     }
     if (kind === 'newproduct') { rackAddProduct(null); return; }
+    /* 추가 적재 칸 — 필요한 만큼 놓고, 칸마다 ✕ 로 지운다(v2.0.2). */
+    if (kind === 'addslot') {
+      if (!Array.isArray(rackForm.extra)) rackForm.extra = [];
+      const id = rackExtraNextId();
+      rackForm.extra.push(id);
+      repaintRackExtra();
+      updateRackSum();
+      const lbl = rackSlotLabel(id);
+      toast(lbl + ' 칸을 넣었습니다 · 품명과 무게를 입력하세요');
+      setTimeout(() => {
+        const sel = document.querySelector('#rackPanel .rsprod[data-slot="' + id + '"]');
+        if (sel) { try { sel.focus(); } catch (err) { } }
+      }, 0);
+      return;
+    }
+    if (kind === 'delslot') {
+      const sid = tool.dataset.slot;
+      const ids = rackExtraIds();
+      if (ids.indexOf(sid) < 0) return;
+      const lbl = rackSlotLabel(sid);
+      const drop = () => {
+        if (!rackForm) return;
+        rackForm.extra = rackExtraIds().filter(x => x !== sid);
+        delete rackForm.slots[sid];
+        rackColorCustom.delete(sid);
+        repaintRackExtra();
+        updateRackSum();
+        toast(lbl + ' 칸을 지웠습니다.');
+      };
+      const cur = rackForm.slots[sid];
+      if (cur && cur.productId) {
+        confirmSheet({ title: lbl + ' 칸 삭제', text: '이 칸의 품명 · 색상 · 입고일 · 무게도 함께 지워집니다.', ok: '삭제', danger: true })
+          .then(ok => { if (ok) drop(); });
+      } else drop();
+      return;
+    }
     /* 적재대 칸 복사 — 품목 · 두께 · 색상 · 입고일 · 지관 설정 · 무게를 한 벌로 담아 둔다. */
     if (kind === 'copy') {
       const sid = tool.dataset.slot;
@@ -5123,7 +5243,7 @@ function rackRecordFromForm() {
   });
   return {
     targetMonth: rackForm.targetMonth, countedDate: rackForm.countedDate, memo: (rackForm.memo || '').trim(),
-    slots: slots, items: agg.items,
+    slots: slots, extraSlots: rackExtraIds(), items: agg.items,
     totalNetWeightKg: r3(agg.items.filter(i => i.mode === 'weight').reduce((s, i) => s + i.net, 0)),
     totalQuantity: r3(agg.items.filter(i => i.mode === 'quantity').reduce((s, i) => s + i.net, 0)),
     filled: agg.filled, bad: agg.bad
@@ -5197,7 +5317,7 @@ function applyRackToStock(rec) {
   }
   stk.targetMonth = rec.targetMonth;
   stk.countedDate = rec.countedDate;
-  stk.memo = (rec.memo || '적재대 실사') + ' · 적재대 56칸';
+  stk.memo = (rec.memo || '적재대 실사') + ' · 적재대 56칸' + (rackExtraList(rec).length ? ' + 추가 ' + rackExtraList(rec).length + '칸' : '');
   stk.items = items;
   stk.totalDiffWeightKg = r3(items.reduce((s, i) => s + (+i.diffWeightKg || 0), 0));
   stk.totalDiffAreaM2 = r3(items.reduce((s, i) => s + (+i.diffAreaM2 || 0), 0));
@@ -5363,6 +5483,7 @@ async function saveRackAudit(apply) {
   rec.countedDate = body.countedDate;
   rec.memo = body.memo || '적재대 실사';
   rec.slots = body.slots;
+  rec.extraSlots = body.extraSlots || [];
   rec.items = body.items;
   rec.totalNetWeightKg = body.totalNetWeightKg;
   rec.totalQuantity = body.totalQuantity;
@@ -5408,17 +5529,20 @@ function renderRackHistory() {
   box.querySelectorAll('[data-rack-audit]').forEach(el => el.addEventListener('click', () => openRackDetail(el.dataset.rackAudit)));
 }
 
+function rackSlotRowHtml(label, s) {
+  return '<tr><td>' + esc(label) + '<span class="sm">' + (s.stockType === 'consign' ? '[사급]' + esc(s.consignPartner || '') + ' ' : '') + esc(s.productName || '') + '</span></td>' +
+    '<td>' + esc(s.date || '—') + '</td><td>' + (s.grossKg === null || s.grossKg === undefined ? '—' : fmtKg(s.grossKg)) + '</td>' +
+    '<td>' + (s.none ? '없음' : (s.coreKg === null || s.coreKg === undefined ? '—' : fmtKg(s.coreKg))) + '</td>' +
+    '<td><b>' + (s.netKg === null || s.netKg === undefined ? '—' : fmtKg(s.netKg)) + '</b></td></tr>';
+}
+
 function openRackDetail(id) {
   const a = db.rackAudits.find(x => x.id === id); if (!a) return;
   const exclude = rackExcludeIds(a);
   const items = (a.items || []);
-  const slotRows = RACK_BLOCKS.map(b => b.slots.filter(sid => (a.slots || {})[sid] && (a.slots[sid].productId)).map(sid => {
-    const s = a.slots[sid];
-    return '<tr><td>' + esc(rackSlotLabel(sid)) + '<span class="sm">' + (s.stockType === 'consign' ? '[사급]' + esc(s.consignPartner || '') + ' ' : '') + esc(s.productName || '') + '</span></td>' +
-      '<td>' + esc(s.date || '—') + '</td><td>' + (s.grossKg === null || s.grossKg === undefined ? '—' : fmtKg(s.grossKg)) + '</td>' +
-      '<td>' + (s.none ? '없음' : (s.coreKg === null || s.coreKg === undefined ? '—' : fmtKg(s.coreKg))) + '</td>' +
-      '<td><b>' + (s.netKg === null || s.netKg === undefined ? '—' : fmtKg(s.netKg)) + '</b></td></tr>';
-  }).join('')).join('');
+  const aExtra = rackExtraList(a);
+  const slotRows = RACK_BLOCKS.map(b => b.slots.filter(sid => (a.slots || {})[sid] && (a.slots[sid].productId)).map(sid => rackSlotRowHtml(rackSlotLabel(sid), a.slots[sid])).join('')).join('') +
+    aExtra.map((sid, i) => { const s2 = (a.slots || {})[sid]; return (s2 && s2.productId) ? rackSlotRowHtml('추가 ' + (i + 1), s2) : ''; }).join('');
   const itemRows = items.map(it => {
     if (it.mode === 'quantity') {
       const book = bookFor(it.key, a.countedDate, exclude);
@@ -5438,7 +5562,7 @@ function openRackDetail(id) {
     body:
       '<dl class="kv"><dt>기준 월</dt><dd>' + esc(a.targetMonth) + ' (' + esc(monthLabel(a.targetMonth)) + ')</dd>' +
         '<dt>실사 날짜</dt><dd>' + esc(a.countedDate) + '</dd>' +
-        '<dt>입력 칸</dt><dd>' + Object.keys(a.slots || {}).length + '칸 / 56칸</dd>' +
+        '<dt>입력 칸</dt><dd>' + Object.keys(a.slots || {}).length + '칸 / 56칸' + (aExtra.length ? ' + 추가 ' + aExtra.length + '칸' : '') + '</dd>' +
         '<dt>품목</dt><dd>' + items.length + '품목</dd>' +
         '<dt>순중량 합계</dt><dd>' + fmtKg(a.totalNetWeightKg || 0) + ' kg</dd>' +
         '<dt>재고 반영</dt><dd>' + (a.applied ? '반영됨 · ' + String(a.appliedAt || '').slice(0, 10) : '저장만 됨') + '</dd>' +
@@ -5512,7 +5636,8 @@ const RACK_EXPORT_ROWS = [
 const RACK_COL_WIDTHS = [8.375, 16.625, 13, 13, 13, 3.875, 8.625, 16.625, 13, 13, 13, 13, 3.75, 7.75, 16.625, 13, 13, 13, 13, 13];
 
 function rackExportGrid(rec) {
-  const rows = 22, cols = 20;
+  const extra = rackExtraList(rec);
+  const rows = extra.length ? (24 + extra.length) : 22, cols = 20;
   const g = [];
   for (let r = 0; r < rows; r++) g.push(new Array(cols).fill(null));
   const cd = String(rec.countedDate || todayStr());
@@ -5537,10 +5662,24 @@ function rackExportGrid(rec) {
       }
     });
   });
+  /* v2.0.2 — 시트 하단 `추가 적재` 영역: 23행 제목 · 24행 머리 · 25행부터 칸 하나씩 */
+  if (extra.length) {
+    g[22][0] = { v: '추가 적재 (여분 / 사이 적재)', s: 5 };
+    ['칸', '품명', '입고날짜', '무게(순중량)'].forEach((t, i) => { g[23][i] = { v: t, s: 5 }; });
+    extra.forEach((sid, i) => {
+      const sl = (rec.slots || {})[sid] || null;
+      const r = 24 + i;
+      g[r][0] = { v: '추가 ' + (i + 1), s: 6 };
+      g[r][1] = { v: (sl && sl.productName) ? ((sl.stockType === 'consign' ? '[사급]' + (sl.consignPartner || '') + ' ' : '') + sl.productName) : '', s: 6 };
+      g[r][2] = { v: (sl && sl.date) ? sl.date : '', s: 6 };
+      const net = (sl && sl.netKg !== null && sl.netKg !== undefined) ? sl.netKg : null;
+      g[r][3] = (net === null || net === undefined) ? { v: '', s: 7 } : { v: r3(net), s: 7, n: true };
+    });
+  }
   return g;
 }
 
-function rackExportMerges() {
+function rackExportMerges(rec) {
   /* 원본 재고양식과 같은 병합: 제목 A1:F1 · (G1:L1) · 블록 머리는 그 블록의 칸 수만큼 */
   const out = ['A1:F1', 'G1:L1'];
   RACK_EXPORT_ROWS.forEach(rw => {
@@ -5549,13 +5688,15 @@ function rackExportMerges() {
       out.push(colName(rk.labelCol - 1) + rw.header + ':' + colName(rk.startCol - 1 + n - 1) + rw.header);
     });
   });
+  /* v2.0.2 — 추가 적재 영역 제목 줄 병합 A23:D23 */
+  if (rackExtraList(rec).length) out.push('A23:D23');
   return out;
 }
 
 function rackSheetXml(grid, merges) {
   let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<dimension ref="A1:T22"/>' +
+    '<dimension ref="A1:' + colName((grid[0] || []).length - 1) + grid.length + '"/>' +
     '<sheetViews><sheetView tabSelected="1" showGridLines="0" workbookViewId="0"/></sheetViews>' +
     '<sheetFormatPr defaultRowHeight="15"/>' +
     '<cols>' + RACK_COL_WIDTHS.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
@@ -5615,7 +5756,8 @@ const RACK_XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?
   '</styleSheet>';
 
 function buildRackXlsxBlob(rec) {
-  const sheet = rackSheetXml(rackExportGrid(rec), rackExportMerges());
+  const grid = rackExportGrid(rec);
+  const sheet = rackSheetXml(grid, rackExportMerges(rec));
   const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -5631,7 +5773,7 @@ function buildRackXlsxBlob(rec) {
   const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
     '<sheets><sheet name="재고양식" sheetId="1" r:id="rId1"/></sheets>' +
-    '<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\'재고양식\'!$A$1:$T$22</definedName></definedNames>' +
+    '<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\'재고양식\'!$A$1:$' + colName((grid[0] || []).length - 1) + '$' + grid.length + '</definedName></definedNames>' +
     '</workbook>';
   const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
@@ -5654,7 +5796,8 @@ function exportRackSheet(rec) {
     const blob = buildRackXlsxBlob(rec);
     const d = String(rec.countedDate || todayStr()).replace(/-/g, '');
     downloadBlob(blob, '적재대-재고양식-' + d + '.xlsx');
-    toast('재고양식 엑셀을 내려받았습니다 · 적재대 56칸');
+    const ex = rackExtraList(rec).length;
+    toast('재고양식 엑셀을 내려받았습니다 · 적재대 56칸' + (ex ? ' + 추가 ' + ex + '칸' : ''));
   } catch (e) {
     console.error(e);
     toast('재고양식 엑셀을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
@@ -6242,6 +6385,7 @@ window.__MAT = {
   renderConsign: () => renderConsign(), renderProductsMini: () => renderProductsMini(),
   sweepFoDeletedLines, mergeLegacyOutbound, migrateLegacyOutbound, refreshFromStorage,
   rackSlots: () => RACK_SLOTS.slice(), rackBlocks: () => RACK_BLOCKS, openRackPanel: (id) => openRackPanel(id),
+  rackExtraSlots: () => rackExtraIds(),
   rackItems: () => rackItems(), bookFor: bookFor,
   foLineDeleted: (id) => foLineDeleted(id), markFoLineDeleted: (id) => markFoLineDeleted(id),
   consignEntries: () => consignEntries(), consignBalanceRows: () => consignBalanceRows(),
@@ -6259,7 +6403,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.1 — 출고(전표) 모듈
+   자재관리 v2.0.2 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -6269,7 +6413,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.0.2';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
@@ -9038,7 +9182,7 @@ else boot();
 })();
 </script>
 <script>
-/* ===== Supabase 클라우드 동기화 — 자재관리 v2.0.1 통합판 =====
+/* ===== Supabase 클라우드 동기화 — 자재관리 v2.0.2 통합판 =====
    - 원판 재고(panel-inventory)와 같은 Supabase 프로젝트 · 같은 계정을 쓴다.
    - 테이블은 하나만 쓴다: material_inventory_state (자재 + 출고 전표 + 사급 + 적재대)
    - 예전 출고관리 테이블(finished_outbound_state)은 첫 동기화 때 한 번만 읽어 병합하고,
