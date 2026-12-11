@@ -594,20 +594,34 @@ table.agg td.pn{min-width:0}
   padding:0 5px;background:#fff;font-variant-numeric:tabular-nums;color:var(--tx2)}
 .rscoren::placeholder{font-size:10px;color:#c3ccda}
 .rscoren:disabled{background:#f4f6fa;color:#b6bec9}
-.rsnone{display:flex;align-items:center;gap:3px;font-size:10px;font-weight:800;color:var(--tx3);white-space:nowrap;flex:none;padding-right:2px}
-.rsnone input{width:13px;height:13px;margin:0;accent-color:var(--blue)}
-.rsnetline{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:16px;padding:0 1px}
+/* v2.0.3 — 지관 `없음` 체크박스가 보이도록 직접 그린다(전역 appearance:none 으로 기본 네모가 사라지던 문제) */
+.rsnone{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--tx3);white-space:nowrap;flex:0 0 auto;padding:0 1px 0 0;cursor:pointer;-webkit-user-select:none;user-select:none;line-height:1}
+.rsnone input{flex:0 0 auto;-webkit-appearance:none;appearance:none;box-sizing:border-box;width:14px;height:14px;margin:0;
+  border:1.5px solid #c4cedd;border-radius:4px;background:#fff;display:block;cursor:pointer}
+.rsnone input:checked{border-color:var(--blue);background:var(--blue) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M2 6.3 4.7 9 10 3.2' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/11px 11px no-repeat}
+.rsnone input:focus-visible{outline:2px solid #bfd3f7;outline-offset:1px}
+.rsnone:has(input:checked){color:var(--blue-d)}
+.rsnetline{display:flex;align-items:center;justify-content:space-between;gap:4px;row-gap:2px;flex-wrap:wrap;min-height:16px;padding:0 1px}
 .rsact{display:flex;gap:3px;flex:none}
-.rsbtn{flex:none;height:17px;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:#f5f8fc;
+.rsbtn{flex:none;height:17px;padding:0 4px;border:1px solid var(--line);border-radius:5px;background:#f5f8fc;
   font-size:9.5px;font-weight:800;color:var(--tx3);line-height:1;white-space:nowrap}
 .rsbtn:active{background:#e6eefb}
 .rsbtn:disabled{background:#f4f6fa;color:#c3ccda;border-color:#eceff4}
-.rsnet{font-size:11.5px;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsbtn.rsclear{background:#fff8f2;border-color:#f0ddca;color:#a3662a}
+.rsbtn.rsclear:active{background:#ffefe0}
+.rsbtn.rsclear:disabled{background:#f4f6fa;color:#c3ccda;border-color:#eceff4}
+.rsnet{font-size:11.5px;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rsnet.warn{color:var(--red)}
 .rsnet.idle{color:#b6bec9;font-weight:700}
 .rsvar{display:flex;gap:5px;min-width:0}
 .rsvar select{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:7px;font-size:11px;background:#fff;padding:0 3px;color:var(--tx2);font-weight:700}
 /* 색상 — 품명을 고르면 그 품목의 색상만 드롭다운에 나오고, 없으면 직접 입력한다(v1.0.11) */
+.rsvar .rsthick,.rsvar .rswidth{flex:1 1 0;min-width:0}
+.rsvar .rsthick.empty,.rsvar .rswidth.empty{background:#f4f6fa;color:#b6bec9;font-weight:600}
+.rsvar .rsthickd,.rsvar .rswidthd{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0}
+.rsthicki,.rswidthi{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:11.5px;
+  font-weight:700;color:var(--tx2);padding:0 5px;text-align:right;font-variant-numeric:tabular-nums}
+.rsthicki::placeholder,.rswidthi::placeholder{color:#b6bec9;font-weight:600;font-size:10px}
 .rsvar .rscolorsel{color:var(--tx2);text-overflow:ellipsis}
 .rsvar .rscolorsel.empty{background:#f4f6fa;color:#b6bec9;font-weight:600}
 .rsvar .rscolored{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
@@ -679,7 +693,10 @@ table.agg td.pn{min-width:0}
 .rkextra-h .cnt{margin-left:auto;font-size:10px;font-weight:800;color:var(--tx3);font-variant-numeric:tabular-nums}
 .rkextra-h .btn{flex:none}
 .rkextra-cells{overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch}
-.rkextra .rblock-cells{grid-template-columns:repeat(var(--cols,3),minmax(176px,260px));justify-content:start}
+.rkextra .rblock-cells{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+/* v2.0.3 — PC 넓은 화면은 한 줄 5칸 고정(추가 칸이 1~4개여도 5칸 폭 그대로), 좁은 화면은 2/1열로 줄인다. */
+@media (min-width:480px) and (max-width:859px){.rkextra .rblock-cells{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}}
+@media (min-width:860px){.rkextra .rblock-cells{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}}
 .rkextra .none{font-size:11px;color:var(--tx3);font-weight:600;padding:4px 2px}
 .rsno.ext{background:#e7f0ff;color:var(--blue-d);padding:0 5px;white-space:nowrap}
 .rsdel{flex:none;width:19px;height:19px;border:1px solid #f1d8d4;border-radius:5px;background:#fff6f5;color:#b42318;
@@ -1083,7 +1100,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.2</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.3</div>
       </div>
     </div>
     <div class="top-r">
@@ -1499,7 +1516,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.2 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.3 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1511,7 +1528,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.0.3';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -2617,6 +2634,24 @@ function openProductsManager() {
 }
 
 /* 제품 기준을 고치면 그 제품으로 남은 입·출고 기록의 이름·재질·환산값도 함께 맞춘다. */
+/* 쉼표 목록 숫자 — 전각 쉼표(，) · 가운뎃점(·) · 공백도 구분자로 보고, 숫자로 읽지 못한 값은
+   조용히 버리지 않고 알려 준다(v2.0.3 — `0.5，0.6` 처럼 전각 쉼표가 섞이면 0.6 이 말없이 사라지던 문제). */
+function parseNumList(text) {
+  const wide = v => String(v == null ? '' : v)
+    .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+    .replace(/[．。]/g, '.')
+    .replace(/[，、]/g, ',');
+  const raw = wide(text).split(/[,\s;·]+/).map(x => x.trim()).filter(Boolean);
+  const list = [], bad = [];
+  raw.forEach(tok => {
+    const n = num(String(tok).replace(/[^0-9.]/g, ''));
+    if (n !== null && n > 0) { if (list.indexOf(n) < 0) list.push(n); }
+    else bad.push(tok);
+  });
+  list.sort((a, b) => a - b);
+  return { list: list, bad: bad };
+}
+
 function syncRecordsToProduct(p, t) {
   const mm = matById(p.materialId);
   [db.inbounds, db.outbounds].forEach(list => list.forEach(r => {
@@ -2664,14 +2699,17 @@ function openProductEditor(id, after) {
       node.querySelector('#peSave').addEventListener('click', () => {
         const name = node.querySelector('#peName').value.trim();
         const mid = node.querySelector('#peMat').value;
-        const th = node.querySelector('#peThick').value.split(',').map(v => num(v)).filter(v => v !== null && v > 0);
-        const wi = node.querySelector('#peWidth').value.split(',').map(v => num(v)).filter(v => v !== null && v > 0);
+        const thp = parseNumList(node.querySelector('#peThick').value);
+        const wip = parseNumList(node.querySelector('#peWidth').value);
+        const th = thp.list, wi = wip.list;
         const cl = [];
-        node.querySelector('#peColor').value.split(',').forEach(v => {
+        String(node.querySelector('#peColor').value || '').replace(/[，、]/g, ',').split(',').forEach(v => {
           const c = v.trim();
           if (c && !cl.includes(c)) cl.push(c);
         });
         if (!name) { toast('제품명을 입력하세요.'); return; }
+        if (thp.bad.length) { toast('두께에서 숫자로 읽지 못한 값이 있습니다: ' + thp.bad.slice(0, 3).join(', ') + ' — 예) 0.5, 0.6'); return; }
+        if (wip.bad.length) { toast('판폭에서 숫자로 읽지 못한 값이 있습니다: ' + wip.bad.slice(0, 3).join(', ') + ' — 예) 1000, 1219'); return; }
         if (!th.length) { toast('두께를 하나 이상 입력하세요. 예) 0.5, 0.6'); return; }
         if (!cl.length) { toast('색상을 하나 이상 입력하세요. 예) 백색, 은색'); return; }
         if (!wi.length) { toast('기본 판폭을 하나 이상 입력하세요. 예) 1000, 1219'); return; }
@@ -2692,7 +2730,7 @@ function openProductEditor(id, after) {
           renderInput();
         }
         renderProductsMini(); renderBoards(); renderAgg();
-        toast(p ? '제품을 수정했습니다.' : '제품을 등록했습니다.');
+        toast((p ? '제품을 수정했습니다' : '제품을 등록했습니다') + ' · 두께 ' + th.map(t => t + 'T').join(' · ') + ' / 판폭 ' + wi.map(w => nf(w)).join(' · '));
       });
 
       if (p) {
@@ -4496,8 +4534,13 @@ function rackSyncSlotProduct(sid) {
   if (!p) { s.thickness = null; s.color = ''; return; }
   const ts = (p.thicknesses || []).map(t => +t).filter(t => !isNaN(t));
   const cs = (p.colors || []).slice();
-  if (ts.length) { if (!ts.some(t => +t === +s.thickness)) s.thickness = ts[0]; }
-  else s.thickness = 0;
+  /* 두께 — 등록 두께에 없더라도 자주 쓰는 두께(0.4~2.0)면 그대로 둔다(직접 입력·복사 값 보존, v2.0.3). */
+  const curTh = +s.thickness;
+  const knownTh = ts.some(t => +t === curTh) || RACK_COMMON_THICKS.some(t => +t === curTh);
+  if (!knownTh) s.thickness = ts.length ? ts[0] : 0;
+  const ws = (p.widths || []).map(w => +w).filter(w => w > 0);
+  if (ws.length) { if (!ws.some(w => +w === +s.widthMm)) s.widthMm = ws[0]; }
+  else if (s.widthMm === undefined) s.widthMm = null;
   /* 색상은 직접 입력할 수 있으므로 이미 적힌 값은 건드리지 않고, 비었을 때만 기본 색을 채운다. */
   if (!s.color) s.color = cs.length ? cs[0] : '';
 }
@@ -4513,8 +4556,12 @@ function rackSlotCalc(sid) {
   const coreSet = s.none ? 0 : (num(s.coreKg) === null ? r3(coreDefaultKg()) : r3(Math.max(0, num(s.coreKg))));
   const core = quantity ? 0 : coreSet;
   const net = gross === null ? null : r3(gross - core);
+  /* 판폭 — 칸에서 고른 값, 없으면 품목 첫 판폭 → 설정 기본값(v2.0.3). */
+  const sw = num(s.widthMm);
+  const widthMm = (sw !== null && sw > 0) ? Math.round(sw)
+    : ((p.widths && p.widths.length) ? +p.widths[0] : (+db.settings.defaultWidthMm || 1000));
   return {
-    product: p, material: m, quantity: quantity, gross: gross, core: core, net: net,
+    product: p, material: m, quantity: quantity, gross: gross, core: core, net: net, widthMm: widthMm,
     over: net !== null && net < 0, unit: quantity ? (p.unit || 'EA') : 'kg',
     consign: p.stockType === 'consign', consignPartner: p.consignPartner || ''
   };
@@ -4540,17 +4587,28 @@ function rackItems() {
         materialCode: c.material ? c.material.code : '', materialName: c.material ? c.material.name : '',
         thickness: (+s.thickness || 0), color: (s.color || ''),
         sg: c.material ? +c.material.sg : (c.product.sg || 0),
-        widthMm: (c.product.widths && c.product.widths.length) ? +c.product.widths[0] : (db.settings.defaultWidthMm || 1000),
+        widthMm: (+c.widthMm || 0),
         mode: c.quantity ? 'quantity' : 'weight', unit: c.unit,
         stockType: c.consign ? 'consign' : 'own', consignPartner: c.consignPartner || '',
-        slotCount: 0, gross: 0, core: 0, net: 0
+        slotCount: 0, gross: 0, core: 0, net: 0, areaM2: 0, lengthM: 0, widths: []
       };
       map.set(key, it);
+    }
+    /* 판폭이 칸마다 다르면 대표 판폭은 비우고(0) 길이는 칸마다 환산해 더한다. */
+    if (+c.widthMm > 0 && it.widths.indexOf(+c.widthMm) < 0) it.widths.push(+c.widthMm);
+    if (!c.quantity && it.widths.length > 1) it.widthMm = 0;
+    if (!c.quantity) {
+      const th0 = +s.thickness || 0, sg0 = c.material ? +c.material.sg : (+c.product.sg || 0);
+      const area0 = (th0 > 0 && sg0 > 0 && c.net !== null) ? c.net / (th0 * sg0) : 0;
+      it.areaM2 += area0;
+      if (+c.widthMm > 0) it.lengthM += area0 / (+c.widthMm / 1000);
     }
     it.slotCount++; it.gross += c.gross; it.core += c.core; it.net += c.net;
     if (c.consign) cnsNet += c.net; else ownNet += c.net;
   });
-  const items = Array.from(map.values()).map(it => Object.assign(it, { gross: r3(it.gross), core: r3(it.core), net: r3(it.net) }));
+  const items = Array.from(map.values()).map(it => Object.assign(it, {
+    gross: r3(it.gross), core: r3(it.core), net: r3(it.net), areaM2: r3(it.areaM2), lengthM: r3(it.lengthM)
+  }));
   items.sort((a, b) => (a.stockType === b.stockType ? 0 : a.stockType === 'consign' ? 1 : -1) ||
     (a.materialCode + a.productName + a.thickness + a.color).localeCompare(b.materialCode + b.productName + b.thickness + b.color, 'ko'));
   return { items: items, filled: filled, bad: bad, ownNet: r3(ownNet), cnsNet: r3(cnsNet) };
@@ -4624,6 +4682,8 @@ function rackProductOptions(sel) {
    v2.0.1: 품명을 아직 고르지 않은 빈 칸은 전체 색상 목록을 펼치지 않고 안내 문구만 둔다. */
 const RACK_CUSTOM_COLOR = '__custom_color__';
 let rackColorCustom = new Set();          /* 지금 직접 입력칸을 열어 둔 칸 ID */
+let rackThickCustom = new Set();          /* 두께를 직접 입력칸으로 열어 둔 칸 ID(v2.0.3) */
+let rackWidthCustom = new Set();          /* 판폭을 직접 입력칸으로 열어 둔 칸 ID(v2.0.3) */
 let rackClip = null;                      /* 복사한 적재대 칸 — 다른 칸에 붙여넣기(v2.0.1) */
 
 function rackKnownColors() {
@@ -4648,6 +4708,73 @@ function rackColorChoices(s) {
     if (reg) (reg.colors || []).forEach(c => { if (c && own.indexOf(c) < 0) own.push(c); });
   }
   return { product: p, own: !!own.length, list: own.length ? own : rackKnownColors() };
+}
+
+const RACK_CUSTOM_THICK = '__custom_thick__';
+const RACK_CUSTOM_WIDTH = '__custom_width__';
+/* 두께 목록에 늘 함께 보여 주는 자주 쓰는 강판 두께(v2.0.3) */
+const RACK_COMMON_THICKS = [0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 1.0, 1.2, 1.5, 2.0];
+
+function rackFmtThick(t) { const n = +t; if (isNaN(n) || n <= 0) return ''; return String(+n.toFixed(3)); }
+
+/* 두께 선택 — 품목에 등록된 두께 + 자주 쓰는 기본 두께 + `＋ 직접 입력...`(v2.0.3).
+   품명을 고르기 전에는 비활성, 수량 품목은 두께 없음. */
+function rackSlotThickHtml(sid) {
+  const s = rackForm.slots[sid] || {};
+  const p = s.productId ? rackProductById(s.productId) : null;
+  if (p && p.trackingMode === 'quantity') return '';
+  const label = rackSlotLabel(sid) + ' 두께';
+  const raw = s.thickness;
+  const cur = (raw === null || raw === undefined || raw === '' || isNaN(+raw) || +raw <= 0) ? null : +raw;
+  if (!p) {
+    return '<select class="rsthick empty" disabled data-slot="' + esc(sid) + '" data-testid="rack-thick-' + esc(sid) + '" aria-label="' + esc(label) + '" title="품명을 먼저 고르면 두께를 고를 수 있습니다"><option value="">두께</option></select>';
+  }
+  if (rackThickCustom.has(sid)) {
+    return '<span class="rsthickd">' +
+      '<input class="rsthicki" inputmode="decimal" data-slot="' + esc(sid) + '" data-testid="rack-thick-input-' + esc(sid) + '" value="' + esc(cur === null ? '' : rackFmtThick(cur)) + '" placeholder="0.5" aria-label="' + esc(label) + ' 직접 입력" title="두께 직접 입력 — 숫자만(T 생략) 넣고 Enter · ↩ 로 목록 복귀">' +
+      '<button type="button" class="rscolorback" data-rack-tool="thicklist" data-slot="' + esc(sid) + '" data-testid="rack-thick-back-' + esc(sid) + '" title="두께 목록으로" aria-label="' + esc(label) + ' 목록으로">↩</button>' +
+    '</span>';
+  }
+  const list = [];
+  const push = v => { const n = +v; if (!isNaN(n) && n > 0 && list.indexOf(n) < 0) list.push(n); };
+  ((p && p.thicknesses) || []).forEach(push);
+  RACK_COMMON_THICKS.forEach(push);
+  if (cur !== null) push(cur);
+  list.sort((a, b) => a - b);
+  return '<select class="rsthick" data-slot="' + esc(sid) + '" data-testid="rack-thick-' + esc(sid) + '" aria-label="' + esc(label) + '" title="두께 — 이 품목에 등록된 두께와 자주 쓰는 두께, 직접 입력">' +
+    '<option value=""' + (cur === null ? ' selected' : '') + '>두께</option>' +
+    list.map(t => '<option value="' + t + '"' + (cur !== null && +t === cur ? ' selected' : '') + '>' + rackFmtThick(t) + 'T</option>').join('') +
+    '<option value="' + RACK_CUSTOM_THICK + '" data-testid="rack-thick-custom-' + esc(sid) + '">＋ 직접 입력...</option>' +
+  '</select>';
+}
+
+/* 판폭 선택 — 품목에 등록된 판폭 + `＋ 직접 입력...`(v2.0.3). 수량 품목 · 품명 전에는 비활성. */
+function rackSlotWidthHtml(sid) {
+  const s = rackForm.slots[sid] || {};
+  const p = s.productId ? rackProductById(s.productId) : null;
+  if (p && p.trackingMode === 'quantity') return '';
+  const label = rackSlotLabel(sid) + ' 판폭';
+  const raw = s.widthMm;
+  const cur = (raw === null || raw === undefined || raw === '' || isNaN(+raw) || +raw <= 0) ? null : +raw;
+  if (!p) {
+    return '<select class="rswidth empty" disabled data-slot="' + esc(sid) + '" data-testid="rack-width-' + esc(sid) + '" aria-label="' + esc(label) + '" title="품명을 먼저 고르면 판폭을 고를 수 있습니다"><option value="">판폭</option></select>';
+  }
+  if (rackWidthCustom.has(sid)) {
+    return '<span class="rswidthd">' +
+      '<input class="rswidthi" inputmode="numeric" data-slot="' + esc(sid) + '" data-testid="rack-width-input-' + esc(sid) + '" value="' + esc(cur === null ? '' : String(cur)) + '" placeholder="1000" aria-label="' + esc(label) + ' 직접 입력" title="판폭 직접 입력 — mm 숫자만 넣고 Enter · ↩ 로 목록 복귀">' +
+      '<button type="button" class="rscolorback" data-rack-tool="widthlist" data-slot="' + esc(sid) + '" data-testid="rack-width-back-' + esc(sid) + '" title="판폭 목록으로" aria-label="' + esc(label) + ' 목록으로">↩</button>' +
+    '</span>';
+  }
+  const list = [];
+  const push = v => { const n = +v; if (!isNaN(n) && n > 0 && list.indexOf(n) < 0) list.push(n); };
+  ((p && p.widths) || []).forEach(push);
+  if (cur !== null) push(cur);
+  list.sort((a, b) => a - b);
+  return '<select class="rswidth" data-slot="' + esc(sid) + '" data-testid="rack-width-' + esc(sid) + '" aria-label="' + esc(label) + '" title="판폭 — 이 품목의 판폭에서 고르거나 직접 입력">' +
+    '<option value=""' + (cur === null ? ' selected' : '') + '>판폭</option>' +
+    list.map(w => '<option value="' + w + '"' + (cur !== null && +w === cur ? ' selected' : '') + '>' + nf(w) + 'mm</option>').join('') +
+    '<option value="' + RACK_CUSTOM_WIDTH + '" data-testid="rack-width-custom-' + esc(sid) + '">＋ 직접 입력...</option>' +
+  '</select>';
 }
 
 function rackSlotColorHtml(sid) {
@@ -4697,6 +4824,14 @@ function rackNetText(sid) {
   return '<span class="rsnet' + (c.over ? ' warn' : '') + '" data-net="' + esc(sid) + '"' + tip + '>' + (c.quantity ? '수량 ' : '순 ') + txt + (c.over ? ' ⚠' : '') + '</span>';
 }
 
+/* 칸에 적어 둔 내용이 있는지 — `비우기` 버튼은 내용이 있을 때만 켠다(v2.0.3). */
+function rackSlotFilled(sid) {
+  const s = rackForm ? rackForm.slots[sid] : null;
+  if (!s) return false;
+  const has = v => v !== null && v !== undefined && v !== '';
+  return !!(s.productId || s.color || s.date || has(s.grossKg) || has(s.coreKg) || s.none || has(s.thickness));
+}
+
 function rackSlotHtml(sid, no, extra) {
   const s = rackForm.slots[sid] || {};
   const p = s.productId ? rackProductById(s.productId) : null;
@@ -4712,10 +4847,10 @@ function rackSlotHtml(sid, no, extra) {
         rackProductOptions(s.productId) + '</select>' +
       (extra ? '<button type="button" class="rsdel" data-rack-tool="delslot" data-slot="' + esc(sid) + '" data-testid="rack-del-' + esc(sid) + '" title="이 추가 적재 칸을 지웁니다" aria-label="' + esc(label) + ' 칸 삭제">✕</button>' : '') + '</div>' +
     /* ② 색상(과 두께) — 품명 바로 아래에 항상 둔다(v1.0.10) · 색상은 드롭다운(v1.0.11) */
-    '<div class="rsvar"><span class="rslab">색상</span>' +
-      (ts.length > 1 ? '<select class="rsthick" data-slot="' + esc(sid) + '" data-testid="rack-thick-' + esc(sid) + '" aria-label="두께">' +
-        ts.map(t => '<option value="' + esc(t) + '"' + (+t === +s.thickness ? ' selected' : '') + '>' + esc(t) + 'T</option>').join('') + '</select>' : '') +
-      rackSlotColorHtml(sid) +
+    '<div class="rsvar"><span class="rslab">색상</span>' + rackSlotColorHtml(sid) + '</div>' +
+    '<div class="rsvar rsspec"><span class="rslab">규격</span>' +
+      rackSlotThickHtml(sid) +
+      rackSlotWidthHtml(sid) +
     '</div>' +
     /* ③ 입고날짜 */
     '<div class="rsrow"><span class="rslab">입고</span><input type="date" min="2000-01-01" max="2099-12-31" class="rsdate" data-slot="' + esc(sid) + '" data-testid="rack-date-' + esc(sid) + '" value="' + esc(s.date || '') + '" aria-label="입고날짜" title="입고날짜"></div>' +
@@ -4724,11 +4859,12 @@ function rackSlotHtml(sid, no, extra) {
     (quantity ? '' :
       '<div class="rsc"><span class="rslab">지관</span>' +
         '<input class="rscoren" inputmode="decimal" data-slot="' + esc(sid) + '" data-testid="rack-core-' + esc(sid) + '" placeholder="' + fmtKg(coreDefaultKg()) + '" value="' + esc(coreTxt) + '"' + (s.none ? ' disabled' : '') + ' aria-label="지관 무게(kg) — 비우면 기본 ' + fmtKg(coreDefaultKg()) + 'kg" title="지관 무게(kg) — 비우면 기본 ' + fmtKg(coreDefaultKg()) + 'kg">' +
-        '<label class="rsnone" title="지관 없음"><input type="checkbox" class="rsnonec" data-slot="' + esc(sid) + '" data-testid="rack-none-' + esc(sid) + '"' + (s.none ? ' checked' : '') + '><span>없</span></label></div>') +
+        '<label class="rsnone" title="지관 없음 — 지관 무게를 빼고 계산"><input type="checkbox" class="rsnonec" data-slot="' + esc(sid) + '" data-testid="rack-none-' + esc(sid) + '"' + (s.none ? ' checked' : '') + '><span>없음</span></label></div>') +
     '<div class="rsnetline">' +
       '<span class="rsact">' +
         '<button type="button" class="rsbtn" data-rack-tool="copy" data-slot="' + esc(sid) + '" data-testid="rack-copy-' + esc(sid) + '" title="이 칸의 품목 · 색상 · 입고일 · 지관 · 무게를 복사" aria-label="' + esc(rackSlotLabel(sid)) + ' 칸 복사">복사</button>' +
         '<button type="button" class="rsbtn" data-rack-tool="paste" data-slot="' + esc(sid) + '" data-testid="rack-paste-' + esc(sid) + '"' + (rackClip ? '' : ' disabled') + ' title="' + (rackClip ? '복사한 칸을 이 칸에 붙여넣기 (무게만 고쳐 쓰면 됩니다)' : '먼저 다른 칸에서 복사하세요') + '" aria-label="' + esc(rackSlotLabel(sid)) + ' 칸에 붙여넣기">붙여넣기</button>' +
+        '<button type="button" class="rsbtn rsclear" data-rack-tool="clearSlot" data-slot="' + esc(sid) + '" data-testid="rack-clear-' + esc(sid) + '"' + (rackSlotFilled(sid) ? '' : ' disabled') + ' title="이 칸의 품명 · 색상 · 입고일 · 총중량 · 지관을 비웁니다" aria-label="' + esc(rackSlotLabel(sid)) + ' 칸 비우기">비우기</button>' +
       '</span>' +
       rackNetText(sid) +
     '</div>' +
@@ -4789,7 +4925,7 @@ function rackGridHtml() {
 function rackExtraHtml() {
   const ids = rackExtraIds();
   const cells = ids.length
-    ? '<div class="rblock-cells" style="--cols:' + Math.min(ids.length, 3) + '">' +
+    ? '<div class="rblock-cells">' +
         ids.map((sid, i) => rackSlotHtml(sid, i + 1, true)).join('') + '</div>'
     : '<div class="none" data-testid="rack-extra-empty">여분 · 사이 적재할 칸이 있으면 <b>＋ 칸 추가</b>로 넣으세요.</div>';
   return '<div class="rkextra" id="rackExtra" data-testid="rack-extra">' +
@@ -4866,6 +5002,8 @@ function openRackPanel(id) {
   const rec = id ? db.rackAudits.find(x => x.id === id) : null;
   rackForm = rec ? rackFromRecord(rec) : rackBlank();
   rackColorCustom.clear();
+  rackThickCustom.clear();
+  rackWidthCustom.clear();
   box.classList.remove('hide');
   box.innerHTML = rackPanelHtml();
   if (!box.dataset.bound) {
@@ -4886,6 +5024,8 @@ function closeRackPanel() {
   if (box) { box.classList.add('hide'); box.innerHTML = ''; }
   rackForm = null;
   rackColorCustom.clear();
+  rackThickCustom.clear();
+  rackWidthCustom.clear();
 }
 
 function repaintRackGrid() {
@@ -4923,6 +5063,8 @@ function rackAddProduct(sid) {
       if (!s.color) s.color = '';
       rackForm.slots[sid] = s;
       rackColorCustom.delete(sid);
+      rackThickCustom.delete(sid);
+      rackWidthCustom.delete(sid);
       rackSyncSlotProduct(sid);
       repaintRackSlot(sid);
       updateRackSum();
@@ -4973,7 +5115,11 @@ function refreshRackSlot(sid) {
   const el = box.querySelector('.rsnet[data-net="' + sid + '"]');
   if (el) el.outerHTML = rackNetText(sid);
   const slot = box.querySelector('.rslot[data-slot="' + sid + '"]');
-  if (slot) slot.classList.toggle('on', !!(rackForm.slots[sid] && rackForm.slots[sid].productId));
+  if (slot) {
+    slot.classList.toggle('on', !!(rackForm.slots[sid] && rackForm.slots[sid].productId));
+    const cb = slot.querySelector('[data-rack-tool="clearSlot"]');
+    if (cb) cb.disabled = !rackSlotFilled(sid);
+  }
 }
 
 function updateRackSum() {
@@ -5009,6 +5155,7 @@ function onRackInput(e) {
     updateRackSum();
   } else if (el.classList.contains('rsdate')) {
     s.date = el.value || '';
+    refreshRackSlot(sid);
   }
 }
 
@@ -5040,6 +5187,70 @@ function onRackChange(e) {
       if (ncs.length && ncs.indexOf(s.color) < 0) s.color = ncs[0];
     }
     rackColorCustom.delete(sid);
+    rackThickCustom.delete(sid);
+    rackWidthCustom.delete(sid);
+    repaintRackSlot(sid);
+    updateRackSum();
+    return;
+  }
+  /* 두께 — 목록에서 고르거나 `＋ 직접 입력...` 으로 숫자를 넣는다(v2.0.3). */
+  if (el.classList.contains('rsthick')) {
+    if (el.value === RACK_CUSTOM_THICK) {
+      rackThickCustom.add(sid);
+      repaintRackSlot(sid);
+      updateRackSum();
+      setTimeout(() => {
+        const inp = document.querySelector('#rackPanel .rsthicki[data-slot="' + sid + '"]');
+        if (inp) { try { inp.focus(); inp.select(); } catch (err) { } }
+      }, 0);
+      return;
+    }
+    let st = rackForm.slots[sid];
+    if (!st) { st = rackBlankSlot(); rackForm.slots[sid] = st; }
+    const tv = el.value === '' ? null : +el.value;
+    st.thickness = (tv !== null && !isNaN(tv) && tv > 0) ? +tv.toFixed(3) : null;
+    refreshRackSlot(sid);
+    updateRackSum();
+    return;
+  }
+  /* 두께 직접 입력 — 숫자만 넣고 Enter·포커스 이동하면 저장하고 목록으로 돌아간다. */
+  if (el.classList.contains('rsthicki')) {
+    let st2 = rackForm.slots[sid];
+    if (!st2) { st2 = rackBlankSlot(); rackForm.slots[sid] = st2; }
+    const tv2 = +String(el.value).replace(/[^0-9.]/g, '');
+    st2.thickness = (!isNaN(tv2) && tv2 > 0) ? +tv2.toFixed(3) : null;
+    rackThickCustom.delete(sid);
+    repaintRackSlot(sid);
+    updateRackSum();
+    return;
+  }
+  /* 판폭 — 목록에서 고르거나 `＋ 직접 입력...` 으로 mm 숫자를 넣는다(v2.0.3). */
+  if (el.classList.contains('rswidth')) {
+    if (el.value === RACK_CUSTOM_WIDTH) {
+      rackWidthCustom.add(sid);
+      repaintRackSlot(sid);
+      updateRackSum();
+      setTimeout(() => {
+        const inp = document.querySelector('#rackPanel .rswidthi[data-slot="' + sid + '"]');
+        if (inp) { try { inp.focus(); inp.select(); } catch (err) { } }
+      }, 0);
+      return;
+    }
+    let sw = rackForm.slots[sid];
+    if (!sw) { sw = rackBlankSlot(); rackForm.slots[sid] = sw; }
+    const wv = el.value === '' ? null : +el.value;
+    sw.widthMm = (wv !== null && !isNaN(wv) && wv > 0) ? Math.round(wv) : null;
+    refreshRackSlot(sid);
+    updateRackSum();
+    return;
+  }
+  /* 판폭 직접 입력 — 숫자만 넣고 Enter·포커스 이동하면 저장하고 목록으로 돌아간다. */
+  if (el.classList.contains('rswidthi')) {
+    let sw2 = rackForm.slots[sid];
+    if (!sw2) { sw2 = rackBlankSlot(); rackForm.slots[sid] = sw2; }
+    const wv2 = +String(el.value).replace(/[^0-9.]/g, '');
+    sw2.widthMm = (!isNaN(wv2) && wv2 > 0) ? Math.round(wv2) : null;
+    rackWidthCustom.delete(sid);
     repaintRackSlot(sid);
     updateRackSum();
     return;
@@ -5059,6 +5270,7 @@ function onRackChange(e) {
     let s = rackForm.slots[sid];
     if (!s) { s = rackBlankSlot(); rackForm.slots[sid] = s; }
     s.color = (el.value || '').trim();
+    refreshRackSlot(sid);
     updateRackSum();
     return;
   }
@@ -5075,15 +5287,47 @@ function onRackChange(e) {
   if (!sid || !rackForm.slots[sid]) return;
   const s = rackForm.slots[sid];
   if (el.classList.contains('rsnonec')) { s.none = !!el.checked; repaintRackSlot(sid); updateRackSum(); return; }
-  if (el.classList.contains('rsthick')) { s.thickness = +el.value; refreshRackSlot(sid); updateRackSum(); return; }
 }
 
 /* 직접 입력칸 키보드 — Enter 는 저장 후 목록 복귀, Esc 는 목록 복귀 */
 function onRackKeydown(e) {
   const el = e.target;
-  if (!el || !el.classList || !el.classList.contains('rscolori') || !rackForm) return;
+  if (!el || !el.classList || !rackForm) return;
   const sid = el.dataset ? el.dataset.slot : '';
   if (!sid) return;
+  /* 판폭 직접 입력 — Enter 저장 · Esc 취소 후 목록으로(v2.0.3) */
+  if (el.classList.contains('rswidthi')) {
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      if (e.key === 'Enter') {
+        const v = +String(el.value).replace(/[^0-9.]/g, '');
+        const sw = rackForm.slots[sid] || rackBlankSlot();
+        sw.widthMm = (!isNaN(v) && v > 0) ? Math.round(v) : null;
+        rackForm.slots[sid] = sw;
+      }
+      rackWidthCustom.delete(sid);
+      repaintRackSlot(sid);
+      updateRackSum();
+    }
+    return;
+  }
+  /* 두께 직접 입력 — Enter 저장 · Esc 취소 후 목록으로(v2.0.3) */
+  if (el.classList.contains('rsthicki')) {
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      if (e.key === 'Enter') {
+        const v = +String(el.value).replace(/[^0-9.]/g, '');
+        const st = rackForm.slots[sid] || rackBlankSlot();
+        st.thickness = (!isNaN(v) && v > 0) ? +v.toFixed(3) : null;
+        rackForm.slots[sid] = st;
+      }
+      rackThickCustom.delete(sid);
+      repaintRackSlot(sid);
+      updateRackSum();
+    }
+    return;
+  }
+  if (!el.classList.contains('rscolori')) return;
   if (e.key === 'Enter') {
     e.preventDefault();
     if (rackForm.slots[sid]) rackForm.slots[sid].color = el.value.trim();
@@ -5148,6 +5392,8 @@ function onRackClick(e) {
         rackForm.extra = rackExtraIds().filter(x => x !== sid);
         delete rackForm.slots[sid];
         rackColorCustom.delete(sid);
+        rackThickCustom.delete(sid);
+        rackWidthCustom.delete(sid);
         repaintRackExtra();
         updateRackSum();
         toast(lbl + ' 칸을 지웠습니다.');
@@ -5159,6 +5405,25 @@ function onRackClick(e) {
       } else drop();
       return;
     }
+    /* 칸 비우기 — 칸은 그대로 두고 안에 적은 내용만 비운다(v2.0.3). */
+    if (kind === 'clearSlot') {
+      const sid = tool.dataset.slot;
+      if (!sid || !rackForm.slots[sid]) return;
+      const lbl = rackSlotLabel(sid);
+      if (!rackSlotFilled(sid)) { toast(lbl + ' 칸은 이미 비어 있습니다.'); return; }
+      confirmSheet({ title: lbl + ' 칸 비우기', text: '이 칸에 적은 품명 · 색상 · 입고일 · 총중량 · 지관을 모두 비웁니다.<br>저장하지 않은 내용은 되돌릴 수 없습니다.', ok: '비우기', danger: true })
+        .then(ok => {
+          if (!ok || !rackForm) return;
+          delete rackForm.slots[sid];
+          rackColorCustom.delete(sid);
+          rackThickCustom.delete(sid);
+          rackWidthCustom.delete(sid);
+          repaintRackSlot(sid);
+          updateRackSum();
+          toast(lbl + ' 칸을 비웠습니다.');
+        });
+      return;
+    }
     /* 적재대 칸 복사 — 품목 · 두께 · 색상 · 입고일 · 지관 설정 · 무게를 한 벌로 담아 둔다. */
     if (kind === 'copy') {
       const sid = tool.dataset.slot;
@@ -5167,6 +5432,7 @@ function onRackClick(e) {
       rackClip = {
         sid: sid,
         productId: s.productId, thickness: (s.thickness === undefined ? null : s.thickness),
+        widthMm: (s.widthMm === undefined ? null : s.widthMm),
         color: s.color || '', date: s.date || '',
         grossKg: (s.grossKg === undefined ? null : s.grossKg), coreKg: (s.coreKg === undefined ? null : s.coreKg),
         none: !!s.none
@@ -5184,6 +5450,7 @@ function onRackClick(e) {
       const s = rackForm.slots[sid] || rackBlankSlot();
       s.productId = rackClip.productId;
       s.thickness = rackClip.thickness;
+      s.widthMm = (rackClip.widthMm === undefined ? null : rackClip.widthMm);
       s.color = rackClip.color;
       s.date = rackClip.date;
       s.grossKg = rackClip.grossKg;
@@ -5191,10 +5458,22 @@ function onRackClick(e) {
       s.none = !!rackClip.none;
       rackForm.slots[sid] = s;
       rackColorCustom.delete(sid);
+      rackThickCustom.delete(sid);
+      rackWidthCustom.delete(sid);
       rackSyncSlotProduct(sid);
       repaintRackSlot(sid);
       updateRackSum();
       toast('복사한 칸을 붙여넣었습니다 · 무게만 고쳐 쓰세요');
+      return;
+    }
+    if (kind === 'widthlist') {
+      const sid = tool.dataset.slot;
+      if (sid) { rackWidthCustom.delete(sid); repaintRackSlot(sid); updateRackSum(); }
+      return;
+    }
+    if (kind === 'thicklist') {
+      const sid = tool.dataset.slot;
+      if (sid) { rackThickCustom.delete(sid); repaintRackSlot(sid); updateRackSum(); }
       return;
     }
     if (kind === 'colorlist') {
@@ -5204,7 +5483,7 @@ function onRackClick(e) {
     }
     if (kind === 'clear') {
       confirmSheet({ title: '적재대 실사 비우기', text: '지금 입력한 56칸을 모두 비웁니다.<br>저장하지 않은 내용은 되돌릴 수 없습니다.', ok: '비우기', danger: true })
-        .then(ok => { if (!ok || !rackForm) return; rackForm.slots = {}; rackColorCustom.clear(); repaintRackGrid(); updateRackSum(); });
+        .then(ok => { if (!ok || !rackForm) return; rackForm.slots = {}; rackColorCustom.clear(); rackThickCustom.clear(); rackWidthCustom.clear(); repaintRackGrid(); updateRackSum(); });
       return;
     }
   }
@@ -5234,6 +5513,7 @@ function rackRecordFromForm() {
       productId: s.productId, productName: c ? c.product.name : (p.name || ''),
       stockType: p.stockType === 'consign' ? 'consign' : 'own', consignPartner: p.consignPartner || '',
       thickness: (s.thickness === null || s.thickness === undefined) ? null : +s.thickness,
+      widthMm: (s.widthMm === null || s.widthMm === undefined || s.widthMm === '') ? null : (+s.widthMm || null),
       color: s.color || '', date: s.date || '',
       grossKg: (s.grossKg === null || s.grossKg === '' || s.grossKg === undefined) ? null : r3(num(s.grossKg) || 0),
       coreKg: (s.coreKg === null || s.coreKg === '' || s.coreKg === undefined) ? null : r3(num(s.coreKg) || 0),
@@ -5350,12 +5630,14 @@ function rackDiffData(body) {
     const cM2 = (!qty && th > 0 && sg > 0) ? r3(net / (th * sg)) : 0;
     const bM2 = +book.m2 || 0;
     const mOf = a => (width > 0 ? r3(a / (width / 1000)) : 0);
+    /* 실사 길이는 칸마다 그 칸의 판폭으로 환산해 더한 값이 있으면 그것을 쓴다(판폭이 섞인 품목). */
+    const cM = (it.lengthM !== undefined && it.lengthM !== null) ? r3(it.lengthM) : mOf(cM2);
     rows.push({
       key: it.key, name: it.productName, thickness: th, color: it.color || '',
       materialName: it.materialName || '', widthMm: width, qty: qty, unit: it.unit || 'EA', slots: it.slotCount || 0,
       book: qty ? null : { kg: book.kg, m2: bM2, m: mOf(bM2) },
-      counted: qty ? null : { kg: net, m2: cM2, m: mOf(cM2) },
-      diff: qty ? null : { kg: r3(net - book.kg), m2: r3(cM2 - bM2), m: r3(mOf(cM2) - mOf(bM2)) },
+      counted: qty ? null : { kg: net, m2: cM2, m: cM },
+      diff: qty ? null : { kg: r3(net - book.kg), m2: r3(cM2 - bM2), m: r3(cM - mOf(bM2)) },
       bookQty: qty ? book.qty : null, countedQty: qty ? net : null, diffQty: qty ? r3(net - book.qty) : null
     });
   });
@@ -5653,7 +5935,7 @@ function rackExportGrid(rec) {
         const sid = rk.rack + '-' + rw.tier + '-' + rw.side + '-' + (i + 1);
         const sl = (rec.slots || {})[sid] || null;
         const col = rk.startCol - 1 + i;
-        g[rw.name - 1][col] = { v: (sl && sl.productName) ? ((sl.stockType === 'consign' ? '[사급]' + (sl.consignPartner || '') + ' ' : '') + sl.productName) : '', s: 6 };
+        g[rw.name - 1][col] = { v: (sl && sl.productName) ? ((sl.stockType === 'consign' ? '[사급]' + (sl.consignPartner || '') + ' ' : '') + sl.productName + (sl.widthMm > 0 ? ' (' + nf(sl.widthMm) + 'mm)' : '')) : '', s: 6 };
         g[rw.date - 1][col] = { v: (sl && sl.date) ? sl.date : '', s: 6 };
         const net = (sl && sl.netKg !== null && sl.netKg !== undefined) ? sl.netKg : null;
         g[rw.weight - 1][col] = (net === null || net === undefined)
@@ -5665,12 +5947,13 @@ function rackExportGrid(rec) {
   /* v2.0.2 — 시트 하단 `추가 적재` 영역: 23행 제목 · 24행 머리 · 25행부터 칸 하나씩 */
   if (extra.length) {
     g[22][0] = { v: '추가 적재 (여분 / 사이 적재)', s: 5 };
-    ['칸', '품명', '입고날짜', '무게(순중량)'].forEach((t, i) => { g[23][i] = { v: t, s: 5 }; });
+    ['칸', '품명', '입고날짜', '무게(순중량)', '판폭(mm)'].forEach((t, i) => { g[23][i] = { v: t, s: 5 }; });
     extra.forEach((sid, i) => {
       const sl = (rec.slots || {})[sid] || null;
       const r = 24 + i;
       g[r][0] = { v: '추가 ' + (i + 1), s: 6 };
       g[r][1] = { v: (sl && sl.productName) ? ((sl.stockType === 'consign' ? '[사급]' + (sl.consignPartner || '') + ' ' : '') + sl.productName) : '', s: 6 };
+      g[r][4] = (sl && sl.widthMm > 0) ? { v: +sl.widthMm, s: 7, n: true } : { v: '', s: 7 };
       g[r][2] = { v: (sl && sl.date) ? sl.date : '', s: 6 };
       const net = (sl && sl.netKg !== null && sl.netKg !== undefined) ? sl.netKg : null;
       g[r][3] = (net === null || net === undefined) ? { v: '', s: 7 } : { v: r3(net), s: 7, n: true };
@@ -5689,7 +5972,7 @@ function rackExportMerges(rec) {
     });
   });
   /* v2.0.2 — 추가 적재 영역 제목 줄 병합 A23:D23 */
-  if (rackExtraList(rec).length) out.push('A23:D23');
+  if (rackExtraList(rec).length) out.push('A23:E23');
   return out;
 }
 
@@ -6403,7 +6686,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.2 — 출고(전표) 모듈
+   자재관리 v2.0.3 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -6413,7 +6696,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.0.3';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
@@ -9595,6 +9878,8 @@ else boot();
   }
 
   Cloud.touch = function () { Cloud.dirty = true; };
+  /* 점검용 — 두 기기 병합 결과를 브라우저에서 바로 확인한다(테스트 전용, 화면 동작에는 쓰이지 않음). */
+  Cloud.mergeDB = mergeDB;
 
   function schedulePush() {
     if (!Cloud.auth || Cloud.applying) return;
