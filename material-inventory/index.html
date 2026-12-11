@@ -601,11 +601,15 @@ table.agg td.pn{min-width:0}
 .rsnet.idle{color:#b6bec9;font-weight:700}
 .rsvar{display:flex;gap:5px;min-width:0}
 .rsvar select{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:7px;font-size:11px;background:#fff;padding:0 3px;color:var(--tx2);font-weight:700}
-/* 색상 — 등록된 색상은 목록에서 고르고, 없으면 그대로 입력한다(항상 표시) */
+/* 색상 — 품명을 고르면 그 품목의 색상만 드롭다운에 나오고, 없으면 직접 입력한다(v1.0.11) */
+.rsvar .rscolorsel{color:var(--tx2);text-overflow:ellipsis}
+.rsvar .rscolored{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
 .rscolori{flex:1;min-width:0;height:26px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:11.5px;
   font-weight:700;color:var(--tx2);padding:0 6px}
 .rscolori::placeholder{color:#b6bec9;font-weight:600;font-size:10.5px}
 .rscolori:disabled{background:#f4f6fa;color:#b6bec9}
+.rscolorback{flex:none;width:24px;height:26px;border:1px solid var(--line);border-radius:7px;background:#f5f8fc;
+  color:var(--tx2);font-size:12px;font-weight:800;line-height:1;display:grid;place-items:center;padding:0}
 .racksum{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
 .racksum-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800;color:var(--tx2)}
 .racksum-h span{font-size:10px;color:var(--tx3);font-weight:700;font-variant-numeric:tabular-nums}
@@ -932,7 +936,7 @@ table.agg td.pn{min-width:0}
               </div>
               <div style="flex:0 0 42%">
                 <div class="lbl"><span>날짜</span></div>
-                <input class="inp" type="date" id="dateInput" data-testid="date">
+                <input class="inp" type="date" min="2000-01-01" max="2099-12-31" id="dateInput" data-testid="date">
               </div>
             </div>
             <div class="fgrp">
@@ -1035,7 +1039,7 @@ table.agg td.pn{min-width:0}
         <div id="closingRow" class="hide" style="margin-top:10px">
           <div class="row" style="align-items:flex-end;gap:8px">
             <div style="flex:1;min-width:0"><div class="lbl"><span>기준 월</span><span class="rt">그 달 마지막 날 기준</span></div>
-              <input class="inp" type="month" id="closingMonth" data-testid="closing-month" style="height:40px"></div>
+              <input class="inp" type="month" min="2000-01" max="2099-12" id="closingMonth" data-testid="closing-month" style="height:40px"></div>
             <button class="btn sm ghost" id="btnClosingApply" style="height:40px;flex:none" data-testid="closing-apply">조회</button>
           </div>
         </div>
@@ -1150,10 +1154,13 @@ table.agg td.pn{min-width:0}
    - v1.0.10: 적재대 실사 화면을 A1 → A2 → A3 세로 스택(구역마다 4블록)으로 바꿔 칸 폭을 넓히고,
      모든 칸에 색상 선택·직접 입력을 상시 제공하며, 적재대에서 품목을 바로 등록(슬롯 드롭다운
      `+ 새 품목 등록...` · 상단 `+ 새 품목`)해 그 칸에 바로 연결한다.
+   - v1.0.11: 칸 색상 입력을 datalist → `<select>` 드롭다운으로 바꾼다. 품명을 고르면 그 품목에
+     등록된 색상만 선택지로 나오고(1개면 자동 선택), 목록 맨 아래 `＋ 직접 입력...` 으로 입력칸에
+     들어가 새 색상을 저장·드롭다운에 추가한다. 등록 색상이 없거나 품명 전인 칸은 전체 색상에서 고른다.
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '1.0.10';
+const APP_VERSION = '1.0.11';
 const SCHEMA_VERSION = 1;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -2508,7 +2515,7 @@ function openRecordEditor(id) {
       '<label><span>색상</span><input class="inp" id="erColor" value="' + esc(r.color) + '" list="erColorList">' +
         '<datalist id="erColorList">' + (prods.find(p => p.id === r.productId) || { colors: [] }).colors.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></label>' +
       '<label><span>판폭 (mm)</span><input class="inp" id="erWidth" inputmode="numeric" value="' + esc(r.widthMm) + '"></label>' +
-      '<label><span>날짜</span><input class="inp" type="date" id="erDate" value="' + esc(r.date) + '"></label>' +
+      '<label><span>날짜</span><input class="inp" type="date" min="2000-01-01" max="2099-12-31" id="erDate" value="' + esc(r.date) + '"></label>' +
       '<label class="full"><span>업체</span><input class="inp" id="erPartner" value="' + esc(r.partner || '') + '"></label>' +
       '</div>' +
     '</div>' +
@@ -3287,7 +3294,7 @@ function openConsignEditor(id, presetType) {
     '<div class="fgrp hide" id="csQtyWrap"><div class="lbl"><span>수량</span><span class="rt" id="csQtyHint">EA</span></div>' +
       '<input class="inp" id="csQty" data-testid="cs-qty" inputmode="decimal" placeholder="0"></div>' +
     '<div class="row" style="margin-bottom:12px">' +
-      '<div><div class="lbl"><span>날짜</span></div><input class="inp" type="date" id="csDate" data-testid="cs-date"></div>' +
+      '<div><div class="lbl"><span>날짜</span></div><input class="inp" type="date" min="2000-01-01" max="2099-12-31" id="csDate" data-testid="cs-date"></div>' +
       '<div><div class="lbl"><span>비고</span><span class="rt">선택</span></div><textarea class="inp" id="csMemo" rows="1"></textarea></div>' +
     '</div>' +
     '<div class="errline" id="csErr"></div>';
@@ -3453,7 +3460,7 @@ function openFilterSheet() {
 
   const body =
     '<div class="fsec" style="margin-top:4px"><div class="lbl"><span>기간</span><span class="rt">목록 · 집계 공통</span></div>' +
-      '<div class="row"><input class="inp" type="date" id="fFrom" value="' + esc(copy.from) + '"><input class="inp" type="date" id="fTo" value="' + esc(copy.to) + '"></div>' +
+      '<div class="row"><input class="inp" type="date" min="2000-01-01" max="2099-12-31" id="fFrom" value="' + esc(copy.from) + '"><input class="inp" type="date" min="2000-01-01" max="2099-12-31" id="fTo" value="' + esc(copy.to) + '"></div>' +
       '<div class="qbtns"><button class="chip mini' + (copy.preset === 'today' ? ' on' : '') + '" data-q="today">오늘</button>' +
       '<button class="chip mini' + (copy.preset === 'week' ? ' on' : '') + '" data-q="week">이번 주</button>' +
       '<button class="chip mini' + (copy.preset === 'month' ? ' on' : '') + '" data-q="month">이번 달</button>' +
@@ -3701,8 +3708,8 @@ function openAuditSheet() {
 
   const body =
     '<div class="fgrid">' +
-      '<label><span>기준 월</span><input class="inp" type="month" id="auMonth" data-testid="audit-month" value="' + esc(state.targetMonth) + '"></label>' +
-      '<label><span>실사 날짜</span><input class="inp" type="date" id="auDate" data-testid="audit-date" value="' + esc(today) + '"></label>' +
+      '<label><span>기준 월</span><input class="inp" type="month" min="2000-01" max="2099-12" id="auMonth" data-testid="audit-month" value="' + esc(state.targetMonth) + '"></label>' +
+      '<label><span>실사 날짜</span><input class="inp" type="date" min="2000-01-01" max="2099-12-31" id="auDate" data-testid="audit-date" value="' + esc(today) + '"></label>' +
       '<label class="full"><span>비고 (선택)</span><input class="inp" id="auMemo" placeholder="예: 12월 2일 적재대 실사"></label>' +
     '</div>' +
     '<div class="note mt12"><i class="i">i</i><span><b>기준 월</b>은 마감할 달, <b>실사 날짜</b>는 실제로 세어 본 날입니다. 예) 12월 2일에 11월 말 기준 실사 → 기준 월 2026-11, 실사 날짜 2026-12-02.</span></div>' +
@@ -3909,6 +3916,11 @@ function rackBlank(targetMonth) {
   };
 }
 
+/* 칸 하나의 빈 값 — 색상·품목을 아직 고르지 않은 상태 */
+function rackBlankSlot() {
+  return { productId: '', grossKg: null, coreKg: null, none: false, date: '', color: '' };
+}
+
 function rackFromRecord(a) {
   const f = rackBlank(a.targetMonth);
   f.id = a.id; f.countedDate = a.countedDate || todayStr(); f.memo = a.memo || '';
@@ -3990,8 +4002,14 @@ function rackProductOptions(sel) {
     '<option value="' + RACK_NEW_PRODUCT + '" data-testid="rack-new-product-option">＋ 새 품목 등록...</option>';
 }
 
-/* 색상 목록 — 팔레트 · 제품에 등록된 색상 · 이 실사에 적힌 색상을 한 번에 제시한다. */
-function rackColorListHtml() {
+/* 색상 선택(v1.0.11) — datalist 대신 <select> 드롭다운을 쓴다.
+   품명을 고르면 그 제품에 등록된 색상(p.colors)만 선택지로 나오고,
+   등록 색상이 없거나 품명을 아직 고르지 않은 칸은 등록·팔레트 색상 전체에서 고른다.
+   목록에 없는 색은 맨 아래 `＋ 직접 입력...` 으로 입력한다. */
+const RACK_CUSTOM_COLOR = '__custom_color__';
+let rackColorCustom = new Set();          /* 지금 직접 입력칸을 열어 둔 칸 ID */
+
+function rackKnownColors() {
   const set = new Set();
   Object.keys(db.palette || {}).forEach(c => { if (c) set.add(c); });
   (db.products || []).forEach(p => (p.colors || []).forEach(c => { if (c) set.add(c); }));
@@ -3999,8 +4017,45 @@ function rackColorListHtml() {
     const c = rackForm.slots[sid] && rackForm.slots[sid].color;
     if (c) set.add(c);
   });
-  return '<datalist id="rackColorList" data-testid="rack-color-list">' +
-    Array.from(set).map(c => '<option value="' + esc(c) + '"></option>').join('') + '</datalist>';
+  return Array.from(set);
+}
+
+/* 그 칸에 제시할 색상 목록 — 품목 등록 색상 우선, 없으면 전체 색상 */
+function rackColorChoices(s) {
+  const p = s && s.productId ? prodById(s.productId) : null;
+  const own = p ? (p.colors || []).filter(Boolean) : [];
+  return { product: p, own: !!own.length, list: own.length ? own : rackKnownColors() };
+}
+
+function rackSlotColorHtml(sid) {
+  const s = rackForm.slots[sid] || {};
+  /* 품명이 있고 색이 비어 있으면 그 품목의 첫 색으로 본다(표시와 집계를 맞춘다). */
+  if (s.productId && !s.color) {
+    const p0 = prodById(s.productId);
+    const c0 = p0 && (p0.colors || []).filter(Boolean)[0];
+    if (c0) s.color = c0;
+  }
+  const cur = (s.color || '').trim();
+  const label = rackSlotLabel(sid) + ' 색상';
+  /* 직접 입력 모드 — 입력칸 + 목록 복귀(↩) 버튼 */
+  if (rackColorCustom.has(sid)) {
+    return '<span class="rscolored">' +
+      '<input class="rscolori" data-slot="' + esc(sid) + '" data-testid="rack-color-' + esc(sid) + '" value="' + esc(cur) + '" placeholder="색상 직접 입력" aria-label="' + esc(label) + ' 직접 입력" title="색상 직접 입력 — 입력한 색상이 이 칸에 저장됩니다 · ↩ 로 목록 복귀">' +
+      '<button type="button" class="rscolorback" data-rack-tool="colorlist" data-slot="' + esc(sid) + '" data-testid="rack-color-back-' + esc(sid) + '" title="색상 목록으로" aria-label="' + esc(label) + ' 목록으로">↩</button>' +
+    '</span>';
+  }
+  const ch = rackColorChoices(s);
+  const list = ch.list.slice();
+  /* 저장된 값이 그 품목 등록 색상에 없으면(직접 입력했던 색 등) 선택지에 남겨 둔다. */
+  if (cur && list.indexOf(cur) < 0) list.unshift(cur);
+  const title = ch.product
+    ? (ch.own ? '이 품목에 등록된 색상에서 고르거나 직접 입력' : '등록된 색상이 없어 전체 색상에서 고릅니다 · 직접 입력도 가능')
+    : '품명을 먼저 고르면 그 품목의 색상만 나옵니다 · 지금 골라도 됩니다';
+  return '<select class="rscolorsel" data-slot="' + esc(sid) + '" data-testid="rack-color-' + esc(sid) + '" aria-label="' + esc(label) + '" title="' + esc(title) + '">' +
+    (ch.own ? '' : '<option value=""' + (cur ? '' : ' selected') + '>색상 선택</option>') +
+    list.map(c => '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('') +
+    '<option value="' + RACK_CUSTOM_COLOR + '" data-testid="rack-color-custom-' + esc(sid) + '">＋ 직접 입력...</option>' +
+  '</select>';
 }
 
 function rackNetText(sid) {
@@ -4020,19 +4075,18 @@ function rackSlotHtml(sid, no) {
   const grossTxt = (s.grossKg === null || s.grossKg === undefined) ? '' : s.grossKg;
   const coreTxt = (s.coreKg === null || s.coreKg === undefined) ? '' : s.coreKg;
   const unit = quantity ? (p.unit || 'EA') : 'kg';
-  const colorVal = s.color || '';
   return '<div class="rslot' + (p ? ' on' : '') + '" data-slot="' + esc(sid) + '" data-testid="rack-slot-' + esc(sid) + '">' +
     '<div class="rsi"><span class="rsno">' + no + '</span>' +
       '<select class="rsprod" data-slot="' + esc(sid) + '" data-testid="rack-product-' + esc(sid) + '" aria-label="' + esc(rackSlotLabel(sid)) + ' 품명">' +
         rackProductOptions(s.productId) + '</select></div>' +
-    /* ② 색상(과 두께) — 품명 바로 아래에 항상 둔다(v1.0.10) */
+    /* ② 색상(과 두께) — 품명 바로 아래에 항상 둔다(v1.0.10) · 색상은 드롭다운(v1.0.11) */
     '<div class="rsvar"><span class="rslab">색상</span>' +
       (ts.length > 1 ? '<select class="rsthick" data-slot="' + esc(sid) + '" data-testid="rack-thick-' + esc(sid) + '" aria-label="두께">' +
         ts.map(t => '<option value="' + esc(t) + '"' + (+t === +s.thickness ? ' selected' : '') + '>' + esc(t) + 'T</option>').join('') + '</select>' : '') +
-      '<input class="rscolori" list="rackColorList" data-slot="' + esc(sid) + '" data-testid="rack-color-' + esc(sid) + '" value="' + esc(colorVal) + '" placeholder="색상" aria-label="' + esc(rackSlotLabel(sid)) + ' 색상 — 목록에서 고르거나 직접 입력" title="색상 — 등록된 색상을 고르거나 직접 입력">' +
+      rackSlotColorHtml(sid) +
     '</div>' +
     /* ③ 입고날짜 */
-    '<div class="rsrow"><span class="rslab">입고</span><input type="date" class="rsdate" data-slot="' + esc(sid) + '" data-testid="rack-date-' + esc(sid) + '" value="' + esc(s.date || '') + '" aria-label="입고날짜" title="입고날짜"></div>' +
+    '<div class="rsrow"><span class="rslab">입고</span><input type="date" min="2000-01-01" max="2099-12-31" class="rsdate" data-slot="' + esc(sid) + '" data-testid="rack-date-' + esc(sid) + '" value="' + esc(s.date || '') + '" aria-label="입고날짜" title="입고날짜"></div>' +
     /* ④ 총중량 · 지관 · 순중량 */
     '<div class="rsrow"><span class="rslab">총</span><div class="rsg"><input class="rsgross" inputmode="decimal" data-slot="' + esc(sid) + '" data-testid="rack-gross-' + esc(sid) + '" value="' + esc(grossTxt) + '" placeholder="' + (quantity ? '수량' : '총kg') + '" aria-label="' + (quantity ? '수량' : '총중량') + '"><em>' + esc(unit) + '</em></div></div>' +
     (quantity ? '' :
@@ -4100,19 +4154,18 @@ function rackSumHtml() {
 function rackPanelHtml() {
   return '<div class="rackhead">' +
     '<div class="rackfields">' +
-      '<label><span>기준 월</span><input class="inp" type="month" id="rkMonth" data-testid="rack-month" value="' + esc(rackForm.targetMonth) + '"></label>' +
-      '<label><span>실사 날짜</span><input class="inp" type="date" id="rkDate" data-testid="rack-date" value="' + esc(rackForm.countedDate) + '"></label>' +
+      '<label><span>기준 월</span><input class="inp" type="month" min="2000-01" max="2099-12" id="rkMonth" data-testid="rack-month" value="' + esc(rackForm.targetMonth) + '"></label>' +
+      '<label><span>실사 날짜</span><input class="inp" type="date" min="2000-01-01" max="2099-12-31" id="rkDate" data-testid="rack-date" value="' + esc(rackForm.countedDate) + '"></label>' +
       '<label class="full"><span>비고</span><input class="inp" id="rkMemo" data-testid="rack-memo" value="' + esc(rackForm.memo) + '" placeholder="예: 12월 2일 적재대 실사"></label>' +
     '</div>' +
     '<div class="racktools">' +
       '<div class="rtool"><span>지관</span><input id="rkCoreAll" data-testid="rack-core-all" inputmode="decimal" value="' + esc(fmtKg(coreDefaultKg())) + '"><em>kg</em>' +
         '<button class="btn xs" data-rack-tool="core" data-testid="rack-core-apply">일괄</button></div>' +
-      '<div class="rtool"><span>입고날짜</span><input type="date" id="rkDateAll" data-testid="rack-date-all"><button class="btn xs" data-rack-tool="date" data-testid="rack-date-apply">일괄</button></div>' +
+      '<div class="rtool"><span>입고날짜</span><input type="date" min="2000-01-01" max="2099-12-31" id="rkDateAll" data-testid="rack-date-all"><button class="btn xs" data-rack-tool="date" data-testid="rack-date-apply">일괄</button></div>' +
       '<button class="btn xs ghost" data-rack-tool="newproduct" data-testid="rack-add-product">＋ 새 품목</button>' +
       '<button class="btn xs ghost" data-rack-tool="clear" data-testid="rack-clear">전체 비우기</button>' +
     '</div>' +
   '</div>' +
-  rackColorListHtml() +
   '<div class="rkscrollhint" data-testid="rack-scroll-hint">화면이 좁으면 표를 좌우로 넘겨 볼 수 있습니다.</div>' +
   rackGridHtml() +
   '<div class="racksum" id="rackSum" data-testid="rack-sum">' + rackSumHtml() + '</div>' +
@@ -4137,12 +4190,14 @@ function openRackPanel(id) {
   const box = $('#rackPanel'); if (!box) return;
   const rec = id ? db.rackAudits.find(x => x.id === id) : null;
   rackForm = rec ? rackFromRecord(rec) : rackBlank();
+  rackColorCustom.clear();
   box.classList.remove('hide');
   box.innerHTML = rackPanelHtml();
   if (!box.dataset.bound) {
     box.addEventListener('input', onRackInput);
     box.addEventListener('change', onRackChange);
     box.addEventListener('click', onRackClick);
+    box.addEventListener('keydown', onRackKeydown);
     box.dataset.bound = '1';
   }
   updateRackHint();
@@ -4155,6 +4210,7 @@ function closeRackPanel() {
   const box = $('#rackPanel');
   if (box) { box.classList.add('hide'); box.innerHTML = ''; }
   rackForm = null;
+  rackColorCustom.clear();
 }
 
 function repaintRackGrid() {
@@ -4162,18 +4218,7 @@ function repaintRackGrid() {
   const r = box.querySelector('.rkgrid');
   if (r) r.innerHTML = RACK_NAMES.map(rack => '<div class="rkrack" data-rack="' + rack + '" data-testid="rack-stack-' + rack + '">' +
     rackRackHeadHtml(rack) + RACK_TIER_SIDES.map(ts => rackBandHtml(rack, ts[0], ts[1])).join('') + '</div>').join('');
-  repaintRackColorList();
   updateRackHint();
-}
-
-/* 색상 목록(datalist)만 다시 그린다 — 입력 중인 칸 값은 건드리지 않는다. */
-function repaintRackColorList() {
-  const box = $('#rackPanel'); if (!box) return;
-  const old = box.querySelector('#rackColorList');
-  if (!old) return;
-  const tmp = document.createElement('div');
-  tmp.innerHTML = rackColorListHtml();
-  old.parentNode.replaceChild(tmp.firstChild, old);
 }
 
 /* 새 품목을 적재대에서 바로 등록한다(v1.0.10).
@@ -4193,6 +4238,7 @@ function rackAddProduct(sid) {
       if (!s.date) s.date = '';
       if (!s.color) s.color = '';
       rackForm.slots[sid] = s;
+      rackColorCustom.delete(sid);
       rackSyncSlotProduct(sid);
       repaintRackSlot(sid);
       updateRackSum();
@@ -4215,7 +4261,6 @@ function repaintRackProducts() {
     sel.innerHTML = rackProductOptions(cur);
     sel.value = cur;
   });
-  repaintRackColorList();
 }
 
 function repaintRackSlot(sid) {
@@ -4246,10 +4291,10 @@ function onRackInput(e) {
   if (el.id === 'rkDate') { if (el.value) rackForm.countedDate = el.value; return; }
   const sid = el.dataset ? el.dataset.slot : '';
   if (!sid) return;
-  /* 색상은 품명을 고르기 전에도 적어 둘 수 있다. */
+  /* 색상 직접 입력 — 품명을 고르기 전에도 적어 둘 수 있다. */
   if (el.classList.contains('rscolori')) {
     let s = rackForm.slots[sid];
-    if (!s) { s = { productId: '', grossKg: null, coreKg: null, none: false, date: '', color: '' }; rackForm.slots[sid] = s; }
+    if (!s) { s = rackBlankSlot(); rackForm.slots[sid] = s; }
     s.color = el.value.trim();
     updateRackSum();
     return;
@@ -4290,9 +4335,41 @@ function onRackChange(e) {
       if (!s.date) s.date = '';
       rackForm.slots[sid] = s;
       rackSyncSlotProduct(sid);
+      /* 품명을 바꿔 등록 색상에 없는 색이 남으면 그 품목의 첫 색으로 맞춘다. */
+      const np = prodById(s.productId);
+      const ncs = np ? (np.colors || []).filter(Boolean) : [];
+      if (ncs.length && ncs.indexOf(s.color) < 0) s.color = ncs[0];
     }
+    rackColorCustom.delete(sid);
     repaintRackSlot(sid);
-    repaintRackColorList();
+    updateRackSum();
+    return;
+  }
+  /* 색상 드롭다운 — 맨 아래 `＋ 직접 입력...` 을 고르면 입력칸으로 전환한다. */
+  if (el.classList.contains('rscolorsel')) {
+    if (el.value === RACK_CUSTOM_COLOR) {
+      rackColorCustom.add(sid);
+      repaintRackSlot(sid);
+      updateRackSum();
+      setTimeout(() => {
+        const inp = document.querySelector('#rackPanel .rscolori[data-slot="' + sid + '"]');
+        if (inp) { try { inp.focus(); } catch (err) { } }
+      }, 0);
+      return;
+    }
+    let s = rackForm.slots[sid];
+    if (!s) { s = rackBlankSlot(); rackForm.slots[sid] = s; }
+    s.color = (el.value || '').trim();
+    updateRackSum();
+    return;
+  }
+  /* 직접 입력을 마치면(포커스 이동·Enter) 색상을 저장하고 드롭다운으로 돌아간다. */
+  if (el.classList.contains('rscolori')) {
+    let s = rackForm.slots[sid];
+    if (!s) { s = rackBlankSlot(); rackForm.slots[sid] = s; }
+    s.color = el.value.trim();
+    rackColorCustom.delete(sid);
+    repaintRackSlot(sid);
     updateRackSum();
     return;
   }
@@ -4300,7 +4377,26 @@ function onRackChange(e) {
   const s = rackForm.slots[sid];
   if (el.classList.contains('rsnonec')) { s.none = !!el.checked; repaintRackSlot(sid); updateRackSum(); return; }
   if (el.classList.contains('rsthick')) { s.thickness = +el.value; refreshRackSlot(sid); updateRackSum(); return; }
-  if (el.classList.contains('rscolori')) { s.color = el.value.trim(); updateRackSum(); return; }
+}
+
+/* 직접 입력칸 키보드 — Enter 는 저장 후 목록 복귀, Esc 는 목록 복귀 */
+function onRackKeydown(e) {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('rscolori') || !rackForm) return;
+  const sid = el.dataset ? el.dataset.slot : '';
+  if (!sid) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (rackForm.slots[sid]) rackForm.slots[sid].color = el.value.trim();
+    rackColorCustom.delete(sid);
+    repaintRackSlot(sid);
+    updateRackSum();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    rackColorCustom.delete(sid);
+    repaintRackSlot(sid);
+    updateRackSum();
+  }
 }
 
 function onRackClick(e) {
@@ -4328,9 +4424,14 @@ function onRackClick(e) {
       return;
     }
     if (kind === 'newproduct') { rackAddProduct(null); return; }
+    if (kind === 'colorlist') {
+      const sid = tool.dataset.slot;
+      if (sid) { rackColorCustom.delete(sid); repaintRackSlot(sid); updateRackSum(); }
+      return;
+    }
     if (kind === 'clear') {
       confirmSheet({ title: '적재대 실사 비우기', text: '지금 입력한 56칸을 모두 비웁니다.<br>저장하지 않은 내용은 되돌릴 수 없습니다.', ok: '비우기', danger: true })
-        .then(ok => { if (!ok || !rackForm) return; rackForm.slots = {}; repaintRackGrid(); updateRackSum(); });
+        .then(ok => { if (!ok || !rackForm) return; rackForm.slots = {}; rackColorCustom.clear(); repaintRackGrid(); updateRackSum(); });
       return;
     }
   }
