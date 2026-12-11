@@ -1,7 +1,7 @@
-/* 자재관리 v2.0.0 (출고 통합판) — Network-first 서비스 워커
+/* 자재관리 v2.0.1 (출고 통합판) — Network-first 서비스 워커
    온라인: 항상 네트워크에서 받아 캐시를 갱신한다(새로고침만으로 최신 반영).
    오프라인: 마지막으로 받아 둔 캐시로 연다. */
-const CACHE = 'material-inventory-v2.0.0';
+const CACHE = 'material-inventory-v2.0.1';
 const ASSETS = [
   './',
   './index.html',
