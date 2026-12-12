@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-11T02:23:50Z",
+  "exportedAt": "2026-12-12T02:23:35Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-11T02:23:50Z",
+    "updatedAt": "2026-12-12T02:23:35Z",
     "incomes": [],
     "giveaways": [
       {
@@ -370,6 +370,76 @@
         "incomeId": "",
         "createdAt": "2026-12-11T02:23:50Z",
         "updatedAt": "2026-12-11T02:23:50Z"
+      },
+      {
+        "id": "gw-20261212-mfds",
+        "event": "식품이력 퀴즈 이벤트 「이력제품 찾아보자!」",
+        "prize": "아이스 아메리카노 모바일 쿠폰 (100명)",
+        "value": 4500,
+        "deadline": "2026-12-14",
+        "announceDate": "2026-12-18",
+        "link": "https://form.naver.com/response/HrPu3fyxJx1",
+        "status": "응모완료",
+        "memo": "제출 완료(답변이 제출되었습니다). 힌트 링크에서 정답 ① 948012220271031 확인",
+        "incomeId": "",
+        "createdAt": "2026-12-12T02:23:35Z",
+        "updatedAt": "2026-12-12T02:23:35Z"
+      },
+      {
+        "id": "gw-20261212-fishery",
+        "event": "2026 SNS 활동 만족도 조사 (농어업·농어촌특별위원회)",
+        "prize": "모바일 커피 기프티콘 1만원권 (50명)",
+        "value": 10000,
+        "deadline": "2026-12-16",
+        "announceDate": "2026-12-17",
+        "link": "https://forms.gle/PnEG989TZzKUqKRo6",
+        "status": "응모완료",
+        "memo": "제출 완료(참여해주셔서 감사합니다). 비로그인 구글 폼",
+        "incomeId": "",
+        "createdAt": "2026-12-12T02:23:35Z",
+        "updatedAt": "2026-12-12T02:23:35Z"
+      },
+      {
+        "id": "gw-20261212-daedeok",
+        "event": "대덕라이프 263호 십자말풀이 정답입력",
+        "prize": "모바일 기프티콘 (추첨)",
+        "value": 5000,
+        "deadline": "2026-12-20",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/6bPFs7yGQOI",
+        "status": "응모완료",
+        "memo": "제출 완료(답변이 제출되었습니다). 10문제 정답 제출, 개별 문자 발표",
+        "incomeId": "",
+        "createdAt": "2026-12-12T02:23:35Z",
+        "updatedAt": "2026-12-12T02:23:35Z"
+      },
+      {
+        "id": "gw-20261212-daum-sse",
+        "event": "행안부×다음 「쉽게 배우는 사회연대경제」 이벤트01 능력고사",
+        "prize": "BBQ 치킨세트(20명)·투썸 아메리카노R(100명)",
+        "value": 20000,
+        "deadline": "2026-12-20",
+        "announceDate": "2026-12-24",
+        "link": "https://campaign.daum-kg.net/2026sse/",
+        "status": "응모완료",
+        "memo": "참여 완료(이벤트 참여 완료되었습니다). 5문항 100점, 12/24 11시 페이지 공개",
+        "incomeId": "",
+        "createdAt": "2026-12-12T02:23:35Z",
+        "updatedAt": "2026-12-12T02:23:35Z"
+      },
+      {
+        "id": "gw-20261212-nowon",
+        "event": "2026 건강도시 이벤트 「마음건강으로 말해요!! 4행시 챌린지」",
+        "prize": "건강 간식 기프티콘 (200명)",
+        "value": 5000,
+        "deadline": "2026-12-12",
+        "announceDate": "2026-12-15",
+        "link": "https://form.naver.com/response/2nksVwSEKBu",
+        "status": "응모완료",
+        "memo": "제출 완료(답변이 제출되었습니다). 노원구보건소, 12/15 홈페이지·개별통보",
+        "incomeId": "",
+        "createdAt": "2026-12-12T02:23:35Z",
+        "updatedAt": "2026-12-12T02:23:35Z"
       }
     ],
     "panels": [],
@@ -407,6 +477,9 @@
         "rt-daily-survey"
       ],
       "2026-12-11": [
+        "rt-daily-giveaway"
+      ],
+      "2026-12-12": [
         "rt-daily-giveaway"
       ]
     },
