@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-13T02:38:45Z",
+  "exportedAt": "2026-12-13T07:30:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-13T02:38:45Z",
+    "updatedAt": "2026-12-13T07:30:00.000Z",
     "incomes": [],
     "giveaways": [
       {
@@ -27,13 +27,13 @@
         "prize": "커피음료 교환권 1매 (100명)",
         "value": 4500,
         "deadline": "2026-12-07",
-        "announceDate": "",
+        "announceDate": "2026-12-11",
         "link": "https://www.nl.go.kr/NL/contents/N41000000000.do?schM=surveyreg&svIdx=840",
-        "status": "응모완료",
-        "memo": "제출 완료 (당첨 발표일: 기관 공고)",
+        "status": "미당첨",
+        "memo": "미당첨 확정 — 12/11 공고 당첨자 100명 명단 대조, '김진O/6634' 없음(6634는 강유O 1건). 경품 이디야 5천원권 12/14 발송. 공고: nl.go.kr 공지공고 id=60259",
         "incomeId": "",
         "createdAt": "2026-12-07T03:48:00.000Z",
-        "updatedAt": "2026-12-07T03:48:00.000Z"
+        "updatedAt": "2026-12-13T07:30:00.000Z"
       },
       {
         "id": "gw-20261207-chungnam",
@@ -55,13 +55,13 @@
         "prize": "커피 쿠폰 (100명)",
         "value": 4500,
         "deadline": "2026-12-08",
-        "announceDate": "",
+        "announceDate": "2026-12-11",
         "link": "https://forms.gle/YoSjWPHdbXJTMw3k6",
-        "status": "응모완료",
-        "memo": "제출 완료 (당첨 발표일: 기관 공고)",
+        "status": "미당첨",
+        "memo": "미당첨 확정 — 12/11 공고 명단 이미지(100명) 대조, '김O현/6634' 없음(김O현은 2482 1건). 커피 쿠폰 12월 중 문자 발송. 공고: gwcf.or.kr 공지사항 nttId=56886",
         "incomeId": "",
         "createdAt": "2026-12-07T03:44:00.000Z",
-        "updatedAt": "2026-12-07T03:44:00.000Z"
+        "updatedAt": "2026-12-13T07:30:00.000Z"
       },
       {
         "id": "gw-20261207-govsns",
