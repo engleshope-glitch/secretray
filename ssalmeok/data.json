@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-12T02:23:35Z",
+  "exportedAt": "2026-12-13T02:38:45Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-12T02:23:35Z",
+    "updatedAt": "2026-12-13T02:38:45Z",
     "incomes": [],
     "giveaways": [
       {
@@ -440,6 +440,76 @@
         "incomeId": "",
         "createdAt": "2026-12-12T02:23:35Z",
         "updatedAt": "2026-12-12T02:23:35Z"
+      },
+      {
+        "id": "gw-20261213-bpa",
+        "event": "북항 재개발사업 국민체감도 설문조사",
+        "prize": "커피 쿠폰 (50명)",
+        "value": 4500,
+        "deadline": "2026-12-13",
+        "announceDate": "2026-12-16",
+        "link": "https://form.naver.com/response/4Jz7MccI3Pr",
+        "status": "응모완료",
+        "memo": "부산항만공사. 제출 완료(\"답변이 제출되었습니다\"). 방문·이용 경험 없음·보통으로 응답",
+        "incomeId": "",
+        "createdAt": "2026-12-13T02:38:45Z",
+        "updatedAt": "2026-12-13T02:38:45Z"
+      },
+      {
+        "id": "gw-20261213-nmm",
+        "event": "2026 하반기 국립해양박물관 SNS 만족도 설문조사",
+        "prize": "투썸플레이스 커피 쿠폰",
+        "value": 4500,
+        "deadline": "2026-12-13",
+        "announceDate": "",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLSeKubMiPyOxp5IuHZ34MgHrk9Ll3_OfPcGmegdemxCMGgWGNg/viewform",
+        "status": "응모완료",
+        "memo": "제출 완료(\"응답이 기록되었습니다\"). 비로그인 구글 폼",
+        "incomeId": "",
+        "createdAt": "2026-12-13T02:38:45Z",
+        "updatedAt": "2026-12-13T02:38:45Z"
+      },
+      {
+        "id": "gw-20261213-ipa",
+        "event": "인천항만공사 홈페이지 이용자 만족도 조사",
+        "prize": "아메리카노 기프티콘 (200명)",
+        "value": 4500,
+        "deadline": "2026-12-13",
+        "announceDate": "2026-12-17",
+        "link": "https://srv.sthp.kr/survey/20260453/",
+        "status": "응모완료",
+        "memo": "제출 완료(\"조사에 참여해 주셔서 감사합니다\"). 1차 제출 시 서버 데드락 오류, 재입력 후 정상 접수. 12/17 발송 예정",
+        "incomeId": "",
+        "createdAt": "2026-12-13T02:38:45Z",
+        "updatedAt": "2026-12-13T02:38:45Z"
+      },
+      {
+        "id": "gw-20261213-moducard",
+        "event": "〈모두의 카드〉 정책 홍보 캠페인 설문조사",
+        "prize": "백화점 3만원(5명)·치킨(10명)·커피(85명)",
+        "value": 30000,
+        "deadline": "2026-12-13",
+        "announceDate": "2026-12-18",
+        "link": "https://form.naver.com/response/8dZF4fC3RY0",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 12/18 개별 안내",
+        "incomeId": "",
+        "createdAt": "2026-12-13T02:38:45Z",
+        "updatedAt": "2026-12-13T02:38:45Z"
+      },
+      {
+        "id": "gw-20261213-dgpolice",
+        "event": "2027년 대구경찰 치안정책 설문조사",
+        "prize": "간식 경품 (100명)",
+        "value": 5000,
+        "deadline": "2026-12-13",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/ETPPi1aUSyo",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 대구시민 대상·수성구 거주로 참여",
+        "incomeId": "",
+        "createdAt": "2026-12-13T02:38:45Z",
+        "updatedAt": "2026-12-13T02:38:45Z"
       }
     ],
     "panels": [],
@@ -480,6 +550,9 @@
         "rt-daily-giveaway"
       ],
       "2026-12-12": [
+        "rt-daily-giveaway"
+      ],
+      "2026-12-13": [
         "rt-daily-giveaway"
       ]
     },
