@@ -1100,7 +1100,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.3</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.4</div>
       </div>
     </div>
     <div class="top-r">
@@ -1516,7 +1516,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.3 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.4 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1525,10 +1525,11 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
    - 단일 Supabase 테이블(material_inventory_state) 실시간 동기화
      (v1.0.x 자재 재고 + 출고관리 데이터는 첫 실행/동기화 때 자동 병합 이관)
    - v1.0.11까지의 기록 · 설정 · 백업 JSON과 호환
+   - v2.0.4 — 입·출고 기록 없이 실사로만 등록된 품목도 현재고 · 집계 · 필터 · 엑셀에 나온다
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.0.4';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -1911,6 +1912,25 @@ function allKeys() {
     }
   };
   db.inbounds.forEach(add); db.outbounds.forEach(add);
+  /* v2.0.4 — 입·출고 기록 없이 실사(db.stocktakes)로만 등록된 품목도 현재고·집계에 나와야 한다.
+     실사 항목에는 추적 방식(trackingMode)·단위·비중이 없을 수 있어 제품 등록 정보로 보완한다. */
+  const addStocktakeItem = it => {
+    if (!it || !it.key || map.has(it.key)) return;
+    const p = it.productId ? prodById(it.productId) : null;
+    const m = (it.materialId ? matById(it.materialId) : null) || (p ? matById(p.materialId) : null);
+    const qtyMode = (it.countedQuantity !== null && it.countedQuantity !== undefined)
+      || !!(p && p.trackingMode === 'quantity');
+    add({
+      key: it.key, productId: it.productId, materialId: it.materialId || (m && m.id),
+      materialCode: it.materialCode || (m && m.code), materialName: it.materialName || (m && m.name),
+      productName: it.productName || (p && p.name), thickness: +it.thickness || 0, color: it.color || '',
+      colorHex: it.colorHex, specificGravity: +it.sg || (m ? +m.sg : 0),
+      trackingMode: qtyMode ? 'quantity' : ((p && p.trackingMode) || 'converted'),
+      unit: (p && p.unit) || null,
+      widthMm: +it.widthMm || (p && p.widths.length ? +p.widths[0] : 0)
+    });
+  };
+  db.stocktakes.forEach(a => (a.items || []).forEach(addStocktakeItem));
   return Array.from(map.values());
 }
 
@@ -1944,6 +1964,9 @@ function distinctThicknesses() {
   const set = new Set();
   db.products.forEach(p => p.thicknesses.forEach(t => set.add(+t)));
   db.inbounds.concat(db.outbounds).forEach(r => set.add(+r.thickness));
+  /* v2.0.4 — 실사로만 등록된 품목의 두께(적재대에서 직접 입력한 두께 포함)도 필터에 나온다.
+     수량 품목은 두께가 없으므로 0T 를 칩으로 만들지 않는다. */
+  db.stocktakes.forEach(a => (a.items || []).forEach(it => { if (+it.thickness > 0) set.add(+it.thickness); }));
   return Array.from(set).filter(n => !isNaN(n)).sort((a, b) => a - b);
 }
 
@@ -1951,6 +1974,8 @@ function distinctColors() {
   const set = new Set();
   db.products.forEach(p => p.colors.forEach(c => set.add(c)));
   db.inbounds.concat(db.outbounds).forEach(r => { if (r.color) set.add(r.color); });
+  /* v2.0.4 — 실사로만 등록된 품목의 색상(직접 입력한 색상 포함)도 필터에 나온다. */
+  db.stocktakes.forEach(a => (a.items || []).forEach(it => { if (it.color) set.add(it.color); }));
   return Array.from(set);
 }
 
@@ -6686,7 +6711,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.3 — 출고(전표) 모듈
+   자재관리 v2.0.4 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -6696,7 +6721,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.0.4';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
