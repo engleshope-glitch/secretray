@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 /* ============================================================
-   🚗 차계부 v1.0.0
+   🚗 차계부 v1.0.1
    ============================================================ */
 *,*::before,*::after{box-sizing:border-box}
 :root{
@@ -145,9 +145,9 @@ a{color:var(--brand);text-decoration:none}
   background:linear-gradient(135deg,#2E6BE6 0%,#1F51BD 52%,#173F97 100%);
   color:#fff; padding:18px 18px 16px; box-shadow:0 10px 28px rgba(46,107,230,.28);
 }
-.hero::after{content:""; position:absolute; width:210px;height:210px;right:-80px;top:-90px;border-radius:50%;background:rgba(255,255,255,.10)}
-.hero::before{content:""; position:absolute; width:130px;height:130px;left:-50px;bottom:-70px;border-radius:50%;background:rgba(255,255,255,.08)}
-.hero-top{position:relative; display:flex; align-items:flex-start; gap:10px}
+.hero::after{content:""; position:absolute; width:210px;height:210px;right:-80px;top:-90px;border-radius:50%;background:rgba(255,255,255,.10); pointer-events:none}
+.hero::before{content:""; position:absolute; width:130px;height:130px;left:-50px;bottom:-70px;border-radius:50%;background:rgba(255,255,255,.08); pointer-events:none}
+.hero-top{position:relative; z-index:1; display:flex; align-items:flex-start; gap:10px}
 .hero-name{font-size:19px; font-weight:800; letter-spacing:-.4px}
 .hero-sub{font-size:12.5px; color:rgba(255,255,255,.78); margin-top:3px; font-weight:600}
 .hero-odo{margin-left:auto; text-align:right; position:relative}
@@ -155,7 +155,7 @@ a{color:var(--brand);text-decoration:none}
 .hero-odo .v{font-size:19px; font-weight:800; letter-spacing:-.4px; font-variant-numeric:tabular-nums}
 .hero-odo .v small{font-size:12px; font-weight:700; margin-left:2px; color:rgba(255,255,255,.8)}
 .hero-odo button{margin-top:4px; font-size:11.5px; font-weight:700; color:#fff; background:rgba(255,255,255,.16); border-radius:8px; padding:4px 9px}
-.hero-nums{position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px}
+.hero-nums{position:relative; z-index:1; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px}
 .hero-num{background:rgba(255,255,255,.13); border-radius:12px; padding:9px 10px}
 .hero-num .k{font-size:11.5px; color:rgba(255,255,255,.75); font-weight:700}
 .hero-num .v{font-size:16.5px; font-weight:800; letter-spacing:-.3px; margin-top:2px; font-variant-numeric:tabular-nums}
@@ -325,7 +325,7 @@ a{color:var(--brand);text-decoration:none}
 .switch{position:relative; display:inline-flex; align-items:center; gap:9px; height:44px; font-size:14px; font-weight:700; cursor:pointer; user-select:none}
 .switch input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
 .switch .tr{width:42px;height:25px;border-radius:999px;background:var(--line); position:relative; transition:background .15s; flex:0 0 auto}
-.switch .tr::after{content:""; position:absolute; width:19px;height:19px;border-radius:50%;background:#fff;top:3px;left:3px; transition:transform .16s; box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch .tr::after{content:""; position:absolute; width:19px;height:19px;border-radius:50%;background:#fff;top:3px;left:3px; transition:transform .16s; box-shadow:0 1px 3px rgba(0,0,0,.2); pointer-events:none}
 .switch input:checked + .tr{background:var(--brand)}
 .switch input:checked + .tr::after{transform:translateX(17px)}
 .seg{display:inline-flex; background:var(--line2); border-radius:11px; padding:3px; gap:2px}
@@ -386,7 +386,7 @@ a{color:var(--brand);text-decoration:none}
 </head>
 <body>
 <header class="top" id="top">
-  <div class="brand">🚗 차계부<span class="ver">v1.0.0</span></div>
+  <div class="brand">🚗 차계부<span class="ver">v1.0.1</span></div>
   <div class="top-actions">
     <button type="button" class="sync-chip" id="syncChip" data-s="local" title="클라우드 동기화 상태">
       <span class="dot"></span><span id="syncText">로컬</span>
@@ -430,9 +430,9 @@ a{color:var(--brand);text-decoration:none}
 <script>
 "use strict";
 /* ============================================================
-   🚗 차계부 v1.0.0 — 공용 상수·유틸·데이터 모델
+   🚗 차계부 v1.0.1 — 공용 상수·유틸·데이터 모델
    ============================================================ */
-var APP = { name: '차계부', version: '1.0.0', domain: 'carLog' };
+var APP = { name: '차계부', version: '1.0.1', domain: 'carLog' };
 
 /* 일정수첩·가계부와 같은 Supabase 프로젝트의 public.secretary_state 한 줄을 함께 쓴다. */
 var SUPABASE = {
