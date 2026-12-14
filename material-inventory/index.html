@@ -1087,6 +1087,412 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 #view-slip .grid2,#view-sliplist .grid2,#view-slipsummary .grid2{align-items:start}
 #view-slip .linecard + .linecard{margin-top:10px}
 #lineCount{font-variant-numeric:tabular-nums}
+
+/* ================= v2.0.5 — PC(넓은 화면) 글자 크기 확대 =================
+   모바일(≤859px) 화면은 v2.0.4 와 똑같이 둔다.
+   860px 이상에서만 글자를 한 단계 이상 키우고, 키운 글자에 맞춰
+   행 높이 · 셀 패딩 · 컬럼 폭 · 칸 너비를 함께 늘려 잘림과 가로 넘침을 막는다. */
+@media (min-width:860px){
+  /* ---- 기본 · 머리 ---- */
+  body{font-size:15.5px;line-height:1.5}
+  #app{padding:0 26px}
+  .brand .t{font-size:21px}
+  .brand .s{font-size:12px;margin-top:2px}
+  .logo{width:44px;height:44px;border-radius:14px}
+  .logo svg{width:23px;height:23px}
+  .savepill{font-size:12px}
+  .iconbtn{width:38px;height:38px;border-radius:11px;font-size:17px}
+  .tabs{padding:4px;border-radius:14px}
+  .tab{font-size:14.5px;padding:11px 6px;border-radius:11px}
+  .card-h .t{font-size:15px}
+  .card-h .a{font-size:13.5px}
+  .card-sub{font-size:12.5px}
+  .lbl{font-size:13px}
+  .lbl .rt{font-size:12px}
+  .note{font-size:12.5px;line-height:1.6}
+  .note .i{width:17px;height:17px;font-size:10.5px;margin-top:1px}
+  .empty{font-size:14px;line-height:1.8}
+  .empty b{font-size:15px}
+  .hintline{font-size:12.5px}
+  .errline{font-size:13px}
+  .footnote{font-size:12px}
+  .grouplbl{font-size:11.5px}
+
+  /* ---- 입력 · 버튼 ---- */
+  .field{height:50px;font-size:15.5px;border-radius:13px;padding:0 14px}
+  .field.sm{height:44px;font-size:14.5px}
+  .field .hint{font-size:12px}
+  .field .code{font-size:12px;padding:3px 7px}
+  .chip{height:38px;padding:0 13px;font-size:13.5px;border-radius:10px}
+  .chip.mini{height:31px;font-size:12.5px;padding:0 10px}
+  .btn{height:52px;font-size:16px}
+  .btn.sm{height:42px;font-size:14px;padding:0 16px}
+  .btn.sm.lg{height:46px;font-size:14.5px;padding:0 18px}
+  .btn.xs{height:31px;font-size:12.5px;padding:0 11px;border-radius:8px}
+  input.inp,select.inp{height:50px;font-size:15.5px;padding:0 14px}
+  textarea.inp{font-size:15px;padding:12px 14px}
+  .search{height:46px;padding:0 13px}
+  .search input{font-size:14.5px}
+  .search svg{width:16px;height:16px}
+  .searchbox{height:46px;padding:0 13px}
+  .searchbox input{font-size:14.5px}
+  .fbtn{height:46px;font-size:13.5px;padding:0 13px;border-radius:12px}
+  .fbtn .b{font-size:11.5px;min-width:18px;height:18px}
+  .afc{height:29px;font-size:12px;padding:0 9px}
+  .mode{height:38px;font-size:13.5px;padding:0 13px;border-radius:10px}
+  .seg{padding:4px;border-radius:14px}
+  .seg .s{height:46px;font-size:15px}
+  .seg2{padding:4px}
+  .seg2 button{height:38px;font-size:13.5px;padding:0 13px}
+  .linkpill{height:34px;font-size:12.5px;max-width:250px;padding:0 12px}
+  .warnbox{font-size:13px;padding:11px 13px}
+  .iohint{font-size:13px;padding:11px 13px}
+  .iohint .k{font-size:12.5px;padding:4px 9px}
+  .csbar select.inp,.csbar input[type=month].inp{height:46px;font-size:14.5px}
+  /* HTML 에 박혀 있는 인라인 크기도 PC 에서는 같이 키운다 */
+  #widthCustom{height:44px !important;font-size:14.5px !important}
+  .card-h.a[data-goto]{font-size:13px !important}
+  .fbtn[data-testid="filter-agg"]{height:38px !important;font-size:13.5px !important}
+  .kpi .v[style]{font-size:18px !important;letter-spacing:-.4px}
+  /* 단위 표기가 숫자에 붙지 않게 */
+  .kpi .v i,.c-kg .u,.l3 em,.sumbig .v i{margin-left:3px}
+
+  /* ---- 페이지 머리 · KPI ---- */
+  .page-head h2{font-size:24px}
+  .page-head p{font-size:13px;margin-top:4px}
+  .kpi{padding:13px 15px}
+  .kpi .k{font-size:12.5px}
+  .kpi .v{font-size:23px;margin-top:4px}
+  .kpi .v i{font-size:12.5px}
+  .kpi .s{font-size:12px;margin-top:4px}
+
+  /* ---- ② 현재고 · 집계판 표 (PC 가독성 — v2.0.5 요청) ---- */
+  .aggtop{padding:14px 18px 2px}
+  .aggtop .t{font-size:15px}
+  .aggtop .s{font-size:12.5px;margin-top:2px}
+  .aggexp{font-size:13px}
+  /* 숫자가 우측 끝에 바짝 붙어 잘려 보이지 않도록 — 표는 필요하면 가로 스크롤, 우측 패딩은 넉넉히 */
+  .aggwrap{overflow-x:auto;overflow-y:hidden}
+  table.agg th{font-size:13px;padding:12px 12px;letter-spacing:.1px}
+  table.agg td{font-size:14px;padding:14px 12px}
+  table.agg th:last-child,table.agg td:last-child{padding-right:26px}
+  table.agg th:first-child,table.agg td:first-child{padding-left:16px}
+  table.agg td .sm{font-size:11px;margin-top:2px}
+  .pname{font-size:15px;line-height:1.4}
+  .pmeta{font-size:12.5px;margin-top:3px}
+  .qn{font-size:15px}
+  .qn i{font-size:11px}
+  .qn2{font-size:11.5px}
+  .u3{gap:2px}
+  .u3 > div{gap:5px}
+  .u3 .uv{font-size:10.5px;min-width:17px}
+  .u3 b{font-size:13px}
+  .u3 .r1 b{font-size:14.5px}
+  .tagm{font-size:11px;padding:2px 6px;margin-right:5px}
+  .mtag{font-size:11px;padding:2px 5px}
+  .share{height:5px;margin-top:6px}
+  .share i{height:5px}
+  .aggcards{padding:8px 14px 6px}
+  .acard{padding:14px 2px}
+  .acard .g{font-size:13px;padding:3px 0}
+  .sumrow td .pname{font-size:14.5px}
+
+  /* ---- 목록(입고현황 · 출고현황 · 최근 등록) ---- */
+  :root{--board-cols:72px minmax(0,2fr) minmax(0,.85fr) minmax(0,1fr) 70px 104px minmax(0,.8fr) 60px}
+  .listcard{padding:0 20px}
+  .lhead{font-size:12px;padding:11px 0}
+  .lrow{padding:13px 0}
+  .lhead.hdoc{grid-template-columns:88px minmax(0,2.1fr) 100px 62px 122px 102px 92px}
+  .lhead.hline{grid-template-columns:84px minmax(0,1.7fr) minmax(0,1fr) minmax(0,.9fr) 104px 92px 92px 88px}
+  .c-dt{font-size:13px}
+  .c-dt em{font-size:11px;margin-top:2px}
+  .c-prod .up{font-size:14.5px}
+  .c-prod .sub{font-size:12px;margin-top:2px}
+  .c-partner{font-size:13px}
+  .c-width,.c-m2{font-size:13.5px}
+  .c-kg .q1{font-size:14.5px}
+  .c-kg .u{font-size:11px}
+  .c-kg .q2{font-size:11.5px}
+  .ibtn{width:30px;height:28px;font-size:12.5px;border-radius:8px}
+  .ibtn.edit{width:34px;height:31px;font-size:15px}
+  .more{font-size:12.5px;padding:14px 0 4px}
+  .rec{padding:10px 0}
+  .rec .bd{font-size:11px;padding:2px 6px}
+  .rec .n b{font-size:13.5px}
+  .rec .n span{font-size:11.5px;margin-top:2px}
+  .rec .q{font-size:13px}
+  .live .lsum{font-size:15px}
+  .live .lsum span{font-size:12px}
+  .live .l3 span{font-size:11px}
+  .live .l3 b{font-size:17px}
+  .live .l3 em{font-size:11px}
+  .live .lfx{font-size:12px;line-height:1.65}
+
+  /* ---- 적재대 실사 56칸 ---- */
+  .rackpanel{padding:13px}
+  .rackfields label > span{font-size:12px;margin-bottom:6px}
+  .rackfields input{height:44px;font-size:14.5px}
+  .racktools{gap:7px;margin-top:12px}
+  .rtool{font-size:12px;padding:5px 7px;border-radius:10px}
+  .rtool input{width:58px;height:30px;font-size:13px}
+  .rtool input[type=date]{width:136px;font-size:12.5px}
+  .rtool em{font-size:11px}
+  .rkwrap{padding:11px 12px 13px}
+  .rkrack{padding:10px 11px 12px}
+  .rkrack-h{padding:0 2px 8px;margin-bottom:8px}
+  .rkrack-h b{font-size:18px}
+  .rkrack-h span{font-size:12px}
+  .rkband + .rkband{margin-top:8px}
+  .rkband-h{font-size:13px;padding:0 2px 6px}
+  .rkband-h em{font-size:11px;padding:2px 8px}
+  .rkband-h i{font-size:12px}
+  .rkband-h span{font-size:11.5px}
+  .rslot{padding:8px 9px 9px;gap:5px;border-radius:10px}
+  .rsi{gap:6px}
+  .rsno{min-width:20px;height:20px;font-size:11px;border-radius:6px}
+  .rsprod{height:32px;font-size:12.5px;padding:0 4px}
+  .rsdate{height:30px;font-size:11.5px;padding:0 5px}
+  .rsgross{height:32px;font-size:13.5px;padding:0 6px}
+  .rsgross::placeholder{font-size:11.5px}
+  .rscoren{height:30px;font-size:12.5px;padding:0 6px}
+  .rscoren::placeholder{font-size:11px}
+  .rsg em,.rsc em{font-size:10.5px}
+  .rslab{width:23px;font-size:11px}
+  .rsvar select{height:30px;font-size:12.5px;padding:0 4px}
+  .rsthicki,.rswidthi,.rscolori{height:30px;font-size:12.5px}
+  .rsthicki::placeholder,.rswidthi::placeholder{font-size:11px}
+  .rscolori::placeholder{font-size:11.5px}
+  .rscolorback{width:26px;height:30px;font-size:13px}
+  .rsnone{font-size:11.5px;gap:5px}
+  .rsnone input{width:16px;height:16px}
+  .rsnetline{min-height:19px;padding:0 2px}
+  .rsnet{font-size:13px}
+  .rsbtn{height:20px;font-size:11px;padding:0 5px;border-radius:6px}
+  .rsdel{width:21px;height:21px;font-size:11px}
+  .rkextra{padding:11px 12px 12px}
+  .rkextra-h b{font-size:15.5px}
+  .rkextra-h i{font-size:11.5px}
+  .rkextra-h .cnt{font-size:11.5px}
+  .rkextra .none{font-size:12.5px}
+  .rkscrollhint{font-size:11.5px}
+  .rackacts{gap:7px;margin-top:13px}
+  .rackacts .btn{height:44px;font-size:14px;padding:0 16px}
+  .rackbadge{font-size:11px;padding:2px 6px}
+  .racksum{padding:11px 12px}
+  .racksum-h{font-size:13.5px}
+  .racksum-h span{font-size:11.5px}
+  .racksum th{font-size:11px;padding:6px 5px}
+  .racksum td{font-size:13px;padding:7px 5px}
+  .racksum td .sm{font-size:10.5px}
+  .racksum .none{font-size:12.5px}
+  .rkview th{font-size:11px;padding:6px 5px}
+  .rkview td{font-size:12.5px;padding:7px 5px}
+  .rkview td .sm{font-size:10px}
+  .rdiff-h{font-size:11.5px;padding:8px 10px}
+  .rditem{padding:8px 10px}
+  .rdi-h{font-size:13px}
+  .rdi-h em{font-size:11px}
+  .rdi-l{font-size:12.5px}
+  .rdi-l .k{font-size:11.5px}
+  .rdiff-t{padding:8px 10px}
+  .rdiff-t .rdi-l{font-size:13px}
+  .rackhist{padding:11px 0}
+  .rackhist .am b{font-size:14px}
+  .rackhist .am em{font-size:11.5px}
+  .rackhist .ai b{font-size:13px}
+  .rackhist .ai span{font-size:12px}
+  .rackhist .ad{font-size:13px}
+  .rackhist .ad em{font-size:11px}
+
+  /* ---- 재고 실사 · 차이 ---- */
+  .arow{padding:12px 0}
+  .arow .am b{font-size:14px}
+  .arow .am em{font-size:11.5px}
+  .arow .ai b{font-size:13px}
+  .arow .ai span{font-size:12px}
+  .arow .ad{font-size:13.5px}
+  .arow .ad em{font-size:11px}
+  .audrow .an{font-size:14.5px}
+  .audrow .ab{font-size:12px}
+  .audrow .ai label span{font-size:11px}
+  .audrow .ai input{font-size:15px}
+  .audrow .dif{font-size:13.5px;width:76px}
+  .audsum{font-size:12.5px;padding:11px 13px}
+  .dtable th{font-size:12px;padding:9px 6px}
+  .dtable th:first-child{width:36%}
+  .dtable td{font-size:13.5px;padding:9px 6px}
+  .dtable td .sm{font-size:11px}
+  .kv{font-size:13.5px;padding:12px 14px;gap:7px 14px}
+  .kv dt{font-size:12.5px}
+  .legendline{font-size:12px}
+  .codebox{font-size:11.5px;padding:11px 13px}
+  .helpbox{font-size:12.5px;padding:12px 14px}
+
+  /* ---- 사급재고 · 입출고 입력 ---- */
+  .cgroup-h b{font-size:15px}
+  .cgroup-h b i{font-size:11px;padding:2px 7px}
+  .cgroup-h span{font-size:12px}
+  .cbalrow{padding:10px 12px;border-radius:12px}
+  .cbalcell > span{font-size:11px;margin-bottom:3px}
+  .cbalcell .u3 .uv{font-size:10px;min-width:15px}
+  .cbalcell .u3 b{font-size:12.5px}
+  .cbalcell .u3 .r1 b{font-size:13.5px}
+  .cbalcell .qn{font-size:13.5px}
+  .crow{padding:12px 0}
+  .crow .cdt{font-size:13px}
+  .crow .cdt em{font-size:11px}
+  .crow .cprod .up{font-size:14.5px}
+  .crow .cprod .sub{font-size:12px}
+  .crow .cact .lock{font-size:13px}
+  .conv{padding:13px}
+  .conv .tri{gap:8px}
+  .kf{padding:8px 10px 9px}
+  .kf .k{font-size:11.5px}
+  .kf input{font-size:19px;margin-top:3px}
+  .conv .fx{font-size:12px;line-height:1.6}
+  .corepanel{padding-top:11px;margin-top:11px}
+  .coretop .ct{font-size:12.5px}
+  .cchk{font-size:12.5px;padding:4px 9px}
+  .cchk input{width:16px;height:16px}
+  .coregrid{gap:8px;margin-top:8px}
+  .coregrid > label,.coregrid > .cnet{padding:6px 9px}
+  .coregrid .cw span{font-size:11px}
+  .coregrid .cw input{font-size:17px}
+  .coregrid .cw em{font-size:10.5px}
+  .coregrid .cnet span{font-size:11px}
+  .coregrid .cnet b{font-size:18px}
+  .coregrid .cnet em{font-size:10.5px}
+  .coreout{font-size:12px;line-height:1.55}
+  .lineshdr{margin:18px 0 9px;padding-top:14px}
+  .lineshdr .t{font-size:14px}
+  .lineshdr .t .cnt{font-size:12px;padding:2px 7px}
+  .linecard{padding:13px 14px 14px}
+  .lc-h .ln{font-size:12px}
+  .lc-h .nm{font-size:14px}
+  .lc-h .sg{font-size:11.5px}
+  .lc-grid label > span{font-size:11.5px;margin-bottom:5px}
+  .lc-grid select,.lc-grid input{height:42px;font-size:14px;padding:0 10px}
+  .lc-grid select{padding-right:28px}
+  .linecard .chips .chip{height:35px;font-size:13px}
+  .linecard .field{height:48px}
+  .linecard .field .val{font-size:15px}
+  .qbox{height:46px;padding:0 11px}
+  .qbox > span{font-size:11.5px}
+  .qbox input{font-size:18px}
+  .qbox select{font-size:13.5px;width:52px}
+  .qbox .u{font-size:13px}
+  .qconv{font-size:12px;line-height:1.6}
+  .lstock{padding-top:9px;margin-top:11px}
+  .lsrow{font-size:12.5px;padding:2px 0}
+  .lsrow .k{font-size:11px;min-width:44px}
+  .lsrow .u{font-size:11px}
+  .sumbig .k{font-size:12px}
+  .sumbig .v{font-size:28px}
+  .sumbig .v i{font-size:13px}
+  .sumbig .c{font-size:12.5px}
+  .l3 span{font-size:11px}
+  .l3 b{font-size:17px}
+  .l3 em{font-size:11px}
+  .strow{font-size:12.5px;padding:6px 0}
+  .strow .tag{font-size:10.5px}
+  .linkmini{font-size:13px}
+  .linkmini span{font-size:12px}
+
+  /* ---- 출고전표 · 출고현황 ---- */
+  .sliphead{padding:12px 0;grid-template-columns:88px minmax(0,2.1fr) 100px 62px 122px 102px 92px}
+  .sliphead .sd{font-size:13px}
+  .sliphead .sd em{font-size:11px}
+  .sliphead .sc b{font-size:14.5px}
+  .sliphead .sc span{font-size:12px}
+  .sliphead .skg{font-size:14.5px}
+  .sliphead .skg em{font-size:11.5px}
+  .sliphead .od,.sliphead .cnt,.sliphead .sm2{font-size:12.5px}
+  .sliphead .od em,.sliphead .cnt em{font-size:11px}
+  .sliphead .sm2 em{font-size:11.5px}
+  .sliphead .sa .ibtn{width:28px;height:26px;font-size:12px}
+  .dlines{border-radius:12px}
+  .dlrow{font-size:12.5px;padding:9px 11px;grid-template-columns:minmax(0,1.9fr) minmax(0,1.15fr) minmax(0,.95fr) 104px 124px 100px}
+  .dlrow:first-child{font-size:11px}
+  .dlrow .mat,.dlrow .mm{font-size:12.5px}
+  .dlrow .sp{font-size:12px}
+  .dlrow .q span{font-size:11px}
+  .dlfoot{font-size:12px;padding:9px 11px 0}
+  .lrwrap{padding:12px 0;grid-template-columns:84px minmax(0,1.7fr) minmax(0,1fr) minmax(0,.9fr) 104px 92px 92px 88px}
+  .lrwrap .dt{font-size:12.5px}
+  .lrwrap .dt em{font-size:11px}
+  .lrwrap .pr b{font-size:14px}
+  .lrwrap .pr span{font-size:11.5px}
+  .lrwrap .qq{font-size:14px}
+  .lrwrap .qq em{font-size:11px}
+  .lrwrap .cp,.lrwrap .cm,.lrwrap .qm,.lrwrap .ql{font-size:12.5px}
+
+  /* ---- 시트(모달) ---- */
+  .sheet{max-width:600px}
+  .sheet-h .t{font-size:18px}
+  .sheet-h .s{font-size:12.5px;margin-top:3px}
+  .sheet-x{width:34px;height:34px;font-size:17px}
+  .opt{padding:13px 12px;border-radius:12px}
+  .opt .c{font-size:11.5px;padding:2px 6px}
+  .opt .n{font-size:14.5px}
+  .opt .n b{font-size:14.5px}
+  .opt .n span{font-size:12px}
+  .opt .m{font-size:12.5px}
+  .opt.act{font-size:13.5px}
+  .tgl .c{height:44px;font-size:15px}
+  .mrow{padding:12px 0}
+  .mrow .c{font-size:12px;min-width:30px}
+  .mrow .n b{font-size:14.5px}
+  .mrow .n span{font-size:12px}
+  .mrow .w{font-size:13.5px}
+  .addrow input{height:46px;font-size:14.5px}
+  .addrow input.narrow{width:82px}
+  .addrow .btn.sm{height:46px}
+  .fgrid label > span{font-size:12.5px}
+  .sec-h .t{font-size:14px}
+  .sec-h .a{font-size:12.5px}
+  .sec-d{font-size:12px}
+  .sbtnrow .btn.sm{height:40px;font-size:13px}
+  .togrow .n b{font-size:13.5px}
+  .togrow .n span{font-size:12px}
+}
+
+/* 1200px 이상 — PC에서 한 단계 더 (표 · 목록 · 슬롯 숫자를 크게) */
+@media (min-width:1200px){
+  body{font-size:16px}
+  #app{padding:0 34px}
+  .tab{font-size:15.5px;padding:12px 6px}
+  .card{padding:18px}
+  table.agg th{font-size:13.5px;padding:13px 13px}
+  table.agg td{font-size:14.5px;padding:15px 13px}
+  table.agg th:last-child,table.agg td:last-child{padding-right:30px}
+  .pname{font-size:15.5px}
+  .qn{font-size:15.5px}
+  .u3 b{font-size:14px}
+  .u3 .r1 b{font-size:15.5px}
+  .u3 .uv{font-size:11px;min-width:18px}
+  .pmeta{font-size:13px}
+  :root{--board-cols:90px minmax(0,2.4fr) 108px minmax(0,1.1fr) 100px minmax(0,1fr) 132px 118px 110px 66px}
+  .lhead{font-size:12.5px;padding:12px 0}
+  .lrow{padding:14px 0}
+  .c-dt{font-size:13.5px}
+  .c-prod .up{font-size:15.5px}
+  .c-partner{font-size:13.5px}
+  .c-width,.c-m2{font-size:14px}
+  .c-kg .q1{font-size:15.5px}
+  .c-kg .q2{font-size:12px}
+  .lhead.hline{grid-template-columns:92px minmax(0,1.9fr) minmax(0,1.1fr) minmax(0,.95fr) 116px 100px 100px 94px}
+  .lrwrap{grid-template-columns:92px minmax(0,1.9fr) minmax(0,1.1fr) minmax(0,.95fr) 116px 100px 100px 94px}
+  .sliphead{grid-template-columns:90px minmax(0,2.2fr) 108px 68px 132px 110px 96px}
+  .lc-grid select,.lc-grid input{height:44px;font-size:14.5px}
+  .rsprod{height:34px;font-size:13px}
+  .rsgross{height:34px;font-size:14px}
+  .rsdate{height:32px;font-size:12px}
+  .rscoren{height:32px;font-size:13px}
+  .rsvar select{height:32px;font-size:13px}
+  .rsthicki,.rswidthi,.rscolori{height:32px;font-size:13px}
+  .rsnet{font-size:13.5px}
+  .rsno{min-width:21px;height:21px;font-size:11.5px}
+}
 </style>
 </head>
 <body>
@@ -1100,7 +1506,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.4</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.5</div>
       </div>
     </div>
     <div class="top-r">
@@ -1433,7 +1839,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
           <div class="aggexp" id="aggCount"></div>
         </div>
         <table class="agg" id="aggTable">
-          <colgroup><col style="width:34%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup>
+          <colgroup><col style="width:34%"><col style="width:21%"><col style="width:21%"><col style="width:24%"></colgroup>
           <thead><tr><th>제품종류</th><th class="r">입고량</th><th class="r">출고량</th><th class="r">재고량</th></tr></thead>
           <tbody id="aggBody"></tbody>
         </table>
@@ -1516,7 +1922,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.4 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.5 — 자재 재고 + 완성자재 출고현황 통합판 (PC 화면 글자 크기 확대)
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1526,10 +1932,11 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
      (v1.0.x 자재 재고 + 출고관리 데이터는 첫 실행/동기화 때 자동 병합 이관)
    - v1.0.11까지의 기록 · 설정 · 백업 JSON과 호환
    - v2.0.4 — 입·출고 기록 없이 실사로만 등록된 품목도 현재고 · 집계 · 필터 · 엑셀에 나온다
+     - v2.0.5 — PC(860px 이상) 화면 글자 크기 확대 · 현재고 표 우측 재고량 잘림/밀착 수정(모바일 그대로)
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.4';
+const APP_VERSION = '2.0.5';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -6711,7 +7118,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.4 — 출고(전표) 모듈
+   자재관리 v2.0.5 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -6721,7 +7128,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.4';
+const APP_VERSION = '2.0.5';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
