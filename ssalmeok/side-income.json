@@ -1,0 +1,47 @@
+{
+  "app": "ssalmeok-dashboard",
+  "kind": "side-income",
+  "schema": 1,
+  "currency": "KRW",
+  "updatedAt": "2026-12-15 00:35",
+  "totalEarned": 817,
+  "channels": {
+    "naverPay": {
+      "label": "네이버페이 앱테크",
+      "schedule": "매일 08:30 · 19:05",
+      "earned": 317,
+      "balance": 28112,
+      "cookies": 3770,
+      "status": "자동 실행 중",
+      "tasks": ["08:30 클릭 적립", "19:05 페이펫 쿠키"]
+    },
+    "surveys": {
+      "label": "설문 패널 3종",
+      "schedule": "매일 18:30",
+      "earned": 500,
+      "embrain": 0,
+      "ovey": 500,
+      "surveylink": 0,
+      "status": "엠브레인·오베이 가동",
+      "pending": "오베이 참여 대기 1건(30원)"
+    },
+    "youtube": {
+      "label": "유튜브 misic lofi",
+      "schedule": "월·수·금 14:00",
+      "earned": 0,
+      "videos": 1,
+      "estimated": 0,
+      "actual": 0,
+      "status": "EP.01 공개됨"
+    }
+  },
+  "daily": [
+    { "date": "2026-12-14", "naverPay": 317, "surveys": 500, "youtube": 0 }
+  ],
+  "entries": [
+    { "date": "2026-12-14", "channel": "naverPay", "source": "네이버페이", "title": "클릭 미션 20건 + 다시보기", "amount": 317, "note": "잔액 28,112원" },
+    { "date": "2026-12-14", "channel": "naverPay", "source": "네이버페이", "title": "페이펫 깜짝 펫쿠키 수령", "amount": 0, "note": "+10개 (총 3,770개)" },
+    { "date": "2026-12-14", "channel": "surveys", "source": "오베이", "title": "신규 가입 웰컴 적립", "amount": 500, "note": "참여 대기 설문 1건(30원)" },
+    { "date": "2026-12-14", "channel": "youtube", "source": "유튜브", "title": "misic lofi EP.01 30분 풀영상 공개", "amount": 0, "note": "수익화 전" }
+  ]
+}

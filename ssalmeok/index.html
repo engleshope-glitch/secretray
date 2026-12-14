@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.0.1</title>
-<meta name="description" content="설문·경품·포인트 수익을 한 화면에 모으는 쌀먹 대시보드. 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 루틴 체크리스트.">
+<title>쌀먹 대시보드 v1.1.0</title>
+<meta name="description" content="설문·경품·포인트 수익과 부수입 3단계 루틴을 한 화면에 모으는 쌀먹 대시보드. 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -217,7 +217,7 @@ html[data-theme="dark"] .bar{background:linear-gradient(180deg,color-mix(in srgb
 /* ---------- 탭 ---------- */
 .tabs{
   position:sticky;top:var(--header-h);z-index:20;
-  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
   margin:16px 0 14px;padding:5px;
   background:color-mix(in srgb,var(--surface) 90%, transparent);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
@@ -241,6 +241,7 @@ html[data-theme="dark"] .bar{background:linear-gradient(180deg,color-mix(in srgb
 
 /* ---------- 패널 헤더/필터 ---------- */
 .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:2px 0 12px}
+.panel-head .btn{flex:0 0 auto}
 .panel-title{font-size:16.5px;font-weight:800;letter-spacing:-.035em;margin:0 0 2px}
 .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;align-items:center}
 .range{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
@@ -292,6 +293,7 @@ html[data-theme="dark"] .btn.primary{color:#06210f}
 .item-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;letter-spacing:-.02em}
 .item-sub{font-size:11.5px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item-amount{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent-text)}
+.item-amount.zero{color:var(--muted);font-weight:700}
 .item-actions{display:flex;gap:3px;flex:0 0 auto}
 
 /* ---------- 배지/칩 ---------- */
@@ -412,6 +414,70 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 .dots i.on{background:var(--accent)}
 .rt-actions{display:flex;gap:3px;flex:0 0 auto}
 
+/* ---------- 부수입 3단계 ---------- */
+.side-quick{margin-top:12px;padding:14px}
+.sq-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sq-head h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em}
+.sq-total{display:flex;align-items:baseline;gap:5px;margin-top:3px;flex-wrap:wrap}
+.sq-total b{font-size:19px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--accent-text);line-height:1.2}
+.sq-total span{font-size:10.5px;color:var(--muted);font-weight:600}
+.sq-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.sq-cell{
+  appearance:none;text-align:left;font:inherit;color:inherit;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:12px;
+  padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;
+}
+.sq-cell:hover{background:var(--surface-3)}
+.sq-cell:active{transform:translateY(1px)}
+.sq-cell .ico{font-size:13px;line-height:1.1}
+.sq-cell .nm{font-size:10.5px;font-weight:800;color:var(--text-2);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.sq-cell .am{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap}
+.sq-cell .sub{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.sq-empty{font-size:11.5px;color:var(--muted);padding:10px 2px 2px;line-height:1.5}
+
+.ch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.ch-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:13px;display:flex;flex-direction:column;gap:7px;box-shadow:var(--shadow-sm);min-width:0;
+}
+.ch-top{display:flex;align-items:center;gap:7px;min-width:0}
+.ch-ico{width:26px;height:26px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;font-size:14px;background:var(--accent-soft)}
+.ch-card.np .ch-ico{background:var(--accent-soft)}
+.ch-card.sv .ch-ico{background:var(--blue-soft)}
+.ch-card.yt .ch-ico{background:var(--danger-soft)}
+.ch-name{font-size:12.5px;font-weight:800;letter-spacing:-.025em;line-height:1.25;word-break:keep-all;min-width:0}
+.ch-sched{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ch-earn{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.ch-earn b{font-size:21px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.15}
+.ch-earn span{font-size:10.5px;color:var(--muted);font-weight:600}
+.ch-rows{list-style:none;margin:0;padding:6px 0 0;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text-2);border-top:1px dashed var(--border)}
+.ch-rows li{display:flex;justify-content:space-between;gap:8px;min-width:0}
+.ch-rows li span{color:var(--muted);white-space:nowrap;flex:0 0 auto}
+.ch-rows li b{font-variant-numeric:tabular-nums;font-weight:800;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ch-foot{margin-top:auto;padding-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+
+.schart{display:flex;align-items:stretch;gap:4px;height:164px;padding-top:20px;margin-top:6px}
+.schart[data-n="30"]{gap:2px}
+.schart .bar-area{flex:1;display:flex;align-items:flex-end;justify-content:center;position:relative;min-width:0}
+.stack{width:100%;max-width:32px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:6px 6px 2px 2px;overflow:hidden;transition:height .25s ease}
+.stack > i{display:block;width:100%}
+.stack > i.np{background:var(--accent)}
+.stack > i.sv{background:var(--blue)}
+.stack > i.yt{background:#ef4444}
+html[data-theme="dark"] .stack > i.yt{background:#f87171}
+.stack.zero{height:2px!important;background:var(--border-strong);border-radius:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11px;color:var(--muted);font-weight:600}
+.legend span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.legend span b{color:var(--text-2);font-weight:800}
+.legend i{width:8px;height:8px;border-radius:2px;display:block;flex:0 0 auto}
+.legend i.np{background:var(--accent)}
+.legend i.sv{background:var(--blue)}
+.legend i.yt{background:#ef4444}
+html[data-theme="dark"] .legend i.yt{background:#f87171}
+.side-sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 0 8px;flex-wrap:wrap}
+.side-sub-head h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em}
+.side-note{font-size:11px;color:var(--muted);margin-top:8px}
+
 /* ---------- 빈 상태 ---------- */
 .empty{
   text-align:center;padding:30px 16px;border:1px dashed var(--border-strong);
@@ -478,11 +544,17 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 @media (max-width:900px){
   .cards{grid-template-columns:repeat(2,1fr)}
   .panel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ch-grid{grid-template-columns:1fr}
 }
 @media (max-width:760px){
   .wrap{padding:12px 12px 90px}
   .gw-grid{grid-template-columns:1fr}
   .chart{height:150px}
+  .schart{height:150px}
+  .sq-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .sq-cell{padding:8px 8px}
+  .sq-cell .am{font-size:13px}
+  .sq-cell .nm{font-size:10px}
   .panel-head{align-items:center}
   .panel-title{font-size:15.5px}
   .filters{gap:6px}
@@ -495,6 +567,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
   .save-state{display:none}
   .tab{font-size:11px;padding:7px 2px}
   .tab .ic{font-size:13px}
+  .sq-cell .am{font-size:12px;letter-spacing:-.04em}
   .sum{padding:12px}
   .sum-value{letter-spacing:-.05em}
   .filters > select{flex:1 1 40%}
@@ -509,7 +582,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.0.1</span>
+      <span class="ver">v1.1.0</span>
     </div>
   </div>
   <div class="topbar-actions">
@@ -561,10 +634,22 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
       <div class="chart" id="chart" role="img" aria-label="최근 일별 수익 막대차트"></div>
       <p class="chart-tip" id="chart-tip">막대에 마우스를 올리거나 눌러 상세를 볼 수 있어요</p>
     </article>
+
+    <article class="card side-quick" id="side-quick">
+      <div class="sq-head">
+        <div>
+          <h2>부수입 3단계</h2>
+          <p class="sq-total"><b id="sq-total">불러오는 중</b><span id="sq-total-sub">루틴 누적</span></p>
+        </div>
+        <button class="btn sm" type="button" id="btn-side-more">자세히 →</button>
+      </div>
+      <div class="sq-grid" id="sq-grid"></div>
+    </article>
   </section>
 
   <div class="tabs" role="tablist" aria-label="쌀먹 대시보드 메뉴">
     <button class="tab" id="tabbtn-income" role="tab" data-tab="income" aria-selected="true" aria-controls="tab-income"><span class="ic" aria-hidden="true">💰</span>수익 내역</button>
+    <button class="tab" id="tabbtn-side" role="tab" data-tab="side" aria-selected="false" aria-controls="tab-side"><span class="ic" aria-hidden="true">💸</span>부수입</button>
     <button class="tab" id="tabbtn-giveaway" role="tab" data-tab="giveaway" aria-selected="false" aria-controls="tab-giveaway"><span class="ic" aria-hidden="true">🎁</span>경품 응모</button>
     <button class="tab" id="tabbtn-panel" role="tab" data-tab="panel" aria-selected="false" aria-controls="tab-panel"><span class="ic" aria-hidden="true">📋</span>설문 패널</button>
     <button class="tab" id="tabbtn-routine" role="tab" data-tab="routine" aria-selected="false" aria-controls="tab-routine"><span class="ic" aria-hidden="true">✅</span>루틴</button>
@@ -606,7 +691,42 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     <div id="income-list"></div>
   </section>
 
-  <!-- ② 경품 응모 -->
+  <!-- ② 부수입 3단계 -->
+  <section class="tab-panel" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side" hidden>
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">부수입 3단계</h2>
+        <p class="muted">네이버페이 앱테크 · 설문 패널 · 유튜브 루틴의 수익과 실행 상태를 모아 봐요.</p>
+      </div>
+      <button class="btn" id="btn-side-reload" type="button">↻ 새로고침</button>
+    </div>
+    <div class="stats" id="side-stats"></div>
+    <div class="ch-grid" id="side-channels"></div>
+    <article class="card chart-card">
+      <div class="card-head">
+        <div>
+          <h2>부수입 일별 추이</h2>
+          <p class="muted" id="side-chart-sum">아직 기록이 없어요</p>
+        </div>
+        <div class="seg" id="side-range" role="group" aria-label="부수입 차트 기간">
+          <button type="button" data-srange="7">7일</button>
+          <button type="button" data-srange="14" class="on">14일</button>
+          <button type="button" data-srange="30">30일</button>
+        </div>
+      </div>
+      <div class="schart" id="side-chart" role="img" aria-label="부수입 일별 채널 누적 막대차트"></div>
+      <div class="legend" id="side-legend"></div>
+      <p class="chart-tip" id="side-tip">막대에 마우스를 올리거나 눌러 채널별 금액을 볼 수 있어요</p>
+    </article>
+    <div class="side-sub-head">
+      <h2>루틴별 실행 내역</h2>
+      <p class="muted" id="side-meta"></p>
+    </div>
+    <div id="side-timeline"></div>
+    <p class="side-note" id="side-note"></p>
+  </section>
+
+  <!-- ③ 경품 응모 -->
   <section class="tab-panel" id="tab-giveaway" role="tabpanel" aria-labelledby="tabbtn-giveaway" hidden>
     <div class="panel-head">
       <div>
@@ -698,7 +818,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.0.1';
+  const APP_VERSION = '1.1.0';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -708,6 +828,13 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
   const WEEKDAYS = ['일','월','화','수','목','금','토'];
   const CHART_RANGES = [7,14,30];
   const DATA_URL = './data.json';
+  const SIDE_URL = './side-income.json';
+  /* 부수입 3단계 채널 — side-income.json 의 channels 키와 1:1 로 대응한다. */
+  const SIDE_CHANNELS = [
+    { key:'naverPay', label:'네이버페이', full:'네이버페이 앱테크', icon:'💳', cls:'np' },
+    { key:'surveys', label:'설문 패널', full:'설문 패널 3종', icon:'📋', cls:'sv' },
+    { key:'youtube', label:'유튜브', full:'유튜브 misic lofi', icon:'🎬', cls:'yt' }
+  ];
 
   const PANEL_PRESETS = [
     {id:'preset-embrain', name:'엠브레인 패널파워', url:'https://www.panel.co.kr', minPayout:10000, memo:'현금 1만 원부터(1만 원 단위) · 상품권 3,000원·네이버페이 5,000원부터'},
@@ -804,7 +931,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
       routines: [],
       routineLogs: {},
       deletedIds: {},
-      settings: { theme:'auto', chartRange:14, lastBackupAt:null }
+      settings: { theme:'auto', chartRange:14, sideRange:14, lastBackupAt:null }
     };
   }
   function defaultPanels(){
@@ -907,6 +1034,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     const st = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
     s.settings.theme = ['auto','light','dark'].includes(st.theme) ? st.theme : 'auto';
     s.settings.chartRange = CHART_RANGES.includes(Number(st.chartRange)) ? Number(st.chartRange) : 14;
+    s.settings.sideRange = CHART_RANGES.includes(Number(st.sideRange)) ? Number(st.sideRange) : 14;
     s.settings.lastBackupAt = st.lastBackupAt ? String(st.lastBackupAt) : null;
     return s;
   }
@@ -1045,6 +1173,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
   function renderAll(){
     renderSummary();
     renderChart();
+    renderSide();
     renderIncomes();
     renderGiveaways();
     renderPanels();
@@ -1932,6 +2061,12 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
           <p class="hint">같은 경로의 data.json을 시작할 때 자동으로 읽어 새 응모·수익을 더해요. 화면에서 고친 내용은 id·updatedAt 기준으로 보존돼요.</p>
         </div>
         <div class="set-block">
+          <h3>부수입 데이터 (side-income.json)</h3>
+          <p class="muted" id="side-status">${esc(sideStatusText())}</p>
+          <div class="row"><button type="button" class="btn sm" id="btn-reload-side">부수입 데이터 다시 불러오기</button></div>
+          <p class="hint">부수입 3단계 루틴 파일을 읽기 전용으로 불러와요. 루틴이 돌면 side-income.json 만 갱신되고 화면은 열 때마다 새로 읽어요.</p>
+        </div>
+        <div class="set-block">
           <h3>데이터 백업</h3>
           <p class="muted">기록 ${fmtNum(s.totalCount)}건 · 합계 ${fmtWon(s.total)} · 마지막 백업 ${esc(backupText)}</p>
           <div class="row">
@@ -1973,6 +2108,11 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
           const el = body.querySelector('#data-status');
           if(el) el.textContent = '불러오는 중…';
           syncDataJson({ manual:true });
+        });
+        body.querySelector('#btn-reload-side').addEventListener('click', () => {
+          const el = body.querySelector('#side-status');
+          if(el) el.textContent = '불러오는 중…';
+          loadSideIncome({ manual:true });
         });
         body.querySelector('#btn-seed').addEventListener('click', () => {
           closeModal();
@@ -2102,6 +2242,418 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     el.textContent = dataSync.status === 'ok'
       ? `${dataSync.at} 기준 · 새로 반영 ${dataSync.changed || 0}건`
       : (dataSync.status === 'missing' ? 'data.json 없음 · 기본 상태로 동작 중' : '불러오기 실패');
+  }
+
+  /* ============================================================
+     9b. 부수입 3단계 (side-income.json)
+     ------------------------------------------------------------
+     · data.json 은 김진현 님이 매일 커밋하는 파일이라 읽기만 한다.
+     · 부수입 루틴 데이터는 side-income.json 하나만 갱신하면 화면에 반영된다
+       (열 때마다 network-first 로 다시 읽는다).
+     ============================================================ */
+  let side = null;                              // 정규화된 부수입 데이터
+  let sideSync = { at:'', status:'idle' };      // idle | loading | ok | fail
+
+  function channelLabel(key){
+    const c = SIDE_CHANNELS.find(x => x.key === key);
+    return c ? c.full : '부수입';
+  }
+  function channelKeyOf(source, given){
+    const key = String(given || '');
+    if(SIDE_CHANNELS.some(c => c.key === key)) return key;
+    const s = String(source || '').toLowerCase();
+    if(/유튜브|youtube|misic/.test(s)) return 'youtube';
+    if(/네이버페이|naver|페이펫|펫쿠키/.test(s)) return 'naverPay';
+    if(/설문|패널|오베이|엠브레인|서베이|ovey|embrain|surveylink/.test(s)) return 'surveys';
+    return '';
+  }
+  /* daily.date 는 '2026-12-14' 와 '12-14' 둘 다 받는다(연말·연초는 오늘 기준으로 보정). */
+  function normSideDate(v){
+    const str = String(v == null ? '' : v).trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const m = /^(\d{1,2})[-\/.](\d{1,2})$/.exec(str);
+    if(!m) return '';
+    const t = todayKey();
+    const y = Number(t.slice(0, 4));
+    const mm = pad(Number(m[1])), dd = pad(Number(m[2]));
+    let k = `${y}-${mm}-${dd}`;
+    if(k > addDays(t, 1)) k = `${y - 1}-${mm}-${dd}`;
+    return k;
+  }
+
+  function normalizeSide(raw){
+    const out = { updatedAt:'', totalEarned:0, channels:{}, daily:[], entries:[] };
+    if(!raw || typeof raw !== 'object') return out;
+    out.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
+    const ch = raw.channels && typeof raw.channels === 'object' ? raw.channels : {};
+    let sum = 0;
+    for(const c of SIDE_CHANNELS){
+      const src = ch[c.key] && typeof ch[c.key] === 'object' ? ch[c.key] : {};
+      const o = Object.assign({}, src);
+      o.label = String(src.label || c.full);
+      o.schedule = String(src.schedule || '');
+      o.status = String(src.status || '');
+      o.earned = Math.max(0, Math.round(numOr(src.earned, 0)));
+      out.channels[c.key] = o;
+      sum += o.earned;
+    }
+    out.totalEarned = Number.isFinite(Number(raw.totalEarned))
+      ? Math.max(0, Math.round(Number(raw.totalEarned))) : sum;
+
+    /* 일별 집계: daily 를 먼저 깔고, 비어 있는 날·채널만 entries 로 매꿔 중복 합산을 막는다. */
+    const daily = new Map();      // date -> {channel:amount}
+    const explicit = new Map();   // date -> Set(channel) : daily 에 직접 적혀 있던 값
+    const put = (k, key, v) => {
+      const row = daily.get(k) || {};
+      row[key] = Math.max(0, Math.round(numOr(v, 0)));
+      daily.set(k, row);
+    };
+    if(Array.isArray(raw.daily)){
+      for(const d of raw.daily){
+        if(!d || typeof d !== 'object') continue;
+        const k = normSideDate(d.date);
+        if(!k) continue;
+        const set = explicit.get(k) || new Set();
+        for(const c of SIDE_CHANNELS){
+          if(d[c.key] == null) continue;
+          put(k, c.key, d[c.key]);
+          set.add(c.key);
+        }
+        explicit.set(k, set);
+      }
+    }
+    const entrySum = new Map();   // date -> {channel:sum}
+    if(Array.isArray(raw.entries)){
+      for(const e of raw.entries){
+        if(!e || typeof e !== 'object') continue;
+        const k = normSideDate(e.date);
+        const key = channelKeyOf(e.source, e.channel);
+        const amount = Math.max(0, Math.round(numOr(e.amount, 0)));
+        out.entries.push({
+          date: k, channel: key,
+          source: String(e.source || (key ? channelLabel(key) : '부수입')).slice(0, 40),
+          title: String(e.title || '').slice(0, 140),
+          amount,
+          note: String(e.note || '').slice(0, 160)
+        });
+        if(!k || !key) continue;
+        const row = entrySum.get(k) || {};
+        row[key] = (row[key] || 0) + amount;
+        entrySum.set(k, row);
+      }
+    }
+    for(const [k, row] of entrySum.entries()){
+      const set = explicit.get(k) || new Set();
+      for(const [key, v] of Object.entries(row)){
+        if(set.has(key)) continue;
+        put(k, key, v);
+      }
+    }
+    out.daily = Array.from(daily.entries())
+      .map(([date, v]) => Object.assign({ date }, v))
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    return out;
+  }
+
+  function sideTotals(){
+    const t = todayKey();
+    const s = { total: side ? side.totalEarned : 0, today:0, month:0, days:0 };
+    if(!side) return s;
+    for(const d of side.daily){
+      const v = SIDE_CHANNELS.reduce((a, c) => a + (d[c.key] || 0), 0);
+      if(d.date === t) s.today += v;
+      if(monthKeyOf(d.date) === monthKeyOf(t)) s.month += v;
+      if(v > 0) s.days++;
+    }
+    return s;
+  }
+
+  /* ---- 홈 요약 카드 ---- */
+  function sideCellSub(key, ch){
+    if(key === 'naverPay'){
+      if(ch.balance != null) return `잔액 ${fmtWon(ch.balance)}`;
+      return ch.cookies != null ? `쿠키 ${fmtNum(ch.cookies)}개` : '';
+    }
+    if(key === 'surveys'){
+      if(ch.ovey != null) return `오베이 ${fmtWon(ch.ovey)}`;
+      if(ch.embrain != null) return `엠브레인 ${fmtWon(ch.embrain)}`;
+      return '';
+    }
+    if(key === 'youtube'){
+      if(ch.videos != null) return `영상 ${fmtNum(ch.videos)}편`;
+      return '';
+    }
+    return '';
+  }
+
+  function renderSideQuick(){
+    const totalEl = $('#sq-total');
+    const subEl = $('#sq-total-sub');
+    const grid = $('#sq-grid');
+    if(!totalEl || !grid) return;
+    if(!side){
+      totalEl.textContent = '불러오는 중';
+      subEl.textContent = sideSync.status === 'fail' ? 'side-income.json을 읽지 못했어요' : '루틴 누적';
+      grid.innerHTML = `<p class="sq-empty">부수입 3단계 데이터를 불러오고 있어요.</p>`;
+      return;
+    }
+    totalEl.textContent = fmtWon(side.totalEarned);
+    subEl.textContent = `루틴 누적${side.updatedAt ? ' · ' + side.updatedAt + ' 기준' : ''}`;
+    grid.innerHTML = SIDE_CHANNELS.map(c => {
+      const ch = side.channels[c.key] || {};
+      const sub = sideCellSub(c.key, ch);
+      return `<button class="sq-cell" type="button" data-side="${c.key}" aria-label="${esc(c.full)} 상세 보기">
+        <span class="ico" aria-hidden="true">${c.icon}</span>
+        <span class="nm">${esc(ch.label || c.full)}</span>
+        <span class="am">${fmtWon(ch.earned || 0)}</span>
+        ${sub ? `<span class="sub">${esc(sub)}</span>` : ''}
+      </button>`;
+    }).join('');
+  }
+
+  /* ---- 요약 칩 ---- */
+  function renderSideStats(){
+    const el = $('#side-stats');
+    if(!el) return;
+    if(!side){ el.innerHTML = ''; return; }
+    const t = sideTotals();
+    el.innerHTML = [
+      ['누적', fmtWon(side.totalEarned)],
+      ['이번 달', fmtWon(t.month)],
+      ['오늘', fmtWon(t.today)],
+      ['기록', `${fmtNum(t.days)}일`],
+      ['내역', `${fmtNum(side.entries.length)}건`]
+    ].map(([k, v]) => `<span class="stat">${k} <b>${v}</b></span>`).join('');
+  }
+
+  /* ---- 채널 카드 ---- */
+  function badgeClassFor(status){
+    const s = String(status || '');
+    if(/실행 중|가동|공개|완료|정상/.test(s)) return 'ok';
+    if(/점검|대기|보류|중단|미정/.test(s)) return 'warn';
+    return 'gray';
+  }
+  function channelRows(key, ch){
+    const rows = [];
+    if(key === 'naverPay'){
+      if(ch.balance != null) rows.push(['보유 포인트', fmtWon(ch.balance)]);
+      if(ch.cookies != null) rows.push(['페이펫 쿠키', `${fmtNum(ch.cookies)}개`]);
+    }else if(key === 'surveys'){
+      if(ch.embrain != null) rows.push(['엠브레인', fmtWon(ch.embrain)]);
+      if(ch.ovey != null) rows.push(['오베이', fmtWon(ch.ovey)]);
+      if(ch.surveylink != null) rows.push(['서베이링크', fmtWon(ch.surveylink)]);
+    }else if(key === 'youtube'){
+      if(ch.videos != null) rows.push(['공개 영상', `${fmtNum(ch.videos)}편`]);
+      if(ch.estimated != null) rows.push(['예상 수익', fmtWon(ch.estimated)]);
+      if(ch.actual != null) rows.push(['실제 수익', fmtWon(ch.actual)]);
+    }
+    return rows;
+  }
+
+  function renderSideChannels(){
+    const el = $('#side-channels');
+    if(!el) return;
+    if(!side){
+      el.innerHTML = `<div class="empty" style="grid-column:1/-1">
+        <div class="empty-ic">💸</div>
+        <div class="empty-t">부수입 데이터를 불러오지 못했어요</div>
+        <div class="empty-d">${sideSync.status === 'fail' ? 'side-income.json 을 읽을 수 없어요. 잠시 뒤 새로고침을 눌러 주세요.' : '불러오는 중이에요.'}</div>
+      </div>`;
+      return;
+    }
+    el.innerHTML = SIDE_CHANNELS.map(c => {
+      const ch = side.channels[c.key] || {};
+      const rows = channelRows(c.key, ch);
+      const extra = [];
+      if(ch.pending) extra.push(`<span class="chip">${esc(ch.pending)}</span>`);
+      if(Array.isArray(ch.tasks) && ch.tasks.length) extra.push(`<span class="chip">${esc(ch.tasks.join(' · '))}</span>`);
+      return `<article class="ch-card ${c.cls}">
+        <div class="ch-top"><span class="ch-ico" aria-hidden="true">${c.icon}</span><span class="ch-name">${esc(ch.label || c.full)}</span></div>
+        <p class="ch-sched">${esc(ch.schedule || '일정 미정')}</p>
+        <p class="ch-earn"><b>${fmtWon(ch.earned || 0)}</b><span>누적</span></p>
+        ${rows.length ? `<ul class="ch-rows">${rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>` : ''}
+        <div class="ch-foot">
+          <span class="badge ${badgeClassFor(ch.status)}">${esc(ch.status || '상태 미정')}</span>
+          ${extra.join('')}
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  /* ---- 일별 추이(채널 누적 막대) ---- */
+  function sideChartRows(n){
+    const t = todayKey();
+    const days = [];
+    for(let k = n - 1; k >= 0; k--) days.push(addDays(t, -k));
+    const map = new Map(days.map(d => [d, {}]));
+    if(side){
+      for(const d of side.daily){
+        const e = map.get(d.date);
+        if(!e) continue;
+        for(const c of SIDE_CHANNELS) e[c.key] = d[c.key] || 0;
+      }
+    }
+    return { days, map };
+  }
+
+  function renderSideChart(){
+    const chart = $('#side-chart');
+    if(!chart) return;
+    const n = CHART_RANGES.includes(Number(state.settings.sideRange)) ? Number(state.settings.sideRange) : 14;
+    $$('#side-range button').forEach(b => b.classList.toggle('on', Number(b.dataset.srange) === n));
+    const { days, map } = sideChartRows(n);
+    const t = todayKey();
+    const totals = days.map(d => SIDE_CHANNELS.reduce((a, c) => a + (map.get(d)[c.key] || 0), 0));
+    const max = Math.max(1, ...totals);
+    const total = totals.reduce((a, b) => a + b, 0);
+    const best = Math.max(...totals);
+    const bestIdx = totals.indexOf(best);
+    const narrow = window.innerWidth < 560;
+    const step = n <= 7 ? 1 : (n <= 14 ? (narrow ? 3 : 2) : (narrow ? 7 : 5));
+    const showLabel = n <= 7;
+    chart.dataset.n = String(n);
+    chart.innerHTML = days.map((d, idx) => {
+      const row = map.get(d);
+      const v = totals[idx];
+      const pct = v > 0 ? Math.max(3, Math.round((v / max) * 100)) : 0;
+      const segs = v > 0 ? SIDE_CHANNELS.map(c => {
+        const cv = row[c.key] || 0;
+        return cv > 0 ? `<i class="${c.cls}" style="height:${(cv / v * 100).toFixed(2)}%"></i>` : '';
+      }).join('') : '';
+      const dt = keyToDate(d);
+      const xlab = (idx % step === 0 || d === t) ? `${dt.getMonth() + 1}/${dt.getDate()}` : '';
+      const label = showLabel && v > 0 ? `<span class="val">${fmtNum(v)}</span>` : '';
+      const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일 ` + SIDE_CHANNELS
+        .filter(c => (row[c.key] || 0) > 0)
+        .map(c => `${c.label} ${fmtWon(row[c.key])}`).join(' ') + (v ? ` 합계 ${fmtWon(v)}` : ' 기록 없음');
+      return `<div class="col${d === t ? ' today' : ''}" data-date="${d}" data-np="${row.naverPay || 0}" data-sv="${row.surveys || 0}" data-yt="${row.youtube || 0}" tabindex="0" aria-label="${esc(aria.trim())}">
+        <div class="bar-area">${v > 0
+          ? `<div class="bar" style="height:${pct}%;background:none">${label}<div class="stack" style="height:100%">${segs}</div></div>`
+          : `<div class="bar zero" style="height:2px"></div>`}</div>
+        <div class="xlab">${xlab}</div>
+      </div>`;
+    }).join('');
+    const sumEl = $('#side-chart-sum');
+    if(sumEl){
+      sumEl.textContent = total > 0
+        ? `기간 합계 ${fmtWon(total)} · 일 평균 ${fmtWon(total / n)} · 최고 ${fmtWon(best)} (${fmtShort(days[bestIdx])})`
+        : `최근 ${n}일 부수입 기록이 없어요`;
+    }
+    const legend = $('#side-legend');
+    if(legend){
+      legend.innerHTML = SIDE_CHANNELS.map(c => {
+        const sum = days.reduce((a, d) => a + (map.get(d)[c.key] || 0), 0);
+        return `<span><i class="${c.cls}" aria-hidden="true"></i>${esc(c.label)} <b>${fmtWon(sum)}</b></span>`;
+      }).join('');
+    }
+    const tip = $('#side-tip');
+    if(tip && !tip.classList.contains('on')){
+      tip.textContent = total > 0 ? '막대에 마우스를 올리거나 눌러 채널별 금액을 볼 수 있어요' : '루틴이 돌면 채널별 막대가 쌓여요';
+    }
+  }
+
+  /* ---- 루틴별 실행 내역(타임라인) ---- */
+  function sideBadge(channel){
+    if(channel === 'naverPay') return 'ok';
+    if(channel === 'surveys') return 'info';
+    if(channel === 'youtube') return 'warn';
+    return 'gray';
+  }
+
+  function renderSideTimeline(){
+    const box = $('#side-timeline');
+    const meta = $('#side-meta');
+    if(!box) return;
+    if(!side || !side.entries.length){
+      box.innerHTML = `<div class="empty">
+        <div class="empty-ic">🗓</div>
+        <div class="empty-t">아직 루틴 실행 내역이 없어요</div>
+        <div class="empty-d">${side ? 'side-income.json 의 entries 에 내역이 쌓이면 여기에 보여요.' : '부수입 데이터를 불러오는 중이에요.'}</div>
+      </div>`;
+      if(meta) meta.textContent = '';
+      return;
+    }
+    const groups = new Map();
+    for(const e of side.entries){
+      const k = e.date || '날짜 미상';
+      if(!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(e);
+    }
+    const keys = Array.from(groups.keys()).sort((a, b) => String(b).localeCompare(String(a)));
+    box.innerHTML = keys.map(k => {
+      const list = groups.get(k);
+      const dayTotal = list.reduce((a, e) => a + (e.amount || 0), 0);
+      const head = isDateKey(k) ? fmtDateKo(k) : k;
+      return `<div class="day-group">
+        <div class="day-head"><b>${esc(head)}</b><span>${dayTotal > 0 ? '+' + fmtWon(dayTotal) : '수익 없음'}</span></div>
+        ${list.map(e => `<div class="item" data-channel="${esc(e.channel)}">
+          <div class="item-main">
+            <div class="item-title"><span class="badge ${sideBadge(e.channel)}">${esc(e.source)}</span>${esc(e.title)}</div>
+            ${e.note ? `<div class="item-sub">${esc(e.note)}</div>` : ''}
+          </div>
+          <div class="item-amount${e.amount > 0 ? '' : ' zero'}">${e.amount > 0 ? '+' + fmtWon(e.amount) : '0원'}</div>
+        </div>`).join('')}
+      </div>`;
+    }).join('');
+    if(meta){
+      const sum = side.entries.reduce((a, e) => a + (e.amount || 0), 0);
+      meta.textContent = `총 ${fmtNum(side.entries.length)}건 · ${fmtWon(sum)}`;
+    }
+  }
+
+  function updateSideStatusUI(){
+    const note = $('#side-note');
+    if(note){
+      const bits = [];
+      if(side && side.updatedAt) bits.push(`데이터 기준 ${side.updatedAt}`);
+      if(sideSync.status === 'ok' && sideSync.at) bits.push(`${sideSync.at} 새로 읽음`);
+      if(sideSync.status === 'fail') bits.push('불러오기 실패 · 이전에 읽은 값이 있으면 그 값으로 보여요');
+      bits.push('루틴이 돌면 side-income.json 만 갱신되고, 화면은 열 때마다 다시 읽어요');
+      note.textContent = bits.join(' · ');
+    }
+    const el = document.getElementById('side-status');
+    if(!el) return;
+    el.textContent = sideStatusText();
+  }
+
+  function renderSide(){
+    renderSideQuick();
+    renderSideStats();
+    renderSideChannels();
+    renderSideChart();
+    renderSideTimeline();
+    updateSideStatusUI();
+  }
+
+  function sideStatusText(){
+    if(!side && sideSync.status === 'idle') return '아직 확인 전';
+    if(!side && sideSync.status === 'fail') return '불러오기 실패 · side-income.json 을 읽지 못했어요';
+    if(!side) return '불러오는 중…';
+    return `누적 ${fmtWon(side.totalEarned)}${side.updatedAt ? ' · ' + side.updatedAt + ' 기준' : ''}${sideSync.at ? ' · ' + sideSync.at + ' 새로 읽음' : ''}${sideSync.status === 'fail' ? ' · 다시 읽기 실패(이전 값)' : ''}`;
+  }
+
+  async function loadSideIncome(opts){
+    const manual = !!(opts && opts.manual);
+    if(location.protocol === 'file:'){
+      sideSync = { at:'', status:'fail' };
+      renderSide();
+      if(manual) toast('file:// 에서는 side-income.json 을 읽을 수 없어요. 웹에 올리면 자동으로 불러와요.', 'error');
+      return;
+    }
+    if(!side) sideSync = { at:'', status:'loading' };
+    try{
+      const res = await fetch(SIDE_URL, { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      side = normalizeSide(json);
+      const d = new Date();
+      sideSync = { at:`${pad(d.getHours())}:${pad(d.getMinutes())}`, status:'ok' };
+      if(manual) toast(`부수입 데이터를 새로 불러왔어요 (누적 ${fmtWon(side.totalEarned)})`, 'ok');
+    }catch(err){
+      sideSync = { at:'', status:'fail' };
+      if(manual) toast('부수입 데이터를 불러오지 못했어요', 'error');
+    }
+    renderSide();
   }
 
   /* ============================================================
@@ -2272,7 +2824,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
   function switchTab(name){
     ui.tab = name;
     $$('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
-    ['income','giveaway','panel','routine'].forEach(n => {
+    ['income','side','giveaway','panel','routine'].forEach(n => {
       const el = $('#tab-' + n);
       if(el) el.hidden = n !== name;
     });
@@ -2283,6 +2835,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     }
     // 탭 전환 시 상단 요약은 유지, 목록만 다시 그린다
     if(name === 'income') renderIncomes();
+    if(name === 'side'){ renderSide(); loadSideIncome({}); }
     if(name === 'giveaway') renderGiveaways();
     if(name === 'panel') renderPanels();
     if(name === 'routine') renderRoutines();
@@ -2290,6 +2843,51 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 
   function bindEvents(){
     $$('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // 부수입: 홈 카드 → 상세 탭
+    const goSide = () => {
+      switchTab('side');
+      const tabsEl = $('.tabs');
+      if(tabsEl) window.scrollTo({ top: Math.max(0, tabsEl.offsetTop - 64), behavior:'smooth' });
+    };
+    const sideMore = $('#btn-side-more');
+    if(sideMore) sideMore.addEventListener('click', goSide);
+    const sqGrid = $('#sq-grid');
+    if(sqGrid) sqGrid.addEventListener('click', e => { const b = e.target.closest('[data-side]'); if(b) goSide(); });
+    const sideReload = $('#btn-side-reload');
+    if(sideReload) sideReload.addEventListener('click', () => loadSideIncome({ manual:true }));
+    const sideRange = $('#side-range');
+    if(sideRange) sideRange.addEventListener('click', e => {
+      const b = e.target.closest('[data-srange]');
+      if(!b) return;
+      state.settings.sideRange = Number(b.dataset.srange);
+      save(true);
+      renderSideChart();
+    });
+    const sChart = $('#side-chart');
+    if(sChart){
+      const showSideTip = col => {
+        const tip = $('#side-tip');
+        if(!tip) return;
+        const d = col.dataset.date;
+        const parts = SIDE_CHANNELS
+          .map(c => [c.label, Number(col.dataset[c.key === 'naverPay' ? 'np' : c.key === 'surveys' ? 'sv' : 'yt']) || 0])
+          .filter(([, v]) => v > 0)
+          .map(([label, v]) => `${label} ${fmtWon(v)}`);
+        const total = SIDE_CHANNELS.reduce((a, c) => a + (Number(col.dataset[c.key === 'naverPay' ? 'np' : c.key === 'surveys' ? 'sv' : 'yt']) || 0), 0);
+        tip.textContent = `${fmtDateKo(d)} · ${parts.length ? parts.join(' + ') + ' = ' + fmtWon(total) : '기록 없음'}`;
+        tip.classList.add('on');
+      };
+      sChart.addEventListener('pointerover', e => { const c = e.target.closest('.col'); if(c) showSideTip(c); });
+      sChart.addEventListener('focusin', e => { const c = e.target.closest('.col'); if(c) showSideTip(c); });
+      sChart.addEventListener('pointerdown', e => { const c = e.target.closest('.col'); if(c) showSideTip(c); });
+      sChart.addEventListener('pointerleave', () => {
+        const tip = $('#side-tip');
+        if(!tip) return;
+        tip.classList.remove('on');
+        tip.textContent = '막대에 마우스를 올리거나 눌러 채널별 금액을 볼 수 있어요';
+      });
+    }
 
     $('#btn-theme').addEventListener('click', () => {
       const cur = resolvedDark(state.settings.theme);
@@ -2420,7 +3018,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     window.addEventListener('resize', () => {
       if(!appReady) return;
       clearTimeout(rzTimer);
-      rzTimer = setTimeout(renderChart, 150);
+      rzTimer = setTimeout(() => { renderChart(); renderSideChart(); }, 150);
     });
 
     // 날짜가 바뀌면 매일 루틴 자동 리셋
@@ -2459,12 +3057,16 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
     window.addEventListener('pwa-installed', pwaRefreshUi);
     appReady = true;
     syncDataJson({});
+    loadSideIncome({});
   }
 
   // 개발/테스트용 읽기 전용 훅
   window.__ssalmeok = {
     version: APP_VERSION,
     getState: () => clone(state),
+    getSide: () => clone(side),
+    getSideSync: () => Object.assign({}, sideSync),
+    renderSide: () => renderSide(),
     todayKey: () => todayKey(),
     mergeStates: (a, b) => mergeStates(normalize(a), normalize(b)),
     dday: d => ddayInfo({ announceDate: d })
