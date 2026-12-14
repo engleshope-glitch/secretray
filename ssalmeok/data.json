@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-14T13:45:00.000Z",
+  "exportedAt": "2026-12-14T14:15:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-14T13:45:00.000Z",
+    "updatedAt": "2026-12-14T14:15:00.000Z",
     "incomes": [
       {
         "id": "inc-20261214-ovay-signup",
@@ -21,14 +21,14 @@
       {
         "id": "inc-20261214-naverpay-click",
         "date": "2026-12-14",
-        "amount": 287,
+        "amount": 317,
         "category": "리뷰·포인트",
         "method": "포인트",
-        "memo": "S23 네이버페이 비금융 클릭 적립 19건 등 (잔액 28,082원)",
+        "memo": "S23 네이버페이 클릭 적립 + 페이펫 쿠키 10개 등",
         "panelId": "",
         "giveawayId": "",
         "createdAt": "2026-12-14T13:45:00.000Z",
-        "updatedAt": "2026-12-14T13:45:00.000Z"
+        "updatedAt": "2026-12-14T14:15:00.000Z"
       }
     ],
     "giveaways": [
