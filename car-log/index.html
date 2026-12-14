@@ -267,7 +267,8 @@ a{color:var(--brand);text-decoration:none}
 
 /* alert */
 .alert{margin:0 0 14px; border-radius:var(--r); border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow); overflow:hidden}
-.alert-h{display:flex; align-items:center; gap:8px; padding:12px 15px 0; font-size:13px; font-weight:800}
+.alert-h{display:flex; align-items:center; gap:6px 8px; flex-wrap:wrap; padding:12px 15px 0; font-size:13px; font-weight:800}
+.alert-h .ttl{white-space:nowrap}
 .alert-h .btn{margin-left:auto}
 .alert-b{padding:8px 15px 12px; display:flex; flex-direction:column}
 .alert-item{display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--line2); font-size:13px}
@@ -1314,7 +1315,7 @@ function renderAlert(){
   var top = list.slice(0, 3);
   var badgeTxt = (due.length ? due.length + '건 필요' : '') + (due.length && soon.length ? ' · ' : '') + (soon.length ? soon.length + '건 임박' : '');
   var html = '<div class="alert ' + (isDue ? 'due' : 'soon') + '" data-act="to-maint">' +
-    '<div class="alert-h">' + (isDue ? '⚠️ 교체할 때가 됐어요' : '⏰ 교체가 임박했어요') +
+    '<div class="alert-h"><span class="ttl">' + (isDue ? '⚠️ 교체할 때가 됐어요' : '⏰ 교체가 임박했어요') + '</span>' +
     '<span class="badge ' + (isDue ? 'due' : 'soon') + '">' + badgeTxt + '</span>' +
     '<button type="button" class="btn sm ghost" data-act="to-maint">정비 보기</button></div>' +
     '<div class="alert-b">' + top.map(function(s){
@@ -1437,7 +1438,7 @@ function renderFuel(){
     (cur.liters > 0 ? '<div class="field help" style="margin-top:8px">이번 달 평균 단가 <b>' + fmtInt(avgPrice) + '원/L</b></div>' : '') +
     '</div></div>';
   html += '<div class="card"><div class="card-h"><h3>누적</h3><span class="hint">' + st.total.count + '회 기록</span></div><div class="card-b"><div class="grid g3">' +
-    statHtml('주유 구간 거리', fmtInt(st.total.distance) + '<small>km</small>', st.total.count > 1 ? ('첫 ' + fmtInt(st.total.firstOdo) + ' → ' + fmtInt(st.total.lastOdo) + 'km') : '기록 2회부터 계산') +
+    statHtml('주유 구간 거리', fmtInt(st.total.distance) + '<small>km</small>', st.total.count > 1 ? (fmtInt(st.total.firstOdo) + '→' + fmtInt(st.total.lastOdo) + 'km') : '기록 2회부터 계산') +
     statHtml('누적 연비', st.total.kmPerL != null ? fmtNum(st.total.kmPerL, 1) + '<small>km/L</small>' : '-') +
     statHtml('1km 주행비용', st.total.costPerKm != null ? fmtInt(st.total.costPerKm) + '<small>원</small>' : '-') +
     '</div></div></div>';
@@ -2002,8 +2003,8 @@ function openItemDetail(itemId){
       '<div class="m">주기 ' + (cyc.length ? cyc.join(' · ') : '미설정') + '</div></div></div>' +
     '<div class="grid g3" style="margin-top:12px">' +
       '<div class="stat"><div class="k">다음 교체</div><div class="v" style="font-size:14px">' + (s.nextKm != null ? fmtInt(s.nextKm) + '<small>km</small>' : (s.nextDate || '-')) + '</div>' + (s.nextKm != null && s.nextDate ? '<div class="s">' + esc(s.nextDate) + '</div>' : '') + '</div>' +
-      '<div class="stat"><div class="k">남은 거리</div><div class="v" style="font-size:14px">' + (s.remainKm != null ? fmtInt(s.remainKm) + '<small>km</small>' : '-') + '</div></div>' +
-      '<div class="stat"><div class="k">남은 기간</div><div class="v" style="font-size:14px">' + (s.remainDays != null ? 'D-' + fmtInt(s.remainDays) : '-') + '</div></div>' +
+      '<div class="stat"><div class="k">남은 거리</div><div class="v" style="font-size:14px">' + (s.remainKm != null ? fmtInt(Math.abs(s.remainKm)) + '<small>km</small>' : '-') + '</div>' + (s.remainKm != null ? '<div class="s">' + (s.remainKm > 0 ? '남음' : '초과') + '</div>' : '') + '</div>' +
+      '<div class="stat"><div class="k">남은 기간</div><div class="v" style="font-size:14px">' + (s.remainDays != null ? (s.remainDays >= 0 ? 'D-' + fmtInt(s.remainDays) : 'D+' + fmtInt(-s.remainDays)) : '-') + '</div>' + (s.remainDays != null ? '<div class="s">' + (s.remainDays >= 0 ? '남음' : '지남') + '</div>' : '') + '</div>' +
     '</div>' +
     '<div class="field help" style="margin:12px 0 0">기준: ' + (s.last ? (dayLabel(s.last.date) + ' · ' + fmtInt(s.last.odometer) + 'km 교체') : ('기록 없음 — ' + fmtInt(s.baseKm) + 'km · ' + s.baseDate)) + '</div>' +
   '</div></div>';
