@@ -1,11 +1,36 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-14T02:30:00.000Z",
+  "exportedAt": "2026-12-14T13:45:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-14T02:30:00.000Z",
-    "incomes": [],
+    "updatedAt": "2026-12-14T13:45:00.000Z",
+    "incomes": [
+      {
+        "id": "inc-20261214-ovay-signup",
+        "date": "2026-12-14",
+        "amount": 500,
+        "category": "설문",
+        "method": "포인트",
+        "memo": "오베이(Ovay) 신규 가입 적립",
+        "panelId": "",
+        "giveawayId": "",
+        "createdAt": "2026-12-14T13:02:00.000Z",
+        "updatedAt": "2026-12-14T13:02:00.000Z"
+      },
+      {
+        "id": "inc-20261214-naverpay-click",
+        "date": "2026-12-14",
+        "amount": 287,
+        "category": "리뷰·포인트",
+        "method": "포인트",
+        "memo": "S23 네이버페이 비금융 클릭 적립 19건 등 (잔액 28,082원)",
+        "panelId": "",
+        "giveawayId": "",
+        "createdAt": "2026-12-14T13:45:00.000Z",
+        "updatedAt": "2026-12-14T13:45:00.000Z"
+      }
+    ],
     "giveaways": [
       {
         "id": "gw-20261207-yongin",
