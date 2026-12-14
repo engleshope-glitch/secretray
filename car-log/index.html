@@ -1113,7 +1113,8 @@ async function writeRemote(mutator){
   var info = (await mutator(base)) || {};
   if (info.abort) return info;
   var stamp = nowIso();
-  if (base.meta && typeof base.meta === 'object') base.meta.updatedAt = stamp;
+  if (!base.meta || typeof base.meta !== 'object') base.meta = {};
+  base.meta.updatedAt = stamp;
   await writeRemoteRow(base, stamp);
   state.lastSyncAt = stamp;
   if (state.session){ state.session.last_synced_at = stamp; persistSession(); }
