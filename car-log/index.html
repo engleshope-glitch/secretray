@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6FA">
+<meta name="description" content="주유·정비·유지비를 한 곳에 — 실연비 자동 계산, 소모품 교체 D-day, 가계부·일정 앱 연동 차계부">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="차계부">
+<title>🚗 차계부</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+/* ============================================================
+   🚗 차계부 v1.0.0
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#F4F6FA; --card:#FFFFFF; --ink:#191F28; --ink2:#4E5968; --sub:#8B95A1;
+  --line:#E9EDF2; --line2:#F2F4F7;
+  --brand:#2E6BE6; --brand-2:#1F51BD; --brand-soft:#EAF1FE;
+  --ok:#0FA958; --ok-soft:#E7F7EF;
+  --warn:#E9860B; --warn-soft:#FDF3E3;
+  --due:#E5484D; --due-soft:#FDECEC;
+  --fuel:#2E6BE6; --fuel-soft:#EAF1FE;
+  --maint:#7A5AF8; --maint-soft:#F0EDFE;
+  --other:#0FA958; --other-soft:#E7F7EF;
+  --r:16px; --r-sm:12px;
+  --shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.05);
+  --safe:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111418; --card:#181C22; --ink:#F2F4F6; --ink2:#C9D0D8; --sub:#8B95A1;
+    --line:#252B33; --line2:#1E242B;
+    --brand:#5B92F8; --brand-2:#7BA9FF; --brand-soft:#1B2A44;
+    --ok:#3DDC97; --ok-soft:#12291F;
+    --warn:#F5B351; --warn-soft:#2A2113;
+    --due:#FF7A7D; --due-soft:#2C1618;
+    --fuel:#5B92F8; --fuel-soft:#1B2A44;
+    --maint:#A48CFF; --maint-soft:#231E3A;
+    --other:#3DDC97; --other-soft:#12291F;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-size:15px; line-height:1.45;
+  font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%;
+  padding-bottom:calc(28px + var(--safe));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1,h2,h3,h4,p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+a{color:var(--brand);text-decoration:none}
+::-webkit-scrollbar{height:8px;width:8px}
+::-webkit-scrollbar-thumb{background:rgba(139,149,161,.35);border-radius:8px}
+
+/* ---------------- top ---------------- */
+.top{
+  position:sticky; top:0; z-index:30;
+  display:flex; align-items:center; gap:10px;
+  padding:10px 16px; padding-top:calc(10px + env(safe-area-inset-top,0px));
+  background:color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter:saturate(180%) blur(14px);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid transparent; transition:border-color .2s;
+}
+.top.scrolled{border-bottom-color:var(--line)}
+.brand{display:flex; align-items:baseline; gap:7px; font-size:18px; font-weight:800; letter-spacing:-.3px; white-space:nowrap}
+.brand .ver{font-size:11px; font-weight:700; color:var(--sub); letter-spacing:0}
+.top-actions{margin-left:auto; display:flex; align-items:center; gap:8px}
+.sync-chip{
+  display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 11px;
+  border-radius:999px; background:var(--card); border:1px solid var(--line);
+  font-size:12px; font-weight:700; color:var(--ink2); white-space:nowrap;
+}
+.sync-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--sub);flex:0 0 auto}
+.sync-chip[data-s="synced"] .dot{background:var(--ok)}
+.sync-chip[data-s="syncing"] .dot{background:var(--warn);animation:pulse 1s infinite}
+.sync-chip[data-s="error"] .dot{background:var(--due)}
+.sync-chip[data-s="local"] .dot{background:var(--sub)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.icon-btn{
+  width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--card); border:1px solid var(--line); color:var(--ink2); font-size:16px;
+}
+.icon-btn:active{transform:scale(.96)}
+.icon-btn.plain{background:none;border-color:transparent}
+
+/* ---------------- vehicle bar ---------------- */
+.veh-bar{display:flex; gap:8px; overflow-x:auto; padding:2px 16px 10px; scrollbar-width:none}
+.veh-bar::-webkit-scrollbar{display:none}
+.veh-chip{
+  display:inline-flex; align-items:center; gap:7px; flex:0 0 auto;
+  height:36px; padding:0 13px; border-radius:999px;
+  background:var(--card); border:1px solid var(--line); color:var(--ink2);
+  font-size:13.5px; font-weight:700; max-width:60vw;
+}
+.veh-chip .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.veh-chip .pl{font-size:11.5px; font-weight:600; color:var(--sub)}
+.veh-chip[aria-selected="true"]{background:var(--brand); border-color:var(--brand); color:#fff}
+.veh-chip[aria-selected="true"] .pl{color:rgba(255,255,255,.8)}
+.veh-add{border-style:dashed; color:var(--sub)}
+
+/* ---------------- tabs ---------------- */
+.tabs{
+  position:sticky; top:calc(54px + env(safe-area-inset-top,0px)); z-index:20;
+  display:flex; gap:4px; padding:0 12px 8px; overflow-x:auto;
+  background:color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter:saturate(180%) blur(12px); -webkit-backdrop-filter:saturate(180%) blur(12px);
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto; padding:9px 14px; border-radius:11px; font-size:14px; font-weight:700; color:var(--sub);
+}
+.tab[aria-selected="true"]{background:var(--card); color:var(--ink); box-shadow:var(--shadow)}
+.tab .n{font-size:11px; font-weight:700; color:var(--brand); margin-left:3px}
+
+/* ---------------- layout ---------------- */
+.wrap{max-width:960px; margin:0 auto; padding:2px 16px 40px}
+.view{display:none}
+.view.active{display:block; animation:fade .18s ease-out}
+@keyframes fade{from{transform:translateY(3px)}to{transform:none}}
+
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:14px; overflow:hidden}
+.card-h{display:flex; align-items:center; gap:8px; padding:14px 16px 0}
+.card-h h3{font-size:14.5px; font-weight:800; letter-spacing:-.2px}
+.card-h .hint{font-size:12px; color:var(--sub); font-weight:600; margin-left:auto; white-space:nowrap}
+.card-b{padding:12px 16px 16px}
+.card-h + .card-b{padding-top:10px}
+.sec-title{display:flex; align-items:center; gap:8px; margin:20px 2px 10px; font-size:13px; font-weight:800; color:var(--sub); letter-spacing:-.1px}
+.sec-title .btn{margin-left:auto}
+
+/* hero */
+.hero{
+  position:relative; overflow:hidden; border-radius:20px; margin-bottom:14px;
+  background:linear-gradient(135deg,#2E6BE6 0%,#1F51BD 52%,#173F97 100%);
+  color:#fff; padding:18px 18px 16px; box-shadow:0 10px 28px rgba(46,107,230,.28);
+}
+.hero::after{content:""; position:absolute; width:210px;height:210px;right:-80px;top:-90px;border-radius:50%;background:rgba(255,255,255,.10)}
+.hero::before{content:""; position:absolute; width:130px;height:130px;left:-50px;bottom:-70px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero-top{position:relative; display:flex; align-items:flex-start; gap:10px}
+.hero-name{font-size:19px; font-weight:800; letter-spacing:-.4px}
+.hero-sub{font-size:12.5px; color:rgba(255,255,255,.78); margin-top:3px; font-weight:600}
+.hero-odo{margin-left:auto; text-align:right; position:relative}
+.hero-odo .k{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:700}
+.hero-odo .v{font-size:19px; font-weight:800; letter-spacing:-.4px; font-variant-numeric:tabular-nums}
+.hero-odo .v small{font-size:12px; font-weight:700; margin-left:2px; color:rgba(255,255,255,.8)}
+.hero-odo button{margin-top:4px; font-size:11.5px; font-weight:700; color:#fff; background:rgba(255,255,255,.16); border-radius:8px; padding:4px 9px}
+.hero-nums{position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px}
+.hero-num{background:rgba(255,255,255,.13); border-radius:12px; padding:9px 10px}
+.hero-num .k{font-size:11.5px; color:rgba(255,255,255,.75); font-weight:700}
+.hero-num .v{font-size:16.5px; font-weight:800; letter-spacing:-.3px; margin-top:2px; font-variant-numeric:tabular-nums}
+.hero-num .v small{font-size:11px; font-weight:700; margin-left:2px; color:rgba(255,255,255,.8)}
+
+/* stats */
+.grid{display:grid; gap:10px}
+.grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 13px; box-shadow:var(--shadow); min-width:0}
+.stat .k{display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--sub); white-space:nowrap}
+.stat .k i{width:8px;height:8px;border-radius:3px;flex:0 0 auto;font-style:normal}
+.stat .v{font-size:17px; font-weight:800; letter-spacing:-.4px; margin-top:5px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.stat .v small{font-size:11.5px; font-weight:700; color:var(--sub); margin-left:2px}
+.stat .s{font-size:11.5px; color:var(--sub); font-weight:600; margin-top:2px}
+
+/* rows / lists */
+.list{display:flex; flex-direction:column}
+.row{display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--line2); min-width:0}
+.row:last-child{border-bottom:0; padding-bottom:2px}
+.row:first-child{padding-top:2px}
+.row .l{min-width:0; flex:1}
+.row .t{font-size:14px; font-weight:700; letter-spacing:-.2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .m{font-size:12px; color:var(--sub); font-weight:600; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .r{text-align:right; flex:0 0 auto}
+.row .amt{font-size:14.5px; font-weight:800; letter-spacing:-.2px; font-variant-numeric:tabular-nums; white-space:nowrap}
+.row .amt small{font-size:11px; font-weight:700; color:var(--sub); margin-left:1px}
+.row .sub2{font-size:11.5px; color:var(--sub); font-weight:700; margin-top:2px; white-space:nowrap}
+.row.tap{cursor:pointer; border-radius:10px}
+.row.tap:hover{background:var(--line2)}
+.row .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 auto}
+.ico.fuel{background:var(--fuel-soft); color:var(--fuel)}
+.ico.maint{background:var(--maint-soft); color:var(--maint)}
+.ico.other{background:var(--other-soft); color:var(--other)}
+.ico.car{background:var(--brand-soft); color:var(--brand)}
+
+/* 소모품 카드 */
+.mi{padding:13px 0; border-bottom:1px solid var(--line2); cursor:pointer; border-radius:10px}
+.mi:first-child{padding-top:2px}
+.mi:last-child{border-bottom:0; padding-bottom:0}
+.mi:hover{background:var(--line2)}
+.mi-top{display:flex; gap:10px; align-items:flex-start}
+.mi-top .l{min-width:0; flex:1}
+.mi-top .t{font-size:14px; font-weight:800; letter-spacing:-.2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.mi-top .m{font-size:12px; color:var(--sub); font-weight:600; margin-top:3px}
+.mi-bar{height:6px; border-radius:999px; background:var(--line2); overflow:hidden; margin:10px 0 7px}
+.mi-bar i{display:block; height:100%; border-radius:999px; background:var(--ok); transition:width .3s}
+.mi-bar i.soon{background:var(--warn)}
+.mi-bar i.due{background:var(--due)}
+.mi-meta{display:flex; flex-wrap:wrap; gap:2px 14px; font-size:12px; color:var(--sub); font-weight:600}
+.mi-meta b{color:var(--ink2); font-weight:800}
+.mi-act{display:flex; gap:8px; margin-top:10px}
+.mi-act .btn{flex:1}
+
+/* badges */
+.badge{display:inline-flex; align-items:center; gap:4px; height:21px; padding:0 8px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:0; white-space:nowrap}
+.badge.ok{background:var(--ok-soft); color:var(--ok)}
+.badge.soon{background:var(--warn-soft); color:var(--warn)}
+.badge.due{background:var(--due-soft); color:var(--due)}
+.badge.plain{background:var(--line2); color:var(--sub)}
+.badge.brand{background:var(--brand-soft); color:var(--brand)}
+.badge.maint{background:var(--maint-soft); color:var(--maint)}
+.tag{display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:7px; background:var(--line2); color:var(--ink2); font-size:11px; font-weight:700}
+
+/* buttons */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  height:38px; padding:0 15px; border-radius:11px; font-size:13.5px; font-weight:800; letter-spacing:-.2px;
+  background:var(--line2); color:var(--ink); border:1px solid transparent; white-space:nowrap;
+}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--brand); color:#fff; box-shadow:0 4px 12px rgba(46,107,230,.24)}
+.btn.ghost{background:transparent; border-color:var(--line); color:var(--ink2)}
+.btn.danger{background:var(--due-soft); color:var(--due)}
+.btn.maint{background:var(--maint); color:#fff}
+.btn.sm{height:32px; padding:0 11px; font-size:12.5px; border-radius:9px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.5; pointer-events:none}
+.btn-row{display:flex; flex-wrap:wrap; gap:8px}
+
+/* bars */
+.bars{display:flex; flex-direction:column; gap:9px}
+.bar-row{display:flex; align-items:center; gap:10px; font-size:12.5px}
+.bar-row .lb{width:88px; flex:0 0 auto; color:var(--ink2); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.bar-row .tr{flex:1; height:8px; background:var(--line2); border-radius:999px; overflow:hidden; min-width:0}
+.bar-row .fl{display:block; height:100%; border-radius:999px; background:var(--brand); transition:width .3s}
+.bar-row .vl{width:auto; flex:0 0 auto; font-weight:800; color:var(--ink2); font-variant-numeric:tabular-nums}
+
+/* table */
+.tbl{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:8px 4px; font-size:12.5px; text-align:right; white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl thead th{font-size:11.5px; color:var(--sub); font-weight:800; border-bottom:1px solid var(--line); padding-bottom:7px}
+.tbl tbody tr{border-bottom:1px solid var(--line2)}
+.tbl tbody tr:last-child{border-bottom:0}
+.tbl tbody td{color:var(--ink2); font-weight:600}
+.tbl tbody td.hi{color:var(--ink); font-weight:800}
+.tbl tfoot td{padding-top:9px; font-weight:800; color:var(--ink); border-top:1px solid var(--line); font-size:12.5px}
+.tbl .cur{color:var(--brand)!important; font-weight:800!important}
+.tbl-wrap{overflow-x:auto; margin:0 -4px}
+
+/* empty */
+.empty{padding:26px 16px; text-align:center; color:var(--sub)}
+.empty .e{font-size:26px; display:block; margin-bottom:8px}
+.empty .t{font-size:13.5px; font-weight:700; color:var(--ink2)}
+.empty .d{font-size:12.5px; margin-top:4px}
+.empty .btn{margin-top:12px}
+
+/* alert */
+.alert{margin:0 0 14px; border-radius:var(--r); border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow); overflow:hidden}
+.alert-h{display:flex; align-items:center; gap:8px; padding:12px 15px 0; font-size:13px; font-weight:800}
+.alert-h .btn{margin-left:auto}
+.alert-b{padding:8px 15px 12px; display:flex; flex-direction:column}
+.alert-item{display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--line2); font-size:13px}
+.alert-item:last-child{border-bottom:0; padding-bottom:2px}
+.alert-item .nm{font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.alert-item .vv{margin-left:auto; font-size:12px; font-weight:700; color:var(--ink2); white-space:nowrap}
+.alert.due{border-color:color-mix(in srgb,var(--due) 34%,var(--line)); background:color-mix(in srgb,var(--due-soft) 62%,var(--card))}
+.alert.soon{border-color:color-mix(in srgb,var(--warn) 32%,var(--line)); background:color-mix(in srgb,var(--warn-soft) 60%,var(--card))}
+
+/* sheet */
+.backdrop{
+  position:fixed; inset:0; z-index:90; background:rgba(15,23,42,.42);
+  display:flex; align-items:flex-end; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity .18s;
+}
+.backdrop.show{opacity:1; pointer-events:auto}
+@media (min-width:700px){ .backdrop{align-items:center; padding:24px} }
+.sheet{
+  width:100%; max-width:520px; max-height:92vh; background:var(--bg);
+  border-radius:20px 20px 0 0; display:flex; flex-direction:column;
+  transform:translateY(16px); transition:transform .2s ease-out;
+  padding-bottom:var(--safe);
+}
+@media (min-width:700px){ .sheet{border-radius:20px; max-height:88vh; transform:scale(.98)} }
+.backdrop.show .sheet{transform:none}
+.sheet-h{display:flex; align-items:center; gap:10px; padding:16px 18px 10px}
+.sheet-h h3{font-size:16px; font-weight:800; letter-spacing:-.3px}
+.sheet-h .x{margin-left:auto; width:32px;height:32px;border-radius:10px; background:var(--line2); color:var(--ink2); font-size:15px; font-weight:800}
+.sheet-b{padding:0 18px 8px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1}
+.sheet-f{padding:10px 18px 16px; display:flex; gap:8px; border-top:1px solid var(--line); background:var(--bg)}
+.sheet-f .btn{flex:1}
+.sheet-note{font-size:12px; color:var(--sub); font-weight:600; padding:0 0 10px}
+
+/* fields */
+.field{margin-bottom:12px}
+.field > label{display:block; font-size:12px; font-weight:800; color:var(--sub); margin:0 0 5px 2px; letter-spacing:-.1px}
+.field input[type=text],.field input[type=number],.field input[type=date],.field input[type=email],.field input[type=password],.field input[type=time],.field select,.field textarea{
+  width:100%; height:44px; padding:0 12px; border-radius:11px; border:1px solid var(--line);
+  background:var(--card); color:var(--ink); font-size:15px; font-weight:600; outline:none;
+  transition:border-color .15s, box-shadow .15s; appearance:none;
+}
+.field select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238B95A1' stroke-width='2.4' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>"); background-repeat:no-repeat; background-position:right 12px center; padding-right:34px}
+.field textarea{height:auto; min-height:64px; padding:10px 12px; line-height:1.45; resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand); box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent)}
+.field input[readonly]{background:var(--line2); color:var(--ink2)}
+.field .help{font-size:11.5px; color:var(--sub); font-weight:600; margin:5px 0 0 2px; line-height:1.4}
+.field .help b{color:var(--ink2)}
+.frow{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.frow.three{grid-template-columns:1fr 1fr 1fr}
+.frow .field{margin-bottom:12px}
+.unit{position:relative}
+.unit input{padding-right:44px}
+.unit .u{position:absolute; right:12px; top:0; height:44px; display:flex; align-items:center; font-size:12px; font-weight:800; color:var(--sub); pointer-events:none}
+.switch{position:relative; display:inline-flex; align-items:center; gap:9px; height:44px; font-size:14px; font-weight:700; cursor:pointer; user-select:none}
+.switch input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+.switch .tr{width:42px;height:25px;border-radius:999px;background:var(--line); position:relative; transition:background .15s; flex:0 0 auto}
+.switch .tr::after{content:""; position:absolute; width:19px;height:19px;border-radius:50%;background:#fff;top:3px;left:3px; transition:transform .16s; box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + .tr{background:var(--brand)}
+.switch input:checked + .tr::after{transform:translateX(17px)}
+.seg{display:inline-flex; background:var(--line2); border-radius:11px; padding:3px; gap:2px}
+.seg button{height:32px; padding:0 14px; border-radius:9px; font-size:13px; font-weight:800; color:var(--sub)}
+.seg button[aria-selected="true"]{background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.seg.wide{display:flex; width:100%}
+.seg.wide button{flex:1}
+.calc{background:var(--brand-soft); border-radius:11px; padding:9px 12px; font-size:12.5px; font-weight:700; color:var(--brand-2); margin:-2px 0 12px; line-height:1.45}
+.calc.none{display:none}
+.calc small{color:var(--ink2); font-weight:700}
+.warnbox{background:var(--warn-soft); color:var(--warn); border-radius:11px; padding:9px 12px; font-size:12.5px; font-weight:700; margin:0 0 12px; line-height:1.45}
+.errbox{background:var(--due-soft); color:var(--due); border-radius:11px; padding:9px 12px; font-size:12.5px; font-weight:700; margin:0 0 12px; line-height:1.45}
+
+/* settings */
+.set-sec{padding:14px 0 6px; border-bottom:1px solid var(--line2)}
+.set-sec:last-child{border-bottom:0}
+.set-sec > h4{font-size:12px; font-weight:800; color:var(--sub); margin:0 0 8px 2px; letter-spacing:0}
+.set-row{display:flex; align-items:center; gap:10px; padding:9px 0}
+.set-row .l{flex:1; min-width:0}
+.set-row .t{font-size:13.5px; font-weight:700}
+.set-row .d{font-size:11.5px; color:var(--sub); font-weight:600; margin-top:2px; overflow-wrap:anywhere}
+.set-row .btn{flex:0 0 auto}
+.chip-list{display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 4px}
+.chip-p{height:31px; padding:0 11px; border-radius:9px; background:var(--line2); color:var(--ink2); font-size:12.5px; font-weight:700; border:1px solid transparent}
+.chip-p:active{background:var(--brand-soft)}
+
+/* toast */
+#toast{
+  position:fixed; left:50%; bottom:calc(20px + var(--safe)); transform:translate(-50%,14px);
+  background:#101828; color:#fff; font-size:13px; font-weight:700; padding:11px 15px; border-radius:13px;
+  box-shadow:0 12px 30px rgba(0,0,0,.28); opacity:0; pointer-events:none; transition:.2s; z-index:120;
+  max-width:calc(100vw - 40px); text-align:center;
+}
+#toast.show{opacity:1; transform:translate(-50%,0)}
+
+/* misc */
+.mt8{margin-top:8px} .mt12{margin-top:12px} .mt16{margin-top:16px}
+.muted{color:var(--sub)}
+.nowrap{white-space:nowrap}
+.right{text-align:right}
+.tnum{font-variant-numeric:tabular-nums}
+.hide{display:none!important}
+.dotsep{color:var(--line); margin:0 6px}
+@media (max-width:420px){
+  .hero-nums{grid-template-columns:1fr 1fr 1fr; gap:6px}
+  .hero-num{padding:8px}
+  .hero-num .v{font-size:15px}
+  .grid.g4{grid-template-columns:1fr 1fr}
+  .stat{padding:11px 11px}
+  .stat .v{font-size:15.5px; letter-spacing:-.6px}
+}
+@media (min-width:860px){
+  body{font-size:15.5px}
+  .wrap{padding:4px 20px 40px}
+  .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="brand">🚗 차계부<span class="ver">v1.0.0</span></div>
+  <div class="top-actions">
+    <button type="button" class="sync-chip" id="syncChip" data-s="local" title="클라우드 동기화 상태">
+      <span class="dot"></span><span id="syncText">로컬</span>
+    </button>
+    <button type="button" class="icon-btn" id="settingsBtn" aria-label="설정">⚙</button>
+  </div>
+</header>
+
+<div class="veh-bar" id="vehBar"></div>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button type="button" class="tab" role="tab" data-view="summary" aria-selected="true">요약</button>
+  <button type="button" class="tab" role="tab" data-view="fuel" aria-selected="false">주유</button>
+  <button type="button" class="tab" role="tab" data-view="maint" aria-selected="false">정비</button>
+  <button type="button" class="tab" role="tab" data-view="other" aria-selected="false">기타</button>
+  <button type="button" class="tab" role="tab" data-view="stats" aria-selected="false">통계</button>
+</nav>
+
+<div class="wrap">
+  <div id="alertBox"></div>
+  <section class="view active" data-view="summary" id="view-summary"></section>
+  <section class="view" data-view="fuel" id="view-fuel"></section>
+  <section class="view" data-view="maint" id="view-maint"></section>
+  <section class="view" data-view="other" id="view-other"></section>
+  <section class="view" data-view="stats" id="view-stats"></section>
+</div>
+
+<div class="backdrop" id="backdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-h">
+      <h3 id="sheetTitle">제목</h3>
+      <button type="button" class="x" id="sheetX" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-b" id="sheetBody"></div>
+    <div class="sheet-f" id="sheetFoot"></div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   🚗 차계부 v1.0.0 — 공용 상수·유틸·데이터 모델
+   ============================================================ */
+var APP = { name: '차계부', version: '1.0.0', domain: 'carLog' };
+
+/* 일정수첩·가계부와 같은 Supabase 프로젝트의 public.secretary_state 한 줄을 함께 쓴다. */
+var SUPABASE = {
+  URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
+  KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
+  TABLE: 'secretary_state'
+};
+var KEYS = { auth: 'carlog.auth.v1', data: 'carlog.data.v1' };
+
+/* 소모품 기본 프리셋 — 이름, 주기(km), 주기(개월) */
+var PRESETS = [
+  { key: 'engine-oil',      name: '엔진오일',        icon: '🛢️', km: 10000, months: 12 },
+  { key: 'oil-filter',      name: '오일필터',        icon: '🧰', km: 10000, months: 12 },
+  { key: 'air-filter',      name: '에어클리너',      icon: '🌬️', km: 30000, months: 24 },
+  { key: 'cabin-filter',    name: '에어컨 필터',     icon: '❄️', km: 15000, months: 12 },
+  { key: 'tire-rotation',   name: '타이어 위치교환', icon: '🔄', km: 10000, months: 12 },
+  { key: 'tire-replace',    name: '타이어 교체',     icon: '🛞', km: 50000, months: 60 },
+  { key: 'wiper',           name: '와이퍼',          icon: '🌧️', km: 0,     months: 12 },
+  { key: 'brake-pad',       name: '브레이크 패드',   icon: '🛑', km: 40000, months: 36 },
+  { key: 'brake-oil',       name: '브레이크 오일',   icon: '💧', km: 40000, months: 24 },
+  { key: 'transmission-oil',name: '미션오일',        icon: '⚙️', km: 60000, months: 48 },
+  { key: 'coolant',         name: '냉각수',          icon: '🌡️', km: 40000, months: 24 },
+  { key: 'spark-plug',      name: '점화플러그',      icon: '⚡', km: 40000, months: 48 },
+  { key: 'battery',         name: '배터리',          icon: '🔋', km: 0,     months: 48 }
+];
+/* 새 차량에 기본으로 넣어 두는 소모품 */
+var CORE_PRESETS = ['engine-oil', 'cabin-filter', 'tire-rotation', 'wiper', 'brake-oil', 'transmission-oil'];
+
+var OTHER_CATS = ['보험료', '자동차세', '하이패스/통행료', '주차비', '세차비', '수리/튜닝', '과태료', '기타'];
+var FUEL_TYPES = ['가솔린', '디젤', 'LPG', '하이브리드', '전기', '수소', '기타'];
+
+/* ------------------------------ 유틸 ------------------------------ */
+function $(sel, root){ return (root || document).querySelector(sel); }
+function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+function uid(prefix){
+  return (prefix || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function clone(v){ return v == null ? v : JSON.parse(JSON.stringify(v)); }
+function num(v){
+  if (v === null || v === undefined || v === '') return 0;
+  var n = (typeof v === 'number') ? v : parseFloat(String(v).replace(/[,\s원kmL]/g, ''));
+  return isFinite(n) ? n : 0;
+}
+function roundTo(v, d){
+  var p = Math.pow(10, d || 0);
+  return Math.round(v * p) / p;
+}
+function fmtInt(v){ return String(Math.round(num(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function won(v){ return fmtInt(v) + '원'; }
+function fmtNum(v, d){
+  if (v === null || v === undefined || v === '' || !isFinite(num(v))) return '-';
+  var n = roundTo(num(v), d == null ? 1 : d);
+  var s = String(n);
+  var parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+}
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function ymd(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function todayKey(){ return ymd(new Date()); }
+function parseKey(k){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(k || ''));
+  if (!m) return null;
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (isNaN(d.getTime())) return null;
+  return d;
+}
+function isDateKey(k){
+  var d = parseKey(k);
+  return !!(d && ymd(d) === k);
+}
+function addMonthsKey(k, months){
+  var d = parseKey(k); if (!d) return '';
+  var day = d.getDate();
+  var lastDay = new Date(d.getFullYear(), d.getMonth() + months + 1, 0).getDate();
+  var nd = new Date(d.getFullYear(), d.getMonth() + months, Math.min(day, lastDay));
+  return ymd(nd);
+}
+function daysBetween(fromKey, toKey){
+  var a = parseKey(fromKey), b = parseKey(toKey);
+  if (!a || !b) return null;
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+function monthKey(k){ return String(k || '').slice(0, 7); }
+function monthLabel(ym){
+  if (!/^\d{4}-\d{2}$/.test(String(ym))) return ym || '';
+  return ym.slice(0, 4) + '년 ' + Number(ym.slice(5, 7)) + '월';
+}
+function dayLabel(k){
+  var d = parseKey(k);
+  if (!d) return esc(k || '');
+  var w = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+  return (d.getMonth() + 1) + '/' + d.getDate() + '(' + w + ')';
+}
+function nowIso(){ return new Date().toISOString(); }
+function timeLabel(iso){
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function byDateDesc(a, b){
+  var da = String(a.date || ''), db = String(b.date || '');
+  if (da !== db) return da < db ? 1 : -1;
+  var ca = String(a.createdAt || a.id || ''), cb = String(b.createdAt || b.id || '');
+  return ca < cb ? 1 : (ca > cb ? -1 : 0);
+}
+function sumOf(list, fn){ var s = 0; for (var i = 0; i < list.length; i++) s += num(fn ? fn(list[i]) : list[i]); return s; }
+function plural(n, unit){ return fmtInt(n) + unit; }
+
+/* ------------------------------ 데이터 모델 ------------------------------ */
+function emptyDomain(){
+  return {
+    version: 1,
+    vehicles: [],
+    activeVehicleId: '',
+    fuelLogs: [],
+    maintItems: [],
+    maintLogs: [],
+    otherCosts: [],
+    eventLinks: [],
+    meta: { updatedAt: '' }
+  };
+}
+function normalizeVehicle(v){
+  if (!v || typeof v !== 'object') return null;
+  var name = String(v.name || '').trim();
+  if (!name) return null;
+  return {
+    id: String(v.id || uid('v')),
+    name: name.slice(0, 40),
+    model: String(v.model || '').slice(0, 60),
+    fuelType: String(v.fuelType || '').slice(0, 20),
+    plate: String(v.plate || '').slice(0, 20),
+    odometer: Math.max(0, num(v.odometer)),
+    memo: String(v.memo || '').slice(0, 200),
+    createdAt: String(v.createdAt || nowIso())
+  };
+}
+function normalizeFuel(l){
+  if (!l || typeof l !== 'object') return null;
+  var date = isDateKey(l.date) ? String(l.date) : '';
+  if (!date) return null;
+  var liters = Math.max(0, num(l.liters));
+  var price = Math.max(0, num(l.pricePerL));
+  var amount = Math.max(0, num(l.amount));
+  if (!amount && liters && price) amount = Math.round(liters * price);
+  if (!liters && amount && price) liters = roundTo(amount / price, 2);
+  if (!price && amount && liters) price = roundTo(amount / liters, 2);
+  return {
+    id: String(l.id || uid('f')),
+    vehicleId: String(l.vehicleId || ''),
+    date: date,
+    amount: Math.round(amount),
+    pricePerL: roundTo(price, 2),
+    liters: roundTo(liters, 2),
+    odometer: Math.max(0, num(l.odometer)),
+    full: l.full === true,
+    station: String(l.station || '').slice(0, 60),
+    memo: String(l.memo || '').slice(0, 200),
+    createdAt: String(l.createdAt || nowIso())
+  };
+}
+function normalizeMaintItem(m){
+  if (!m || typeof m !== 'object') return null;
+  var name = String(m.name || '').trim();
+  if (!name) return null;
+  return {
+    id: String(m.id || uid('m')),
+    vehicleId: String(m.vehicleId || ''),
+    presetKey: String(m.presetKey || ''),
+    icon: String(m.icon || '🔧').slice(0, 8),
+    name: name.slice(0, 40),
+    intervalKm: Math.max(0, num(m.intervalKm)),
+    intervalMonths: Math.max(0, num(m.intervalMonths)),
+    startOdometer: Math.max(0, num(m.startOdometer)),
+    startDate: isDateKey(m.startDate) ? String(m.startDate) : '',
+    memo: String(m.memo || '').slice(0, 200),
+    createdAt: String(m.createdAt || nowIso())
+  };
+}
+function normalizeMaintLog(l){
+  if (!l || typeof l !== 'object') return null;
+  var date = isDateKey(l.date) ? String(l.date) : '';
+  if (!date) return null;
+  return {
+    id: String(l.id || uid('ml')),
+    vehicleId: String(l.vehicleId || ''),
+    itemId: String(l.itemId || ''),
+    date: date,
+    odometer: Math.max(0, num(l.odometer)),
+    cost: Math.max(0, num(l.cost)),
+    shop: String(l.shop || '').slice(0, 60),
+    memo: String(l.memo || '').slice(0, 200),
+    createdAt: String(l.createdAt || nowIso())
+  };
+}
+function normalizeOther(l){
+  if (!l || typeof l !== 'object') return null;
+  var date = isDateKey(l.date) ? String(l.date) : '';
+  if (!date) return null;
+  return {
+    id: String(l.id || uid('o')),
+    vehicleId: String(l.vehicleId || ''),
+    date: date,
+    category: String(l.category || '기타').slice(0, 20),
+    amount: Math.max(0, num(l.amount)),
+    memo: String(l.memo || '').slice(0, 200),
+    createdAt: String(l.createdAt || nowIso())
+  };
+}
+function normalizeDomain(raw){
+  var base = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? clone(raw) : {};
+  var d = emptyDomain();
+  /* 이 앱이 모르는 키(다른 버전이 적어 둔 값)는 그대로 살린다 */
+  for (var k in base){
+    if (!Object.prototype.hasOwnProperty.call(base, k)) continue;
+    if (['vehicles','fuelLogs','maintItems','maintLogs','otherCosts','eventLinks','meta','activeVehicleId','version'].indexOf(k) < 0) d[k] = base[k];
+  }
+  var seen = {};
+  (Array.isArray(base.vehicles) ? base.vehicles : []).forEach(function(v){
+    var nv = normalizeVehicle(v);
+    if (nv && !seen[nv.id]){ seen[nv.id] = 1; d.vehicles.push(nv); }
+  });
+  var vids = {};
+  d.vehicles.forEach(function(v){ vids[v.id] = 1; });
+  var fallbackV = d.vehicles.length ? d.vehicles[0].id : '';
+  function vid(id){ var s = String(id || ''); return vids[s] ? s : fallbackV; }
+  (Array.isArray(base.fuelLogs) ? base.fuelLogs : []).forEach(function(l){
+    var n = normalizeFuel(l); if (!n) return; n.vehicleId = vid(n.vehicleId); d.fuelLogs.push(n);
+  });
+  (Array.isArray(base.maintItems) ? base.maintItems : []).forEach(function(m){
+    var n = normalizeMaintItem(m); if (!n) return; n.vehicleId = vid(n.vehicleId); d.maintItems.push(n);
+  });
+  (Array.isArray(base.maintLogs) ? base.maintLogs : []).forEach(function(l){
+    var n = normalizeMaintLog(l); if (!n) return; n.vehicleId = vid(n.vehicleId); d.maintLogs.push(n);
+  });
+  (Array.isArray(base.otherCosts) ? base.otherCosts : []).forEach(function(l){
+    var n = normalizeOther(l); if (!n) return; n.vehicleId = vid(n.vehicleId); d.otherCosts.push(n);
+  });
+  (Array.isArray(base.eventLinks) ? base.eventLinks : []).forEach(function(e){
+    if (!e || typeof e !== 'object') return;
+    d.eventLinks.push({
+      id: String(e.id || uid('el')),
+      itemId: String(e.itemId || ''),
+      vehicleId: String(e.vehicleId || ''),
+      eventId: String(e.eventId || ''),
+      date: isDateKey(e.date) ? String(e.date) : '',
+      title: String(e.title || '').slice(0, 120),
+      createdAt: String(e.createdAt || nowIso())
+    });
+  });
+  if (base.meta && typeof base.meta === 'object'){
+    d.meta = clone(base.meta);
+    d.meta.updatedAt = String(base.meta.updatedAt || '');
+  }
+  d.version = 1;
+  d.activeVehicleId = vids[String(base.activeVehicleId || '')] ? String(base.activeVehicleId) : fallbackV;
+  return d;
+}
+
+/* ------------------------------ 계산 코어 ------------------------------ */
+/* 주유 목록을 주행거리(같으면 날짜) 순으로 정렬 — 연비는 이 순서로 계산한다. */
+function sortFuel(logs){
+  return (logs || []).slice().sort(function(a, b){
+    var d = num(a.odometer) - num(b.odometer);
+    if (d) return d;
+    return String(a.date || '').localeCompare(String(b.date || ''));
+  });
+}
+/* 주유 기록별 구간 주행거리·실연비 + 전체 누적 연비.
+   - 구간 실연비는 '직전 주유와 이번 주유가 모두 가득 주유'일 때만 계산한다(표준 full-to-full).
+   - 누적 연비 = (마지막 주행거리 − 첫 주행거리) ÷ (첫 주유를 뺀 주유량 합). */
+function fuelStats(fuelLogs){
+  var list = sortFuel(fuelLogs);
+  var rows = [], byId = {};
+  for (var i = 0; i < list.length; i++){
+    var it = list[i];
+    var prev = i > 0 ? list[i - 1] : null;
+    var dist = prev ? (num(it.odometer) - num(prev.odometer)) : null;
+    var valid = !!(prev && it.full === true && prev.full === true && dist != null && dist > 0 && num(it.liters) > 0);
+    var row = {
+      id: it.id, date: it.date, odometer: num(it.odometer),
+      liters: num(it.liters), amount: num(it.amount), pricePerL: num(it.pricePerL),
+      full: it.full === true, distance: dist, kmPerL: valid ? dist / num(it.liters) : null, valid: valid
+    };
+    rows.push(row); byId[row.id] = row;
+  }
+  var total = { count: list.length, amount: 0, liters: 0, distance: 0, kmPerL: null, costPerKm: null, firstOdo: null, lastOdo: null };
+  if (list.length){
+    total.amount = sumOf(list, function(l){ return num(l.amount); });
+    total.liters = sumOf(list, function(l){ return num(l.liters); });
+    total.firstOdo = num(list[0].odometer);
+    total.lastOdo = num(list[list.length - 1].odometer);
+    total.distance = Math.max(0, total.lastOdo - total.firstOdo);
+    var afterFirst = sumOf(list.slice(1), function(l){ return num(l.liters); });
+    if (list.length >= 2 && afterFirst > 0 && total.distance > 0) total.kmPerL = total.distance / afterFirst;
+    if (total.distance > 0) total.costPerKm = total.amount / total.distance;
+  }
+  return { rows: rows, byId: byId, total: total };
+}
+/* 월별 주유 통계 — [{ym, count, amount, liters, distance, kmPerL}] (최근 달부터) */
+function fuelMonthly(fuelLogs){
+  var map = {}, order = [];
+  sortFuel(fuelLogs).forEach(function(l){
+    var ym = monthKey(l.date);
+    if (!map[ym]){ map[ym] = { ym: ym, logs: [] }; order.push(ym); }
+    map[ym].logs.push(l);
+  });
+  return order.sort().reverse().map(function(ym){
+    var logs = map[ym].logs;
+    var st = fuelStats(logs);
+    return {
+      ym: ym, count: logs.length,
+      amount: st.total.amount, liters: st.total.liters,
+      distance: st.total.distance, kmPerL: st.total.kmPerL
+    };
+  });
+}
+/* 소모품 교체 상태 — 기준(마지막 교체 기록, 없으면 항목의 기준점)에서 주기만큼 더한 값과
+   차량 현재 주행거리·오늘 날짜를 비교한다. 상태: ok(정상) / soon(임박) / due(교체 필요) */
+function maintStatus(item, maintLogs, vehicle, today){
+  var t = today || todayKey();
+  var mine = (maintLogs || []).filter(function(l){ return l.itemId === item.id; }).sort(function(a, b){
+    var da = String(a.date || ''), db = String(b.date || '');
+    if (da !== db) return da < db ? -1 : 1;
+    return num(a.odometer) - num(b.odometer);
+  });
+  var last = mine.length ? mine[mine.length - 1] : null;
+  var baseKm = last ? num(last.odometer) : num(item.startOdometer);
+  var baseDate = last ? last.date : (isDateKey(item.startDate) ? item.startDate : t);
+  var curKm = num(vehicle && vehicle.odometer);
+  var iKm = num(item.intervalKm), iMo = num(item.intervalMonths);
+  var nextKm = iKm > 0 ? baseKm + iKm : null;
+  var nextDate = iMo > 0 ? addMonthsKey(baseDate, iMo) : null;
+  var remainKm = nextKm != null ? nextKm - curKm : null;
+  var remainDays = nextDate != null ? daysBetween(t, nextDate) : null;
+  var soonKm = iKm > 0 ? Math.max(500, Math.round(iKm * 0.1)) : 0;
+  var status = 'ok';
+  if ((remainKm != null && remainKm <= 0) || (remainDays != null && remainDays <= 0)) status = 'due';
+  else if ((remainKm != null && remainKm <= soonKm) || (remainDays != null && remainDays <= 30)) status = 'soon';
+  var usedKm = iKm > 0 ? (curKm - baseKm) / iKm : null;
+  var usedDays = null;
+  if (iMo > 0 && nextDate){
+    var span = daysBetween(baseDate, nextDate) || 1;
+    usedDays = (span - (remainDays == null ? span : remainDays)) / span;
+  }
+  var progress = 0;
+  if (usedKm != null) progress = Math.max(progress, usedKm);
+  if (usedDays != null) progress = Math.max(progress, usedDays);
+  return {
+    itemId: item.id, last: last, logs: mine, baseKm: baseKm, baseDate: baseDate,
+    nextKm: nextKm, nextDate: nextDate, remainKm: remainKm, remainDays: remainDays,
+    status: status, progress: Math.max(0, progress)
+  };
+}
+function statusLabel(s){ return s === 'due' ? '교체 필요' : (s === 'soon' ? '임박' : '정상'); }
+function statusRank(s){ return s === 'due' ? 0 : (s === 'soon' ? 1 : 2); }
+/* 유지비 합계 — opts {vehicleId:''|id, month:'YYYY-MM', year:'YYYY'} */
+function costSummary(data, opts){
+  opts = opts || {};
+  var vId = opts.vehicleId || '';
+  var ym = opts.month || '';
+  var year = opts.year || '';
+  function inScope(r){
+    if (vId && r.vehicleId !== vId) return false;
+    var d = String(r.date || '');
+    if (ym && d.slice(0, 7) !== ym) return false;
+    if (year && d.slice(0, 4) !== year) return false;
+    return true;
+  }
+  var fuel = 0, liters = 0, maint = 0, other = 0, byCat = {}, counts = { fuel: 0, maint: 0, other: 0 };
+  (data.fuelLogs || []).forEach(function(l){
+    if (!inScope(l)) return;
+    fuel += num(l.amount); liters += num(l.liters); counts.fuel++;
+  });
+  (data.maintLogs || []).forEach(function(l){
+    if (!inScope(l)) return;
+    maint += num(l.cost); counts.maint++;
+  });
+  (data.otherCosts || []).forEach(function(l){
+    if (!inScope(l)) return;
+    var c = l.category || '기타';
+    other += num(l.amount); counts.other++;
+    byCat[c] = (byCat[c] || 0) + num(l.amount);
+  });
+  return { fuel: fuel, liters: liters, maint: maint, other: other, total: fuel + maint + other, byCat: byCat, counts: counts };
+}
+/* 최근 기록(주유·정비·기타)을 한 줄씩 섞어 보여 주기 위한 목록 */
+function allRecords(data, vehicleId){
+  var out = [];
+  var vname = vehicleNameMap(data);
+  (data.fuelLogs || []).forEach(function(l){
+    if (vehicleId && l.vehicleId !== vehicleId) return;
+    out.push({ type: 'fuel', id: l.id, date: l.date, amount: num(l.amount), ref: l,
+      title: (l.station ? l.station : '주유') + (l.full ? ' · 가득' : ''),
+      meta: fmtNum(l.liters, 2) + 'L · ' + fmtInt(l.odometer) + 'km', vehicle: vname[l.vehicleId] || '' });
+  });
+  (data.maintLogs || []).forEach(function(l){
+    if (vehicleId && l.vehicleId !== vehicleId) return;
+    var item = (data.maintItems || []).filter(function(m){ return m.id === l.itemId; })[0];
+    out.push({ type: 'maint', id: l.id, date: l.date, amount: num(l.cost), ref: l,
+      title: item ? item.name : '정비', meta: fmtInt(l.odometer) + 'km' + (l.shop ? ' · ' + l.shop : ''),
+      vehicle: vname[l.vehicleId] || '' });
+  });
+  (data.otherCosts || []).forEach(function(l){
+    if (vehicleId && l.vehicleId !== vehicleId) return;
+    out.push({ type: 'other', id: l.id, date: l.date, amount: num(l.amount), ref: l,
+      title: l.category, meta: l.memo || '', vehicle: vname[l.vehicleId] || '' });
+  });
+  return out.sort(byDateDesc);
+}
+function vehicleNameMap(data){
+  var map = {};
+  (data.vehicles || []).forEach(function(v){ map[v.id] = v.name; });
+  return map;
+}
+/* 가계부(ledger) 호환 내보내기 — 가계부가 쓰는 {date, type, category, method, account, amount, memo} 에
+   차계부 필드(subCategory·vehicleName·source)를 더한다. 분류는 가계부 기본 분류 '교통/차량'. */
+function ledgerRows(data){
+  var rows = [];
+  var vmap = vehicleNameMap(data);
+  (data.fuelLogs || []).forEach(function(l){
+    var memo = ['주유', l.station, l.memo].filter(function(x){ return x; }).join(' · ');
+    rows.push({
+      id: 'cl-f-' + l.id, date: l.date, amount: Math.round(num(l.amount)),
+      category: '교통/차량', subCategory: '주유', type: 'expense',
+      method: '', account: '', memo: memo,
+      vehicleName: vmap[l.vehicleId] || '', source: 'car-log'
+    });
+  });
+  (data.maintLogs || []).forEach(function(l){
+    var item = (data.maintItems || []).filter(function(m){ return m.id === l.itemId; })[0];
+    var memo = [item ? item.name : '정비', l.shop, l.memo].filter(function(x){ return x; }).join(' · ');
+    rows.push({
+      id: 'cl-m-' + l.id, date: l.date, amount: Math.round(num(l.cost)),
+      category: '교통/차량', subCategory: '정비', type: 'expense',
+      method: '', account: '', memo: memo,
+      vehicleName: vmap[l.vehicleId] || '', source: 'car-log'
+    });
+  });
+  (data.otherCosts || []).forEach(function(l){
+    rows.push({
+      id: 'cl-o-' + l.id, date: l.date, amount: Math.round(num(l.amount)),
+      category: '교통/차량', subCategory: l.category, type: 'expense',
+      method: '', account: '', memo: l.memo || l.category,
+      vehicleName: vmap[l.vehicleId] || '', source: 'car-log'
+    });
+  });
+  return rows.sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+}
+/* 일정 앱(secretary_state.data.events) 호환 이벤트 객체.
+   일정수첩 v1.29 의 sAddEvent 와 같은 필드 모양을 쓴다: time='' 이면 종일, reminder=시작 몇 분 전. */
+function makeEventObject(fields){
+  var f = fields || {};
+  var date = isDateKey(f.date) ? String(f.date) : todayKey();
+  var title = String(f.title || '').trim().slice(0, 120);
+  if (!title) title = '정비 일정';
+  var reminder = '';
+  if (f.reminder !== undefined && f.reminder !== null && f.reminder !== ''){
+    var r = Math.floor(num(f.reminder));
+    if (r >= 0 && r <= 43200) reminder = r;
+  }
+  return {
+    id: uid('ev'),
+    date: date,
+    time: /^\d{2}:\d{2}$/.test(String(f.time || '')) ? String(f.time) : '',
+    endDate: '',
+    title: title,
+    kind: 'personal',
+    memo: String(f.memo || '').slice(0, 300),
+    important: false,
+    done: false,
+    reminder: reminder,
+    createdAt: nowIso(),
+    recurring: '',
+    googleRecurringId: ''
+  };
+}
+
+/* 테스트·디버그용 노출 */
+window.__carCore = {
+  fuelStats: fuelStats, fuelMonthly: fuelMonthly, maintStatus: maintStatus,
+  costSummary: costSummary, ledgerRows: ledgerRows, makeEventObject: makeEventObject,
+  addMonthsKey: addMonthsKey, daysBetween: daysBetween, normalizeDomain: normalizeDomain,
+  sortFuel: sortFuel, allRecords: allRecords
+};
+/* ============================================================
+   앱 상태 · 저장 · 클라우드 동기화
+   - 원격 secretary_state.data 를 먼저 읽어 깊은 복사한 뒤 data.carLog 만 바꾼다.
+   - events/todos/memos/ledger 등 다른 앱 영역은 건드리지 않는다.
+   ============================================================ */
+var state = {
+  data: emptyDomain(),
+  view: 'summary',
+  dirty: false,
+  syncStatus: 'local',
+  session: null,
+  lastSyncAt: '',
+  lastError: '',
+  busy: false,
+  year: String(new Date().getFullYear()),
+  statsVehicleId: '',
+  pushTimer: null,
+  pullTimer: null
+};
+
+function hasAnyData(d){
+  return !!(d && ((d.vehicles || []).length || (d.fuelLogs || []).length || (d.maintLogs || []).length || (d.otherCosts || []).length));
+}
+function readLocalDomain(){
+  try{
+    var raw = localStorage.getItem(KEYS.data);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){ return null; }
+}
+function writeLocalDomain(d){
+  try{ localStorage.setItem(KEYS.data, JSON.stringify(d)); return true; }catch(e){ return false; }
+}
+function persistSession(){
+  try{
+    if (state.session) localStorage.setItem(KEYS.auth, JSON.stringify(state.session));
+    else localStorage.removeItem(KEYS.auth);
+  }catch(e){}
+}
+function loadSession(){
+  try{
+    var raw = localStorage.getItem(KEYS.auth);
+    if (!raw) return null;
+    var s = JSON.parse(raw);
+    if (!s || !s.access_token || !s.user_id) return null;
+    return s;
+  }catch(e){ return null; }
+}
+function isLoggedIn(){ return !!(state.session && state.session.access_token && state.session.user_id); }
+
+/* 로컬 저장 — 수정 시각을 찍고 클라우드 업로드를 예약한다. */
+function saveDomain(opts){
+  var o = opts || {};
+  state.data.meta = state.data.meta && typeof state.data.meta === 'object' ? state.data.meta : {};
+  if (!o.keepStamp) state.data.meta.updatedAt = nowIso();
+  writeLocalDomain(state.data);
+  if (!o.keepStamp){
+    state.dirty = true;
+    schedulePush();
+  }
+}
+function schedulePush(){
+  if (!isLoggedIn()){ setSyncStatus('local'); return; }
+  if (state.pushTimer) clearTimeout(state.pushTimer);
+  state.pushTimer = setTimeout(function(){
+    state.pushTimer = null;
+    pushCarLog();
+  }, 900);
+}
+function setSyncStatus(s, err){
+  state.syncStatus = s;
+  if (err !== undefined) state.lastError = err || '';
+  var chip = $('#syncChip'), txt = $('#syncText');
+  if (!chip || !txt) return;
+  chip.setAttribute('data-s', s);
+  var labels = { local: '로컬', syncing: '동기화 중', synced: '동기화됨', error: '오류' };
+  var t = labels[s] || '로컬';
+  if (s === 'synced' && state.lastSyncAt) t = '동기화 ' + timeLabel(state.lastSyncAt);
+  txt.textContent = t;
+  chip.title = s === 'error' ? ('동기화 오류 — ' + (state.lastError || '잠시 뒤 다시 시도합니다')) :
+    (s === 'local' ? '이 기기에만 저장 중 — 클릭해서 로그인' : '클라우드와 같은 내용입니다');
+}
+
+/* ------------------------------ REST ------------------------------ */
+async function api(path, opts){
+  opts = opts || {};
+  var headers = { 'apikey': SUPABASE.KEY, 'Accept': 'application/json' };
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (opts.token) headers['Authorization'] = 'Bearer ' + opts.token;
+  if (opts.prefer) headers['Prefer'] = opts.prefer;
+  if (opts.headers){
+    for (var k in opts.headers){ if (Object.prototype.hasOwnProperty.call(opts.headers, k)) headers[k] = opts.headers[k]; }
+  }
+  var init = { method: opts.method || 'GET', headers: headers };
+  if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+  try{
+    var res = await fetch(SUPABASE.URL + path, init);
+    var txt = '';
+    try{ txt = await res.text(); }catch(e){ txt = ''; }
+    var data = null;
+    if (txt){ try{ data = JSON.parse(txt); }catch(e){ data = txt; } }
+    return { ok: !!res.ok, status: res.status, data: data, offline: false };
+  }catch(e){
+    return { ok: false, status: 0, data: null, offline: true };
+  }
+}
+function sessionFrom(data, prev){
+  data = data || {}; prev = prev || {};
+  if (!data.access_token) return null;
+  var user = data.user || {};
+  var expSec = Number(data.expires_at);
+  if (!expSec && data.expires_in) expSec = Math.round(Date.now() / 1000) + Number(data.expires_in);
+  return {
+    access_token: String(data.access_token),
+    refresh_token: String(data.refresh_token || prev.refresh_token || ''),
+    user_id: String(user.id || prev.user_id || ''),
+    email: String(user.email || prev.email || ''),
+    expires_at: expSec ? expSec * 1000 : Date.now() + 3300000,
+    last_synced_at: prev.last_synced_at || null
+  };
+}
+function authErrorMessage(res){
+  var d = res && res.data;
+  var msg = (!d || typeof d === 'string') ? String(d || '') : String(d.error_description || d.msg || d.message || d.error || '');
+  var m = msg.toLowerCase();
+  if (res && res.offline) return '인터넷 연결을 확인해 주세요.';
+  if (res && res.status === 429 || m.indexOf('rate limit') >= 0) return '메일 발송 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.';
+  if (m.indexOf('invalid login') >= 0 || m.indexOf('invalid credentials') >= 0) return '이메일 또는 비밀번호가 맞지 않아요.';
+  if (m.indexOf('email not confirmed') >= 0) return '아직 이메일 인증이 안 됐어요. 메일함의 인증 링크를 먼저 눌러 주세요.';
+  if (m.indexOf('signups not allowed') >= 0 || m.indexOf('signup is disabled') >= 0) return '이 서버에서는 새 가입을 받지 않아요. 쓰던 계정으로 로그인해 주세요.';
+  if (m.indexOf('invalid email') >= 0 || m.indexOf('unable to validate email') >= 0) return '이메일 주소를 다시 확인해 주세요.';
+  if (m.indexOf('at least 6') >= 0) return '비밀번호는 6자 이상이어야 해요.';
+  if (m.indexOf('user already registered') >= 0) return '이미 가입된 이메일이에요. 로그인해 주세요.';
+  return msg ? ('로그인에 실패했어요 (' + res.status + ')') : '잠시 뒤 다시 시도해 주세요.';
+}
+async function ensureToken(force){
+  var s = state.session;
+  if (!s || !s.access_token) throw { code: 'no-session' };
+  var stale = !s.expires_at || (s.expires_at - Date.now() < 60000);
+  if (!stale && !force) return s.access_token;
+  if (!s.refresh_token) throw { code: 'no-refresh' };
+  var res = await api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
+  if (!res.ok || !res.data || !res.data.access_token){
+    if (res.status === 400 || res.status === 401){ state.session = null; persistSession(); setSyncStatus('local'); }
+    throw { code: 'refresh-failed', status: res.status, offline: res.offline };
+  }
+  var next = sessionFrom(res.data, s);
+  if (!next) throw { code: 'refresh-failed' };
+  state.session = next; persistSession();
+  return next.access_token;
+}
+async function authApi(path, opts){
+  opts = opts || {};
+  var token = await ensureToken();
+  opts.token = token;
+  var res = await api(path, opts);
+  if (res.status === 401){
+    try{
+      token = await ensureToken(true);
+      opts.token = token;
+      res = await api(path, opts);
+    }catch(e){}
+  }
+  return res;
+}
+
+/* 현재 계정의 secretary_state 한 줄 읽기 */
+async function readRemoteRow(){
+  var res = await authApi('/rest/v1/' + SUPABASE.TABLE + '?user_id=eq.' + encodeURIComponent(state.session.user_id) + '&select=data,updated_at');
+  if (!res.ok) throw { code: 'read-failed', status: res.status, offline: res.offline };
+  var rows = Array.isArray(res.data) ? res.data : [];
+  return rows.length && rows[0] ? { data: rows[0].data, updated_at: rows[0].updated_at } : null;
+}
+async function writeRemoteRow(fullData, stamp){
+  var res = await authApi('/rest/v1/' + SUPABASE.TABLE + '?on_conflict=user_id', {
+    method: 'POST',
+    prefer: 'resolution=merge-duplicates,return=representation',
+    body: { user_id: state.session.user_id, data: fullData, updated_at: stamp }
+  });
+  if (!res.ok) throw { code: 'write-failed', status: res.status, offline: res.offline };
+  return res.data;
+}
+/* 원격 문서를 읽어 → 깊은 복사 → mutator 로 필요한 영역만 바꿔 → 저장. */
+async function writeRemote(mutator){
+  if (!isLoggedIn()) throw { code: 'no-session' };
+  var row = await readRemoteRow();
+  var base = (row && row.data && typeof row.data === 'object' && !Array.isArray(row.data)) ? clone(row.data) : {};
+  var info = (await mutator(base)) || {};
+  if (info.abort) return info;
+  var stamp = nowIso();
+  if (base.meta && typeof base.meta === 'object') base.meta.updatedAt = stamp;
+  await writeRemoteRow(base, stamp);
+  state.lastSyncAt = stamp;
+  if (state.session){ state.session.last_synced_at = stamp; persistSession(); }
+  return info;
+}
+
+/* carLog 영역만 올리기 */
+async function pushCarLog(){
+  if (!isLoggedIn()){ setSyncStatus('local'); return { code: 'no-session' }; }
+  if (state.busy) return { code: 'busy' };
+  state.busy = true;
+  setSyncStatus('syncing');
+  try{
+    await writeRemote(async function(base){
+      base.carLog = clone(state.data);
+    });
+    state.dirty = false;
+    setSyncStatus('synced', '');
+    renderSyncOnly();
+    return { ok: true };
+  }catch(err){
+    setSyncStatus(err && err.offline ? 'error' : 'error', err && err.offline ? '인터넷 연결을 확인해 주세요' : ('동기화 실패 (' + ((err && err.status) || err.code) + ')'));
+    renderSyncOnly();
+    return err || { code: 'push-failed' };
+  }finally{
+    state.busy = false;
+  }
+}
+/* 클라우드 → 이 기기. 로그인 직후·주기적으로 부른다. */
+async function pullCarLog(){
+  if (!isLoggedIn()) return { code: 'no-session' };
+  if (state.busy) return { code: 'busy' };
+  state.busy = true;
+  setSyncStatus('syncing');
+  try{
+    var row = await readRemoteRow();
+    var remote = row && row.data && row.data.carLog ? normalizeDomain(row.data.carLog) : null;
+    var localStamp = (state.data.meta && state.data.meta.updatedAt) || '';
+    var remoteStamp = remote && remote.meta ? (remote.meta.updatedAt || '') : '';
+    if (state.dirty){
+      state.busy = false;
+      var r = await pushCarLog();
+      return r;
+    }
+    if (remote && hasAnyData(remote) && (!hasAnyData(state.data) || remoteStamp > localStamp)){
+      state.data = remote;
+      state.dirty = false;
+      saveDomain({ keepStamp: true });
+      if (state.session){ state.session.last_synced_at = state.lastSyncAt || state.session.last_synced_at; persistSession(); }
+      setSyncStatus('synced', '');
+      renderAll();
+      return { ok: true, adopted: true };
+    }
+    if (!remote && hasAnyData(state.data)){
+      state.busy = false;
+      return await pushCarLog();
+    }
+    state.lastSyncAt = (row && row.updated_at) || state.lastSyncAt;
+    setSyncStatus('synced', '');
+    renderSyncOnly();
+    return { ok: true };
+  }catch(err){
+    setSyncStatus('error', err && err.offline ? '인터넷 연결을 확인해 주세요' : ('동기화 실패 (' + ((err && err.status) || err.code) + ')'));
+    renderSyncOnly();
+    return err || { code: 'pull-failed' };
+  }finally{
+    state.busy = false;
+  }
+}
+async function syncNow(){
+  if (!isLoggedIn()){ setSyncStatus('local'); return { code: 'no-session' }; }
+  if (state.dirty) return await pushCarLog();
+  return await pullCarLog();
+}
+function startAutoSync(){
+  if (state.pullTimer) clearInterval(state.pullTimer);
+  state.pullTimer = setInterval(function(){
+    if (!isLoggedIn() || document.hidden) return;
+    if (state.dirty || state.busy) return;
+    pullCarLog();
+  }, 20000);
+}
+
+/* 로그인 · 가입 · 로그아웃 */
+async function signIn(email, password){
+  var res = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: password } });
+  if (!res.ok) throw { code: 'auth-failed', message: authErrorMessage(res) };
+  var next = sessionFrom(res.data, null);
+  if (!next) throw { code: 'bad-response', message: '로그인 응답을 읽지 못했어요.' };
+  state.session = next; persistSession();
+  setSyncStatus('syncing');
+  await pullCarLog();
+  return { email: next.email };
+}
+async function signUp(email, password){
+  var res = await api('/auth/v1/signup', { method: 'POST', body: { email: email, password: password } });
+  if (!res.ok) throw { code: 'signup-failed', message: authErrorMessage(res) };
+  var next = sessionFrom(res.data, null);
+  if (next){
+    state.session = next; persistSession();
+    setSyncStatus('syncing');
+    await pullCarLog();
+    return { needsConfirm: false, email: next.email };
+  }
+  var u = (res.data && res.data.user) || {};
+  return { needsConfirm: true, email: String(u.email || email), already: Array.isArray(u.identities) && u.identities.length === 0 };
+}
+function signOutLocal(){
+  state.session = null; persistSession();
+  state.dirty = false;
+  setSyncStatus('local');
+}
+
+/* ============================================================
+   화면 그리기
+   ============================================================ */
+function activeVehicle(){
+  var list = state.data.vehicles || [];
+  return list.filter(function(v){ return v.id === state.data.activeVehicleId; })[0] || list[0] || null;
+}
+function vehicleById(id){
+  return (state.data.vehicles || []).filter(function(v){ return v.id === id; })[0] || null;
+}
+function fuelOf(vehicleId){ return (state.data.fuelLogs || []).filter(function(l){ return l.vehicleId === vehicleId; }); }
+function maintLogsOf(vehicleId){ return (state.data.maintLogs || []).filter(function(l){ return l.vehicleId === vehicleId; }); }
+function otherOf(vehicleId){ return (state.data.otherCosts || []).filter(function(l){ return l.vehicleId === vehicleId; }); }
+function maintItemsOf(vehicleId){ return (state.data.maintItems || []).filter(function(m){ return m.vehicleId === vehicleId; }); }
+function itemsStatus(vehicle){
+  if (!vehicle) return [];
+  var today = todayKey();
+  return maintItemsOf(vehicle.id).map(function(item){
+    var s = maintStatus(item, state.data.maintLogs, vehicle, today);
+    s.item = item;
+    return s;
+  }).sort(function(a, b){
+    var r = statusRank(a.status) - statusRank(b.status);
+    if (r) return r;
+    var ka = a.remainKm == null ? 1e9 : a.remainKm;
+    var kb = b.remainKm == null ? 1e9 : b.remainKm;
+    if (ka !== kb) return ka - kb;
+    var da = a.remainDays == null ? 1e9 : a.remainDays;
+    var db = b.remainDays == null ? 1e9 : b.remainDays;
+    return da - db;
+  });
+}
+function remainText(s){
+  var parts = [];
+  if (s.remainKm != null){
+    parts.push(s.remainKm > 0 ? ('남은 ' + fmtInt(s.remainKm) + 'km') : (fmtInt(-s.remainKm) + 'km 초과'));
+  }
+  if (s.remainDays != null){
+    parts.push(s.remainDays >= 0 ? ('D-' + fmtInt(s.remainDays)) : ('D+' + fmtInt(-s.remainDays) + ' 지남'));
+  }
+  return parts.join(' · ');
+}
+function nextText(s){
+  var parts = [];
+  if (s.nextKm != null) parts.push(wonK(s.nextKm) + 'km');
+  if (s.nextDate != null) parts.push(s.nextDate);
+  return parts.join(' / ');
+}
+function wonK(n){ return fmtInt(n); }
+function badge(s){
+  var cls = s === 'due' ? 'due' : (s === 'soon' ? 'soon' : 'ok');
+  return '<span class="badge ' + cls + '">' + statusLabel(s) + '</span>';
+}
+
+/* ---------------- 머리말 · 차량 바 ---------------- */
+function renderVehBar(){
+  var el = $('#vehBar'); if (!el) return;
+  var list = state.data.vehicles || [];
+  var html = list.map(function(v){
+    var on = v.id === (activeVehicle() || {}).id;
+    return '<button type="button" class="veh-chip" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-act="pick-vehicle" data-id="' + esc(v.id) + '>' +
+      '<span class="nm">' + esc(v.name) + '</span>' +
+      (v.plate ? '<span class="pl">' + esc(v.plate) + '</span>' : '') +
+      '</button>';
+  }).join('');
+  html += '<button type="button" class="veh-chip veh-add" data-act="add-vehicle">＋ 차량</button>';
+  el.innerHTML = html;
+}
+function renderSyncOnly(){
+  setSyncStatus(state.syncStatus, state.lastError);
+}
+
+/* ---------------- 알림 배너 ---------------- */
+function renderAlert(){
+  var el = $('#alertBox'); if (!el) return;
+  var v = activeVehicle();
+  if (!v || state.view === 'maint'){ el.innerHTML = ''; return; }
+  var st = itemsStatus(v);
+  var due = st.filter(function(s){ return s.status === 'due'; });
+  var soon = st.filter(function(s){ return s.status === 'soon'; });
+  var list = due.concat(soon);
+  if (!list.length){ el.innerHTML = ''; return; }
+  var isDue = due.length > 0;
+  var top = list.slice(0, 3);
+  var badgeTxt = (due.length ? due.length + '건 필요' : '') + (due.length && soon.length ? ' · ' : '') + (soon.length ? soon.length + '건 임박' : '');
+  var html = '<div class="alert ' + (isDue ? 'due' : 'soon') + '" data-act="to-maint">' +
+    '<div class="alert-h">' + (isDue ? '⚠️ 교체할 때가 됐어요' : '⏰ 교체가 임박했어요') +
+    '<span class="badge ' + (isDue ? 'due' : 'soon') + '">' + badgeTxt + '</span>' +
+    '<button type="button" class="btn sm ghost" data-act="to-maint">정비 보기</button></div>' +
+    '<div class="alert-b">' + top.map(function(s){
+      return '<div class="alert-item"><span class="nm">' + esc(s.item.icon || '🔧') + ' ' + esc(s.item.name) + '</span>' +
+        '<span class="vv">' + esc(remainText(s) || '주기 미설정') + '</span></div>';
+    }).join('') + (list.length > top.length ? '<div class="alert-item"><span class="nm muted">외 ' + (list.length - top.length) + '개</span></div>' : '') +
+    '</div></div>';
+  el.innerHTML = html;
+}
+
+/* ---------------- 공통 조각 ---------------- */
+function statHtml(k, v, s, color){
+  return '<div class="stat"><div class="k">' + (color ? '<i style="background:' + color + '"></i>' : '') + esc(k) + '</div>' +
+    '<div class="v">' + v + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
+}
+function recordRowHtml(r, opts){
+  var o = opts || {};
+  var ico = r.type === 'fuel' ? 'fuel' : (r.type === 'maint' ? 'maint' : 'other');
+  var em = r.type === 'fuel' ? '⛽' : (r.type === 'maint' ? '🔧' : '🧾');
+  return '<div class="row tap" data-act="open-record" data-type="' + r.type + '" data-id="' + esc(r.id) + '">' +
+    '<div class="ico ' + ico + '">' + em + '</div>' +
+    '<div class="l"><div class="t">' + esc(r.title) + '</div>' +
+    '<div class="m">' + esc([dayLabel(r.date), r.meta, (o.showVehicle ? r.vehicle : '')].filter(function(x){ return x; }).join(' · ')) + '</div></div>' +
+    '<div class="r"><div class="amt">' + fmtInt(r.amount) + '<small>원</small></div>' +
+    (o.showLink ? ('<div class="sub2">' + esc(o.showLink) + '</div>') : '') + '</div></div>';
+}
+function emptyHtml(emoji, title, desc, actionLabel, action){
+  return '<div class="empty"><span class="e">' + emoji + '</span><div class="t">' + esc(title) + '</div>' +
+    '<div class="d">' + esc(desc) + '</div>' +
+    (actionLabel ? '<button type="button" class="btn primary" data-act="' + action + '">' + esc(actionLabel) + '</button>' : '') + '</div>';
+}
+function barsHtml(parts){
+  var total = 0;
+  parts.forEach(function(p){ total += Math.abs(num(p.value)); });
+  if (!total) return '<div class="empty" style="padding:16px 0 6px"><div class="d">이번 달 기록이 없어요</div></div>';
+  return '<div class="bars">' + parts.map(function(p){
+    var pct = Math.abs(num(p.value)) / total * 100;
+    return '<div class="bar-row"><span class="lb">' + esc(p.label) + '</span>' +
+      '<span class="tr"><span class="fl" style="width:' + Math.max(1, pct).toFixed(1) + '%;background:' + (p.color || 'var(--brand)') + '"></span></span>' +
+      '<span class="vl">' + fmtInt(p.value) + '원</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------------- 요약 ---------------- */
+function renderSummary(){
+  var el = $('#view-summary'); if (!el) return;
+  var v = activeVehicle();
+  if (!v){
+    el.innerHTML = '<div class="card">' + emptyHtml('🚗', '차량을 먼저 등록해 주세요', '차량을 등록하면 주유·정비·유지비를 차량별로 기록하고 실연비를 자동으로 계산해요.', '＋ 차량 등록', 'add-vehicle') + '</div>';
+    return;
+  }
+  var st = fuelStats(fuelOf(v.id));
+  var lastValid = null;
+  for (var i = st.rows.length - 1; i >= 0; i--){ if (st.rows[i].kmPerL != null){ lastValid = st.rows[i]; break; } }
+  var ym = monthKey(todayKey());
+  var cur = costSummary(state.data, { vehicleId: v.id, month: ym });
+  var prevYm = (function(){ var d = parseKey(ym + '-01'); d.setMonth(d.getMonth() - 1); return monthKey(ymd(d)); })();
+  var prev = costSummary(state.data, { vehicleId: v.id, month: prevYm });
+  var diff = cur.total - prev.total;
+  var diffTxt = prev.total > 0 ? ('지난달 대비 ' + (diff > 0 ? '+' : (diff < 0 ? '−' : '')) + fmtInt(Math.abs(diff)) + '원') : '지난달 기록 없음';
+
+  var html = '';
+  html += '<div class="hero">' +
+    '<div class="hero-top"><div style="min-width:0">' +
+      '<div class="hero-name">' + esc(v.name) + '</div>' +
+      '<div class="hero-sub">' + esc([v.model, v.fuelType, v.plate].filter(function(x){ return x; }).join(' · ') || '차량 정보 없음') + '</div>' +
+    '</div>' +
+    '<div class="hero-odo"><div class="k">현재 주행거리</div>' +
+      '<div class="v">' + fmtInt(v.odometer) + '<small>km</small></div>' +
+      '<button type="button" data-act="edit-odo">주행거리 수정</button></div></div>' +
+    '<div class="hero-nums">' +
+      '<div class="hero-num"><div class="k">최근 실연비</div><div class="v">' + (lastValid ? fmtNum(lastValid.kmPerL, 1) + '<small>km/L</small>' : '-') + '</div></div>' +
+      '<div class="hero-num"><div class="k">누적 연비</div><div class="v">' + (st.total.kmPerL != null ? fmtNum(st.total.kmPerL, 1) + '<small>km/L</small>' : '-') + '</div></div>' +
+      '<div class="hero-num"><div class="k">1km 주행비용</div><div class="v">' + (st.total.costPerKm != null ? fmtInt(st.total.costPerKm) + '<small>원</small>' : '-') + '</div></div>' +
+    '</div></div>';
+
+  html += '<div class="sec-title">' + monthLabel(ym) + ' 유지비' + '<span class="hint muted" style="margin-left:auto;font-weight:600">' + esc(diffTxt) + '</span></div>';
+  html += '<div class="grid g4">' +
+    statHtml('주유', fmtInt(cur.fuel) + '<small>원</small>', cur.counts.fuel + '회 · ' + fmtNum(cur.liters, 1) + 'L', 'var(--fuel)') +
+    statHtml('정비', fmtInt(cur.maint) + '<small>원</small>', cur.counts.maint + '건', 'var(--maint)') +
+    statHtml('기타', fmtInt(cur.other) + '<small>원</small>', cur.counts.other + '건', 'var(--other)') +
+    statHtml('합계', fmtInt(cur.total) + '<small>원</small>', '', 'var(--brand)') +
+    '</div>';
+
+  var parts = [
+    { label: '주유', value: cur.fuel, color: 'var(--fuel)' },
+    { label: '정비', value: cur.maint, color: 'var(--maint)' },
+    { label: '기타', value: cur.other, color: 'var(--other)' }
+  ];
+  html += '<div class="card mt12"><div class="card-h"><h3>이번 달 비중</h3><span class="hint">' + fmtInt(cur.total) + '원</span></div><div class="card-b">' + barsHtml(parts) + '</div></div>';
+
+  var recs = allRecords(state.data, v.id).slice(0, 5);
+  html += '<div class="card"><div class="card-h"><h3>최근 기록</h3>' +
+    '<button type="button" class="btn sm ghost" style="margin-left:auto" data-act="view-all">전체</button></div>' +
+    '<div class="card-b">' + (recs.length ? '<div class="list">' + recs.map(function(r){ return recordRowHtml(r); }).join('') + '</div>' :
+      '<div class="empty" style="padding:14px 0 6px"><div class="d">아직 기록이 없어요. 주유 기록부터 남겨 보세요.</div>' +
+      '<div class="btn-row" style="justify-content:center;margin-top:10px"><button type="button" class="btn primary sm" data-act="add-fuel">⛽ 주유 기록</button>' +
+      '<button type="button" class="btn ghost sm" data-act="add-other">🧾 기타 비용</button></div></div>') + '</div></div>';
+  el.innerHTML = html;
+}
+
+/* ---------------- 주유 ---------------- */
+function renderFuel(){
+  var el = $('#view-fuel'); if (!el) return;
+  var v = activeVehicle();
+  if (!v){ el.innerHTML = '<div class="card">' + emptyHtml('🚗', '차량을 먼저 등록해 주세요', '주유 기록은 차량별로 쌓여요.', '＋ 차량 등록', 'add-vehicle') + '</div>'; return; }
+  var logs = fuelOf(v.id);
+  var st = fuelStats(logs);
+  var ym = monthKey(todayKey());
+  var cur = costSummary(state.data, { vehicleId: v.id, month: ym });
+  var avgPrice = cur.liters > 0 ? cur.fuel / cur.liters : 0;
+  var html = '';
+  html += '<div class="card"><div class="card-h"><h3>이번 달 주유</h3><span class="hint">' + monthLabel(ym) + '</span></div><div class="card-b">' +
+    '<div class="grid g3">' +
+      statHtml('주유 횟수', cur.counts.fuel + '<small>회</small>') +
+      statHtml('주유량', fmtNum(cur.liters, 1) + '<small>L</small>') +
+      statHtml('주유비', fmtInt(cur.fuel) + '<small>원</small>') +
+    '</div>' +
+    '<div class="btn-row mt12"><button type="button" class="btn primary" data-act="add-fuel">＋ 주유 기록</button></div>' +
+    (cur.liters > 0 ? '<div class="field help" style="margin-top:8px">이번 달 평균 단가 <b>' + fmtInt(avgPrice) + '원/L</b></div>' : '') +
+    '</div></div>';
+  html += '<div class="card"><div class="card-h"><h3>누적</h3><span class="hint">' + st.total.count + '회 기록</span></div><div class="card-b"><div class="grid g3">' +
+    statHtml('주유 구간 거리', fmtInt(st.total.distance) + '<small>km</small>', st.total.count > 1 ? ('첫 ' + fmtInt(st.total.firstOdo) + ' → ' + fmtInt(st.total.lastOdo) + 'km') : '기록 2회부터 계산') +
+    statHtml('누적 연비', st.total.kmPerL != null ? fmtNum(st.total.kmPerL, 1) + '<small>km/L</small>' : '-') +
+    statHtml('1km 주행비용', st.total.costPerKm != null ? fmtInt(st.total.costPerKm) + '<small>원</small>' : '-') +
+    '</div></div></div>';
+
+  var rows = logs.slice().sort(byDateDesc);
+  html += '<div class="sec-title">주유 기록<span class="hint muted" style="margin-left:auto;font-weight:600">' + logs.length + '건</span></div>';
+  if (!rows.length){
+    html += '<div class="card">' + emptyHtml('⛽', '주유 기록이 없어요', '금액과 단가(또는 주유량)를 넣으면 실연비를 자동으로 계산해 드려요.', '＋ 주유 기록', 'add-fuel') + '</div>';
+  } else {
+    html += '<div class="card"><div class="card-b"><div class="list">' + rows.map(function(l){
+      var row = st.byId[l.id] || {};
+      var kplTxt = row.kmPerL != null ? (fmtNum(row.kmPerL, 1) + 'km/L') : (row.distance ? '연비 계산 불가' : '첫 기록');
+      var kplCls = row.kmPerL != null ? (row.kmPerL >= 10 ? 'ok' : (row.kmPerL >= 6 ? 'soon' : 'due')) : 'plain';
+      return '<div class="row tap" data-act="open-record" data-type="fuel" data-id="' + esc(l.id) + '">' +
+        '<div class="ico fuel">⛽</div>' +
+        '<div class="l"><div class="t">' + esc(l.station || '주유') + (l.full ? ' <span class="tag">가득</span>' : '') + '</div>' +
+        '<div class="m">' + dayLabel(l.date) + ' · ' + fmtNum(l.liters, 2) + 'L · ' + fmtInt(l.pricePerL) + '원/L</div>' +
+        '<div class="m">주행거리 ' + fmtInt(l.odometer) + 'km</div></div>' +
+        '<div class="r"><div class="amt">' + fmtInt(l.amount) + '<small>원</small></div>' +
+        '<div class="sub2"><span class="badge ' + kplCls + '">' + kplTxt + '</span></div></div></div>';
+    }).join('') + '</div></div></div>';
+  }
+  el.innerHTML = html;
+}
+
+/* ---------------- 정비 ---------------- */
+function renderMaint(){
+  var el = $('#view-maint'); if (!el) return;
+  var v = activeVehicle();
+  if (!v){ el.innerHTML = '<div class="card">' + emptyHtml('🚗', '차량을 먼저 등록해 주세요', '소모품 교체 주기와 D-day는 차량별로 관리해요.', '＋ 차량 등록', 'add-vehicle') + '</div>'; return; }
+  var list = itemsStatus(v);
+  var html = '';
+  html += '<div class="sec-title">소모품 · 교체 주기<span class="hint muted" style="margin-left:auto;font-weight:600">' + list.length + '개</span></div>';
+  if (!list.length){
+    html += '<div class="card">' + emptyHtml('🔧', '소모품을 등록해 주세요', '엔진오일·타이어 같은 소모품의 교체 주기를 넣으면 다음 교체 시점을 자동으로 알려 드려요.', '프리셋에서 추가', 'add-preset') + '</div>';
+  } else {
+    html += '<div class="card"><div class="card-b">' + list.map(function(s){
+      var it = s.item;
+      var cyc = [];
+      if (it.intervalKm > 0) cyc.push(fmtInt(it.intervalKm) + 'km');
+      if (it.intervalMonths > 0) cyc.push(it.intervalMonths + '개월');
+      var sub = s.last ? (dayLabel(s.last.date) + ' · ' + fmtInt(s.last.odometer) + 'km 교체') : '교체 기록 없음';
+      var pct = Math.max(2, Math.min(100, (s.progress || 0) * 100));
+      var nextBits = [];
+      if (s.nextKm != null) nextBits.push('다음 <b>' + fmtInt(s.nextKm) + 'km</b>');
+      if (s.nextDate != null) nextBits.push((s.nextKm != null ? '' : '다음 ') + '<b>' + esc(s.nextDate) + '</b>');
+      var remainBits = [];
+      if (s.remainKm != null) remainBits.push((s.remainKm > 0 ? '남은 <b>' + fmtInt(s.remainKm) + 'km</b>' : '<b>' + fmtInt(-s.remainKm) + 'km 초과</b>'));
+      if (s.remainDays != null) remainBits.push(s.remainDays >= 0 ? '<b>D-' + fmtInt(s.remainDays) + '</b>' : '<b>D+' + fmtInt(-s.remainDays) + ' 지남</b>');
+      return '<div class="mi" data-act="open-item" data-id="' + esc(it.id) + '">' +
+        '<div class="mi-top"><div class="ico maint">' + esc(it.icon || '🔧') + '</div>' +
+        '<div class="l"><div class="t">' + esc(it.name) + ' ' + badge(s.status) + '</div>' +
+        '<div class="m">' + (cyc.length ? ('주기 ' + cyc.join(' · ')) : '주기 미설정') + ' · ' + esc(sub) + '</div></div></div>' +
+        '<div class="mi-meta" style="margin-top:7px">' + (nextBits.length ? '<span>' + nextBits.join(' · ') + '</span>' : '<span>주기를 설정해 주세요</span>') +
+        (remainBits.length ? '<span>' + remainBits.join(' · ') + '</span>' : '') + '</div>' +
+        '<div class="mi-bar"><i class="' + s.status + '" style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '<div class="mi-act"><button type="button" class="btn sm maint" data-act="add-maintlog" data-id="' + esc(it.id) + '">교체 기록</button>' +
+        '<button type="button" class="btn sm ghost" data-act="add-event" data-id="' + esc(it.id) + '">📅 일정 등록</button></div></div>';
+    }).join('') + '</div></div>';
+    html += '<div class="btn-row" style="margin:10px 0 4px"><button type="button" class="btn ghost" data-act="add-item">＋ 소모품 추가</button>' +
+      '<button type="button" class="btn ghost" data-act="add-preset">프리셋에서 추가</button></div>';
+  }
+
+  var logs = maintLogsOf(v.id).slice().sort(byDateDesc);
+  html += '<div class="sec-title">교체 이력<span class="hint muted" style="margin-left:auto;font-weight:600">' + logs.length + '건</span></div>';
+  if (!logs.length){
+    html += '<div class="card"><div class="card-b"><div class="empty" style="padding:14px 0 6px"><div class="d">교체 이력을 남기면 다음 교체 시점이 그 기록부터 다시 계산돼요.</div></div></div></div>';
+  } else {
+    var items = maintItemsOf(v.id);
+    html += '<div class="card"><div class="card-b"><div class="list">' + logs.map(function(l){
+      var it = items.filter(function(m){ return m.id === l.itemId; })[0];
+      return '<div class="row tap" data-act="open-record" data-type="maint" data-id="' + esc(l.id) + '">' +
+        '<div class="ico maint">' + esc(it && it.icon ? it.icon : '🔧') + '</div>' +
+        '<div class="l"><div class="t">' + esc(it ? it.name : '정비') + '</div>' +
+        '<div class="m">' + dayLabel(l.date) + ' · ' + fmtInt(l.odometer) + 'km' + (l.shop ? ' · ' + esc(l.shop) : '') + (l.memo ? ' · ' + esc(l.memo) : '') + '</div></div>' +
+        '<div class="r"><div class="amt">' + fmtInt(l.cost) + '<small>원</small></div></div></div>';
+    }).join('') + '</div></div></div>';
+  }
+  el.innerHTML = html;
+}
+
+/* ---------------- 기타 ---------------- */
+function renderOther(){
+  var el = $('#view-other'); if (!el) return;
+  var v = activeVehicle();
+  if (!v){ el.innerHTML = '<div class="card">' + emptyHtml('🚗', '차량을 먼저 등록해 주세요', '보험료·자동차세 같은 유지비도 차량별로 모아요.', '＋ 차량 등록', 'add-vehicle') + '</div>'; return; }
+  var ym = monthKey(todayKey());
+  var cur = costSummary(state.data, { vehicleId: v.id, month: ym });
+  var catParts = Object.keys(cur.byCat).map(function(k){ return { label: k, value: cur.byCat[k] }; });
+  catParts.sort(function(a, b){ return b.value - a.value; });
+  var html = '';
+  html += '<div class="card"><div class="card-h"><h3>' + monthLabel(ym) + ' 기타 유지비</h3><span class="hint">' + fmtInt(cur.other) + '원</span></div><div class="card-b">' +
+    (catParts.length ? barsHtml(catParts) : '<div class="empty" style="padding:12px 0 4px"><div class="d">이번 달 기타 유지비 기록이 없어요</div></div>') +
+    '<div class="btn-row mt12"><button type="button" class="btn primary" data-act="add-other">＋ 기타 비용</button></div></div></div>';
+
+  var logs = otherOf(v.id).slice().sort(byDateDesc);
+  if (!logs.length){
+    html += '<div class="card">' + emptyHtml('🧾', '기타 유지비가 없어요', '보험료·자동차세·하이패스·세차비처럼 주유·정비 밖의 비용을 적어 두세요.', '＋ 기타 비용', 'add-other') + '</div>';
+  } else {
+    var group = {}, order = [];
+    logs.forEach(function(l){
+      var k = monthKey(l.date);
+      if (!group[k]){ group[k] = []; order.push(k); }
+      group[k].push(l);
+    });
+    order.forEach(function(ymk){
+      var total = sumOf(group[ymk], function(l){ return num(l.amount); });
+      html += '<div class="sec-title">' + monthLabel(ymk) + '<span class="hint muted" style="margin-left:auto;font-weight:600">' + fmtInt(total) + '원</span></div>';
+      html += '<div class="card"><div class="card-b"><div class="list">' + group[ymk].map(function(l){
+        return '<div class="row tap" data-act="open-record" data-type="other" data-id="' + esc(l.id) + '">' +
+          '<div class="ico other">🧾</div>' +
+          '<div class="l"><div class="t">' + esc(l.category) + '</div>' +
+          '<div class="m">' + dayLabel(l.date) + (l.memo ? ' · ' + esc(l.memo) : '') + '</div></div>' +
+          '<div class="r"><div class="amt">' + fmtInt(l.amount) + '<small>원</small></div></div></div>';
+      }).join('') + '</div></div></div>';
+    });
+  }
+  el.innerHTML = html;
+}
+
+/* ---------------- 통계 ---------------- */
+function renderStats(){
+  var el = $('#view-stats'); if (!el) return;
+  if (!(state.data.vehicles || []).length){
+    el.innerHTML = '<div class="card">' + emptyHtml('📊', '아직 통계가 없어요', '차량과 기록을 먼저 등록해 주세요.', '＋ 차량 등록', 'add-vehicle') + '</div>';
+    return;
+  }
+  var years = {};
+  ['fuelLogs', 'maintLogs', 'otherCosts'].forEach(function(k){
+    (state.data[k] || []).forEach(function(l){ var y = String(l.date || '').slice(0, 4); if (y) years[y] = 1; });
+  });
+  years[String(new Date().getFullYear())] = 1;
+  var yList = Object.keys(years).sort().reverse();
+  if (yList.indexOf(state.year) < 0) state.year = yList[0];
+  var scopeId = state.statsVehicleId || '';
+  var vmap = vehicleNameMap(state.data);
+
+  var html = '';
+  html += '<div class="card"><div class="card-b"><div class="btn-row" style="justify-content:space-between">' +
+    '<div class="seg">' + yList.map(function(y){
+      return '<button type="button" data-act="pick-year" data-y="' + y + '" aria-selected="' + (y === state.year ? 'true' : 'false') + '">' + y + '년</button>';
+    }).join('') + '</div>' +
+    '<select class="" id="statsScope" style="height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700">' +
+      '<option value=""' + (scopeId === '' ? ' selected' : '') + '>전체 차량</option>' +
+      (state.data.vehicles || []).map(function(v){ return '<option value="' + esc(v.id) + '"' + (scopeId === v.id ? ' selected' : '') + '>' + esc(v.name) + '</option>'; }).join('') +
+    '</select></div></div></div>';
+
+  var months = [];
+  for (var m = 1; m <= 12; m++){
+    var ym = state.year + '-' + pad2(m);
+    var c = costSummary(state.data, { vehicleId: scopeId, month: ym });
+    var st = fuelStats((state.data.fuelLogs || []).filter(function(l){ return monthKey(l.date) === ym && (!scopeId || l.vehicleId === scopeId); }));
+    months.push({ ym: ym, c: c, st: st });
+  }
+  var tot = { fuel: 0, maint: 0, other: 0, total: 0, liters: 0 };
+  months.forEach(function(r){ tot.fuel += r.c.fuel; tot.maint += r.c.maint; tot.other += r.c.other; tot.total += r.c.total; tot.liters += r.c.liters; });
+  html += '<div class="card"><div class="card-h"><h3>' + state.year + '년 월별 유지비</h3><span class="hint">' + (scopeId ? esc(vmap[scopeId] || '') : '전체 차량') + '</span></div><div class="card-b"><div class="tbl-wrap"><table class="tbl">' +
+    '<thead><tr><th>월</th><th>주유</th><th>정비</th><th>기타</th><th>합계</th><th>주유량</th></tr></thead><tbody>' +
+    months.map(function(r){
+      if (!r.c.total && !r.c.liters) return '<tr><td>' + Number(r.ym.slice(5)) + '월</td><td>-</td><td>-</td><td>-</td><td class="hi">0</td><td>-</td></tr>';
+      var isCur = r.ym === monthKey(todayKey());
+      return '<tr><td' + (isCur ? ' class="cur"' : '') + '>' + Number(r.ym.slice(5)) + '월</td>' +
+        '<td>' + fmtInt(r.c.fuel) + '</td><td>' + fmtInt(r.c.maint) + '</td><td>' + fmtInt(r.c.other) + '</td>' +
+        '<td class="hi' + (isCur ? ' cur' : '') + '">' + fmtInt(r.c.total) + '</td><td>' + fmtNum(r.c.liters, 1) + 'L</td></tr>';
+    }).join('') +
+    '</tbody><tfoot><tr><td>합계</td><td>' + fmtInt(tot.fuel) + '</td><td>' + fmtInt(tot.maint) + '</td><td>' + fmtInt(tot.other) + '</td><td>' + fmtInt(tot.total) + '</td><td>' + fmtNum(tot.liters, 1) + 'L</td></tr></tfoot></table></div>' +
+    '<div class="field help" style="margin-top:10px">단위: 원 · 주유량 L. 연간 합계는 기록이 있는 달만 더합니다.</div></div></div>';
+
+  var yearCost = costSummary(state.data, { vehicleId: scopeId, year: state.year });
+  var ySt = fuelStats((state.data.fuelLogs || []).filter(function(l){ return String(l.date).slice(0, 4) === state.year && (!scopeId || l.vehicleId === scopeId); }));
+  html += '<div class="card"><div class="card-h"><h3>' + state.year + '년 요약</h3></div><div class="card-b"><div class="grid g3">' +
+    statHtml('총 유지비', fmtInt(yearCost.total) + '<small>원</small>') +
+    statHtml('연비', ySt.total.kmPerL != null ? fmtNum(ySt.total.kmPerL, 1) + '<small>km/L</small>' : '-') +
+    statHtml('1km 주행비용', ySt.total.costPerKm != null ? fmtInt(ySt.total.costPerKm) + '<small>원</small>' : '-') +
+    '</div></div></div>';
+
+  /* 기타 분류별 */
+  var byCat = {};
+  (state.data.otherCosts || []).forEach(function(l){
+    if (scopeId && l.vehicleId !== scopeId) return;
+    if (String(l.date).slice(0, 4) !== state.year) return;
+    byCat[l.category] = (byCat[l.category] || 0) + num(l.amount);
+  });
+  var catParts = Object.keys(byCat).map(function(k){ return { label: k, value: byCat[k] }; }).sort(function(a, b){ return b.value - a.value; });
+  html += '<div class="card"><div class="card-h"><h3>기타 유지비 항목별</h3><span class="hint">' + state.year + '년</span></div><div class="card-b">' + barsHtml(catParts) + '</div></div>';
+
+  /* 차량별 비교 */
+  if ((state.data.vehicles || []).length > 1){
+    html += '<div class="card"><div class="card-h"><h3>차량별 비교</h3><span class="hint">' + state.year + '년</span></div><div class="card-b"><div class="list">' +
+      (state.data.vehicles || []).map(function(v){
+        var c = costSummary(state.data, { vehicleId: v.id, year: state.year });
+        var s = fuelStats(fuelOf(v.id).filter(function(l){ return String(l.date).slice(0, 4) === state.year; }));
+        var bits = ['주유 ' + fmtInt(c.fuel), '정비 ' + fmtInt(c.maint), '기타 ' + fmtInt(c.other)];
+        if (s.total.costPerKm != null) bits.push('1km ' + fmtInt(s.total.costPerKm) + '원');
+        return '<div class="row"><div class="ico car">🚗</div><div class="l"><div class="t">' + esc(v.name) + '</div>' +
+          '<div class="m" style="white-space:normal;line-height:1.4">' + esc(bits.join(' · ')) + '</div></div>' +
+          '<div class="r"><div class="amt">' + fmtInt(c.total) + '<small>원</small></div>' +
+          (s.total.kmPerL != null ? '<div class="sub2">' + fmtNum(s.total.kmPerL, 1) + 'km/L</div>' : '') + '</div></div>';
+      }).join('') + '</div></div></div>';
+  }
+  el.innerHTML = html;
+  var sel = $('#statsScope');
+  if (sel){
+    sel.addEventListener('change', function(){
+      state.statsVehicleId = sel.value;
+      renderStats();
+    });
+  }
+}
+
+/* ---------------- 전체 ---------------- */
+function renderAll(){
+  renderVehBar();
+  renderSyncOnly();
+  renderAlert();
+  $$('#tabs .tab').forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-view') === state.view ? 'true' : 'false'); });
+  $$('.view').forEach(function(s){ s.classList.toggle('active', s.getAttribute('data-view') === state.view); });
+  if (state.view === 'summary') renderSummary();
+  else if (state.view === 'fuel') renderFuel();
+  else if (state.view === 'maint') renderMaint();
+  else if (state.view === 'other') renderOther();
+  else if (state.view === 'stats') renderStats();
+}
+function renderViewOnly(){
+  if (state.view === 'summary') renderSummary();
+  else if (state.view === 'fuel') renderFuel();
+  else if (state.view === 'maint') renderMaint();
+  else if (state.view === 'other') renderOther();
+  else if (state.view === 'stats') renderStats();
+}
+/* ============================================================
+   시트(입력창) 공통
+   ============================================================ */
+var sheetCtx = { save: null, onClose: null };
+function openSheet(title, body, foot, opts){
+  var o = opts || {};
+  $('#sheetTitle').textContent = title;
+  $('#sheetBody').innerHTML = '<div id="sheetErr"></div>' + body;
+  $('#sheetFoot').innerHTML = foot || '';
+  $('#backdrop').classList.add('show');
+  $('#backdrop').setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  sheetCtx = { save: o.onSave || null, onClose: o.onClose || null };
+  if (o.onMount) o.onMount();
+  var first = $('#sheetBody input, #sheetBody select, #sheetBody textarea');
+  if (first && o.focus !== false) setTimeout(function(){ try{ first.focus({ preventScroll: true }); }catch(e){} }, 60);
+}
+function closeSheet(){
+  $('#backdrop').classList.remove('show');
+  $('#backdrop').setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  var cb = sheetCtx.onClose;
+  sheetCtx = { save: null, onClose: null };
+  if (cb) cb();
+}
+function sheetError(msg){
+  var el = $('#sheetErr');
+  if (!el) return;
+  el.innerHTML = msg ? '<div class="errbox">' + esc(msg) + '</div>' : '';
+}
+function toast(msg){
+  var el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+}
+function fieldHtml(label, inner, help){
+  return '<div class="field"><label>' + esc(label) + '</label>' + inner + (help ? '<div class="help">' + help + '</div>' : '') + '</div>';
+}
+function vehicleOptions(selectedId){
+  return (state.data.vehicles || []).map(function(v){
+    return '<option value="' + esc(v.id) + '"' + (v.id === selectedId ? ' selected' : '') + '>' + esc(v.name) + (v.plate ? ' · ' + esc(v.plate) : '') + '</option>';
+  }).join('');
+}
+function iconChoices(current){
+  var icons = ['🛢️', '🧰', '🌬️', '❄️', '🔄', '🛞', '🌧️', '🛑', '💧', '⚙️', '🌡️', '⚡', '🔋', '🔧'];
+  return '<div class="chip-list">' + icons.map(function(i){
+    return '<button type="button" class="chip-p" data-icon="' + i + '" style="font-size:16px;' + (i === current ? 'border-color:var(--brand);background:var(--brand-soft)' : '') + '">' + i + '</button>';
+  }).join('') + '</div>';
+}
+
+/* ============================================================
+   주유 기록 입력
+   ============================================================ */
+function openFuelSheet(existing, presetVehicleId){
+  var isEdit = !!(existing && existing.id);
+  var v = isEdit ? vehicleById(existing.vehicleId) : (vehicleById(presetVehicleId) || activeVehicle());
+  if (!v){ toast('차량을 먼저 등록해 주세요'); openVehicleSheet(null); return; }
+  var f = isEdit ? existing : { date: todayKey(), vehicleId: v.id, full: true, odometer: '', amount: '', pricePerL: '', liters: '', station: '', memo: '' };
+  var body = '';
+  body += fieldHtml('차량', '<select id="f-vehicle">' + vehicleOptions(f.vehicleId) + '</select>');
+  body += '<div class="frow">' +
+    fieldHtml('날짜', '<input type="date" id="f-date" value="' + esc(f.date) + '">') +
+    fieldHtml('누적 주행거리', '<div class="unit"><input type="number" id="f-odo" inputmode="numeric" min="0" step="1" value="' + (f.odometer ? esc(String(f.odometer)) : '') + '" placeholder="예: 45200"><span class="u">km</span></div>') +
+  '</div>';
+  body += fieldHtml('주유 금액', '<div class="unit"><input type="number" id="f-amount" inputmode="numeric" min="0" step="1" value="' + (f.amount ? esc(String(f.amount)) : '') + '" placeholder="예: 70000"><span class="u">원</span></div>');
+  body += '<div class="frow">' +
+    fieldHtml('단가', '<div class="unit"><input type="number" id="f-price" inputmode="decimal" min="0" step="0.01" value="' + (f.pricePerL ? esc(String(f.pricePerL)) : '') + '" placeholder="예: 1690"><span class="u">원/L</span></div>') +
+    fieldHtml('주유량', '<div class="unit"><input type="number" id="f-liters" inputmode="decimal" min="0" step="0.01" value="' + (f.liters ? esc(String(f.liters)) : '') + '" placeholder="예: 41.42"><span class="u">L</span></div>') +
+  '</div>';
+  body += '<div class="calc none" id="f-calc"></div>';
+  body += '<label class="switch" style="margin-bottom:6px"><input type="checkbox" id="f-full"' + (f.full ? ' checked' : '') + '><span class="tr"></span> 가득 주유했어요</label>';
+  body += '<div class="field help" style="margin:-2px 0 12px 2px">가득 주유를 두 번 연속 기록해야 그 구간 실연비가 계산돼요.</div>';
+  body += '<div class="frow">' +
+    fieldHtml('주유소', '<input type="text" id="f-station" value="' + esc(f.station || '') + '" placeholder="선택">') +
+    fieldHtml('메모', '<input type="text" id="f-memo" value="' + esc(f.memo || '') + '" placeholder="선택">') +
+  '</div>';
+  var foot = '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+    (isEdit ? '<button type="button" class="btn danger" data-sheet="delete">삭제</button>' : '') +
+    '<button type="button" class="btn primary" data-sheet="save">' + (isEdit ? '수정' : '저장') + '</button>';
+
+  openSheet(isEdit ? '주유 기록 수정' : '주유 기록', body, foot, {
+    focus: false,
+    onMount: function(){
+      if (isEdit){
+        sheetCtx.onDelete = async function(){
+          var ok = await confirmSheet({ title: '주유 기록 삭제', danger: true, ok: '삭제', message: '이 주유 기록을 지웁니다.' });
+          if (!ok) return;
+          state.data.fuelLogs = state.data.fuelLogs.filter(function(x){ return x.id !== existing.id; });
+          saveDomain(); closeSheet(); renderAll(); toast('주유 기록을 삭제했어요');
+        };
+      }
+      var A = $('#f-amount'), P = $('#f-price'), L = $('#f-liters'), O = $('#f-odo');
+      /* 세 칸 중 두 칸이 채워지면 나머지 하나를 자동 계산한다.
+         last = 마지막으로 사용자가 고친 칸, derived = 앱이 계산해 채운 칸, anchor = 나머지 한 칸.
+         같은 칸을 다시 고쳐도 계산한 칸만 다시 계산해 금액이 서로를 덮어쓰지 않는다. */
+      var FIELDS = { amount: A, price: P, liters: L };
+      var last = 'amount', derived = 'liters', anchor = 'price';
+      function val(k){
+        var v = FIELDS[k].value.trim();
+        return v === '' ? null : parseFloat(v);
+      }
+      function put(k, n, d){ FIELDS[k].value = String(roundTo(n, d)); }
+      function computeInto(target, src, other){
+        var a = val('amount'), p = val('price'), l = val('liters');
+        if (target === 'liters'){ if (p && p > 0 && a != null) put('liters', a / p, 2); }
+        else if (target === 'price'){ if (l && l > 0 && a != null) put('price', a / l, 2); }
+        else if (target === 'amount'){ if (p && p > 0 && l != null) put('amount', p * l, 0); }
+      }
+      function onInput(src){
+        if (val(src) === null){ last = src; derived = null; hint(); return; }
+        if (src === last){
+          if (derived) computeInto(derived, last, anchor);
+        } else {
+          var next = ['amount', 'price', 'liters'].filter(function(k){ return k !== src && k !== last; })[0];
+          anchor = last; derived = next;
+          computeInto(next, src, anchor);
+          last = src;
+        }
+        hint();
+      }
+      function hint(){
+        var box = $('#f-calc');
+        var vid = $('#f-vehicle').value;
+        var veh = vehicleById(vid);
+        var odo = parseFloat(O.value);
+        var liters = parseFloat(L.value), price = parseFloat(P.value), amount = parseFloat(A.value);
+        var lines = [];
+        if (isFinite(liters) && isFinite(price)){
+          lines.push('주유량 <b>' + fmtNum(liters, 2) + 'L</b> · 단가 <b>' + fmtInt(price) + '원/L</b>' + (isFinite(amount) ? ' · 금액 <b>' + fmtInt(amount) + '원</b>' : ''));
+        }
+        if (isFinite(odo) && veh){
+          var prevList = sortFuel(fuelOf(vid).filter(function(x){ return String(x.id) !== String(isEdit ? existing.id : ''); }))
+            .filter(function(x){ return num(x.odometer) < odo; });
+          var prev = prevList.length ? prevList[prevList.length - 1] : null;
+          if (prev){
+            var dist = odo - num(prev.odometer);
+            var line = '직전 ' + fmtInt(prev.odometer) + 'km 대비 <b>' + fmtInt(dist) + 'km</b>';
+            if (prev.full === true && $('#f-full').checked && isFinite(liters) && liters > 0 && dist > 0){
+              line += ' · 이 구간 실연비 <b>' + fmtNum(dist / liters, 1) + 'km/L</b>';
+            } else if (!prev.full || !$('#f-full').checked){
+              line += ' · <small>가득 주유가 아니라 구간 연비는 계산하지 않아요</small>';
+            }
+            lines.push(line);
+          } else {
+            lines.push('<small>첫 주유 기록이에요. 다음 가득 주유부터 실연비가 계산돼요</small>');
+          }
+          if (odo > num(veh.odometer)) lines.push('<small>저장하면 차량 주행거리가 ' + fmtInt(odo) + 'km로 바뀌어요</small>');
+        }
+        box.innerHTML = lines.join('<br>');
+        box.classList.toggle('none', !lines.length);
+      }
+      A.addEventListener('input', function(){ onInput('amount'); });
+      P.addEventListener('input', function(){ onInput('price'); });
+      L.addEventListener('input', function(){ onInput('liters'); });
+      O.addEventListener('input', hint);
+      $('#f-full').addEventListener('change', hint);
+      $('#f-vehicle').addEventListener('change', hint);
+      hint();
+      try{ $('#f-amount').focus({ preventScroll: true }); }catch(e){}
+    },
+    onSave: function(){
+      var vid = $('#f-vehicle').value;
+      var date = $('#f-date').value;
+      var odo = num($('#f-odo').value);
+      var amount = num($('#f-amount').value);
+      var price = num($('#f-price').value);
+      var liters = num($('#f-liters').value);
+      if (!isDateKey(date)) return sheetError('날짜를 선택해 주세요.');
+      if (odo <= 0) return sheetError('누적 주행거리를 넣어 주세요. (계기판 km)');
+      if (amount <= 0) return sheetError('주유 금액을 넣어 주세요.');
+      if (!liters && !price) return sheetError('단가나 주유량 중 하나는 있어야 해요.');
+      if (!liters && price > 0) liters = roundTo(amount / price, 2);
+      if (!price && liters > 0) price = roundTo(amount / liters, 2);
+      var obj = {
+        id: isEdit ? existing.id : uid('f'),
+        vehicleId: vid, date: date, odometer: odo, amount: Math.round(amount),
+        pricePerL: roundTo(price, 2), liters: roundTo(liters, 2),
+        full: $('#f-full').checked, station: $('#f-station').value.trim(),
+        memo: $('#f-memo').value.trim(),
+        createdAt: isEdit ? existing.createdAt : nowIso()
+      };
+      if (isEdit){
+        state.data.fuelLogs = state.data.fuelLogs.map(function(l){ return l.id === existing.id ? obj : l; });
+      } else {
+        state.data.fuelLogs.push(obj);
+      }
+      var veh = vehicleById(vid);
+      if (veh && odo > num(veh.odometer)) veh.odometer = odo;
+      saveDomain();
+      closeSheet();
+      renderAll();
+      toast(isEdit ? '주유 기록을 수정했어요' : '주유 기록을 저장했어요');
+    }
+  });
+}
+
+/* ============================================================
+   정비(교체) 기록 입력
+   ============================================================ */
+function openMaintLogSheet(itemId, presetVehicleId){
+  var v = activeVehicle();
+  if (!v) return;
+  var items = maintItemsOf(v.id);
+  if (!items.length){ toast('소모품을 먼저 등록해 주세요'); openItemSheet(null); return; }
+  var item = items.filter(function(m){ return m.id === itemId; })[0] || items[0];
+  var body = '';
+  body += fieldHtml('차량', '<select id="m-vehicle">' + vehicleOptions(v.id) + '</select>');
+  body += fieldHtml('소모품', '<select id="m-item">' + items.map(function(m){
+    return '<option value="' + esc(m.id) + '"' + (m.id === item.id ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+  }).join('') + '</select>');
+  body += '<div class="frow">' +
+    fieldHtml('날짜', '<input type="date" id="m-date" value="' + todayKey() + '">') +
+    fieldHtml('당시 주행거리', '<div class="unit"><input type="number" id="m-odo" inputmode="numeric" min="0" step="1" value="' + (v.odometer ? esc(String(v.odometer)) : '') + '"><span class="u">km</span></div>') +
+  '</div>';
+  body += fieldHtml('비용', '<div class="unit"><input type="number" id="m-cost" inputmode="numeric" min="0" step="1" placeholder="예: 85000"><span class="u">원</span></div>');
+  body += '<div class="frow">' +
+    fieldHtml('정비소', '<input type="text" id="m-shop" placeholder="선택">') +
+    fieldHtml('메모', '<input type="text" id="m-memo" placeholder="선택">') +
+  '</div>';
+  body += '<label class="switch"><input type="checkbox" id="m-odoup" checked><span class="tr"></span> 차량 주행거리도 이 값으로 갱신</label>';
+  var foot = '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+    '<button type="button" class="btn primary" data-sheet="save">저장</button>';
+  openSheet('교체 기록', body, foot, {
+    onSave: function(){
+      var vid = $('#m-vehicle').value;
+      var itId = $('#m-item').value;
+      var date = $('#m-date').value;
+      var odo = num($('#m-odo').value);
+      if (!isDateKey(date)) return sheetError('날짜를 선택해 주세요.');
+      if (odo <= 0) return sheetError('당시 주행거리를 넣어 주세요.');
+      var obj = {
+        id: uid('ml'), vehicleId: vid, itemId: itId, date: date, odometer: odo,
+        cost: Math.round(num($('#m-cost').value)), shop: $('#m-shop').value.trim(),
+        memo: $('#m-memo').value.trim(), createdAt: nowIso()
+      };
+      state.data.maintLogs.push(obj);
+      var veh = vehicleById(vid);
+      if (veh && $('#m-odoup').checked && odo > num(veh.odometer)) veh.odometer = odo;
+      saveDomain(); closeSheet(); renderAll();
+      toast('교체 기록을 저장했어요');
+    }
+  });
+}
+
+/* ============================================================
+   소모품 추가/수정
+   ============================================================ */
+function openItemSheet(existing, preset){
+  var v = activeVehicle();
+  if (!v){ toast('차량을 먼저 등록해 주세요'); openVehicleSheet(null); return; }
+  var isEdit = !!(existing && existing.id);
+  var src = isEdit ? existing : (preset || { name: '', icon: '🔧', intervalKm: 10000, intervalMonths: 12, startOdometer: v.odometer, startDate: todayKey(), presetKey: '' });
+  var currentIcon = src.icon || '🔧';
+  var body = '';
+  body += fieldHtml('이름', '<input type="text" id="i-name" maxlength="40" value="' + esc(src.name) + '" placeholder="예: 엔진오일">');
+  body += '<div class="field"><label>아이콘</label>' + iconChoices(currentIcon) + '</div>';
+  body += '<div class="frow">' +
+    fieldHtml('주기 (km)', '<div class="unit"><input type="number" id="i-km" inputmode="numeric" min="0" step="1000" value="' + (src.intervalKm || '') + '" placeholder="예: 10000"><span class="u">km</span></div>', '0이면 주행거리로는 알리지 않아요') +
+    fieldHtml('주기 (개월)', '<div class="unit"><input type="number" id="i-mo" inputmode="numeric" min="0" step="1" value="' + (src.intervalMonths || '') + '" placeholder="예: 12"><span class="u">개월</span></div>', '0이면 날짜로는 알리지 않아요') +
+  '</div>';
+  body += '<div class="frow">' +
+    fieldHtml('기준 주행거리', '<div class="unit"><input type="number" id="i-odo" inputmode="numeric" min="0" step="1" value="' + (num(src.startOdometer) || '') + '"><span class="u">km</span></div>') +
+    fieldHtml('기준일', '<input type="date" id="i-date" value="' + esc(src.startDate || todayKey()) + '">') +
+  '</div>';
+  body += '<div class="field help" style="margin:-4px 0 12px 2px">교체 기록을 남기면 그 기록(주행거리·날짜)을 기준으로 다시 계산해요. 기록이 없을 때만 위 기준값을 써요.</div>';
+  body += fieldHtml('메모', '<input type="text" id="i-memo" maxlength="200" value="' + esc(src.memo || '') + '" placeholder="선택">');
+  var foot = '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+    (isEdit ? '<button type="button" class="btn danger" data-sheet="delete">삭제</button>' : '') +
+    '<button type="button" class="btn primary" data-sheet="save">' + (isEdit ? '수정' : '추가') + '</button>';
+  var pickedIcon = currentIcon;
+  openSheet(isEdit ? '소모품 수정' : '소모품 추가', body, foot, {
+    onMount: function(){
+      if (isEdit){
+        sheetCtx.onDelete = async function(){
+          var n = (state.data.maintLogs || []).filter(function(l){ return l.itemId === existing.id; }).length;
+          var ok = await confirmSheet({ title: '소모품 삭제', danger: true, ok: '삭제', message: existing.name + ' 항목' + (n ? ('과 교체 이력 ' + n + '건을') : '을') + ' 지웁니다.' });
+          if (!ok) return;
+          state.data.maintItems = state.data.maintItems.filter(function(x){ return x.id !== existing.id; });
+          state.data.maintLogs = state.data.maintLogs.filter(function(x){ return x.itemId !== existing.id; });
+          state.data.eventLinks = state.data.eventLinks.filter(function(x){ return x.itemId !== existing.id; });
+          saveDomain(); closeSheet(); renderAll(); toast('소모품을 삭제했어요');
+        };
+      }
+      $$('#sheetBody [data-icon]').forEach(function(b){
+        b.addEventListener('click', function(){
+          pickedIcon = b.getAttribute('data-icon');
+          $$('#sheetBody [data-icon]').forEach(function(x){ x.style.borderColor = ''; x.style.background = ''; });
+          b.style.borderColor = 'var(--brand)'; b.style.background = 'var(--brand-soft)';
+        });
+      });
+    },
+    onSave: function(){
+      var name = $('#i-name').value.trim();
+      var km = num($('#i-km').value), mo = num($('#i-mo').value);
+      if (!name) return sheetError('이름을 넣어 주세요.');
+      if (km <= 0 && mo <= 0) return sheetError('주기(km)나 주기(개월) 중 하나는 넣어 주세요.');
+      var obj = {
+        id: isEdit ? existing.id : uid('m'),
+        vehicleId: isEdit ? existing.vehicleId : v.id,
+        presetKey: isEdit ? (existing.presetKey || '') : (src.presetKey || ''),
+        icon: pickedIcon, name: name,
+        intervalKm: Math.round(km), intervalMonths: Math.round(mo),
+        startOdometer: num($('#i-odo').value), startDate: $('#i-date').value || todayKey(),
+        memo: $('#i-memo').value.trim(),
+        createdAt: isEdit ? existing.createdAt : nowIso()
+      };
+      if (isEdit){
+        state.data.maintItems = state.data.maintItems.map(function(m){ return m.id === existing.id ? obj : m; });
+      } else {
+        state.data.maintItems.push(obj);
+      }
+      saveDomain(); closeSheet(); renderAll();
+      toast(isEdit ? '소모품을 수정했어요' : '소모품을 추가했어요');
+    }
+  });
+}
+/* 소모품 상세 — 수정·교체 기록·일정 등록·삭제 */
+function openItemDetail(itemId){
+  var v = activeVehicle();
+  var item = (state.data.maintItems || []).filter(function(m){ return m.id === itemId; })[0];
+  if (!v || !item) return;
+  var s = maintStatus(item, state.data.maintLogs, v, todayKey());
+  var cyc = [];
+  if (item.intervalKm > 0) cyc.push(fmtInt(item.intervalKm) + 'km');
+  if (item.intervalMonths > 0) cyc.push(item.intervalMonths + '개월');
+  var body = '<div class="card" style="margin-bottom:12px"><div class="card-b">' +
+    '<div class="row" style="border:0;padding:0"><div class="ico maint">' + esc(item.icon || '🔧') + '</div>' +
+      '<div class="l"><div class="t">' + esc(item.name) + ' ' + badge(s.status) + '</div>' +
+      '<div class="m">주기 ' + (cyc.length ? cyc.join(' · ') : '미설정') + '</div></div></div>' +
+    '<div class="grid g3" style="margin-top:12px">' +
+      '<div class="stat"><div class="k">다음 교체</div><div class="v" style="font-size:14px">' + (s.nextKm != null ? fmtInt(s.nextKm) + '<small>km</small>' : (s.nextDate || '-')) + '</div>' + (s.nextKm != null && s.nextDate ? '<div class="s">' + esc(s.nextDate) + '</div>' : '') + '</div>' +
+      '<div class="stat"><div class="k">남은 거리</div><div class="v" style="font-size:14px">' + (s.remainKm != null ? fmtInt(s.remainKm) + '<small>km</small>' : '-') + '</div></div>' +
+      '<div class="stat"><div class="k">남은 기간</div><div class="v" style="font-size:14px">' + (s.remainDays != null ? 'D-' + fmtInt(s.remainDays) : '-') + '</div></div>' +
+    '</div>' +
+    '<div class="field help" style="margin:12px 0 0">기준: ' + (s.last ? (dayLabel(s.last.date) + ' · ' + fmtInt(s.last.odometer) + 'km 교체') : ('기록 없음 — ' + fmtInt(s.baseKm) + 'km · ' + s.baseDate)) + '</div>' +
+  '</div></div>';
+  if (item.memo) body += '<div class="warnbox" style="background:var(--line2);color:var(--ink2)">' + esc(item.memo) + '</div>';
+  var links = (state.data.eventLinks || []).filter(function(l){ return l.itemId === item.id; });
+  if (links.length){
+    body += '<div class="sheet-note">일정 앱에 등록한 기록: ' + links.map(function(l){ return esc(l.date); }).join(', ') + '</div>';
+  }
+  var foot = '<button type="button" class="btn ghost" data-sheet="close">닫기</button>' +
+    '<button type="button" class="btn maint" data-sheet="log">교체 기록</button>' +
+    '<button type="button" class="btn ghost" data-sheet="event">📅 일정</button>' +
+    '<button type="button" class="btn ghost" data-sheet="edit">수정</button>';
+  openSheet(item.name, body, foot, {
+    focus: false,
+    onSave: null
+  });
+  /* 버튼은 시트 공통 처리기에서 data-sheet 값으로 분기 */
+  sheetCtx.action = function(kind){
+    if (kind === 'edit'){ closeSheet(); openItemSheet(item); }
+    else if (kind === 'log'){ closeSheet(); openMaintLogSheet(item.id); }
+    else if (kind === 'event'){ closeSheet(); openEventSheet(item.id); }
+  };
+}
+/* 프리셋에서 소모품 추가 — 여러 개를 연달아 고를 수 있게 목록을 다시 그린다. */
+function openPresetSheet(){
+  var v = activeVehicle();
+  if (!v){ toast('차량을 먼저 등록해 주세요'); openVehicleSheet(null); return; }
+  function chipsHtml(){
+    var have = {};
+    maintItemsOf(v.id).forEach(function(m){ if (m.presetKey) have[m.presetKey] = 1; });
+    return '<div class="sheet-note">필요한 소모품을 골라 주세요. 주기는 기본값이고 나중에 수정할 수 있어요.</div>' +
+      '<div class="chip-list" style="gap:8px">' + PRESETS.map(function(p){
+        var added = !!have[p.key];
+        return '<button type="button" class="chip-p" data-preset="' + p.key + '" style="height:38px;font-size:13px;' +
+          (added ? 'opacity:.45;border-color:var(--line);' : '') + '">' +
+          p.icon + ' ' + esc(p.name) + (added ? ' · 추가됨' : '') + '</button>';
+      }).join('') + '</div>';
+  }
+  function paint(){
+    $('#sheetBody').innerHTML = '<div id="sheetErr"></div>' + chipsHtml();
+    $$('#sheetBody [data-preset]').forEach(function(b){ b.addEventListener('click', onPick); });
+  }
+  function onPick(e){
+    var key = e.currentTarget.getAttribute('data-preset');
+    var p = PRESETS.filter(function(x){ return x.key === key; })[0];
+    if (!p) return;
+    var have = maintItemsOf(v.id).some(function(m){ return m.presetKey === key; });
+    if (have){ toast('이미 추가된 소모품이에요'); return; }
+    state.data.maintItems.push({
+      id: uid('m'), vehicleId: v.id, presetKey: p.key, icon: p.icon, name: p.name,
+      intervalKm: p.km, intervalMonths: p.months,
+      startOdometer: v.odometer, startDate: todayKey(), memo: '', createdAt: nowIso()
+    });
+    saveDomain();
+    paint();
+    renderAlert();
+    renderViewOnly();
+    toast(p.name + '을(를) 추가했어요');
+  }
+  openSheet('프리셋에서 추가', chipsHtml(), '<button type="button" class="btn primary" data-sheet="close">완료</button>', {
+    focus: false,
+    onMount: paint
+  });
+}
+
+/* ============================================================
+   기타 유지비 입력
+   ============================================================ */
+function openOtherSheet(existing){
+  var v = activeVehicle();
+  if (!v){ toast('차량을 먼저 등록해 주세요'); openVehicleSheet(null); return; }
+  var isEdit = !!(existing && existing.id);
+  var f = isEdit ? existing : { vehicleId: v.id, date: todayKey(), category: '보험료', amount: '', memo: '' };
+  var picked = f.category || '기타';
+  var body = '';
+  body += fieldHtml('차량', '<select id="o-vehicle">' + vehicleOptions(f.vehicleId) + '</select>');
+  body += '<div class="frow">' +
+    fieldHtml('날짜', '<input type="date" id="o-date" value="' + esc(f.date) + '">') +
+    fieldHtml('금액', '<div class="unit"><input type="number" id="o-amount" inputmode="numeric" min="0" step="1" value="' + (f.amount ? esc(String(f.amount)) : '') + '" placeholder="예: 45000"><span class="u">원</span></div>') +
+  '</div>';
+  body += '<div class="field"><label>분류</label><div class="chip-list" id="o-cats">' + OTHER_CATS.map(function(c){
+    return '<button type="button" class="chip-p" data-cat="' + esc(c) + '" style="' + (c === picked ? 'border-color:var(--brand);background:var(--brand-soft);color:var(--brand-2)' : '') + '">' + esc(c) + '</button>';
+  }).join('') + '</div></div>';
+  body += fieldHtml('메모', '<input type="text" id="o-memo" maxlength="200" value="' + esc(f.memo || '') + '" placeholder="예: 1년 자동차보험">');
+  var foot = '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+    (isEdit ? '<button type="button" class="btn danger" data-sheet="delete">삭제</button>' : '') +
+    '<button type="button" class="btn primary" data-sheet="save">' + (isEdit ? '수정' : '저장') + '</button>';
+  openSheet(isEdit ? '기타 비용 수정' : '기타 유지비', body, foot, {
+    focus: false,
+    onMount: function(){
+      if (isEdit){
+        sheetCtx.onDelete = async function(){
+          var ok = await confirmSheet({ title: '기록 삭제', danger: true, ok: '삭제', message: '이 비용 기록을 지웁니다.' });
+          if (!ok) return;
+          state.data.otherCosts = state.data.otherCosts.filter(function(x){ return x.id !== existing.id; });
+          saveDomain(); closeSheet(); renderAll(); toast('기록을 삭제했어요');
+        };
+      }
+      $$('#o-cats [data-cat]').forEach(function(b){
+        b.addEventListener('click', function(){
+          picked = b.getAttribute('data-cat');
+          $$('#o-cats [data-cat]').forEach(function(x){ x.style.borderColor = ''; x.style.background = ''; x.style.color = ''; });
+          b.style.borderColor = 'var(--brand)'; b.style.background = 'var(--brand-soft)'; b.style.color = 'var(--brand-2)';
+        });
+      });
+      $('#o-amount').focus();
+    },
+    onSave: function(){
+      var date = $('#o-date').value;
+      var amount = num($('#o-amount').value);
+      if (!isDateKey(date)) return sheetError('날짜를 선택해 주세요.');
+      if (amount <= 0) return sheetError('금액을 넣어 주세요.');
+      var obj = {
+        id: isEdit ? existing.id : uid('o'), vehicleId: $('#o-vehicle').value, date: date,
+        category: picked, amount: Math.round(amount), memo: $('#o-memo').value.trim(),
+        createdAt: isEdit ? existing.createdAt : nowIso()
+      };
+      if (isEdit){ state.data.otherCosts = state.data.otherCosts.map(function(l){ return l.id === existing.id ? obj : l; }); }
+      else state.data.otherCosts.push(obj);
+      saveDomain(); closeSheet(); renderAll();
+      toast(isEdit ? '기타 비용을 수정했어요' : '기타 비용을 저장했어요');
+    }
+  });
+}
+/* ============================================================
+   차량 · 주행거리 · 일정 등록
+   ============================================================ */
+function openVehicleSheet(existing){
+  var isEdit = !!(existing && existing.id);
+  var f = isEdit ? existing : { name: '', model: '', fuelType: '가솔린', plate: '', odometer: '', memo: '' };
+  var body = '';
+  body += fieldHtml('차량 이름', '<input type="text" id="v-name" maxlength="40" value="' + esc(f.name) + '" placeholder="예: 내 차, 아내 차, 출퇴근용">');
+  body += '<div class="frow">' +
+    fieldHtml('차종', '<input type="text" id="v-model" maxlength="60" value="' + esc(f.model) + '" placeholder="예: 그랜져 2.5">') +
+    fieldHtml('연료', '<select id="v-fuel">' + FUEL_TYPES.map(function(t){ return '<option value="' + esc(t) + '"' + (t === f.fuelType ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>') +
+  '</div>';
+  body += '<div class="frow">' +
+    fieldHtml('차량번호', '<input type="text" id="v-plate" maxlength="20" value="' + esc(f.plate) + '" placeholder="예: 123가4567">') +
+    fieldHtml('현재 주행거리', '<div class="unit"><input type="number" id="v-odo" inputmode="numeric" min="0" step="1" value="' + (f.odometer ? esc(String(f.odometer)) : '') + '" placeholder="예: 45200"><span class="u">km</span></div>') +
+  '</div>';
+  body += fieldHtml('메모', '<input type="text" id="v-memo" maxlength="200" value="' + esc(f.memo || '') + '" placeholder="예: 2021년식, 리스">');
+  if (!isEdit) body += '<div class="field help" style="margin-top:-2px">등록하면 엔진오일·에어컨 필터·타이어 위치교환·와이퍼·브레이크 오일·미션오일 6개를 기본 소모품으로 넣어 둡니다.</div>';
+  var foot = '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+    (isEdit ? '<button type="button" class="btn danger" data-sheet="delete">삭제</button>' : '') +
+    '<button type="button" class="btn primary" data-sheet="save">' + (isEdit ? '수정' : '등록') + '</button>';
+  openSheet(isEdit ? '차량 수정' : '차량 등록', body, foot, {
+    onMount: function(){
+      if (isEdit) sheetCtx.onDelete = function(){ deleteVehicle(existing.id); };
+    },
+    onSave: function(){
+      var name = $('#v-name').value.trim();
+      if (!name) return sheetError('차량 이름을 넣어 주세요.');
+      var obj = {
+        id: isEdit ? existing.id : uid('v'),
+        name: name, model: $('#v-model').value.trim(), fuelType: $('#v-fuel').value,
+        plate: $('#v-plate').value.trim(), odometer: num($('#v-odo').value),
+        memo: $('#v-memo').value.trim(),
+        createdAt: isEdit ? existing.createdAt : nowIso()
+      };
+      if (isEdit){
+        state.data.vehicles = state.data.vehicles.map(function(v){ return v.id === existing.id ? obj : v; });
+      } else {
+        state.data.vehicles.push(obj);
+        state.data.activeVehicleId = obj.id;
+        CORE_PRESETS.forEach(function(key){
+          var p = PRESETS.filter(function(x){ return x.key === key; })[0];
+          if (!p) return;
+          state.data.maintItems.push({
+            id: uid('m'), vehicleId: obj.id, presetKey: p.key, icon: p.icon, name: p.name,
+            intervalKm: p.km, intervalMonths: p.months,
+            startOdometer: obj.odometer, startDate: todayKey(), memo: '', createdAt: nowIso()
+          });
+        });
+      }
+      saveDomain(); closeSheet(); renderAll();
+      toast(isEdit ? '차량 정보를 수정했어요' : '차량을 등록했어요');
+    }
+  });
+}
+async function deleteVehicle(id){
+  var v = vehicleById(id);
+  if (!v) return;
+  var n = fuelOf(id).length + maintLogsOf(id).length + otherOf(id).length;
+  var ok = await confirmSheet({
+    title: '차량 삭제', danger: true, ok: '삭제',
+    message: '"' + v.name + '" 차량과 이 차량의 기록 ' + n + '건(주유·정비·기타)을 함께 지웁니다. 되돌릴 수 없어요.'
+  });
+  if (!ok) return;
+  state.data.vehicles = state.data.vehicles.filter(function(x){ return x.id !== id; });
+  state.data.fuelLogs = state.data.fuelLogs.filter(function(x){ return x.vehicleId !== id; });
+  state.data.maintItems = state.data.maintItems.filter(function(x){ return x.vehicleId !== id; });
+  state.data.maintLogs = state.data.maintLogs.filter(function(x){ return x.vehicleId !== id; });
+  state.data.otherCosts = state.data.otherCosts.filter(function(x){ return x.vehicleId !== id; });
+  state.data.eventLinks = state.data.eventLinks.filter(function(x){ return x.vehicleId !== id; });
+  state.data.activeVehicleId = state.data.vehicles.length ? state.data.vehicles[0].id : '';
+  saveDomain(); closeSheet(); renderAll();
+  toast('차량을 삭제했어요');
+}
+function openOdoSheet(){
+  var v = activeVehicle();
+  if (!v) return;
+  var body = fieldHtml('현재 누적 주행거리', '<div class="unit"><input type="number" id="d-odo" inputmode="numeric" min="0" step="1" value="' + esc(String(v.odometer || '')) + '"><span class="u">km</span></div>', '계기판에 보이는 총 주행거리를 넣어 주세요. 소모품 D-day 계산에 바로 반영돼요.');
+  openSheet('주행거리 수정', body, '<button type="button" class="btn ghost" data-sheet="close">취소</button><button type="button" class="btn primary" data-sheet="save">저장</button>', {
+    onSave: function(){
+      var n = num($('#d-odo').value);
+      if (n < 0) return sheetError('0 이상을 넣어 주세요.');
+      v.odometer = n;
+      saveDomain(); closeSheet(); renderAll();
+      toast('주행거리를 ' + fmtInt(n) + 'km로 바꿨어요');
+    }
+  });
+}
+
+/* 일정 앱에 등록 — 원격 문서를 읽어 data.events 에만 추가한다(다른 영역 보존). */
+async function registerEvent(payload){
+  if (!isLoggedIn()) throw { code: 'no-session', message: '클라우드 로그인이 필요해요.' };
+  var ev = makeEventObject(payload);
+  var link = { id: uid('el'), itemId: payload.itemId || '', vehicleId: payload.vehicleId || '', eventId: ev.id, date: ev.date, title: ev.title, createdAt: nowIso() };
+  setSyncStatus('syncing');
+  try{
+    await writeRemote(async function(base){
+      var evs = Array.isArray(base.events) ? base.events.slice() : [];
+      evs.push(ev);
+      base.events = evs;
+      if (base.meta && typeof base.meta === 'object'){
+        if (!base.meta.domains || typeof base.meta.domains !== 'object') base.meta.domains = {};
+        base.meta.domains.events = nowIso();
+      }
+      var cl = normalizeDomain(state.data);
+      cl.eventLinks.push(link);
+      cl.meta.updatedAt = nowIso();
+      base.carLog = cl;
+      return {};
+    });
+    state.data.eventLinks.push(link);
+    state.data.meta.updatedAt = nowIso();
+    writeLocalDomain(state.data);
+    state.dirty = false;
+    setSyncStatus('synced', '');
+    renderSyncOnly();
+    return ev;
+  }catch(err){
+    setSyncStatus('error', err && err.offline ? '인터넷 연결을 확인해 주세요' : '일정 등록에 실패했어요');
+    renderSyncOnly();
+    throw err;
+  }
+}
+function openEventSheet(itemId){
+  var v = activeVehicle();
+  if (!v) return;
+  var item = (state.data.maintItems || []).filter(function(m){ return m.id === itemId; })[0];
+  if (!item) return;
+  var s = maintStatus(item, state.data.maintLogs, v, todayKey());
+  var defDate = (s.nextDate && s.nextDate > todayKey()) ? s.nextDate : todayKey();
+  var defTitle = v.name + ' ' + item.name + ' 교체';
+  var memo = item.name + ' 교체' + (s.nextKm != null ? ' · 목표 ' + fmtInt(s.nextKm) + 'km' : '') + ' · ' + v.name + (v.plate ? ' (' + v.plate + ')' : '');
+  var body = '';
+  body += fieldHtml('제목', '<input type="text" id="e-title" maxlength="120" value="' + esc(defTitle) + '">');
+  body += '<div class="frow">' +
+    fieldHtml('날짜', '<input type="date" id="e-date" value="' + esc(defDate) + '">') +
+    fieldHtml('시간', '<input type="time" id="e-time" value="09:00">') +
+  '</div>';
+  body += '<label class="switch" style="margin:-4px 0 10px"><input type="checkbox" id="e-allday"><span class="tr"></span> 종일 일정으로 등록</label>';
+  body += fieldHtml('알림', '<select id="e-reminder"><option value="">없음</option><option value="0">정각</option><option value="10">10분 전</option><option value="30">30분 전</option><option value="60">1시간 전</option><option value="1440" selected>1일 전</option></select>', '일정관리 앱이 알림을 욹려 줘요(일정수첩 웹은 알림을 욹리지 않아요).');
+  body += fieldHtml('메모', '<input type="text" id="e-memo" maxlength="200" value="' + esc(memo) + '">');
+  body += '<div class="field help" style="margin-top:-4px">같은 계정의 <b>일정수첩 · 일정관리 · DesktopCalendar</b>에 바로 표시됩니다. 중복으로 보이면 일정 앱에서 지워 주세요.</div>';
+  body += '<div id="e-warn"></div>';
+  var foot = '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+    '<button type="button" class="btn primary" data-sheet="save">📅 일정 앱에 등록</button>';
+  openSheet('일정 앱에 등록', body, foot, {
+    focus: false,
+    onMount: function(){
+      function dup(){
+        var d = $('#e-date').value;
+        var hit = (state.data.eventLinks || []).filter(function(l){ return l.itemId === item.id && l.date === d; });
+        $('#e-warn').innerHTML = hit.length ? '<div class="warnbox">이 소모품을 ' + esc(d) + ' 일정으로 이미 등록했어요. 그래도 추가할 수 있어요.</div>' : '';
+      }
+      $('#e-date').addEventListener('change', dup);
+      $('#e-allday').addEventListener('change', function(){
+        $('#e-time').disabled = $('#e-allday').checked;
+        $('#e-time').style.opacity = $('#e-allday').checked ? '.45' : '1';
+      });
+      dup();
+      if (!isLoggedIn()){
+        sheetError('일정 앱에 등록하려면 클라우드 로그인이 필요해요. 설정 › 클라우드에서 같은 계정으로 로그인해 주세요.');
+      }
+    },
+    onSave: async function(){
+      var date = $('#e-date').value;
+      var title = $('#e-title').value.trim();
+      if (!isDateKey(date)) return sheetError('날짜를 선택해 주세요.');
+      if (!title) return sheetError('제목을 넣어 주세요.');
+      if (!isLoggedIn()) return sheetError('일정 앱에 등록하려면 클라우드 로그인이 필요해요. 설정 › 클라우드에서 로그인해 주세요.');
+      var btn = $('#sheetFoot [data-sheet="save"]');
+      if (btn){ btn.disabled = true; btn.textContent = '등록 중…'; }
+      try{
+        await registerEvent({
+          date: date, title: title,
+          time: $('#e-allday').checked ? '' : $('#e-time').value,
+          reminder: $('#e-reminder').value,
+          memo: $('#e-memo').value.trim(),
+          itemId: item.id, vehicleId: v.id
+        });
+        closeSheet(); renderAll();
+        toast('일정 앱에 등록했어요 · ' + date);
+      }catch(err){
+        if (btn){ btn.disabled = false; btn.textContent = '📅 일정 앱에 등록'; }
+        sheetError((err && (err.message || (err.offline ? '인터넷 연결을 확인해 주세요.' : ''))) || '일정 등록에 실패했어요.');
+      }
+    }
+  });
+}
+
+/* ============================================================
+   확인창
+   ============================================================ */
+function confirmSheet(opts){
+  return new Promise(function(resolve){
+    var o = opts || {};
+    var body = '<div class="sheet-note" style="font-size:13.5px;color:var(--ink2);font-weight:600;line-height:1.5">' + esc(o.message || '') + '</div>';
+    openSheet(o.title || '확인', body, '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+      '<button type="button" class="btn ' + (o.danger ? 'danger' : 'primary') + '" data-sheet="ok">' + esc(o.ok || '확인') + '</button>',
+      { focus: false, onClose: function(){ resolve(false); } });
+    sheetCtx.action = function(kind){
+      if (kind !== 'ok') return;
+      sheetCtx.onClose = null;
+      closeSheet();
+      resolve(true);
+    };
+  });
+}
+
+/* ============================================================
+   설정
+   ============================================================ */
+function download(filename, text, mime){
+  var blob = new Blob([text], { type: mime || 'application/json;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+function csvCell(v){
+  var s = String(v == null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function ledgerCsv(rows){
+  var head = ['날짜', '금액', '분류', '세부분류', '내용', '차량', '출처'];
+  var lines = [head.join(',')];
+  rows.forEach(function(r){
+    lines.push([r.date, r.amount, r.category, r.subCategory, r.memo, r.vehicleName, r.source].map(csvCell).join(','));
+  });
+  return '\ufeff' + lines.join('\r\n');
+}
+function openSettings(focus){
+  var body = '';
+  body += '<div class="set-sec"><h4>클라우드 동기화</h4><div id="cloudBox"></div></div>';
+  body += '<div class="set-sec"><h4>차량</h4><div id="vehBox"></div></div>';
+  body += '<div class="set-sec"><h4>내보내기 · 백업</h4>' +
+    '<div class="set-row"><div class="l"><div class="t">JSON 백업</div><div class="d">차계부 기록 전체를 파일로 저장</div></div><button type="button" class="btn sm ghost" data-set="backup">저장</button></div>' +
+    '<div class="set-row"><div class="l"><div class="t">JSON 복원</div><div class="d">백업 파일로 되돌리기(기존 기록 대체)</div></div><button type="button" class="btn sm ghost" data-set="restore">복원</button></div>' +
+    '<div class="set-row"><div class="l"><div class="t">가계부 호환 JSON</div><div class="d">가계부 앱이 읽는 필드로 내보내기</div></div><button type="button" class="btn sm ghost" data-set="ledger-json">내보내기</button></div>' +
+    '<div class="set-row"><div class="l"><div class="t">가계부 호환 CSV</div><div class="d">엑셀에서 바로 열리는 CSV</div></div><button type="button" class="btn sm ghost" data-set="ledger-csv">내보내기</button></div>' +
+    '</div>';
+  body += '<div class="set-sec"><h4>앱</h4>' +
+    '<div class="set-row"><div class="l"><div class="t">🚗 차계부 v' + APP.version + '</div><div class="d">일정수첩·가계부와 같은 계정을 사용해요</div></div></div>' +
+    '<div class="set-row"><div class="l"><div class="t">전체 초기화</div><div class="d">이 기기의 기록만 지웁니다(클라우드는 로그아웃 후 그대로)</div></div><button type="button" class="btn sm danger" data-set="reset">초기화</button></div>' +
+    '</div>';
+
+  openSheet('설정', body, '<button type="button" class="btn ghost" data-sheet="close">닫기</button>', {
+    focus: false,
+    onMount: function(){
+      renderCloud();
+      renderVehList();
+      $$('#sheetBody [data-set]').forEach(function(b){
+        b.addEventListener('click', function(){ settingsAction(b.getAttribute('data-set')); });
+      });
+      if (focus) setTimeout(function(){ var el = $('#cloudBox'); if (el) el.scrollIntoView({ block: 'center' }); }, 120);
+    }
+  });
+}
+function renderVehList(){
+  var box = $('#vehBox'); if (!box) return;
+  var list = state.data.vehicles || [];
+  box.innerHTML = (list.length ? list.map(function(v){
+    return '<div class="set-row"><div class="l"><div class="t">' + esc(v.name) + (v.plate ? ' <span class="tag">' + esc(v.plate) + '</span>' : '') + '</div>' +
+      '<div class="d">' + esc([v.model, v.fuelType].filter(function(x){ return x; }).join(' · ') || '-') + ' · ' + fmtInt(v.odometer) + 'km</div></div>' +
+      '<button type="button" class="btn sm ghost" data-veh-edit="' + esc(v.id) + '">수정</button>' +
+      '<button type="button" class="btn sm danger" data-veh-del="' + esc(v.id) + '">삭제</button></div>';
+  }).join('') : '<div class="sheet-note">등록된 차량이 없어요.</div>') +
+  '<div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm primary" data-veh-add="1">＋ 차량 추가</button></div>';
+  $$('#vehBox [data-veh-edit]').forEach(function(b){ b.addEventListener('click', function(){ var v = vehicleById(b.getAttribute('data-veh-edit')); if (v) openVehicleSheet(v); }); });
+  $$('#vehBox [data-veh-del]').forEach(function(b){ b.addEventListener('click', function(){ deleteVehicle(b.getAttribute('data-veh-del')); }); });
+  var add = $('#vehBox [data-veh-add]');
+  if (add) add.addEventListener('click', function(){ openVehicleSheet(null); });
+}
+function renderCloud(msg, isErr){
+  var box = $('#cloudBox'); if (!box) return;
+  var v = activeVehicle();
+  if (isLoggedIn()){
+    box.innerHTML = '<div class="set-row"><div class="l"><div class="t">로그인됨</div>' +
+      '<div class="d">' + esc(state.session.email || '') + '<br>' + (state.lastSyncAt ? ('마지막 동기화 ' + esc(new Date(state.lastSyncAt).toLocaleString('ko-KR'))) : '아직 동기화 기록이 없어요') + '</div></div></div>' +
+      '<div class="btn-row" style="margin:6px 0 10px"><button type="button" class="btn sm primary" data-cloud="sync">지금 동기화</button>' +
+      '<button type="button" class="btn sm ghost" data-cloud="logout">로그아웃</button></div>' +
+      (msg ? '<div class="' + (isErr ? 'errbox' : 'calc') + '">' + esc(msg) + '</div>' : '');
+    $$('#cloudBox [data-cloud]').forEach(function(b){
+      b.addEventListener('click', async function(){
+        var act = b.getAttribute('data-cloud');
+        if (act === 'logout'){
+          signOutLocal(); renderCloud('로그아웃했어요. 기록은 이 기기에 남아 있어요.'); renderAll(); return;
+        }
+        b.disabled = true; b.textContent = '동기화 중…';
+        var r = await syncNow();
+        renderCloud(r && r.code ? ('동기화 실패 (' + (r.code || r.status) + ')') : '동기화했어요', !!(r && r.code));
+        renderAll();
+      });
+    });
+    return;
+  }
+  box.innerHTML = '<div class="sheet-note" style="padding-bottom:8px">전에 쓰던 <b>일정수첩·가계부 계정</b>으로 로그인하면 같은 기록이 폰·PC에 자동으로 맞춰져요.</div>' +
+    '<div class="field"><label>이메일</label><input type="email" id="c-email" autocomplete="username" placeholder="you@example.com"></div>' +
+    '<div class="field"><label>비밀번호</label><input type="password" id="c-pass" autocomplete="current-password" placeholder="6자 이상"></div>' +
+    '<div class="btn-row" style="margin:2px 0 10px"><button type="button" class="btn sm primary" data-cloud="login">로그인</button>' +
+    '<button type="button" class="btn sm ghost" data-cloud="signup">회원가입</button></div>' +
+    '<div id="cloudMsg">' + (msg ? '<div class="' + (isErr ? 'errbox' : 'calc') + '">' + esc(msg) + '</div>' : '') + '</div>';
+  function doAuth(kind){
+    var email = $('#c-email').value.trim();
+    var pass = $('#c-pass').value;
+    var m = $('#cloudMsg');
+    if (!email || !pass){ m.innerHTML = '<div class="errbox">이메일과 비밀번호를 넣어 주세요.</div>'; return; }
+    m.innerHTML = '<div class="calc">' + (kind === 'login' ? '로그인 중…' : '가입 중…') + '</div>';
+    var fn = kind === 'login' ? signIn : signUp;
+    fn(email, pass).then(function(r){
+      if (r && r.needsConfirm){
+        m.innerHTML = '<div class="calc">' + (r.already ? '이미 가입된 이메일이에요. 로그인해 주세요.' : '인증 메일을 보냈어요. 메일함의 링크를 누른 뒤 로그인해 주세요.') + '</div>';
+        return;
+      }
+      renderCloud('로그인했어요');
+      renderAll();
+      toast('클라우드에 연결했어요');
+    }).catch(function(err){
+      m.innerHTML = '<div class="errbox">' + esc((err && err.message) || '로그인에 실패했어요.') + '</div>';
+    });
+  }
+  $$('#cloudBox [data-cloud]').forEach(function(b){
+    b.addEventListener('click', function(){ doAuth(b.getAttribute('data-cloud')); });
+  });
+  if (v) { /* noop */ }
+}
+async function settingsAction(kind){
+  var today = todayKey();
+  if (kind === 'backup'){
+    var payload = { app: 'car-log', version: APP.version, exportedAt: nowIso(), data: state.data };
+    download('차계부-백업-' + today + '.json', JSON.stringify(payload, null, 2));
+    toast('JSON 백업 파일을 저장했어요');
+    return;
+  }
+  if (kind === 'restore'){
+    var input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json,application/json';
+    input.addEventListener('change', function(){
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = async function(){
+        var parsed = null;
+        try{ parsed = JSON.parse(String(reader.result)); }catch(e){ parsed = null; }
+        if (!parsed || typeof parsed !== 'object'){ toast('백업 파일을 읽지 못했어요'); return; }
+        var dom = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+        if (!Array.isArray(dom.vehicles) && !Array.isArray(dom.fuelLogs)){ toast('차계부 백업 파일이 아니에요'); return; }
+        var ok = await confirmSheet({ title: '백업 복원', danger: true, ok: '복원', message: '지금 기록을 파일 내용으로 바꿉니다. 되돌릴 수 없어요.' });
+        if (!ok) return;
+        state.data = normalizeDomain(dom);
+        state.dirty = true;
+        saveDomain(); closeSheet(); renderAll();
+        toast('백업을 복원했어요');
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+    input.click();
+    return;
+  }
+  if (kind === 'ledger-json'){
+    var rows = ledgerRows(state.data);
+    download('차계부-가계부호환-' + today + '.json', JSON.stringify({ app: 'ledger', source: 'car-log', exportedAt: nowIso(), entries: rows }, null, 2));
+    toast('가계부 호환 JSON을 저장했어요 (' + rows.length + '건)');
+    return;
+  }
+  if (kind === 'ledger-csv'){
+    var rows2 = ledgerRows(state.data);
+    download('차계부-가계부호환-' + today + '.csv', ledgerCsv(rows2), 'text/csv;charset=utf-8');
+    toast('가계부 호환 CSV를 저장했어요 (' + rows2.length + '건)');
+    return;
+  }
+  if (kind === 'reset'){
+    var ok2 = await confirmSheet({ title: '전체 초기화', danger: true, ok: '지우기', message: '이 기기에 저장된 차계부 기록을 모두 지웁니다. 클라우드에 올린 기록은 지워지지 않아요.' });
+    if (!ok2) return;
+    state.data = emptyDomain();
+    saveDomain(); closeSheet(); renderAll();
+    toast('기기 기록을 초기화했어요');
+    return;
+  }
+}
+/* ============================================================
+   동작 연결
+   ============================================================ */
+function openRecordSheet(type, id){
+  if (type === 'fuel'){
+    var l = (state.data.fuelLogs || []).filter(function(x){ return x.id === id; })[0];
+    if (l) openFuelSheet(l);
+  } else if (type === 'maint'){
+    var m = (state.data.maintLogs || []).filter(function(x){ return x.id === id; })[0];
+    if (m) openMaintLogEditSheet(m);
+  } else if (type === 'other'){
+    var o = (state.data.otherCosts || []).filter(function(x){ return x.id === id; })[0];
+    if (o) openOtherSheet(o);
+  }
+}
+/* 교체 이력 수정 */
+function openMaintLogEditSheet(existing){
+  var v = vehicleById(existing.vehicleId) || activeVehicle();
+  var items = maintItemsOf(v.id);
+  var body = '';
+  body += fieldHtml('소모품', '<select id="m-item">' + items.map(function(m){
+    return '<option value="' + esc(m.id) + '"' + (m.id === existing.itemId ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+  }).join('') + '</select>');
+  body += '<div class="frow">' +
+    fieldHtml('날짜', '<input type="date" id="m-date" value="' + esc(existing.date) + '">') +
+    fieldHtml('당시 주행거리', '<div class="unit"><input type="number" id="m-odo" inputmode="numeric" min="0" step="1" value="' + esc(String(existing.odometer)) + '"><span class="u">km</span></div>') +
+  '</div>';
+  body += fieldHtml('비용', '<div class="unit"><input type="number" id="m-cost" inputmode="numeric" min="0" step="1" value="' + esc(String(existing.cost || '')) + '"><span class="u">원</span></div>');
+  body += '<div class="frow">' +
+    fieldHtml('정비소', '<input type="text" id="m-shop" value="' + esc(existing.shop || '') + '">') +
+    fieldHtml('메모', '<input type="text" id="m-memo" value="' + esc(existing.memo || '') + '">') +
+  '</div>';
+  openSheet('교체 기록 수정', body, '<button type="button" class="btn ghost" data-sheet="close">취소</button>' +
+    '<button type="button" class="btn danger" data-sheet="delete">삭제</button>' +
+    '<button type="button" class="btn primary" data-sheet="save">수정</button>', {
+    onMount: function(){
+      sheetCtx.onDelete = async function(){
+        var ok = await confirmSheet({ title: '기록 삭제', danger: true, ok: '삭제', message: '이 교체 기록을 지웁니다.' });
+        if (!ok) return;
+        state.data.maintLogs = state.data.maintLogs.filter(function(x){ return x.id !== existing.id; });
+        saveDomain(); closeSheet(); renderAll(); toast('기록을 삭제했어요');
+      };
+    },
+    onSave: function(){
+      var date = $('#m-date').value;
+      var odo = num($('#m-odo').value);
+      if (!isDateKey(date)) return sheetError('날짜를 선택해 주세요.');
+      if (odo <= 0) return sheetError('당시 주행거리를 넣어 주세요.');
+      var obj = {
+        id: existing.id, vehicleId: existing.vehicleId, itemId: $('#m-item').value,
+        date: date, odometer: odo, cost: Math.round(num($('#m-cost').value)),
+        shop: $('#m-shop').value.trim(), memo: $('#m-memo').value.trim(), createdAt: existing.createdAt
+      };
+      state.data.maintLogs = state.data.maintLogs.map(function(x){ return x.id === existing.id ? obj : x; });
+      saveDomain(); closeSheet(); renderAll(); toast('교체 기록을 수정했어요');
+    }
+  });
+}
+/* 전체 기록 모아 보기 */
+function openAllRecords(){
+  var v = activeVehicle();
+  if (!v) return;
+  var recs = allRecords(state.data, v.id);
+  var body = recs.length ? ('<div class="list">' + recs.map(function(r){ return recordRowHtml(r); }).join('') + '</div>') :
+    '<div class="empty"><div class="d">기록이 없어요</div></div>';
+  openSheet(v.name + ' 전체 기록', body, '<button type="button" class="btn ghost" data-sheet="close">닫기</button>', {
+    focus: false,
+    onMount: function(){
+      $$('#sheetBody [data-act="open-record"]').forEach(function(row){
+        row.addEventListener('click', function(){
+          closeSheet();
+          setTimeout(function(){ openRecordSheet(row.getAttribute('data-type'), row.getAttribute('data-id')); }, 180);
+        });
+      });
+    }
+  });
+}
+
+var ACTIONS = {
+  'pick-vehicle': function(el){
+    var id = el.getAttribute('data-id');
+    if (!vehicleById(id)) return;
+    state.data.activeVehicleId = id;
+    saveDomain();
+    renderAll();
+  },
+  'add-vehicle': function(){ openVehicleSheet(null); },
+  'edit-odo': function(){ openOdoSheet(); },
+  'add-fuel': function(){ openFuelSheet(null); },
+  'add-maintlog': function(el){ openMaintLogSheet(el.getAttribute('data-id')); },
+  'add-item': function(){ openItemSheet(null); },
+  'add-preset': function(){ openPresetSheet(); },
+  'open-item': function(el){ openItemDetail(el.getAttribute('data-id')); },
+  'add-other': function(){ openOtherSheet(null); },
+  'add-event': function(el){ openEventSheet(el.getAttribute('data-id')); },
+  'open-record': function(el){ openRecordSheet(el.getAttribute('data-type'), el.getAttribute('data-id')); },
+  'view-all': function(){ openAllRecords(); },
+  'to-maint': function(){ state.view = 'maint'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+  'pick-year': function(el){ state.year = el.getAttribute('data-y'); renderStats(); }
+};
+
+function bindEvents(){
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var el = t.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var fn = ACTIONS[act];
+    if (!fn) return;
+    e.preventDefault();
+    fn(el);
+  });
+
+  $$('#tabs .tab').forEach(function(b){
+    b.addEventListener('click', function(){
+      state.view = b.getAttribute('data-view');
+      renderAll();
+      window.scrollTo({ top: 0 });
+    });
+  });
+
+  $('#sheetFoot').addEventListener('click', function(e){
+    var b = e.target.closest('[data-sheet]');
+    if (!b) return;
+    var kind = b.getAttribute('data-sheet');
+    if (kind === 'close'){ closeSheet(); return; }
+    if (kind === 'save'){
+      if (sheetCtx.save) sheetCtx.save();
+      return;
+    }
+    if (kind === 'delete'){
+      if (sheetCtx.onDelete) { sheetCtx.onDelete(); return; }
+      if (sheetCtx.action) { sheetCtx.action('delete'); return; }
+      return;
+    }
+    if (sheetCtx.action) sheetCtx.action(kind);
+  });
+
+  $('#sheetX').addEventListener('click', closeSheet);
+  $('#backdrop').addEventListener('mousedown', function(e){
+    if (e.target === $('#backdrop')) closeSheet();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && $('#backdrop').classList.contains('show')) closeSheet();
+  });
+
+  $('#settingsBtn').addEventListener('click', function(){ openSettings(); });
+  $('#syncChip').addEventListener('click', function(){ openSettings(!isLoggedIn() ? 'cloud' : ''); });
+
+  window.addEventListener('scroll', function(){
+    var top = $('#top');
+    if (top) top.classList.toggle('scrolled', window.scrollY > 2);
+  }, { passive: true });
+
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && isLoggedIn() && !state.busy) pullCarLog();
+  });
+  window.addEventListener('online', function(){ if (isLoggedIn() && state.dirty) pushCarLog(); });
+}
+
+/* ============================================================
+   시작
+   ============================================================ */
+function init(){
+  var raw = readLocalDomain();
+  state.data = raw ? normalizeDomain(raw) : emptyDomain();
+  state.session = loadSession();
+  if (isLoggedIn()){
+    state.lastSyncAt = state.session.last_synced_at || '';
+    setSyncStatus('synced');
+  } else {
+    setSyncStatus('local');
+  }
+  bindEvents();
+  renderAll();
+  if (isLoggedIn()){
+    pullCarLog();
+    startAutoSync();
+  }
+  window.__carlog = {
+    state: state,
+    core: window.__carCore,
+    getData: function(){ return state.data; },
+    syncNow: syncNow,
+    push: pushCarLog,
+    pull: pullCarLog,
+    registerEvent: registerEvent,
+    addVehicleFromScript: function(name, odo){
+      var v = { id: uid('v'), name: name, model: '', fuelType: '가솔린', plate: '', odometer: odo || 0, memo: '', createdAt: nowIso() };
+      state.data.vehicles.push(v); state.data.activeVehicleId = v.id; saveDomain(); renderAll(); return v;
+    }
+  };
+  if ('serviceWorker' in navigator && location.protocol !== 'file:'){
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function(){});
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+</body>
+</html>

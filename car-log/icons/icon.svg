@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="차계부">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3E7BF0"/>
+      <stop offset="0.55" stop-color="#2E6BE6"/>
+      <stop offset="1" stop-color="#173F97"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <circle cx="410" cy="96" r="118" fill="#ffffff" opacity="0.09"/>
+  <circle cx="96" cy="430" r="86" fill="#ffffff" opacity="0.07"/>
+  <g>
+    <path d="M96 300c0-16 10-29 26-33l40-10 44-52c12-14 29-22 47-22h78c19 0 36 8 48 23l38 47 24 6c18 4 30 19 30 37v34c0 15-12 27-27 27H123c-15 0-27-12-27-27z" fill="#ffffff"/>
+    <path d="M196 246l32-38c7-8 17-13 28-13h42v51z" fill="#2E6BE6" opacity="0.92"/>
+    <path d="M316 195h35c8 0 15 3 20 9l28 35v7h-83z" fill="#2E6BE6" opacity="0.92"/>
+    <rect x="96" y="304" width="320" height="18" fill="#ffffff"/>
+    <circle cx="176" cy="356" r="46" fill="#0F2450"/>
+    <circle cx="176" cy="356" r="20" fill="#ffffff"/>
+    <circle cx="340" cy="356" r="46" fill="#0F2450"/>
+    <circle cx="340" cy="356" r="20" fill="#ffffff"/>
+    <rect x="250" y="316" width="44" height="8" rx="4" fill="#2E6BE6" opacity="0.55"/>
+  </g>
+</svg>
