@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-13T07:30:00.000Z",
+  "exportedAt": "2026-12-14T02:30:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-13T07:30:00.000Z",
+    "updatedAt": "2026-12-14T02:30:00.000Z",
     "incomes": [],
     "giveaways": [
       {
@@ -510,6 +510,76 @@
         "incomeId": "",
         "createdAt": "2026-12-13T02:38:45Z",
         "updatedAt": "2026-12-13T02:38:45Z"
+      },
+      {
+        "id": "gw-20261214-anseong",
+        "event": "2026 안성시 SNS 만족도 조사 이벤트",
+        "prize": "메가커피 모바일 상품권 (100명)",
+        "value": 4500,
+        "deadline": "2026-12-14",
+        "announceDate": "",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLSc_EVUUFb5pUhrKFkz6pKbv0g1Dg4h7_xz_7MHA2tVs5-0TJA/viewform",
+        "status": "응모완료",
+        "memo": "제출 완료(\"응답이 기록되었습니다\"). 거주지 '그 외 지역'·SNS 팔로우 '아니오'로 사실대로 응답",
+        "incomeId": "",
+        "createdAt": "2026-12-14T02:30:00.000Z",
+        "updatedAt": "2026-12-14T02:30:00.000Z"
+      },
+      {
+        "id": "gw-20261214-busanjob",
+        "event": "2026년 부산일자리정보망 이용자 만족도 조사(비회원)",
+        "prize": "할리스 티라미수 기프티콘 (150명)",
+        "value": 5500,
+        "deadline": "2026-12-14",
+        "announceDate": "2026-12-16",
+        "link": "https://form.naver.com/response/CEnpj9G7nlp",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 비회원·미이용자로 참여, 추첨자 발표 12/16",
+        "incomeId": "",
+        "createdAt": "2026-12-14T02:30:00.000Z",
+        "updatedAt": "2026-12-14T02:30:00.000Z"
+      },
+      {
+        "id": "gw-20261214-taxvote",
+        "event": "[조세심판원] 2026년 우수심판례 대국민 투표 이벤트",
+        "prize": "네이버페이 1만원권(100명)·교보문고 5만원권(10명)·상품권 50만원(1명)",
+        "value": 10000,
+        "deadline": "2026-12-17",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/Ab8mFY6c0tH",
+        "status": "응모완료",
+        "memo": "제출 완료. 조심2025전3690·조심2025구3368 선택, 선정 이유 각 100자 이상 → 교보문고 5만원권 추첨 대상 포함",
+        "incomeId": "",
+        "createdAt": "2026-12-14T02:30:00.000Z",
+        "updatedAt": "2026-12-14T02:30:00.000Z"
+      },
+      {
+        "id": "gw-20261214-namwon",
+        "event": "2026 남원 IC 명칭 변경 시민 의견 수렴 이벤트",
+        "prize": "다이소 5천원권(55명)·메가커피 (100명)",
+        "value": 5000,
+        "deadline": "2026-12-21",
+        "announceDate": "",
+        "link": "https://forms.gle/YytLufREVg8Ksws5A",
+        "status": "응모완료",
+        "memo": "제출 완료(\"응답이 기록되었습니다\"). 명칭 변경 '찬성', 거주지 대구광역시로 기재",
+        "incomeId": "",
+        "createdAt": "2026-12-14T02:30:00.000Z",
+        "updatedAt": "2026-12-14T02:30:00.000Z"
+      },
+      {
+        "id": "gw-20261214-jobworld",
+        "event": "2026년 한국잡월드 누리집 이용 만족도 조사",
+        "prize": "올리브영 모바일 상품권 2만원권 (30명)",
+        "value": 20000,
+        "deadline": "2026-12-20",
+        "announceDate": "2026-12-23",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLSe9W_TFhpwSO7SP9OE5DnK8O9bmBKIshc4BiREwvV8GdbrYbg/viewform",
+        "status": "응모완료",
+        "memo": "제출 완료(참여 감사 문구 확인). 공식 공지의 '설문하러 가기'로 진입, 4페이지 전부 비로그인 제출. 발표 12/23 개별 통지",
+        "incomeId": "",
+        "createdAt": "2026-12-14T02:30:00.000Z",
+        "updatedAt": "2026-12-14T02:30:00.000Z"
       }
     ],
     "panels": [],
@@ -553,6 +623,9 @@
         "rt-daily-giveaway"
       ],
       "2026-12-13": [
+        "rt-daily-giveaway"
+      ],
+      "2026-12-14": [
         "rt-daily-giveaway"
       ]
     },
