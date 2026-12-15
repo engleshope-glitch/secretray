@@ -37,6 +37,111 @@
       "estimated": 0,
       "actual": 0,
       "status": "EP.01 공개됨"
+    },
+    "rakuten": {
+      "label": "라쿠텐 인사이트",
+      "schedule": "매일 18:30 설문 메일",
+      "earned": 0,
+      "points": 0,
+      "status": "가입 완료 · 본인 응답 완료",
+      "healthCheck": "external",
+      "url": "https://member.insight.rakuten.kr",
+      "short": "18:30 메일",
+      "rows": [
+        ["출금 기준", "현금 3,000P · Npay 5,000P"],
+        ["응답", "본인 응답 완료"]
+      ],
+      "tasks": [
+        "18:30 설문 메일 확인"
+      ]
+    },
+    "threads": {
+      "label": "스레드",
+      "handle": "@lolofifimusic2026",
+      "schedule": "화·금 10:00 자동 발행",
+      "earned": 0,
+      "status": "자동 발행 · 김진현 님 쪽 운영",
+      "healthCheck": "external",
+      "short": "화·금 10:00",
+      "rows": [
+        ["계정", "@lolofifimusic2026"],
+        ["발행", "피클 후기·초대 링크"],
+        ["역할", "초기화 티켓·유입"]
+      ],
+      "tasks": [
+        "화·금 10:00 피클 후기·초대 링크 자동 발행"
+      ]
+    },
+    "pinterest": {
+      "label": "핀터레스트",
+      "handle": "misiclofi",
+      "url": "https://www.pinterest.com/misiclofi/",
+      "schedule": "화·목·토 15:00 핀 업로드",
+      "earned": 0,
+      "pins": 1,
+      "status": "첫 핀 게시 완료",
+      "healthCheck": "growth",
+      "short": "화·목·토 15:00",
+      "rows": [
+        ["계정", "misiclofi"],
+        ["보드", "힐링 로파이 감성 배경"],
+        ["게시 핀", "1개"],
+        ["연계", "유튜브·쿠팡 파트너스"]
+      ],
+      "tasks": [
+        "화·목·토 15:00 로파이 감성 핀 자동 업로드"
+      ]
+    },
+    "naverclip": {
+      "label": "네이버 클립",
+      "handle": "@parwen11",
+      "url": "https://clip.naver.com/@parwen11",
+      "schedule": "숏폼 업로드 연동 진행 중",
+      "earned": 0,
+      "status": "프로필 개설 완료",
+      "healthCheck": "setup",
+      "short": "연동 진행 중",
+      "rows": [
+        ["프로필", "@parwen11"],
+        ["연동", "숏폼 업로드 진행 중"]
+      ],
+      "tasks": [
+        "parwen11 프로필 개설 · 숏폼 업로드 연동"
+      ]
+    },
+    "telegram": {
+      "label": "텔레그램 뉴스 브리핑",
+      "handle": "@kr_daily_brief_2026",
+      "url": "https://t.me/kr_daily_brief_2026",
+      "schedule": "매일 08:00 뉴스 요약",
+      "earned": 0,
+      "status": "자동 발송 중",
+      "healthCheck": "growth",
+      "short": "매일 08:00",
+      "rows": [
+        ["채널", "@kr_daily_brief_2026"],
+        ["봇", "@parwen_news_brief_bot"],
+        ["발행", "매일 08:00 핵심 뉴스 요약"]
+      ],
+      "tasks": [
+        "08:00 IT·경제·사회 뉴스 4~5건 요약 발송"
+      ]
+    },
+    "coupang": {
+      "label": "쿠팡 파트너스",
+      "partnerId": "AF3119591",
+      "schedule": "상시 · 제휴 링크 연계",
+      "earned": 0,
+      "status": "가입 완료",
+      "healthCheck": "growth",
+      "short": "AF3119591",
+      "rows": [
+        ["파트너 ID", "AF3119591"],
+        ["연계", "핀터레스트·스레드 링크"]
+      ],
+      "tasks": [
+        "핀터레스트·스레드 제휴 링크 연계"
+      ]
     }
   },
   "daily": [

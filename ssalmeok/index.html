@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.2.0</title>
-<meta name="description" content="설문·경품·포인트 수익과 부수입 3단계 루틴을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지, 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
+<title>쌀먹 대시보드 v1.3.0</title>
+<meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -414,7 +414,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 .dots i.on{background:var(--accent)}
 .rt-actions{display:flex;gap:3px;flex:0 0 auto}
 
-/* ---------- 부수입 3단계 ---------- */
+/* ---------- 부수입 파이프라인 ---------- */
 .side-quick{margin-top:12px;padding:14px}
 .sq-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .sq-head h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em}
@@ -434,8 +434,28 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 .sq-cell .am{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap}
 .sq-cell .sub{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .sq-empty{font-size:11.5px;color:var(--muted);padding:10px 2px 2px;line-height:1.5}
+/* v1.3.0 · 운영 채널(외부 운영·신규·세팅) 홈 요약 */
+.sq-ops{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--border)}
+.sq-ops .op{
+  display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;
+  font-size:10px;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums;
+  background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:2px 7px;
+}
+.sq-ops .op i{width:5px;height:5px;border-radius:50%;background:var(--border-strong);flex:none}
+.sq-ops .op.k-ext i{background:var(--blue)}
+.sq-ops .op.k-new i{background:var(--accent)}
+.sq-ops .op.k-setup i{background:var(--gold)}
+.sq-ops .op .t{color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq-ops .lead{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.01em;display:inline-flex;align-items:center;padding:2px 1px}
+.sq-ops .op.warn{border-color:color-mix(in srgb,var(--danger) 32%, var(--border));color:var(--danger)}
+.sq-ops .op.warn i{background:var(--danger)}
 
 .ch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+/* v1.3.0 · 파이프라인 그룹 헤더 */
+.ch-group-head{grid-column:1/-1;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin:2px 0 -3px}
+.ch-group-head:not(:first-child){margin-top:10px}
+.ch-group-head h3{font-size:12px;font-weight:800;letter-spacing:-.02em;color:var(--text-2)}
+.ch-group-head span{font-size:10.5px;color:var(--muted)}
 .ch-card{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
   padding:13px;display:flex;flex-direction:column;gap:7px;box-shadow:var(--shadow-sm);min-width:0;
@@ -445,6 +465,14 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 .ch-card.np .ch-ico{background:var(--accent-soft)}
 .ch-card.sv .ch-ico{background:var(--blue-soft)}
 .ch-card.yt .ch-ico{background:var(--danger-soft)}
+/* v1.3.0 · 신규 채널 아이콘 색 */
+.ch-card.rk .ch-ico{background:var(--gold-soft)}
+.ch-card.th .ch-ico{background:var(--surface-3)}
+.ch-card.pt .ch-ico{background:var(--danger-soft)}
+.ch-card.cl .ch-ico{background:var(--accent-soft)}
+.ch-card.tg .ch-ico{background:var(--blue-soft)}
+.ch-card.cp .ch-ico{background:var(--gold-soft)}
+.ch-card.managed{background:linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 55%, var(--surface)),var(--surface) 70%)}
 .ch-name{font-size:12.5px;font-weight:800;letter-spacing:-.025em;line-height:1.25;word-break:keep-all;min-width:0}
 .ch-sched{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ch-earn{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
@@ -592,6 +620,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 .ch-health{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.4}
 .ch-health.ok{color:var(--accent-text)}
 .ch-health.warn{color:var(--danger)}
+.ch-health.ext{color:var(--blue)}
+.ch-health.new{color:var(--text-2)}
 .sq-cell{position:relative}
 .sq-cell.stale{border-color:color-mix(in srgb,var(--danger) 40%, var(--border));background:color-mix(in srgb,var(--danger-soft) 42%, var(--surface-2))}
 .sq-flag{
@@ -646,7 +676,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.2.0</span>
+      <span class="ver">v1.3.0</span>
     </div>
   </div>
   <div class="topbar-actions">
@@ -722,12 +752,13 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <article class="card side-quick" id="side-quick">
       <div class="sq-head">
         <div>
-          <h2>부수입 3단계</h2>
+          <h2>부수입 파이프라인</h2>
           <p class="sq-total"><b id="sq-total">불러오는 중</b><span id="sq-total-sub">루틴 누적</span></p>
         </div>
         <button class="btn sm" type="button" id="btn-side-more">자세히 →</button>
       </div>
       <div class="sq-grid" id="sq-grid"></div>
+      <div class="sq-ops" id="sq-ops"></div>
     </article>
   </section>
 
@@ -775,12 +806,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <div id="income-list"></div>
   </section>
 
-  <!-- ② 부수입 3단계 -->
+  <!-- ② 부수입 파이프라인 -->
   <section class="tab-panel" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side" hidden>
     <div class="panel-head">
       <div>
-        <h2 class="panel-title">부수입 3단계</h2>
-        <p class="muted">네이버페이 앱테크 · 설문 패널 · 유튜브 루틴의 수익과 실행 상태를 모아 봐요.</p>
+        <h2 class="panel-title">부수입 파이프라인</h2>
+        <p class="muted">자동 적립 3개 파이프라인과 운영·유입 채널 6개를 한 화면에서 봐요.</p>
       </div>
       <button class="btn" id="btn-side-reload" type="button">↻ 새로고침</button>
     </div>
@@ -902,7 +933,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -919,15 +950,43 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   const GOAL_BASES = ['all','income','side'];
   /* 수익화 전 유튜브는 실행 기록이 아닌 업로드 주기(월·수·금)로 본다. 최대 7일까지 여유. */
   const YT_UPLOAD_LIMIT = 7;
-  /* 부수입 3단계 채널 — side-income.json 의 channels 키와 1:1 로 대응한다. */
+  /* v1.3.0 · 신규 유입 채널 유예 — 첫 기록이 생긴 뒤에도 이 일수까지는 점검 대상으로 보지 않는다. */
+  const GROWTH_GRACE_DAYS = 14;
+  /* 부수입 채널 — side-income.json 의 channels 키와 1:1 로 대응한다.
+     group : 화면 묶음 (income = 자동 적립 파이프라인 / channel = 운영·유입 채널)
+     check : 이상 감지 방식
+       auto     — 우리 쪽 entries·daily 기록으로 판단 (기존 3종)
+       external — 김진현 님 쪽에서 직접 운영 → 우리 기록이 없어도 정상(외부 운영)
+       growth   — 신규 유입 채널 → 첫 기록 전에는 유예, 기록이 생기면 GROWTH_GRACE_DAYS 기준
+       setup    — 세팅 진행 중 → 첫 실행 전까지 유예
+     side-income.json 의 같은 키에 healthCheck 가 있으면 그 값이 우선한다. */
   const SIDE_CHANNELS = [
-    { key:'naverPay', label:'네이버페이', full:'네이버페이 앱테크', icon:'💳', cls:'np' },
-    { key:'surveys', label:'설문 패널', full:'설문 패널 3종', icon:'📋', cls:'sv' },
-    { key:'youtube', label:'유튜브', full:'유튜브 misic lofi', icon:'🎬', cls:'yt' }
+    { key:'naverPay', label:'네이버페이', full:'네이버페이 앱테크', icon:'💳', cls:'np', group:'income', check:'auto' },
+    { key:'surveys', label:'설문 패널', full:'설문 패널 3종', icon:'📋', cls:'sv', group:'income', check:'auto' },
+    { key:'youtube', label:'유튜브', full:'유튜브 misic lofi', icon:'🎬', cls:'yt', group:'income', check:'auto' },
+    { key:'rakuten', label:'라쿠텐', full:'라쿠텐 인사이트', icon:'🛍️', cls:'rk', group:'channel', check:'external' },
+    { key:'threads', label:'스레드', full:'스레드 @lolofifimusic2026', icon:'🧵', cls:'th', group:'channel', check:'external' },
+    { key:'pinterest', label:'핀터레스트', full:'핀터레스트 misiclofi', icon:'📌', cls:'pt', group:'channel', check:'growth' },
+    { key:'naverclip', label:'네이버 클립', full:'네이버 클립 @parwen11', icon:'🎞️', cls:'cl', group:'channel', check:'setup' },
+    { key:'telegram', label:'텔레그램', full:'텔레그램 뉴스 브리핑', icon:'📰', cls:'tg', group:'channel', check:'growth' },
+    { key:'coupang', label:'쿠팡 파트너스', full:'쿠팡 파트너스 AF3119591', icon:'🛒', cls:'cp', group:'channel', check:'growth' }
   ];
+  const SIDE_GROUPS = [
+    { key:'income', label:'수익 파이프라인', sub:'루틴이 자동으로 적립하는 채널' },
+    { key:'channel', label:'운영·유입 채널', sub:'외부 운영·신규 콘텐츠·제휴 채널' }
+  ];
+  const CHECK_KINDS = {
+    auto:     { label:'', badge:'' },
+    external: { label:'외부 운영', badge:'info' },
+    growth:   { label:'신규 채널', badge:'gray' },
+    setup:    { label:'세팅 중', badge:'warn' }
+  };
+  /* 차트는 자동 적립 파이프라인 3종 기준(운영 채널은 카드·배지로만 보여 막대가 길어지지 않게). */
+  const CHART_CHANNELS = SIDE_CHANNELS.filter(c => c.group === 'income');
 
   const PANEL_PRESETS = [
     {id:'preset-embrain', name:'엠브레인 패널파워', url:'https://www.panel.co.kr', minPayout:10000, memo:'현금 1만 원부터(1만 원 단위) · 상품권 3,000원·네이버페이 5,000원부터'},
+    {id:'preset-rakuten', name:'라쿠텐 인사이트', url:'https://member.insight.rakuten.kr', minPayout:3000, joined:true, autoAdd:true, memo:'v1.3.0 · 가입·본인 응답 완료 · 매일 18:30 설문 메일 알림 · 현금 3,000P / 네이버페이 5,000P 출금'},
     {id:'preset-panelnow', name:'패널나우', url:'https://www.panelnow.co.kr', minPayout:2000, memo:'현금 2,000P부터(2,000원 단위) · 기프티콘은 소액부터'},
     {id:'preset-ovey', name:'오베이', url:'', minPayout:1000, memo:'현금 1,000원부터 · 주 최대 5만 원, 네이버페이 전환은 6% 수수료'},
     {id:'preset-surveylink', name:'서베이링크', url:'', minPayout:3000, memo:'현금 3,000원부터 · 아파트 관리비 결제 지원'},
@@ -1028,8 +1087,25 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const seedStamp = '1970-01-01T00:00:00.000Z';
     return PANEL_PRESETS.map(p => ({
       id:p.id, name:p.name, url:p.url, minPayout:p.minPayout, points:0,
-      joined:false, custom:false, memo:p.memo, createdAt:seedStamp, updatedAt:seedStamp
+      joined:!!p.joined, custom:false, memo:p.memo, createdAt:seedStamp, updatedAt:seedStamp
     }));
+  }
+  /* v1.3.0 · 이미 기록이 있는 기기에도 새 프리셋(autoAdd) 패널을 한 번 넣어 준다.
+     사용자가 직접 지운 패널은 tombstone(deletedIds)을 보고 다시 넣지 않는다. */
+  function ensurePresetPanels(){
+    let added = 0;
+    for(const p of PANEL_PRESETS){
+      if(!p.autoAdd) continue;
+      if(state.deletedIds[p.id]) continue;
+      if(state.panels.some(x => x.id === p.id)) continue;
+      const stamp = nowISO();
+      state.panels.push({
+        id:p.id, name:p.name, url:p.url, minPayout:p.minPayout, points:0,
+        joined:!!p.joined, custom:false, memo:p.memo, createdAt:stamp, updatedAt:stamp
+      });
+      added++;
+    }
+    return added;
   }
 
   let state = baseState();
@@ -1141,6 +1217,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     state = normalize(raw);
     if(fresh) state.panels = defaultPanels();
     if(!state.panels.length && fresh) state.panels = defaultPanels();
+    if(!fresh && ensurePresetPanels() > 0) save(true);
   }
 
   let saveTimer = null;
@@ -1261,12 +1338,48 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     return { lastAction, lastEarn, actions, earns, gap };
   }
 
+  /* v1.3.0 · 채널별 이상 감지 방식(healthCheck). side-income.json 값이 index.html 기본값보다 우선. */
+  function channelCheck(key){
+    const ch = (side && side.channels[key]) || {};
+    const def = SIDE_CHANNELS.find(c => c.key === key) || {};
+    const v = String(ch.healthCheck || def.check || 'auto');
+    return CHECK_KINDS[v] ? v : 'auto';
+  }
+
   function channelHealth(key){
     const ch = (side && side.channels[key]) || {};
     const limit = staleDaysSetting();
     const act = channelActivity(key);
     const gap = act.gap;
-    const out = { key, ok:true, reason:'', lastDate:act.lastAction, lastEarn:act.lastEarn, gap, limit, note:'' };
+    const kind = channelCheck(key);
+    const out = { key, ok:true, kind, reason:'', lastDate:act.lastAction, lastEarn:act.lastEarn, gap, limit, note:'' };
+
+    /* 김진현 님 쪽에서 직접 운영하는 채널 — 우리 entries 기록 유무로 경고하지 않는다. */
+    if(kind === 'external'){
+      out.note = '외부 운영';
+      out.reason = act.lastAction
+        ? (gap === 0 ? '외부 운영 · 오늘 기록' : `외부 운영 · 마지막 기록 ${gap}일 전`)
+        : '외부 운영 · 김진현 님 쪽 기록';
+      return out;
+    }
+    /* 세팅 진행 중 — 첫 실행 전가지 유예하고 경고하지 않는다. */
+    if(kind === 'setup'){
+      out.note = '세팅 중';
+      out.reason = act.lastAction
+        ? (gap === 0 ? '세팅 중 · 오늘 기록' : `세팅 중 · 마지막 기록 ${gap}일 전`)
+        : '세팅 진행 중 · 첫 실행 전';
+      return out;
+    }
+    /* 신규 유입 채널 — 첫 기록 전에는 유예, 기록이 생기면 넉넉한 기준으로 판단. */
+    if(kind === 'growth'){
+      const growthLimit = Math.max(limit, GROWTH_GRACE_DAYS);
+      out.note = '신규 채널';
+      out.limit = growthLimit;
+      if(!act.lastAction){ out.reason = '신규 채널 · 아직 기록 없음'; return out; }
+      if(gap >= growthLimit){ out.ok = false; out.reason = `마지막 기록 ${gap}일 전 (기준 ${growthLimit}일)`; return out; }
+      out.reason = gap === 0 ? '신규 채널 · 오늘 기록' : `신규 채널 · ${gap}일 전 기록`;
+      return out;
+    }
 
     if(key === 'youtube'){
       const monetized = (Number(ch.actual) || 0) > 0 || (Number(ch.earned) || 0) > 0;
@@ -1291,9 +1404,15 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   }
 
   function pipelineStatus(){
-    if(!side) return { ready:false, items:[], warn:[] };
-    const items = SIDE_CHANNELS.map(c => Object.assign({ label:c.label, full:c.full, icon:c.icon }, channelHealth(c.key)));
-    return { ready:true, items, warn: items.filter(i => !i.ok) };
+    if(!side) return { ready:false, items:[], warn:[], auto:0, managed:0, kinds:{ external:0, growth:0, setup:0 } };
+    const items = SIDE_CHANNELS.map(c => Object.assign({ label:c.label, full:c.full, icon:c.icon, group:c.group }, channelHealth(c.key)));
+    const kinds = { external:0, growth:0, setup:0 };
+    items.forEach(i => { if(kinds[i.kind] != null) kinds[i.kind]++; });
+    return {
+      ready:true, items, warn: items.filter(i => !i.ok), kinds,
+      auto: items.filter(i => i.kind === 'auto').length,
+      managed: items.filter(i => i.kind !== 'auto').length
+    };
   }
 
   function ddayInfo(g){
@@ -1447,11 +1566,17 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const limit = staleDaysSetting();
     if(!st.warn.length){
       el.className = 'pipe-alert ok';
+      const chips = st.items
+        .filter(i => i.group === 'income')
+        .map(i => `<span class="pa-chip">${i.icon} ${esc(i.label)} · ${esc(i.reason)}</span>`).join('');
+      const managed = st.managed
+        ? `<span class="pa-chip">➕ 운영 채널 ${st.managed}개 · 외부 운영 ${st.kinds.external} · 신규 ${st.kinds.growth} · 세팅 ${st.kinds.setup}</span>`
+        : '';
       el.innerHTML = `<span class="pa-ico" aria-hidden="true">✅</span>
         <div class="pa-body">
           <div class="pa-title">정상 가동 중</div>
-          <div class="pa-sub">${SIDE_CHANNELS.length}개 파이프라인이 모두 최근 ${limit}일 안에 기록을 남겼어요.</div>
-          <div class="pa-chips">${st.items.map(i => `<span class="pa-chip">${i.icon} ${esc(i.label)} · ${esc(i.reason)}</span>`).join('')}</div>
+          <div class="pa-sub">수익 파이프라인 ${st.auto}개가 최근 ${limit}일 안에 기록을 남겼어요${st.managed ? ` · 운영·유입 채널 ${st.managed}개는 오경보 없이 따로 관리해요` : ''}.</div>
+          <div class="pa-chips">${chips}${managed}</div>
         </div>`;
       return;
     }
@@ -1459,7 +1584,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     el.innerHTML = `<span class="pa-ico" aria-hidden="true">⚠️</span>
       <div class="pa-body">
         <div class="pa-title">이상 감지 · 점검 필요 ${st.warn.length}건</div>
-        <div class="pa-sub">최근 ${limit}일 동안 기록이 끊긴 파이프라인이 있어요. (유튜브는 수익화 전이면 업로드 주기 ${Math.max(limit, YT_UPLOAD_LIMIT)}일 기준)</div>
+        <div class="pa-sub">최근 ${limit}일 동안 기록이 끊긴 파이프라인이 있어요. (유튜브는 수익화 전이면 업로드 주기 ${Math.max(limit, YT_UPLOAD_LIMIT)}일, 신규 채널은 ${Math.max(limit, GROWTH_GRACE_DAYS)}일 기준 · 외부 운영·세팅 중 채널은 점검 제외)</div>
         <div class="pa-chips">${st.warn.map(i => `<span class="pa-chip">${i.icon} ${esc(i.full)} · ${esc(i.reason)}</span>`).join('')}</div>
       </div>
       <button class="mini pa-go" type="button" data-go-side="1">부수입 탭 →</button>`;
@@ -2315,7 +2440,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         <p class="hint">이번 달 수익 내역 ${fmtWon(g.incomePart)} · 부수입 ${fmtWon(g.sidePart)}</p>
         <div class="field"><label for="goal-stale">이상 감지 기준 (일)</label>
           <input id="goal-stale" name="stale" type="number" inputmode="numeric" min="1" max="30" step="1" value="${staleDaysSetting()}"></div>
-        <p class="hint">마지막 실행 기록이 이 일수 이상 끊긴 파이프라인을 '점검 필요'로 표시해요. 수익화 전 유튜브는 업로드 주기(${Math.max(staleDaysSetting(), YT_UPLOAD_LIMIT)}일) 기준으로 봐요.</p>`,
+        <p class="hint">마지막 실행 기록이 이 일수 이상 끊긴 파이프라인을 '점검 필요'로 표시해요. 수익화 전 유튜브는 업로드 주기(${Math.max(staleDaysSetting(), YT_UPLOAD_LIMIT)}일), 신규 채널은 ${Math.max(staleDaysSetting(), GROWTH_GRACE_DAYS)}일 기준으로 봐요. 외부 운영·세팅 중 채널은 점검하지 않아요.</p>`,
       submitLabel: '저장',
       onSubmit: fd => {
         const goal = Math.round(Number(fd.get('goal')));
@@ -2380,7 +2505,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
           <h3>부수입 데이터 (side-income.json)</h3>
           <p class="muted" id="side-status">${esc(sideStatusText())}</p>
           <div class="row"><button type="button" class="btn sm" id="btn-reload-side">부수입 데이터 다시 불러오기</button></div>
-          <p class="hint">부수입 3단계 루틴 파일을 읽기 전용으로 불러와요. 루틴이 돌면 side-income.json 만 갱신되고 화면은 열 때마다 새로 읽어요.</p>
+          <p class="hint">부수입 루틴 파일(side-income.json)을 읽기 전용으로 불러와요. 자동 적립 3개 파이프라인 외에 외부 운영·신규 채널도 같은 파일의 channels 키로 등록돼요. 루틴이 돌면 side-income.json 만 갱신되고 화면은 열 때마다 새로 읽어요.</p>
         </div>
         <div class="set-block">
           <h3>데이터 백업</h3>
@@ -2562,7 +2687,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   }
 
   /* ============================================================
-     9b. 부수입 3단계 (side-income.json)
+     9b. 부수입 파이프라인 (side-income.json)
      ------------------------------------------------------------
      · data.json 은 김진현 님이 매일 커밋하는 파일이라 읽기만 한다.
      · 부수입 루틴 데이터는 side-income.json 하나만 갱신하면 화면에 반영된다
@@ -2580,7 +2705,13 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     if(SIDE_CHANNELS.some(c => c.key === key)) return key;
     const s = String(source || '').toLowerCase();
     if(/유튜브|youtube|misic/.test(s)) return 'youtube';
+    if(/클립|clip/.test(s)) return 'naverclip';
     if(/네이버페이|naver|페이펫|펫쿠키/.test(s)) return 'naverPay';
+    if(/라쿠텐|rakuten|인사이트/.test(s)) return 'rakuten';
+    if(/스레드|threads/.test(s)) return 'threads';
+    if(/핀터레스트|pinterest|핀/.test(s)) return 'pinterest';
+    if(/텔레그램|telegram|브리핑/.test(s)) return 'telegram';
+    if(/쿠팡|coupang|파트너스/.test(s)) return 'coupang';
     if(/설문|패널|오베이|엠브레인|서베이|ovey|embrain|surveylink/.test(s)) return 'surveys';
     return '';
   }
@@ -2701,23 +2832,33 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(ch.videos != null) return `영상 ${fmtNum(ch.videos)}편`;
       return '';
     }
-    return '';
+    /* v1.3.0 · 운영 채널 — 짧은 상태(side-income.json 의 short) 또는 주기를 보여준다. */
+    if(ch.short) return String(ch.short);
+    return ch.schedule ? String(ch.schedule) : '';
+  }
+
+  /* v1.3.0 · 이상 감지 방식 배지(외부 운영 · 신규 채널 · 세팅 중) */
+  function kindBadgeHTML(kind){
+    const k = CHECK_KINDS[kind] || CHECK_KINDS.auto;
+    return k.label ? `<span class="badge ${k.badge}">${k.label}</span>` : '';
   }
 
   function renderSideQuick(){
     const totalEl = $('#sq-total');
     const subEl = $('#sq-total-sub');
     const grid = $('#sq-grid');
+    const ops = $('#sq-ops');
     if(!totalEl || !grid) return;
     if(!side){
       totalEl.textContent = '불러오는 중';
       subEl.textContent = sideSync.status === 'fail' ? 'side-income.json을 읽지 못했어요' : '루틴 누적';
-      grid.innerHTML = `<p class="sq-empty">부수입 3단계 데이터를 불러오고 있어요.</p>`;
+      grid.innerHTML = `<p class="sq-empty">부수입 데이터를 불러오고 있어요.</p>`;
+      if(ops){ ops.innerHTML = ''; ops.hidden = true; }
       return;
     }
     totalEl.textContent = fmtWon(side.totalEarned);
     subEl.textContent = `루틴 누적${side.updatedAt ? ' · ' + side.updatedAt + ' 기준' : ''}`;
-    grid.innerHTML = SIDE_CHANNELS.map(c => {
+    grid.innerHTML = CHART_CHANNELS.map(c => {
       const ch = side.channels[c.key] || {};
       const sub = sideCellSub(c.key, ch);
       const health = channelHealth(c.key);
@@ -2728,6 +2869,18 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         ${sub ? `<span class="sub">${esc(sub)}</span>` : ''}
         ${health.ok ? '' : `<span class="sq-flag" aria-hidden="true">⚠</span>`}
       </button>`;
+    }).join('');
+    if(!ops) return;
+    const managed = SIDE_CHANNELS.filter(c => c.group !== 'income');
+    if(!side || !managed.length){ ops.innerHTML = ''; ops.hidden = true; return; }
+    ops.hidden = false;
+    ops.innerHTML = `<span class="lead">운영 채널 ${managed.length}</span>` + managed.map(c => {
+      const ch = side.channels[c.key] || {};
+      const h = channelHealth(c.key);
+      const cls = h.kind === 'external' ? 'k-ext' : (h.kind === 'setup' ? 'k-setup' : 'k-new');
+      const tail = ch.schedule ? ` · ${ch.schedule}` : '';
+      return `<span class="op ${cls}${h.ok ? '' : ' warn'}" title="${esc(c.full)}${h.ok ? '' : ' · 점검 필요'}">
+        <i aria-hidden="true"></i>${esc(ch.label || c.label)}<span class="t">${esc(tail)}</span></span>`;
     }).join('');
   }
 
@@ -2749,7 +2902,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   /* ---- 채널 카드 ---- */
   function badgeClassFor(status){
     const s = String(status || '');
-    if(/실행 중|가동|공개|완료|정상/.test(s)) return 'ok';
+    if(/실행 중|가동|공개|완료|정상|자동|발행|발송/.test(s)) return 'ok';
     if(/점검|대기|보류|중단|미정/.test(s)) return 'warn';
     return 'gray';
   }
@@ -2767,7 +2920,38 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(ch.estimated != null) rows.push(['예상 수익', fmtWon(ch.estimated)]);
       if(ch.actual != null) rows.push(['실제 수익', fmtWon(ch.actual)]);
     }
+    /* v1.3.0 · 운영 채널은 side-income.json 의 rows([[라벨, 값], ...]) 를 그대로 보여준다. */
+    if(!rows.length && Array.isArray(ch.rows)){
+      for(const r of ch.rows){
+        if(Array.isArray(r) && r.length >= 2 && r[1] != null && String(r[1]) !== '') rows.push([String(r[0]), String(r[1])]);
+      }
+    }
     return rows;
+  }
+
+  function channelCardHTML(c){
+    const ch = side.channels[c.key] || {};
+    const rows = channelRows(c.key, ch);
+    const health = channelHealth(c.key);
+    const extra = [];
+    if(ch.pending) extra.push(`<span class="chip">${esc(ch.pending)}</span>`);
+    if(Array.isArray(ch.tasks) && ch.tasks.length) extra.push(`<span class="chip">${esc(ch.tasks.join(' · '))}</span>`);
+    const hCls = health.ok ? (health.kind === 'auto' || health.kind === 'growth' ? 'ok' : 'ext') : 'warn';
+    const hMark = health.ok ? (health.kind === 'external' ? '↗' : (health.kind === 'setup' ? '·' : '✓')) : '⚠';    const hText = health.ok
+      ? ((health.kind === 'auto' && health.note ? `${health.note} · ` : '') + (health.reason || '기록 없음'))
+      : '점검 필요 · ' + (health.reason || '기록 없음');
+    return `<article class="ch-card ${c.cls}${health.ok ? '' : ' stale'}${c.group === 'income' ? '' : ' managed'}">
+      <div class="ch-top"><span class="ch-ico" aria-hidden="true">${c.icon}</span><span class="ch-name">${esc(ch.label || c.full)}</span></div>
+      <p class="ch-sched">${esc(ch.schedule || '일정 미정')}</p>
+      <p class="ch-earn"><b>${fmtWon(ch.earned || 0)}</b><span>누적</span></p>
+      ${rows.length ? `<ul class="ch-rows">${rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>` : ''}
+      <p class="ch-health ${hCls}"><span aria-hidden="true">${hMark}</span> ${esc(hText)}</p>
+      <div class="ch-foot">
+        ${kindBadgeHTML(health.kind)}
+        <span class="badge ${badgeClassFor(ch.status)}">${esc(ch.status || '상태 미정')}</span>
+        ${extra.join('')}
+      </div>
+    </article>`;
   }
 
   function renderSideChannels(){
@@ -2781,24 +2965,11 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       </div>`;
       return;
     }
-    el.innerHTML = SIDE_CHANNELS.map(c => {
-      const ch = side.channels[c.key] || {};
-      const rows = channelRows(c.key, ch);
-      const health = channelHealth(c.key);
-      const extra = [];
-      if(ch.pending) extra.push(`<span class="chip">${esc(ch.pending)}</span>`);
-      if(Array.isArray(ch.tasks) && ch.tasks.length) extra.push(`<span class="chip">${esc(ch.tasks.join(' · '))}</span>`);
-      return `<article class="ch-card ${c.cls}${health.ok ? '' : ' stale'}">
-        <div class="ch-top"><span class="ch-ico" aria-hidden="true">${c.icon}</span><span class="ch-name">${esc(ch.label || c.full)}</span></div>
-        <p class="ch-sched">${esc(ch.schedule || '일정 미정')}</p>
-        <p class="ch-earn"><b>${fmtWon(ch.earned || 0)}</b><span>누적</span></p>
-        ${rows.length ? `<ul class="ch-rows">${rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>` : ''}
-        <p class="ch-health ${health.ok ? 'ok' : 'warn'}"><span aria-hidden="true">${health.ok ? '✓' : '⚠'}</span> ${health.ok ? (health.note ? `${esc(health.note)} · ` : '') + esc(health.reason) : '점검 필요 · ' + esc(health.reason)}</p>
-        <div class="ch-foot">
-          <span class="badge ${badgeClassFor(ch.status)}">${esc(ch.status || '상태 미정')}</span>
-          ${extra.join('')}
-        </div>
-      </article>`;
+    el.innerHTML = SIDE_GROUPS.map(g => {
+      const list = SIDE_CHANNELS.filter(c => c.group === g.key);
+      if(!list.length) return '';
+      const head = `<div class="ch-group-head"><h3>${esc(g.label)}</h3><span>${esc(g.sub)} · ${list.length}개</span></div>`;
+      return head + list.map(channelCardHTML).join('');
     }).join('');
   }
 
@@ -2812,7 +2983,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       for(const d of side.daily){
         const e = map.get(d.date);
         if(!e) continue;
-        for(const c of SIDE_CHANNELS) e[c.key] = d[c.key] || 0;
+        for(const c of CHART_CHANNELS) e[c.key] = d[c.key] || 0;
       }
     }
     return { days, map };
@@ -2825,7 +2996,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     $$('#side-range button').forEach(b => b.classList.toggle('on', Number(b.dataset.srange) === n));
     const { days, map } = sideChartRows(n);
     const t = todayKey();
-    const totals = days.map(d => SIDE_CHANNELS.reduce((a, c) => a + (map.get(d)[c.key] || 0), 0));
+    const totals = days.map(d => CHART_CHANNELS.reduce((a, c) => a + (map.get(d)[c.key] || 0), 0));
     const max = Math.max(1, ...totals);
     const total = totals.reduce((a, b) => a + b, 0);
     const best = Math.max(...totals);
@@ -2838,14 +3009,14 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       const row = map.get(d);
       const v = totals[idx];
       const pct = v > 0 ? Math.max(3, Math.round((v / max) * 100)) : 0;
-      const segs = v > 0 ? SIDE_CHANNELS.map(c => {
+      const segs = v > 0 ? CHART_CHANNELS.map(c => {
         const cv = row[c.key] || 0;
         return cv > 0 ? `<i class="${c.cls}" style="height:${(cv / v * 100).toFixed(2)}%"></i>` : '';
       }).join('') : '';
       const dt = keyToDate(d);
       const xlab = (idx % step === 0 || d === t) ? `${dt.getMonth() + 1}/${dt.getDate()}` : '';
       const label = showLabel && v > 0 ? `<span class="val">${fmtNum(v)}</span>` : '';
-      const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일 ` + SIDE_CHANNELS
+      const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일 ` + CHART_CHANNELS
         .filter(c => (row[c.key] || 0) > 0)
         .map(c => `${c.label} ${fmtWon(row[c.key])}`).join(' ') + (v ? ` 합계 ${fmtWon(v)}` : ' 기록 없음');
       return `<div class="col${d === t ? ' today' : ''}" data-date="${d}" data-np="${row.naverPay || 0}" data-sv="${row.surveys || 0}" data-yt="${row.youtube || 0}" tabindex="0" aria-label="${esc(aria.trim())}">
@@ -2863,7 +3034,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     }
     const legend = $('#side-legend');
     if(legend){
-      legend.innerHTML = SIDE_CHANNELS.map(c => {
+      legend.innerHTML = CHART_CHANNELS.map(c => {
         const sum = days.reduce((a, d) => a + (map.get(d)[c.key] || 0), 0);
         return `<span><i class="${c.cls}" aria-hidden="true"></i>${esc(c.label)} <b>${fmtWon(sum)}</b></span>`;
       }).join('');
@@ -2879,6 +3050,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     if(channel === 'naverPay') return 'ok';
     if(channel === 'surveys') return 'info';
     if(channel === 'youtube') return 'warn';
+    if(channel === 'rakuten') return 'info';
+    if(channel === 'pinterest' || channel === 'telegram') return 'ok';
+    if(channel === 'coupang') return 'gold';
     return 'gray';
   }
 
