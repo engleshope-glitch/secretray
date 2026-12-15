@@ -172,6 +172,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .fchip:hover{border-color:#D3DED7}
 .fchip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
 .fchip .cnt{font-size:10.5px;opacity:.62;font-weight:800}
+/* 전체 멘션 버튼 — 누르면 입력창에 @전체 가 들어감(필터가 아니라 입력) */
+.fchip.all{background:var(--brand-soft);border-color:#BFDCCB;color:var(--brand-2);font-weight:800}
+.fchip.all:hover{background:#DCF0E4;border-color:var(--brand)}
+.fchip.all:active{transform:scale(.97)}
 
 /* ---------- 대화 ---------- */
 .feed{
@@ -229,6 +233,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
   transition:background .12s ease;
 }
 .mention:hover{background:#D8EEE2}
+.mention.all{background:#FFF1CF;color:#7A5205;border:1px solid #EFDCA8;padding:1px 6px}
+.msg.me .mention.all{background:rgba(255,255,255,.3);color:#fff;border-color:rgba(255,255,255,.45)}
 .msg.me{flex-direction:row-reverse;justify-content:flex-start}
 .msg.me .msg-b{align-items:flex-end}
 .msg.me .row2{flex-direction:row-reverse}
@@ -642,7 +648,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -1142,6 +1148,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     if (!st.members.length) { box.hidden = true; return; }
     box.hidden = false;
     var html = '<span class="lbl">@멘션</span>';
+    html += '<button type="button" class="fchip all" data-mention-all data-testid="chip-all" aria-label="모두에게 멘션" title="입력창에 @전체 를 넣어요">📢 @전체</button>';
     html += '<button class="fchip" data-filter="" aria-pressed="' + (st.filter ? 'false' : 'true') + '" data-testid="filter-all">전체</button>';
     st.members.forEach(function (m) {
       var c = countMentions(m.id);
@@ -1203,11 +1210,20 @@ button{cursor:pointer;border:0;background:none;padding:0}
     var parts = String(text).split(/(@[^\s@,.;:!?()\[\]{}'"<>]{1,24})/g);
     return parts.map(function (p) {
       if (p.charAt(0) === '@') {
-        var hit = memberByToken(p.slice(1));
+        var tok = p.slice(1);
+        var hit = memberByToken(tok);
         if (hit) return '<button type="button" class="mention" data-mid="' + esc(hit.id) + '">' + esc(p) + '</button>';
+        if (isAllToken(tok)) return '<span class="mention all" title="전체에게 보내는 멘션">' + esc(p) + '</span>';
       }
       return esc(p);
     }).join('').replace(/\n/g, '<br>');
+  }
+
+  /* @전체·@모두: 멤버 한 명이 아니라 방 전체를 부르는 멘션 */
+  var ALL_NAME = '전체';
+  var ALL_TOKENS = ['전체', '모두', '전원'];
+  function isAllToken(tok) {
+    return ALL_TOKENS.indexOf(String(tok || '').toLowerCase()) >= 0;
   }
 
   function badgeOf(mem) {
@@ -1713,10 +1729,31 @@ button{cursor:pointer;border:0;background:none;padding:0}
   /* =====================================================================
      12. 멘션 자동완성
      ===================================================================== */
+  /* 자동완성 목록 맨 위에 붙는 '📢 전체' 항목 */
+  var ALL_ITEM = { id: '__all', name: ALL_NAME, emoji: '📢', role: '모두에게', color: '#7A5205', is_all: true };
+
   function closeMentions() {
     $('mentions').hidden = true;
     st.mentionItems = [];
     st.mentionIdx = 0;
+  }
+
+  /* 📢 @전체 칩: 커서 위치에 @전체 를 넣는다 */
+  function insertAllMention() {
+    var ta = $('input');
+    var val = String(ta.value || '');
+    var start = typeof ta.selectionStart === 'number' ? ta.selectionStart : val.length;
+    var end = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : start;
+    var before = val.slice(0, start);
+    var after = val.slice(end);
+    var pre = (before && !/[\s\n]$/.test(before)) ? ' ' : '';
+    var ins = '@' + ALL_NAME + ' ';
+    ta.value = before + pre + ins + after;
+    var pos = (before + pre + ins).length;
+    ta.focus();
+    try { ta.setSelectionRange(pos, pos); } catch (e) { /* 무시 */ }
+    autoGrow();
+    closeMentions();
   }
 
   function updateMentions() {
@@ -1729,20 +1766,22 @@ button{cursor:pointer;border:0;background:none;padding:0}
     var items = st.members.filter(function (x) {
       if (!q) return true;
       return x.name.toLowerCase().indexOf(q) === 0 || x.id.toLowerCase().indexOf(q) === 0;
-    }).slice(0, 6);
+    });
+    if (!q || ALL_NAME.indexOf(q) === 0 || '모두'.indexOf(q) === 0) items.unshift(ALL_ITEM);
+    items = items.slice(0, 6);
     if (!items.length) { closeMentions(); return; }
     st.mentionItems = items;
     st.mentionIdx = 0;
     var box = $('mentions');
     box.innerHTML = items.map(function (x, i) {
       return '<button type="button" data-on="' + (i === 0 ? '1' : '0') + '" data-mention-pick="' + esc(x.id) + '">' +
-        badgeOf(x) + '<span class="nm">' + esc(x.name) + '</span><span class="hd">@' + esc(x.id) + '</span></button>';
+        badgeOf(x) + '<span class="nm">' + esc(x.name) + '</span><span class="hd">' + (x.is_all ? '@전체 · 모두에게' : '@' + esc(x.id)) + '</span></button>';
     }).join('');
     box.hidden = false;
   }
 
   function pickMention(id) {
-    var mem = memberOf(id);
+    var mem = (id === ALL_ITEM.id) ? ALL_ITEM : memberOf(id);
     if (!mem) return;
     var ta = $('input');
     var caret = ta.selectionStart || 0;
@@ -1830,6 +1869,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
       if (close) { closeModal(); return; }
       var back = t.closest && t.closest('.modal');
       if (back && (!t.closest('.modal-card'))) { closeModal(); return; }
+
+      var all = t.closest && t.closest('[data-mention-all]');
+      if (all) { insertAllMention(); return; }
 
       var f = t.closest && t.closest('[data-filter]');
       if (f) {
