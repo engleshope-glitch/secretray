@@ -226,7 +226,35 @@ button{cursor:pointer;border:0;background:none;padding:0}
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-style:normal;
 }
+.quote[data-goto]{cursor:pointer}
+.quote[data-goto]:hover{background:#E7EFE9}
 .msg.me .bubble .quote{background:rgba(255,255,255,.92);border-left-color:#8CC6A5;color:#26402F}
+.quote .q-who{font-weight:800;color:var(--brand-2)}
+.msg.me .bubble .quote .q-who{color:#1E6B45}
+.flash .bubble{box-shadow:0 0 0 3px rgba(18,148,90,.28)}
+/* 답장 버튼 */
+.rb{
+  width:24px;height:24px;border-radius:8px;flex:0 0 auto;
+  display:grid;place-items:center;font-size:12px;line-height:1;padding:0 0 1px;
+  color:var(--muted);background:transparent;border:1px solid transparent;
+  opacity:.45;transition:opacity .12s ease,background .12s ease,border-color .12s ease;
+}
+.rb:hover,.rb:focus-visible{opacity:1;background:var(--surface-2);border-color:var(--line)}
+@media (hover:none){.rb{opacity:.7}}
+/* 답장 미리보기 바 */
+.reply-bar{
+  flex:1 0 100%;order:-1;display:flex;align-items:center;gap:8px;
+  margin:0 0 3px;padding:7px 9px;border-radius:10px;
+  background:#F1F5F2;border-left:3px solid var(--brand);
+  font-size:11.5px;color:var(--ink-2);
+}
+.reply-bar .rb-to{font-weight:800;color:var(--ink);flex:0 0 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reply-bar[hidden]{display:none}
+.reply-bar .rb-txt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reply-bar .rb-x{
+  flex:0 0 auto;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+  color:var(--muted);background:#fff;border:1px solid var(--line);font-size:11px;
+}
 .mention{
   color:var(--brand-2);font-weight:800;background:var(--brand-soft);
   border-radius:6px;padding:1px 4px;margin:0 -1px;font-size:.96em;
@@ -277,7 +305,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
 /* ---------- 입력줄 ---------- */
 .composer{
-  flex:0 0 auto;display:flex;align-items:flex-end;gap:7px;
+  flex:0 0 auto;display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap;
   padding:9px 12px calc(9px + var(--safe-b));
   background:var(--surface);border-top:1px solid var(--line);z-index:20;
 }
@@ -512,6 +540,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
   <button class="jump" id="jump" data-testid="jump" hidden>새 메시지 <b id="jump-n">0</b></button>
 
   <footer class="composer">
+    <div class="reply-bar" id="reply-bar" data-testid="reply-bar" hidden>
+      <span class="rb-to" id="reply-to-name"></span>
+      <span class="rb-txt" id="reply-to-text"></span>
+      <button class="rb-x" id="btn-reply-cancel" data-testid="reply-cancel" aria-label="답장 취소">✕</button>
+    </div>
     <button class="sender" id="btn-sender" data-testid="sender" aria-label="보내는 사람 바꾸기">
       <span class="av" id="sender-av">🍀</span>
       <span class="sender-name" id="sender-name">파르웬</span>
@@ -701,6 +734,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     formColor: PALETTE[0],
     unread: 0,
     nearBottom: true,
+    replyTo: null,          /* 답장 대상 { id, name, text } */
     mentionIdx: 0,
     mentionItems: [],
     sqlCache: '',
@@ -1129,6 +1163,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     renderSenderChip();
     renderMemberList();
     renderSenderList();
+    renderReplyBar();
     if (!$('m-info').hidden) renderInfo();
   }
 
@@ -1237,15 +1272,19 @@ button{cursor:pointer;border:0;background:none;padding:0}
       : '';
     var quote = '';
     if (m.reply_to && byId[m.reply_to]) {
-      var q = String(byId[m.reply_to].content || '').replace(/\s+/g, ' ').slice(0, 60);
-      quote = '<div class="quote">↩ ' + esc(q) + '</div>';
+      var src = byId[m.reply_to];
+      var srcMem = memberOf(src.member_id) || { name: src.sender_name || '' };
+      var q = String(src.content || '').replace(/\s+/g, ' ').slice(0, 60);
+      quote = '<div class="quote" data-goto="' + esc(String(src.id)) + '">↩ <span class="q-who">' +
+        esc(srcMem.name || '') + '</span> ' + esc(q) + '</div>';
     }
     var dev = m.local ? '<span class="dev"> · 이 기기</span>' : '';
     return '<div class="msg' + (mine ? ' me' : '') + (grouped ? ' grouped' : '') + '" data-id="' + m.id + '" data-testid="msg">' +
       av +
       '<div class="msg-b">' + who +
         '<div class="row2"><div class="bubble">' + quote + renderContent(m.content) + '</div>' +
-        '<span class="time">' + hhmm(m.created_at) + dev + '</span></div>' +
+        '<span class="time">' + hhmm(m.created_at) + dev + '</span>' +
+        '<button class="rb" data-reply="' + m.id + '" data-testid="reply" aria-label="답장" title="답장">↩</button></div>' +
       '</div></div>';
   }
 
@@ -1483,6 +1522,58 @@ button{cursor:pointer;border:0;background:none;padding:0}
   /* =====================================================================
      9. 메시지 보내기
      ===================================================================== */
+  /* ---------- 답장 ---------- */
+  function findMsg(id) {
+    var want = String(id);
+    var hit = null;
+    st.msgs.forEach(function (m) { if (String(m.id) === want) hit = m; });
+    return hit;
+  }
+
+  function startReply(id) {
+    var m = findMsg(id);
+    if (!m) return;
+    var mem = memberOf(m.member_id) || { name: m.sender_name || '' };
+    st.replyTo = {
+      id: m.id,
+      name: mem.name || m.sender_name || '',
+      text: String(m.content || '').replace(/\s+/g, ' ').slice(0, 80)
+    };
+    renderReplyBar();
+    var inp = $('input');
+    if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } }
+  }
+
+  function clearReply() {
+    st.replyTo = null;
+    renderReplyBar();
+  }
+
+  function renderReplyBar() {
+    var bar = $('reply-bar');
+    if (!bar) return;
+    if (!st.replyTo) {
+      bar.hidden = true;
+      var n0 = $('reply-to-name'), t0 = $('reply-to-text');
+      if (n0) n0.textContent = '';
+      if (t0) t0.textContent = '';
+      return;
+    }
+    var n = $('reply-to-name'), t = $('reply-to-text');
+    if (n) n.textContent = '↩ ' + (st.replyTo.name ? st.replyTo.name + ' 님 글에' : '원문에');
+    if (t) t.textContent = st.replyTo.text;
+    bar.hidden = false;
+  }
+
+  function gotoMsg(id) {
+    var el = $('feed-inner').querySelector('[data-id="' + String(id).replace(/[^0-9]/g, '') + '"]');
+    if (!el) { toast('원문을 찾지 못했어요'); return; }
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    catch (e) { el.scrollIntoView(); }
+    el.classList.add('flash');
+    setTimeout(function () { el.classList.remove('flash'); }, 1200);
+  }
+
   function send() {
     var input = $('input');
     var text = String(input.value || '').trim();
@@ -1495,8 +1586,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
       member_id: mem.id,
       sender_name: mem.name,
       content: text,
+      reply_to: st.replyTo ? st.replyTo.id : null,
       meta: { client_id: uid(), from: 'web' }
     };
+    var replyToId = row.reply_to;
 
     /* 멘션 필터가 걸려 있으면 방금 보낸 메시지가 가려지므로 풀어 준다 */
     if (st.filter) {
@@ -1512,7 +1605,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       var list = localMsgs();
       var lm = {
         id: list.reduce(function (a, x) { return Math.max(a, Number(x.id) || 0); }, 0) + 1,
-        member_id: mem.id, sender_name: mem.name, content: text, reply_to: null,
+        member_id: mem.id, sender_name: mem.name, content: text, reply_to: replyToId,
         meta: row.meta, created_at: new Date().toISOString(), local: true
       };
       list.push(lm);
@@ -1520,7 +1613,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       st.ids[lm.id] = 1;
       st.msgs.push(normMsg(lm));
       st.msgs.sort(function (a, b) { return a.id - b.id; });
-      input.value = ''; autoGrow();
+      input.value = ''; autoGrow(); clearReply();
       renderAll(); scrollToBottom(true);
       toast('이 기기에만 저장했어요');
       btn.disabled = false;
@@ -1542,10 +1635,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
       var saved = Array.isArray(r.data) ? r.data : (r.data ? [r.data] : []);
       if (mergeMsgs(saved)) {
         st.lastSync = Date.now();
-        input.value = ''; autoGrow();
+        input.value = ''; autoGrow(); clearReply();
         renderAll(); scrollToBottom(true);
       } else {
-        input.value = ''; autoGrow();
+        input.value = ''; autoGrow(); clearReply();
       }
     });
   }
@@ -1854,11 +1947,13 @@ button{cursor:pointer;border:0;background:none;padding:0}
     $('btn-del-member').addEventListener('click', deleteMember);
     $('btn-sql-copy').addEventListener('click', function () { copySql(this); });
     $('btn-send').addEventListener('click', send);
+    $('btn-reply-cancel').addEventListener('click', function () { clearReply(); $('input').focus(); });
     $('btn-sender').addEventListener('click', function () { openModal('m-sender'); });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (openStack.length) { closeAll(); return; }
+        if (!$('reply-bar').hidden) { clearReply(); return; }
         closeMentions();
       }
     });
@@ -1872,6 +1967,12 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
       var all = t.closest && t.closest('[data-mention-all]');
       if (all) { insertAllMention(); return; }
+
+      var rbtn = t.closest && t.closest('[data-reply]');
+      if (rbtn) { startReply(rbtn.getAttribute('data-reply')); return; }
+
+      var go = t.closest && t.closest('[data-goto]');
+      if (go) { gotoMsg(go.getAttribute('data-goto')); return; }
 
       var f = t.closest && t.closest('[data-filter]');
       if (f) {
