@@ -560,6 +560,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 .pipe-alert.ok .pa-title{color:var(--accent-text)}
 .pipe-alert.warn{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 32%, transparent)}
 .pipe-alert.warn .pa-title{color:var(--gold)}
+.pipe-alert.gray{background:var(--surface-2);border-color:var(--border-strong)}
+.pipe-alert.gray .pa-title{color:var(--text-2)}
 .pipe-alert.warn .pa-chip{border-color:color-mix(in srgb,var(--gold) 30%, var(--border))}
 .pipe-alert .pa-go{margin-left:auto;align-self:center;flex:none}
 
@@ -1418,7 +1420,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         : g.basis === 'side'
           ? `부수입만 · 이번 달 ${fmtWon(g.sidePart)}`
           : `수익 내역 ${fmtWon(g.incomePart)} + 부수입 ${fmtWon(g.sidePart)}`;
-      basis.textContent = `기준 · ${parts}${(!g.sideReady && g.basis !== 'income') ? ' (부수입 데이터 불러오는 중)' : ''}`;
+      basis.textContent = `기준 · ${parts}${(!g.sideReady && g.basis !== 'income') ? (sideSync.status === 'fail' ? ' (부수입 데이터를 못 읽었어요)' : ' (부수입 데이터 불러오는 중)') : ''}`;
     }
   }
 
@@ -1427,7 +1429,20 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const el = $('#pipe-alert');
     if(!el) return;
     const st = pipelineStatus();
-    if(!st.ready){ el.hidden = true; el.innerHTML = ''; return; }
+    if(!st.ready){
+      if(sideSync.status === 'fail'){
+        el.hidden = false;
+        el.className = 'pipe-alert gray';
+        el.innerHTML = `<span class="pa-ico" aria-hidden="true">❔</span>
+          <div class="pa-body">
+            <div class="pa-title">파이프라인 점검 불가</div>
+            <div class="pa-sub">side-income.json 을 읽지 못해 이상 여부를 확인할 수 없어요. 부수입 탭에서 새로고침을 눌러 주세요.</div>
+          </div>
+          <button class="mini pa-go" type="button" data-go-side="1">부수입 탭 →</button>`;
+        return;
+      }
+      el.hidden = true; el.innerHTML = ''; return;
+    }
     el.hidden = false;
     const limit = staleDaysSetting();
     if(!st.warn.length){
