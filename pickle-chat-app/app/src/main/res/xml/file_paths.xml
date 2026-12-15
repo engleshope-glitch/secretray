@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Android 9 이하에서 다운로드 폴더에 저장한 파일을 공유할 때만 쓴다. -->
+    <external-path name="downloads" path="Download/" />
+    <cache-path name="cache" path="." />
+</paths>

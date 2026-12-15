@@ -1,0 +1,798 @@
+package com.picklechat.app
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import com.picklechat.app.alarm.AlertPrefs
+import com.picklechat.app.alarm.MessageNotifier
+import com.picklechat.app.alarm.MessageScheduler
+import com.picklechat.app.core.AlertSnapshot
+import com.picklechat.app.core.AppLinks
+import com.picklechat.app.core.ChatMessage
+import com.picklechat.app.core.DownloadName
+import com.picklechat.app.core.FilePickerMimes
+import com.picklechat.app.core.WebBridgeScript
+import com.picklechat.app.ui.ChatSwipeRefresh
+import com.picklechat.app.ui.InsetsPolicy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.IOException
+import java.util.Locale
+
+/**
+ * 🥒 피클 단톡방 웹앱을 앱 안의 WebView 로 띄우는 화면.
+ *
+ * - 배포된 그 주소(`https://engleshope-glitch.github.io/secretray/pickle-chat/`)를 그대로 연다.
+ *   같은 출처라서 폰 브라우저(홈 화면에 추가)에서 쓰던 발신자 선택·마지막 화면이 그대로 이어진다.
+ * - 페이지는 한 글자도 고치지 않는다. 안드로이드에만 필요한 것들을 주입 스크립트로 붙인다
+ *   ([WebBridgeScript] 참고) — SQL 파일 저장, 뒤로가기로 시트 닫기, 하단 안전영역,
+ *   대화 목록 맨 위 여부(당겨서 새로고침 조건), 연결 정보 시트의 '새 메시지 알림' 버튼.
+ * - 앱을 닫아 둔 사이의 새 글은 WorkManager(15분 주기)가 확인해 알림으로 알려 준다.
+ */
+class MainActivity : ComponentActivity() {
+
+    private lateinit var root: FrameLayout
+    private lateinit var swipe: ChatSwipeRefresh
+    private lateinit var webView: WebView
+    private lateinit var errorView: LinearLayout
+
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val prefs by lazy { AlertPrefs(this) }
+
+    private var pageReady = false
+    private var documentStartInstalled = false
+    private var fallbackReconnectDone = false
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    /** 페이지가 알려 준 '대화 목록이 맨 위인가'. 기본은 맨 위로 본다. */
+    @Volatile
+    private var feedAtTop = true
+
+    /** 페이지에 넘긴 하단 안전영역(CSS px). -1 이면 아직 계산 전. */
+    private var pageSafeAreaCss = -1
+
+    /** Android 9 이하에서 저장 권한을 기다리는 파일. */
+    private var pendingLegacySave: Pair<String, ByteArray>? = null
+
+    private val openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val callback = fileChooserCallback
+        fileChooserCallback = null
+        callback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+    }
+
+    private val requestWritePermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val pending = pendingLegacySave
+            pendingLegacySave = null
+            if (pending == null) return@registerForActivityResult
+            if (granted) {
+                ioScope.launch {
+                    val result = runCatching { writeLegacyFile(pending.first, pending.second) }
+                    onSaved(result, pending.first)
+                }
+            } else {
+                toast("저장 권한이 없어 파일을 저장하지 못했어요")
+            }
+        }
+
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                setNotificationsEnabled(true)
+                toast("새 메시지 알림을 켰어요 · 15분마다 확인해요")
+            } else {
+                setNotificationsEnabled(false)
+                toast("알림 권한이 없어 알림을 보낼 수 없어요. 설정 › 알림에서 허용할 수 있어요")
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        root = FrameLayout(this).apply {
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.app_bg))
+        }
+        setContentView(root)
+
+        swipe = ChatSwipeRefresh(this) { feedAtTop }.apply {
+            setColorSchemeColors(ContextCompat.getColor(this@MainActivity, R.color.brand))
+            setProgressBackgroundColorSchemeColor(ContextCompat.getColor(this@MainActivity, R.color.surface))
+            setDistanceToTriggerSync((72 * resources.displayMetrics.density).toInt())
+            setOnRefreshListener { refreshPage() }
+        }
+        root.addView(swipe, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+
+        buildErrorView()
+        buildWebView()
+        MessageNotifier.ensureChannel(this)
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            // 위는 상태 바 높이만큼 내리고, 아래는 키보드가 올라왔을 때만 줄인다(그 외에는 페이지가 --safe-b 로 비운다).
+            view.setPadding(
+                bars.left,
+                InsetsPolicy.topPadding(bars.top),
+                bars.right,
+                InsetsPolicy.webViewBottomPadding(ime.bottom, bars.bottom),
+            )
+            applyPageSafeArea(
+                InsetsPolicy.pageSafeAreaBottom(resources.displayMetrics.density, ime.bottom, bars.bottom),
+            )
+            insets
+        }
+
+        applyBarAppearance()
+
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (!::webView.isInitialized) {
+                        finish()
+                        return
+                    }
+                    // ① 열린 시트가 있으면 페이지가 한 단계 닫는다. ② 없을 때만 히스토리 뒤로 / 종료.
+                    webView.evaluateJavascript(WebBridgeScript.BACK_JS) { result ->
+                        if (result == "true") return@evaluateJavascript
+                        if (webView.canGoBack()) webView.goBack() else finish()
+                    }
+                }
+            },
+        )
+
+        webView.loadUrl(AppLinks.START_URL)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) {
+            webView.onResume()
+            // 화면으로 돌아오면 페이지가 다시 그려졌을 수 있어 주입·안전영역·알림 버튼을 한 번 더 맞춘다.
+            if (pageReady) {
+                injectAppScripts()
+                pushPageSafeArea()
+                pushAlertRow()
+                snapshotToPrefs()
+            }
+        }
+        // 알림을 켜 두었으면 주기 작업이 걸려 있는지 확인한다(지워졌으면 다시 건다).
+        if (prefs.enabled) MessageScheduler.schedule(this, true, replace = false)
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized) {
+            // 앱을 떠나기 전 마지막으로 읽은 메시지 번호를 적어 둔다(그 뒤에 온 글만 알린다).
+            webView.evaluateJavascript(WebBridgeScript.SNAPSHOT_JS) { webView.onPause() }
+        }
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) {
+            swipe.removeView(webView)
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+
+    private fun applyBarAppearance() {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, root).apply {
+            isAppearanceLightStatusBars = !night
+            isAppearanceLightNavigationBars = !night
+        }
+    }
+
+    /* ------------------------------------------------------------------ WebView */
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun buildWebView() {
+        webView = WebView(this)
+        swipe.addView(webView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        webView.setBackgroundColor(ContextCompat.getColor(this, R.color.app_bg))
+
+        with(webView.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = false
+            allowContentAccess = true
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
+            javaScriptCanOpenWindowsAutomatically = false
+            mediaPlaybackRequiresUserGesture = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            // 입력칸을 누를 때 화면이 확대되지 않게(폰에서 글이 밀리는 원인).
+            textZoom = 100
+            userAgentString = userAgentString + " PickleChatApp/" + BuildConfig.VERSION_NAME
+        }
+        webView.isVerticalScrollBarEnabled = true
+        webView.addJavascriptInterface(Bridge(), WebBridgeScript.BRIDGE_NAME)
+        webView.webViewClient = ChatWebViewClient()
+        webView.webChromeClient = ChatChromeClient()
+        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            // `a[download]` 는 주입 스크립트가 먼저 가로챈다. 여기 오는 것은 그 밖의 내려받기뿐이다.
+            if (url.startsWith("blob:")) {
+                toast("파일 저장은 화면의 '파일 저장' 버튼으로 해 주세요")
+            } else {
+                enqueueDownload(url, contentDisposition, mimeType)
+            }
+        }
+        installDocumentStartScript()
+    }
+
+    /** 페이지 스크립트보다 먼저 `fetch` 를 감싸 Supabase 주소·키를 알아낸다(알림 점검용). */
+    private fun installDocumentStartScript() {
+        if (documentStartInstalled) return
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        try {
+            WebViewCompat.addDocumentStartJavaScript(webView, WebBridgeScript.DOC_START_JS, setOf("*"))
+            documentStartInstalled = true
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "문서 시작 스크립트를 걸지 못했어요", e)
+        }
+    }
+
+    private inner class ChatWebViewClient : WebViewClient() {
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val url = request.url ?: return false
+            // 단톡방 경로 안은 앱에서, 나머지는 브라우저·다른 앱으로 넘긴다.
+            if (AppLinks.staysInside(url.toString())) return false
+            return openOutside(url)
+        }
+
+        override fun onPageFinished(view: WebView?, url: String?) {
+            super.onPageFinished(view, url)
+            pageReady = true
+            swipe.isRefreshing = false
+            hideError()
+            installFallbackDocumentStart()
+            injectAppScripts()
+            pushPageSafeArea()
+            pushAlertRow()
+            snapshotToPrefs()
+            maybeAskNotificationPermission()
+        }
+
+        override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+            super.onReceivedError(view, request, error)
+            if (request?.isForMainFrame != true) return
+            pageReady = false
+            swipe.isRefreshing = false
+            showError()
+        }
+
+        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+            Log.w(TAG, "웹 화면 프로세스가 정리되어 다시 엽니다")
+            swipe.removeView(webView)
+            webView.destroy()
+            pageReady = false
+            documentStartInstalled = false
+            feedAtTop = true
+            buildWebView()
+            webView.loadUrl(AppLinks.START_URL)
+            toast("화면을 다시 불러왔어요")
+            return true
+        }
+    }
+
+    private inner class ChatChromeClient : WebChromeClient() {
+
+        override fun onShowFileChooser(
+            webView: WebView?,
+            filePathCallback: ValueCallback<Array<Uri>>?,
+            fileChooserParams: FileChooserParams?,
+        ): Boolean {
+            fileChooserCallback?.onReceiveValue(null)
+            fileChooserCallback = filePathCallback
+            val mimes = FilePickerMimes.mimeTypes(fileChooserParams?.acceptTypes)
+            return try {
+                openDocument.launch(mimes)
+                true
+            } catch (e: ActivityNotFoundException) {
+                fileChooserCallback = null
+                toast("파일 선택기를 열지 못했어요")
+                false
+            }
+        }
+
+        override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+            if (BuildConfig.DEBUG) Log.d(TAG, consoleMessage?.message().orEmpty())
+            return true
+        }
+    }
+
+    /** 문서 시작 스크립트를 지원하지 않는 예전 WebView — 페이지가 뜬 뒤 걸고 한 번 다시 동기화한다. */
+    private fun installFallbackDocumentStart() {
+        if (documentStartInstalled || fallbackReconnectDone) return
+        fallbackReconnectDone = true
+        webView.evaluateJavascript(
+            WebBridgeScript.DOC_START_JS +
+                "\n(function(){try{var p=window.__pickleChat;if(p&&p.connect)p.connect();}catch(e){}})();",
+            null,
+        )
+    }
+
+    /** 페이지에 앱 전용 스크립트를 넣는다(여러 번 불러도 안전). */
+    private fun injectAppScripts() {
+        if (!pageReady || !::webView.isInitialized) return
+        webView.evaluateJavascript(WebBridgeScript.DOWNLOAD_HOOK, null)
+        webView.evaluateJavascript(WebBridgeScript.FEED_HOOK, null)
+        webView.evaluateJavascript(WebBridgeScript.SETTINGS_HOOK, null)
+    }
+
+    private fun snapshotToPrefs() {
+        if (!pageReady || !::webView.isInitialized) return
+        webView.evaluateJavascript(WebBridgeScript.SNAPSHOT_JS, null)
+    }
+
+    private fun refreshPage() {
+        if (!::webView.isInitialized) {
+            swipe.isRefreshing = false
+            return
+        }
+        hideError()
+        webView.reload()
+    }
+
+    /* ------------------------------------------------------------ 하단 안전영역 */
+
+    private fun applyPageSafeArea(bottomCss: Int) {
+        if (bottomCss == pageSafeAreaCss) return
+        pageSafeAreaCss = bottomCss
+        pushPageSafeArea()
+    }
+
+    private fun pushPageSafeArea() {
+        if (!pageReady || pageSafeAreaCss < 0 || !::webView.isInitialized) return
+        webView.evaluateJavascript(WebBridgeScript.safeAreaJs(pageSafeAreaCss), null)
+    }
+
+    /** 연결 정보 시트의 '새 메시지 알림' 버튼 글자를 지금 설정으로 맞춘다. */
+    private fun pushAlertRow() {
+        if (!pageReady || !::webView.isInitialized) return
+        webView.evaluateJavascript(WebBridgeScript.alertRowJs(prefs.buttonLabel()), null)
+    }
+
+    /* ------------------------------------------------------------------ 오류 화면 */
+
+    private fun buildErrorView() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.app_bg))
+            setPadding(dp(32), dp(32), dp(32), dp(32))
+        }
+        box.addView(
+            TextView(this).apply {
+                text = "🥒"
+                textSize = 40f
+                gravity = Gravity.CENTER
+            },
+        )
+        box.addView(
+            TextView(this).apply {
+                text = "단톡방을 열지 못했어요"
+                textSize = 17f
+                gravity = Gravity.CENTER
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.ink))
+                setPadding(0, dp(10), 0, dp(4))
+            },
+        )
+        box.addView(
+            TextView(this).apply {
+                text = "인터넷 연결을 확인한 뒤 다시 시도해 주세요."
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#85948C"))
+            },
+        )
+        box.addView(
+            Button(this).apply {
+                text = "다시 시도"
+                setOnClickListener { refreshPage() }
+            },
+            LinearLayout.LayoutParams(dp(160), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(18)
+            },
+        )
+        errorView = box
+        root.addView(box, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+    }
+
+    private fun showError() {
+        if (!::errorView.isInitialized) return
+        errorView.visibility = View.VISIBLE
+    }
+
+    private fun hideError() {
+        if (!::errorView.isInitialized) return
+        errorView.visibility = View.GONE
+    }
+
+    /* ------------------------------------------------------------------ 웹앱 ↔ 앱 다리 */
+
+    inner class Bridge {
+
+        /** 페이지가 쓰는 Supabase 주소·키를 알려 준다(알림 점검에 그대로 쓴다). */
+        @JavascriptInterface
+        fun onApi(url: String?, key: String?) {
+            if (url.isNullOrBlank() || key.isNullOrBlank()) return
+            val snapshot = AlertSnapshot(cursor = 0L, sender = "", apiUrl = url, apiKey = key)
+            if (snapshot.api() == null) return
+            prefs.recordSnapshot(snapshot)
+        }
+
+        /** 마지막으로 읽은 메시지 번호 등 페이지 상태. */
+        @JavascriptInterface
+        fun updateSnapshot(json: String?) {
+            val snapshot = AlertSnapshot.parse(json) ?: return
+            prefs.recordSnapshot(snapshot)
+        }
+
+        /** 대화 목록이 맨 위인가 — 당겨서 새로고침을 걸어도 되는지 판단한다. */
+        @JavascriptInterface
+        fun feedAtTop(atTop: Boolean) {
+            feedAtTop = atTop
+        }
+
+        /** 파일을 다운로드 폴더에 저장하고 공유할 수 있게 한다. */
+        @JavascriptInterface
+        fun saveFile(name: String?, mime: String?, base64: String?) {
+            if (base64.isNullOrEmpty()) {
+                toast("저장할 파일 내용이 없어요")
+                return
+            }
+            val safeName = DownloadName.resolve(listOf(name), fallback = "pickle-chat.txt")
+            val bytes = try {
+                android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "파일 내용을 읽지 못했어요", e)
+                toast("파일 내용을 읽지 못했어요")
+                return
+            }
+            if (bytes.isEmpty()) {
+                toast("저장할 파일 내용이 없어요")
+                return
+            }
+            val mimeType = resolveMime(safeName, mime)
+            runOnUiThread { persistAndOffer(safeName, mimeType, bytes) }
+        }
+
+        /** 연결 정보 시트의 '새 메시지 알림' 버튼 — 앱의 알림 설정을 연다. */
+        @JavascriptInterface
+        fun openAlertSettings() {
+            runOnUiThread { showAlertSettings() }
+        }
+
+        @JavascriptInterface
+        fun toast(message: String?) {
+            if (message.isNullOrBlank()) return
+            runOnUiThread { Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show() }
+        }
+
+        @JavascriptInterface
+        fun version(): String = BuildConfig.VERSION_NAME
+    }
+
+    /* ------------------------------------------------------------------ 파일 저장 */
+
+    private fun persistAndOffer(name: String, mime: String, bytes: ByteArray) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingLegacySave = name to bytes
+            requestWritePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+        ioScope.launch {
+            val result = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    writeDownload(name, mime, bytes)
+                } else {
+                    writeLegacyFile(name, bytes)
+                }
+            }
+            onSaved(result, name)
+        }
+    }
+
+    private fun onSaved(result: Result<SavedFile>, name: String) {
+        runOnUiThread {
+            result.onSuccess { saved ->
+                AlertDialog.Builder(this)
+                    .setTitle("파일을 저장했어요")
+                    .setMessage(saved.label + "\n" + humanSize(saved.bytes))
+                    .setPositiveButton("공유") { _, _ -> share(saved) }
+                    .setNegativeButton("확인", null)
+                    .show()
+            }.onFailure { t ->
+                Log.w(TAG, "파일을 저장하지 못했어요", t)
+                toast("파일을 저장하지 못했어요 ($name)")
+            }
+        }
+    }
+
+    /** Android 10+ — MediaStore 의 다운로드 폴더(권한 없이 저장된다). */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun writeDownload(name: String, mime: String, bytes: ByteArray): SavedFile {
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("insert failed")
+        contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IOException("open failed")
+        values.clear()
+        values.put(MediaStore.Downloads.IS_PENDING, 0)
+        contentResolver.update(uri, values, null, null)
+        return SavedFile(uri, "다운로드/" + name, name, bytes.size)
+    }
+
+    /** Android 9 이하 — 공용 다운로드 폴더에 직접 쓴다. */
+    private fun writeLegacyFile(name: String, bytes: ByteArray): SavedFile {
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("no dir")
+        val file = File(dir, name)
+        file.writeBytes(bytes)
+        val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", file)
+        return SavedFile(uri, "다운로드/" + file.name, file.name, bytes.size)
+    }
+
+    private fun share(saved: SavedFile) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = resolveMime(saved.name, null)
+            putExtra(Intent.EXTRA_STREAM, saved.uri)
+            putExtra(Intent.EXTRA_SUBJECT, "피클 단톡방")
+            clipData = ClipData.newRawUri("피클 단톡방", saved.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(send, "파일 보내기"))
+        } catch (e: ActivityNotFoundException) {
+            toast("공유할 앱을 찾지 못했어요 (다운로드 폴더에 저장되어 있어요)")
+        }
+    }
+
+    private fun enqueueDownload(url: String, contentDisposition: String?, mimeType: String?) {
+        try {
+            val raw = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            val name = DownloadName.resolve(listOf(raw, AppLinks.fileNameFrom(url)), fallback = "download")
+            val request = DownloadManager.Request(Uri.parse(url)).apply {
+                setMimeType(resolveMime(name, mimeType))
+                setTitle(name)
+                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+                CookieManager.getInstance().getCookie(url)?.let { addRequestHeader("Cookie", it) }
+            }
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            manager.enqueue(request)
+            toast("다운로드를 시작했어요 · 다운로드/$name")
+        } catch (e: Exception) {
+            Log.w(TAG, "다운로드를 시작하지 못했어요", e)
+            toast("다운로드를 시작하지 못했어요")
+        }
+    }
+
+    private fun resolveMime(name: String, hint: String?): String {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val fromName = when (ext) {
+            "html", "htm" -> "text/html"
+            "txt", "sql", "md", "log", "csv" -> "text/plain"
+            "json" -> "application/json"
+            "pdf" -> "application/pdf"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "zip" -> "application/zip"
+            else -> ""
+        }
+        if (fromName.isNotEmpty()) return fromName
+        val clean = hint?.substringBefore(';')?.trim().orEmpty()
+        return if (clean.contains('/')) clean else "application/octet-stream"
+    }
+
+    /* ------------------------------------------------------------------ 알림 설정 */
+
+    /** 첫 실행에서 한 번만 알림을 권한다(Android 13+ 는 권한 창이 함께 뜬다). */
+    private fun maybeAskNotificationPermission() {
+        if (prefs.permissionAsked) return
+        if (prefs.enabled) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && MessageNotifier.canNotify(this)) {
+            prefs.permissionAsked = true
+            return
+        }
+        prefs.permissionAsked = true
+        AlertDialog.Builder(this)
+            .setTitle("새 메시지 알림")
+            .setMessage(
+                "단톡방에 새 글이 올라오면 알려 드릴까요?\n\n" +
+                    "앱을 닫아 두어도 15분마다 확인해 알림을 띄웁니다(안드로이드가 정한 최소 주기).\n" +
+                    "앱을 열어 둔 동안에는 웹앱이 몇 초마다 바로 받아 옵니다.\n\n" +
+                    "알림은 이 기기에서만 울리고, 연결 정보 시트에서 언제든 끌 수 있어요.",
+            )
+            .setPositiveButton("알림 받기") { _, _ -> requestNotifications() }
+            .setNegativeButton("나중에", null)
+            .show()
+    }
+
+    private fun showAlertSettings() {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(10), dp(22), dp(2))
+        }
+        val toggle = Switch(this).apply {
+            text = "새 메시지 알림 받기"
+            isChecked = prefs.enabled
+        }
+        val help = TextView(this).apply {
+            text = "앱을 닫아 두면 15분마다 새 글을 확인해 알려 드려요(안드로이드 최소 주기).\n" +
+                "앱을 열어 둔 동안에는 웹앱이 몇 초마다 바로 받아 오고, 알림은 앱 밖에 있을 때 온 글에만 떠요.\n" +
+                "알림을 누르면 단톡방이 열립니다."
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        val state = TextView(this).apply {
+            text = if (prefs.api() == null) {
+                "아직 단톡방에 연결된 적이 없어 접속 정보가 없습니다. 단톡방이 한 번 열린 뒤 알림이 동작해요."
+            } else {
+                "연결 확인됨 · 마지막으로 읽은 글 #" + prefs.cursor
+            }
+            setTextColor(Color.parseColor("#85948C"))
+            setPadding(0, dp(4), 0, dp(2))
+        }
+        box.addView(toggle)
+        box.addView(help)
+        box.addView(state)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("새 메시지 알림")
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("저장", null)
+            .setNegativeButton("취소", null)
+            .setNeutralButton("지금 확인·미리 보기", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (toggle.isChecked && !prefs.enabled) {
+                    requestNotifications()
+                } else {
+                    setNotificationsEnabled(toggle.isChecked)
+                    toast(if (toggle.isChecked) "새 메시지 알림을 켰어요" else "새 메시지 알림을 껐어요")
+                }
+                dialog.dismiss()
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                if (!MessageNotifier.canNotify(this)) {
+                    requestNotifications()
+                    return@setOnClickListener
+                }
+                val messages = listOf(ChatMessage(1L, "방울", "새 메시지 알림이 이렇게 도착해요"))
+                MessageNotifier.notifyNew(this, messages)
+                MessageScheduler.checkNow(this)
+                toast("미리 보기 알림을 보냈어요 · 서버 확인도 함께 시작했어요")
+            }
+        }
+        dialog.show()
+    }
+
+    /** 알림을 켜고 주기 작업을 걸거나(끄거나) 한다. */
+    private fun setNotificationsEnabled(enabled: Boolean) {
+        prefs.enabled = enabled
+        MessageScheduler.schedule(this, enabled, replace = true)
+        if (!enabled) prefs.cursor = 0L // 다시 켤 때 지난 대화가 쏟아지지 않게 시작점을 새로 잡는다.
+        pushAlertRow()
+    }
+
+    /** Android 13+ 런타임 권한을 여쭙고, 그 전 버전은 바로 켠다. */
+    private fun requestNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        setNotificationsEnabled(true)
+        snapshotToPrefs()
+        toast("새 메시지 알림을 켰어요 · 15분마다 확인해요")
+    }
+
+    /* ------------------------------------------------------------------ 잡동사니 */
+
+    private fun openOutside(uri: Uri): Boolean {
+        val scheme = uri.scheme?.lowercase().orEmpty()
+        if (scheme !in setOf("http", "https", "mailto", "tel", "sms", "intent")) return false
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (e: ActivityNotFoundException) {
+            toast("이 링크를 열 앱을 찾지 못했어요")
+            true
+        }
+    }
+
+    private fun toast(message: String) {
+        runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun humanSize(bytes: Int): String =
+        if (bytes >= 1024 * 1024) String.format(Locale.KOREA, "%.1f MB", bytes / 1024f / 1024f)
+        else String.format(Locale.KOREA, "%.0f KB", maxOf(1, bytes / 1024))
+
+    data class SavedFile(val uri: Uri, val label: String, val name: String, val bytes: Int)
+
+    companion object {
+        private const val TAG = "PickleChat"
+    }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 단톡방 웹앱과 같은 색을 쓴다(앱을 열 때 흰 화면이 번쩍이지 않게). -->
+    <color name="app_bg">#EEF2EF</color>
+    <color name="app_bg_dark">#0F1613</color>
+    <color name="brand">#12945A</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#16211B</color>
+    <color name="ic_launcher_background">#12945A</color>
+</resources>
