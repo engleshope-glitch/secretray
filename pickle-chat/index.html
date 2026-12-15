@@ -58,7 +58,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 /* ---------- 프레임 ---------- */
 .app{
   display:flex;flex-direction:column;
-  height:100dvh;height:100vh;
+  height:100vh;height:100dvh;
   max-width:860px;margin:0 auto;background:var(--surface);
   position:relative;overflow:hidden;
   border-inline:1px solid var(--line);
@@ -189,7 +189,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 }
 .day:first-child{margin-top:4px}
 
-.msg{display:flex;gap:8px;align-items:flex-start;margin-top:10px;animation:fade .16s ease both}
+.msg{display:flex;gap:8px;align-items:flex-start;margin-top:10px}
 .msg.grouped{margin-top:2px}
 @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 .msg .av{
@@ -203,20 +203,20 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .who{display:flex;align-items:baseline;gap:6px;padding-left:2px}
 .who b{font-size:12.5px;font-weight:800;letter-spacing:-.2px}
 .who .role{font-size:10.5px;font-weight:600;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row2{display:flex;align-items:flex-end;gap:6px;max-width:100%}
+.row2{display:flex;align-items:flex-end;gap:6px;max-width:100%;min-width:0}
 .bubble{
   font-size:14px;line-height:1.5;letter-spacing:-.1px;
   padding:9px 12px;border-radius:14px;border-top-left-radius:5px;
   background:var(--surface);border:1px solid var(--line);
   box-shadow:var(--shadow-1);
   white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;
-  max-width:100%;
+  max-width:100%;min-width:0;overflow:hidden;
 }
 .msg.grouped .bubble{border-top-left-radius:14px}
 .time{font-size:10.5px;color:var(--muted);flex:0 0 auto;padding-bottom:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .time .dev{color:#A9B5AE}
 .quote{
-  max-width:100%;font-size:11.5px;color:var(--ink-2);
+  display:block;max-width:100%;min-width:0;font-size:11.5px;color:var(--ink-2);
   background:#F1F5F2;border-left:2px solid #C6D8CD;
   padding:5px 9px;border-radius:8px;margin:0 0 6px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -264,8 +264,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
   height:32px;padding:0 12px;border-radius:999px;
   background:var(--surface);border:1px solid var(--line);
   box-shadow:var(--shadow-2);font-size:12px;font-weight:800;color:var(--brand-2);
-  animation:fade .18s ease both;
+  animation:risein .18s ease both;
 }
+@keyframes risein{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translateX(-50%)}}
 .jump b{background:var(--brand);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center}
 
 /* ---------- 입력줄 ---------- */
@@ -338,7 +339,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 }
 .modal[hidden]{display:none}
 .modal-card{
-  width:100%;max-width:470px;max-height:88dvh;max-height:88vh;display:flex;flex-direction:column;
+  width:100%;max-width:470px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;
   background:var(--surface);border-radius:20px;box-shadow:0 24px 60px rgba(10,20,14,.3);
   animation:pop .18s cubic-bezier(.2,.9,.3,1) both;overflow:hidden;
 }
@@ -412,7 +413,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
   margin:0 4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   font-size:11.5px;line-height:1.55;color:#24352C;background:#F7FAF8;
   border:1px solid var(--line);border-radius:12px;padding:11px;
-  max-height:46dvh;max-height:46vh;overflow:auto;white-space:pre;
+  max-height:46vh;max-height:46dvh;overflow:auto;white-space:pre;
 }
 
 /* 정보 */
@@ -446,10 +447,12 @@ button{cursor:pointer;border:0;background:none;padding:0}
 /* 토스트 */
 .toast{
   position:fixed;left:50%;bottom:calc(88px + var(--safe-b));transform:translateX(-50%);
-  background:#1E2A24;color:#fff;font-size:12.5px;font-weight:700;line-height:1.4;
-  padding:9px 15px;border-radius:14px;z-index:200;box-shadow:var(--shadow-2);
-  animation:fade .16s ease both;max-width:82vw;text-align:center;word-break:keep-all;
+  background:#1E2A24;color:#fff;font-size:12px;font-weight:700;line-height:1.4;
+  padding:8px 14px;border-radius:14px;z-index:200;box-shadow:var(--shadow-2);
+  animation:toastin .16s ease both;max-width:92vw;text-align:center;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
 }
+@keyframes toastin{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translateX(-50%)}}
 .toast[hidden]{display:none}
 
 @media (max-width:420px){
@@ -457,6 +460,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
   .status{padding:0 9px}
   .msg-b{max-width:calc(100% - 46px)}
   .bubble{font-size:13.5px}
+}
+@media (max-width:520px){
+  #input{font-size:16px}
+  .form input[type="text"],.form input:not([type]){font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -888,6 +895,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
           st.local = false;
           st.lastSync = Date.now();
           renderAll();
+          settleScroll();
           startPolling();
           startRealtime();
           setConn('poll', '동기화 중');
@@ -929,6 +937,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     list.forEach(function (m) { if (m.id && !st.ids[m.id]) { st.ids[m.id] = 1; st.msgs.push(m); } });
     st.msgs.sort(function (a, b) { return a.id - b.id; });
     renderAll();
+    settleScroll();
     setConn(reason === 'auth' ? 'auth' : 'missing');
     showNotice(reason === 'auth' ? 'auth' : 'missing');
     maybeSenderHint();
@@ -1279,9 +1288,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
   }
   function scrollToBottom(smooth) {
     var f = $('feed');
+    f.style.scrollBehavior = smooth ? 'smooth' : 'auto';
     if (smooth) f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' });
     else f.scrollTop = f.scrollHeight;
     st.unread = 0; updateJump();
+  }
+  function settleScroll() {
+    /* 글꼴·레이아웃이 늦게 확정되면서 바닥이 밀리는 경우를 한 번 더 잡아 준다 */
+    scrollToBottom(false);
+    setTimeout(function () { if (isNearBottom()) scrollToBottom(false); }, 320);
   }
   function updateJump() {
     var j = $('jump');
@@ -1784,7 +1799,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       if (!m) return;
       localStorage.setItem('picklechat.hint.sender.v1', '1');
       setTimeout(function () {
-        toast('보내는 사람: ' + m.name + ' · 아래 칩을 눌러 바꿀 수 있어요');
+        toast('보내는 사람: ' + m.name + ' · 칩에서 변경');
       }, 900);
     } catch (e) { /* 무시 */ }
   }
