@@ -1,1 +1,21 @@
-# Keystore / 서명 정보는 여기에 두지 않습니다(로컬 보관).
+# 서명 정보·키스토어는 절대 커밋하지 않습니다(공개 저장소).
+keystore.properties
+keystore/
+*.keystore
+*.jks
+
+# Firebase 설정(프로젝트 키 포함)도 커밋하지 않습니다.
+google-services.json
+app/google-services.json
+
+# 빌드 산출물·로컬 설정
+.gradle/
+build/
+local.properties
+captures/
+*.apk
+*.aab
+*.ap_
+.idea/
+*.iml
+.DS_Store
