@@ -3,6 +3,7 @@
   "kind": "side-income",
   "schema": 1,
   "currency": "KRW",
+  "monthlyGoal": 50000,
   "updatedAt": "2026-12-15 11:15",
   "totalEarned": 1517,
   "channels": {

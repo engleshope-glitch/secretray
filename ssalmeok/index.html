@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.1.0</title>
-<meta name="description" content="설문·경품·포인트 수익과 부수입 3단계 루틴을 한 화면에 모으는 쌀먹 대시보드. 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
+<title>쌀먹 대시보드 v1.2.0</title>
+<meta name="description" content="설문·경품·포인트 수익과 부수입 3단계 루틴을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지, 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -540,6 +540,64 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 .toast.ok{background:#15803d}
 @keyframes toastin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
+/* ---------- v1.2.0 · 파이프라인 이상 감지 배너 ---------- */
+.pipe-alert{
+  display:flex;align-items:flex-start;gap:9px;margin:0 0 12px;padding:10px 12px 10px 11px;
+  border-radius:12px;font-size:12px;line-height:1.5;color:var(--text);word-break:keep-all;
+  background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);
+}
+.pipe-alert[hidden]{display:none}
+.pipe-alert .pa-ico{font-size:15px;line-height:1.35;flex:none}
+.pipe-alert .pa-body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pipe-alert .pa-title{font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pipe-alert .pa-sub{color:var(--muted);font-size:11px}
+.pipe-alert .pa-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.pipe-alert .pa-chip{
+  font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 72%, transparent);border:1px solid var(--border);color:var(--text-2);
+}
+.pipe-alert.ok{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 26%, transparent)}
+.pipe-alert.ok .pa-title{color:var(--accent-text)}
+.pipe-alert.warn{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 32%, transparent)}
+.pipe-alert.warn .pa-title{color:var(--gold)}
+.pipe-alert.warn .pa-chip{border-color:color-mix(in srgb,var(--gold) 30%, var(--border))}
+.pipe-alert .pa-go{margin-left:auto;align-self:center;flex:none}
+
+/* ---------- v1.2.0 · 월간 목표 게이지 ---------- */
+.goal-card{margin-top:12px;padding:14px}
+.goal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.goal-head h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em}
+.goal-hint{font-size:10.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.goal-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.goal-pct{
+  font-size:24px;font-weight:800;letter-spacing:-.05em;line-height:1;
+  font-variant-numeric:tabular-nums;color:var(--accent-text);
+}
+.goal-pct.zero{color:var(--muted)}
+.goal-bar{height:10px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin:9px 0 0}
+.goal-bar > i{
+  display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 62%, #ffffff),var(--accent));
+  transition:width .35s ease;
+}
+.goal-bar.done > i{background:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%, transparent)}
+.goal-meta{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-top:7px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.goal-meta b{color:var(--text-2);font-weight:800}
+.goal-basis{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.55;word-break:keep-all}
+
+/* v1.2.0 · 채널 카드 점검 표시 */
+.ch-card.stale{border-color:color-mix(in srgb,var(--danger) 38%, var(--border));box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 9%, transparent)}
+.ch-health{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.4}
+.ch-health.ok{color:var(--accent-text)}
+.ch-health.warn{color:var(--danger)}
+.sq-cell{position:relative}
+.sq-cell.stale{border-color:color-mix(in srgb,var(--danger) 40%, var(--border));background:color-mix(in srgb,var(--danger-soft) 42%, var(--surface-2))}
+.sq-flag{
+  position:absolute;top:5px;right:6px;font-size:11px;line-height:1;color:var(--danger);
+  width:15px;height:15px;display:grid;place-items:center;border-radius:50%;
+  background:color-mix(in srgb,var(--danger) 14%, transparent);
+}
+
 /* ---------- 반응형 ---------- */
 @media (max-width:900px){
   .cards{grid-template-columns:repeat(2,1fr)}
@@ -573,6 +631,10 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   .filters > select{flex:1 1 40%}
   .field-row{grid-template-columns:1fr}
   .core-hide{display:none}
+  .goal-pct{font-size:20px}
+  .goal-card{padding:12px}
+  .pipe-alert{padding:9px 10px;font-size:11.5px}
+  .pipe-alert .pa-go{margin-left:0}
 }
 </style>
 </head>
@@ -582,7 +644,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.1.0</span>
+      <span class="ver">v1.2.0</span>
     </div>
   </div>
   <div class="topbar-actions">
@@ -594,6 +656,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 
 <main class="wrap">
   <div class="pwa-bar" id="pwaBar" hidden></div>
+  <div class="pipe-alert" id="pipe-alert" role="status" aria-live="polite" hidden></div>
   <section aria-label="수익 요약">
     <div class="cards">
       <article class="card sum">
@@ -618,6 +681,25 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         <p class="sum-sub" id="sum-referral-sub">추천인 0건 · 기타 0건</p>
       </article>
     </div>
+
+    <article class="card goal-card" id="goal-card" aria-labelledby="goal-title">
+      <div class="goal-head">
+        <div>
+          <h2 id="goal-title">이번 달 수익 목표</h2>
+          <p class="goal-hint" id="goal-hint">목표 0원 · 남은 0원</p>
+        </div>
+        <div class="goal-right">
+          <span class="goal-pct" id="goal-pct">0%</span>
+          <button class="mini" type="button" id="btn-goal-edit">목표 수정</button>
+        </div>
+      </div>
+      <div class="goal-bar" id="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="이번 달 목표 달성률"><i id="goal-bar-fill"></i></div>
+      <div class="goal-meta">
+        <span id="goal-meta-left">달성 0원 / 목표 0원</span>
+        <span id="goal-meta-right">남은 0원</span>
+      </div>
+      <p class="goal-basis" id="goal-basis"></p>
+    </article>
 
     <article class="card chart-card">
       <div class="card-head">
@@ -818,7 +900,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -829,6 +911,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   const CHART_RANGES = [7,14,30];
   const DATA_URL = './data.json';
   const SIDE_URL = './side-income.json';
+  /* v1.2.0 · 월간 목표 기본값 — side-income.json 의 monthlyGoal 이 있으면 그 값이 우선한다. */
+  const DEFAULT_MONTHLY_GOAL = 50000;
+  const DEFAULT_STALE_DAYS = 3;
+  const GOAL_BASES = ['all','income','side'];
+  /* 수익화 전 유튜브는 실행 기록이 아닌 업로드 주기(월·수·금)로 본다. 최대 7일까지 여유. */
+  const YT_UPLOAD_LIMIT = 7;
   /* 부수입 3단계 채널 — side-income.json 의 channels 키와 1:1 로 대응한다. */
   const SIDE_CHANNELS = [
     { key:'naverPay', label:'네이버페이', full:'네이버페이 앱테크', icon:'💳', cls:'np' },
@@ -931,7 +1019,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       routines: [],
       routineLogs: {},
       deletedIds: {},
-      settings: { theme:'auto', chartRange:14, sideRange:14, lastBackupAt:null }
+      settings: { theme:'auto', chartRange:14, sideRange:14, lastBackupAt:null, monthlyGoal:0, goalBasis:'all', staleDays:DEFAULT_STALE_DAYS }
     };
   }
   function defaultPanels(){
@@ -1036,6 +1124,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     s.settings.chartRange = CHART_RANGES.includes(Number(st.chartRange)) ? Number(st.chartRange) : 14;
     s.settings.sideRange = CHART_RANGES.includes(Number(st.sideRange)) ? Number(st.sideRange) : 14;
     s.settings.lastBackupAt = st.lastBackupAt ? String(st.lastBackupAt) : null;
+    s.settings.monthlyGoal = Math.max(0, Math.round(numOr(st.monthlyGoal, 0)));
+    s.settings.goalBasis = GOAL_BASES.includes(st.goalBasis) ? st.goalBasis : 'all';
+    s.settings.staleDays = Math.min(30, Math.max(1, Math.round(numOr(st.staleDays, DEFAULT_STALE_DAYS))));
     return s;
   }
 
@@ -1105,6 +1196,102 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       else if(i.category === '기타'){ r.etcOnly += a; r.etcCount++; r.referral += a; }
     }
     return r;
+  }
+
+  /* ============================================================
+     4b. 월간 목표 · 파이프라인 이상 감지 (v1.2.0)
+     ------------------------------------------------------------
+     · 목표 금액 우선순위: 이 기기 설정(localStorage) > side-income.json.monthlyGoal > 50000원
+     · 달성률 기준: 수익 내역 + 부수입 합산(기본) / 수익 내역만 / 부수입만 — 설정에서 바꿀 수 있다.
+     · 이상 감지: 채널별 마지막 실행 기록(entries) 또는 수익 기록(daily)이
+       설정 일수(기본 3일) 이상 끊기면 '점검 필요'. 수익화 전 유튜브는 업로드 주기 7일 기준.
+     ============================================================ */
+  function staleDaysSetting(){
+    return Math.min(30, Math.max(1, Math.round(numOr(state.settings.staleDays, DEFAULT_STALE_DAYS))));
+  }
+  function goalAmount(){
+    const own = Math.round(numOr(state.settings.monthlyGoal, 0));
+    if(own > 0) return own;
+    const fromSide = side ? Math.round(numOr(side.monthlyGoal, 0)) : 0;
+    if(fromSide > 0) return fromSide;
+    return DEFAULT_MONTHLY_GOAL;
+  }
+  function goalBasisSetting(){
+    return GOAL_BASES.includes(state.settings.goalBasis) ? state.settings.goalBasis : 'all';
+  }
+  function goalInfo(){
+    const s = summarize();
+    const st = side ? sideTotals() : null;
+    const basis = goalBasisSetting();
+    const incomePart = s.month;
+    const sidePart = st ? st.month : 0;
+    const earned = basis === 'income' ? incomePart : basis === 'side' ? sidePart : incomePart + sidePart;
+    const goal = goalAmount();
+    const pct = goal > 0 ? Math.round((earned / goal) * 1000) / 10 : 0;
+    const remain = Math.max(0, goal - earned);
+    const d = keyToDate(todayKey());
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const leftDays = Math.max(0, lastDay - d.getDate());
+    const perDay = leftDays > 0 ? Math.ceil(remain / leftDays) : remain;
+    return { earned, goal, pct, remain, leftDays, perDay, incomePart, sidePart, basis, sideReady: !!side };
+  }
+
+  /* 채널별 마지막 '실행' 기록과 마지막 '수익' 기록 */
+  function channelActivity(key){
+    let lastAction = '', lastEarn = '', actions = 0, earns = 0;
+    if(side){
+      for(const d of side.daily){
+        const v = Number(d[key]) || 0;
+        if(v > 0){
+          if(isDateKey(d.date) && d.date > lastAction) lastAction = d.date;
+          if(isDateKey(d.date) && d.date > lastEarn) lastEarn = d.date;
+          earns++;
+        }
+      }
+      for(const e of side.entries){
+        if(e.channel !== key || !isDateKey(e.date)) continue;
+        actions++;
+        if(e.date > lastAction) lastAction = e.date;
+        if((e.amount || 0) > 0 && e.date > lastEarn) lastEarn = e.date;
+      }
+    }
+    const gap = lastAction ? diffDays(todayKey(), lastAction) : null;
+    return { lastAction, lastEarn, actions, earns, gap };
+  }
+
+  function channelHealth(key){
+    const ch = (side && side.channels[key]) || {};
+    const limit = staleDaysSetting();
+    const act = channelActivity(key);
+    const gap = act.gap;
+    const out = { key, ok:true, reason:'', lastDate:act.lastAction, lastEarn:act.lastEarn, gap, limit, note:'' };
+
+    if(key === 'youtube'){
+      const monetized = (Number(ch.actual) || 0) > 0 || (Number(ch.earned) || 0) > 0;
+      if(!monetized){
+        const ytLimit = Math.max(limit, YT_UPLOAD_LIMIT);
+        out.note = '수익화 전';
+        out.limit = ytLimit;
+        if(!act.lastAction){ out.ok = false; out.reason = '업로드 기록 없음'; return out; }
+        if(gap >= ytLimit){ out.ok = false; out.reason = `마지막 업로드 ${gap}일 전 (기준 ${ytLimit}일)`; return out; }
+        out.reason = gap === 0 ? '오늘 업로드 기록' : `업로드 ${gap}일 전`;
+        return out;
+      }
+    }
+    if(!act.lastAction){ out.ok = false; out.reason = '실행 기록 없음'; return out; }
+    if(gap >= limit){
+      out.ok = false;
+      out.reason = `${gap}일째 기록 없음 (기준 ${limit}일)`;
+      return out;
+    }
+    out.reason = gap === 0 ? '오늘 실행 기록' : `${gap}일 전 실행`;
+    return out;
+  }
+
+  function pipelineStatus(){
+    if(!side) return { ready:false, items:[], warn:[] };
+    const items = SIDE_CHANNELS.map(c => Object.assign({ label:c.label, full:c.full, icon:c.icon }, channelHealth(c.key)));
+    return { ready:true, items, warn: items.filter(i => !i.ok) };
   }
 
   function ddayInfo(g){
@@ -1179,7 +1366,6 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     renderPanels();
     renderRoutines();
   }
-
   function renderSummary(){
     const s = summarize();
     $('#sum-total').textContent = fmtWon(s.total);
@@ -1190,6 +1376,78 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     $('#sum-month-sub').textContent = `이번 달 ${fmtNum(s.monthCount)}건`;
     $('#sum-referral').textContent = fmtWon(s.referral);
     $('#sum-referral-sub').textContent = `추천인 ${fmtNum(s.referralCount)}건 · 기타 ${fmtNum(s.etcCount)}건`;
+  }
+
+  /* ---- 월간 목표 게이지 ---- */
+  function renderGoal(){
+    const pctEl = $('#goal-pct');
+    if(!pctEl) return;
+    const g = goalInfo();
+    const shown = g.pct >= 1000 ? '999%+' : (Number.isInteger(g.pct) ? String(g.pct) : g.pct.toFixed(1)) + '%';
+    pctEl.textContent = g.pct > 1000 ? '999%+' : shown;
+    pctEl.className = 'goal-pct' + (g.earned <= 0 ? ' zero' : '');
+
+    const bar = $('#goal-bar'), fill = $('#goal-bar-fill');
+    if(fill) fill.style.width = `${Math.min(100, Math.max(0, g.pct))}%`;
+    if(bar){
+      bar.classList.toggle('done', g.pct >= 100);
+      bar.setAttribute('aria-valuenow', String(Math.min(100, Math.round(g.pct))));
+      bar.setAttribute('aria-valuetext', `이번 달 목표 ${fmtWon(g.goal)} 중 ${fmtWon(g.earned)} 달성 (${pctEl.textContent})`);
+    }
+
+    const hint = $('#goal-hint');
+    if(hint) hint.textContent = `목표 ${fmtWon(g.goal)} · 남은 ${fmtWon(g.remain)}`;
+    const left = $('#goal-meta-left'), right = $('#goal-meta-right');
+    if(left) left.innerHTML = `달성 <b>${fmtWon(g.earned)}</b> / ${fmtWon(g.goal)}`;
+    if(right){
+      const bits = [];
+      if(g.remain > 0){
+        bits.push(`남은 ${fmtWon(g.remain)}`);
+        if(g.leftDays > 0) bits.push(`하루 ${fmtWon(g.perDay)}씩`);
+        else bits.push('이번 달 마지막 날');
+      }else{
+        bits.push('목표 달성 🎉');
+      }
+      if(g.leftDays > 0) bits.push(`D-${g.leftDays}`);
+      right.textContent = bits.join(' · ');
+    }
+    const basis = $('#goal-basis');
+    if(basis){
+      const parts = g.basis === 'income'
+        ? `수익 내역만 · 이번 달 ${fmtWon(g.incomePart)}`
+        : g.basis === 'side'
+          ? `부수입만 · 이번 달 ${fmtWon(g.sidePart)}`
+          : `수익 내역 ${fmtWon(g.incomePart)} + 부수입 ${fmtWon(g.sidePart)}`;
+      basis.textContent = `기준 · ${parts}${(!g.sideReady && g.basis !== 'income') ? ' (부수입 데이터 불러오는 중)' : ''}`;
+    }
+  }
+
+  /* ---- 파이프라인 이상 감지 배너 ---- */
+  function renderPipeline(){
+    const el = $('#pipe-alert');
+    if(!el) return;
+    const st = pipelineStatus();
+    if(!st.ready){ el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    const limit = staleDaysSetting();
+    if(!st.warn.length){
+      el.className = 'pipe-alert ok';
+      el.innerHTML = `<span class="pa-ico" aria-hidden="true">✅</span>
+        <div class="pa-body">
+          <div class="pa-title">정상 가동 중</div>
+          <div class="pa-sub">${SIDE_CHANNELS.length}개 파이프라인이 모두 최근 ${limit}일 안에 기록을 남겼어요.</div>
+          <div class="pa-chips">${st.items.map(i => `<span class="pa-chip">${i.icon} ${esc(i.label)} · ${esc(i.reason)}</span>`).join('')}</div>
+        </div>`;
+      return;
+    }
+    el.className = 'pipe-alert warn';
+    el.innerHTML = `<span class="pa-ico" aria-hidden="true">⚠️</span>
+      <div class="pa-body">
+        <div class="pa-title">이상 감지 · 점검 필요 ${st.warn.length}건</div>
+        <div class="pa-sub">최근 ${limit}일 동안 기록이 끊긴 파이프라인이 있어요. (유튜브는 수익화 전이면 업로드 주기 ${Math.max(limit, YT_UPLOAD_LIMIT)}일 기준)</div>
+        <div class="pa-chips">${st.warn.map(i => `<span class="pa-chip">${i.icon} ${esc(i.full)} · ${esc(i.reason)}</span>`).join('')}</div>
+      </div>
+      <button class="mini pa-go" type="button" data-go-side="1">부수입 탭 →</button>`;
   }
 
   function renderChart(){
@@ -2023,8 +2281,45 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     }else pwaRefreshUi();
   }
 
+  function openGoalModal(){
+    const g = goalInfo();
+    const basis = goalBasisSetting();
+    const fromSide = !!(side && side.monthlyGoal > 0);
+    openModal({
+      title: '월간 목표 · 점검 기준',
+      body: `
+        <div class="field"><label for="goal-amount">월간 목표 금액 (원)</label>
+          <input id="goal-amount" name="goal" type="number" inputmode="numeric" min="0" step="1000" value="${g.goal}"></div>
+        <p class="hint">${fromSide ? '⤷ side-income.json 의 monthlyGoal 에서 온 금액이에요. 저장하면 이 기기 설정이 우선해요. 0원으로 저장하면 다시 파일·기본값(50,000원)을 따라가요.' : '비워 두거나 0원으로 저장하면 기본값(50,000원)·side-income.json 값을 따라가요.'}</p>
+        <div class="field"><label for="goal-basis-sel">달성률 기준</label>
+          <select id="goal-basis-sel" name="basis">
+            <option value="all"${basis === 'all' ? ' selected' : ''}>수익 내역 + 부수입 (기본)</option>
+            <option value="income"${basis === 'income' ? ' selected' : ''}>수익 내역만</option>
+            <option value="side"${basis === 'side' ? ' selected' : ''}>부수입만</option>
+          </select></div>
+        <p class="hint">이번 달 수익 내역 ${fmtWon(g.incomePart)} · 부수입 ${fmtWon(g.sidePart)}</p>
+        <div class="field"><label for="goal-stale">이상 감지 기준 (일)</label>
+          <input id="goal-stale" name="stale" type="number" inputmode="numeric" min="1" max="30" step="1" value="${staleDaysSetting()}"></div>
+        <p class="hint">마지막 실행 기록이 이 일수 이상 끊긴 파이프라인을 '점검 필요'로 표시해요. 수익화 전 유튜브는 업로드 주기(${Math.max(staleDaysSetting(), YT_UPLOAD_LIMIT)}일) 기준으로 봐요.</p>`,
+      submitLabel: '저장',
+      onSubmit: fd => {
+        const goal = Math.round(Number(fd.get('goal')));
+        if(!Number.isFinite(goal) || goal < 0){ toast('목표 금액을 확인해 주세요'); return false; }
+        const b = String(fd.get('basis') || 'all');
+        const stale = Math.round(Number(fd.get('stale')));
+        state.settings.monthlyGoal = Math.max(0, goal);
+        state.settings.goalBasis = GOAL_BASES.includes(b) ? b : 'all';
+        state.settings.staleDays = Number.isFinite(stale) ? Math.min(30, Math.max(1, stale)) : DEFAULT_STALE_DAYS;
+        commit();
+        toast(goal > 0 ? `월간 목표를 ${fmtWon(goal)}로 저장했어요` : '월간 목표를 기본값으로 되돌렸어요', 'ok');
+        return true;
+      }
+    });
+  }
+
   function openSettings(){
     const s = summarize();
+    const g0 = goalInfo();
     const lastBackup = state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt) : null;
     const backupText = lastBackup ? `${dateKey(lastBackup)} ${pad(lastBackup.getHours())}:${pad(lastBackup.getMinutes())}` : '아직 없음';
     const mode = state.settings.theme || 'auto';
@@ -2053,6 +2348,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         <div class="set-block" id="pwa-block">
           <h3>📲 홈 화면에 추가</h3>
           <div id="pwa-body">${pwaBodyHtml()}</div>
+        </div>
+        <div class="set-block">
+          <h3>월간 목표 · 이상 감지</h3>
+          <p class="muted">이번 달 목표 ${fmtWon(g0.goal)} · 달성 ${fmtWon(g0.earned)} (${g0.pct >= 1000 ? '999%+' : g0.pct + '%'}) · 점검 기준 ${staleDaysSetting()}일</p>
+          <div class="row"><button type="button" class="btn sm" id="btn-goal-settings">목표 · 기준 바꾸기</button></div>
+          <p class="hint">목표 금액은 이 기기에만 저장되고, 비워 두면 side-income.json 의 monthlyGoal·기본값을 따라가요.</p>
         </div>
         <div class="set-block">
           <h3>data.json 동기화</h3>
@@ -2104,6 +2405,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         });
         body.querySelector('#btn-export').addEventListener('click', exportJSON);
         body.querySelector('#btn-import').addEventListener('click', () => $('#import-input').click());
+        body.querySelector('#btn-goal-settings').addEventListener('click', openGoalModal);
         body.querySelector('#btn-reload-data').addEventListener('click', () => {
           const el = body.querySelector('#data-status');
           if(el) el.textContent = '불러오는 중…';
@@ -2282,9 +2584,10 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   }
 
   function normalizeSide(raw){
-    const out = { updatedAt:'', totalEarned:0, channels:{}, daily:[], entries:[] };
+    const out = { updatedAt:'', totalEarned:0, monthlyGoal:0, channels:{}, daily:[], entries:[] };
     if(!raw || typeof raw !== 'object') return out;
     out.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
+    out.monthlyGoal = Math.max(0, Math.round(numOr(raw.monthlyGoal, 0)));
     const ch = raw.channels && typeof raw.channels === 'object' ? raw.channels : {};
     let sum = 0;
     for(const c of SIDE_CHANNELS){
@@ -2402,11 +2705,13 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     grid.innerHTML = SIDE_CHANNELS.map(c => {
       const ch = side.channels[c.key] || {};
       const sub = sideCellSub(c.key, ch);
-      return `<button class="sq-cell" type="button" data-side="${c.key}" aria-label="${esc(c.full)} 상세 보기">
+      const health = channelHealth(c.key);
+      return `<button class="sq-cell${health.ok ? '' : ' stale'}" type="button" data-side="${c.key}" aria-label="${esc(c.full)} 상세 보기${health.ok ? '' : ' · 점검 필요'}">
         <span class="ico" aria-hidden="true">${c.icon}</span>
         <span class="nm">${esc(ch.label || c.full)}</span>
         <span class="am">${fmtWon(ch.earned || 0)}</span>
         ${sub ? `<span class="sub">${esc(sub)}</span>` : ''}
+        ${health.ok ? '' : `<span class="sq-flag" aria-hidden="true">⚠</span>`}
       </button>`;
     }).join('');
   }
@@ -2464,14 +2769,16 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     el.innerHTML = SIDE_CHANNELS.map(c => {
       const ch = side.channels[c.key] || {};
       const rows = channelRows(c.key, ch);
+      const health = channelHealth(c.key);
       const extra = [];
       if(ch.pending) extra.push(`<span class="chip">${esc(ch.pending)}</span>`);
       if(Array.isArray(ch.tasks) && ch.tasks.length) extra.push(`<span class="chip">${esc(ch.tasks.join(' · '))}</span>`);
-      return `<article class="ch-card ${c.cls}">
+      return `<article class="ch-card ${c.cls}${health.ok ? '' : ' stale'}">
         <div class="ch-top"><span class="ch-ico" aria-hidden="true">${c.icon}</span><span class="ch-name">${esc(ch.label || c.full)}</span></div>
         <p class="ch-sched">${esc(ch.schedule || '일정 미정')}</p>
         <p class="ch-earn"><b>${fmtWon(ch.earned || 0)}</b><span>누적</span></p>
         ${rows.length ? `<ul class="ch-rows">${rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join('')}</ul>` : ''}
+        <p class="ch-health ${health.ok ? 'ok' : 'warn'}"><span aria-hidden="true">${health.ok ? '✓' : '⚠'}</span> ${health.ok ? (health.note ? `${esc(health.note)} · ` : '') + esc(health.reason) : '점검 필요 · ' + esc(health.reason)}</p>
         <div class="ch-foot">
           <span class="badge ${badgeClassFor(ch.status)}">${esc(ch.status || '상태 미정')}</span>
           ${extra.join('')}
@@ -2623,6 +2930,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     renderSideChart();
     renderSideTimeline();
     updateSideStatusUI();
+    renderGoal();
+    renderPipeline();
   }
 
   function sideStatusText(){
@@ -2852,6 +3161,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     };
     const sideMore = $('#btn-side-more');
     if(sideMore) sideMore.addEventListener('click', goSide);
+    const goalEdit = $('#btn-goal-edit');
+    if(goalEdit) goalEdit.addEventListener('click', openGoalModal);
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-go-side]');
+      if(b) goSide();
+    });
     const sqGrid = $('#sq-grid');
     if(sqGrid) sqGrid.addEventListener('click', e => { const b = e.target.closest('[data-side]'); if(b) goSide(); });
     const sideReload = $('#btn-side-reload');
@@ -3066,6 +3381,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     getState: () => clone(state),
     getSide: () => clone(side),
     getSideSync: () => Object.assign({}, sideSync),
+    getGoal: () => goalInfo(),
+    getPipeline: () => pipelineStatus(),
     renderSide: () => renderSide(),
     todayKey: () => todayKey(),
     mergeStates: (a, b) => mergeStates(normalize(a), normalize(b)),
