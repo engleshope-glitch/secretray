@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#12945A">
+<meta name="description" content="피클과 사람이 함께 쓰는 공용 단톡방 — Supabase 실시간 동기화">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="피클 단톡방">
+<title>🥒 피클 단톡방</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<style>
+/* ==========================================================================
+   🥒 피클 단톡방 v1.0.0
+   단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   ========================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --bg:#EEF2EF;
+  --surface:#FFFFFF;
+  --surface-2:#F5F8F6;
+  --line:#E4EAE6;
+  --line-2:#EEF2EF;
+  --ink:#16211B;
+  --ink-2:#4C5B53;
+  --muted:#85948C;
+  --brand:#12945A;
+  --brand-2:#0B7145;
+  --brand-soft:#E7F5ED;
+  --amber:#A96504;
+  --amber-bg:#FFF6E4;
+  --amber-line:#F2DFB6;
+  --red:#B3261E;
+  --red-bg:#FDECEA;
+  --red-line:#F3CFCB;
+  --r:16px;
+  --shadow-1:0 1px 2px rgba(16,32,24,.05);
+  --shadow-2:0 10px 34px rgba(16,32,24,.14);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+  --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Segoe UI',Roboto,sans-serif;
+}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  overscroll-behavior:none;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* ---------- 프레임 ---------- */
+.app{
+  display:flex;flex-direction:column;
+  height:100dvh;height:100vh;
+  max-width:860px;margin:0 auto;background:var(--surface);
+  position:relative;overflow:hidden;
+  border-inline:1px solid var(--line);
+}
+@media (min-width:861px){
+  body{padding:0;background:#E7ECE9}
+  .app{height:100dvh;box-shadow:0 0 0 1px rgba(16,32,24,.04),0 18px 50px rgba(16,32,24,.08)}
+}
+@media (max-width:860px){
+  .app{border-inline:0;max-width:none}
+}
+
+/* ---------- 헤더 ---------- */
+.top{
+  display:flex;align-items:center;gap:10px;
+  padding:calc(10px + var(--safe-t)) 14px 10px;
+  background:var(--surface);border-bottom:1px solid var(--line);
+  flex:0 0 auto;z-index:20;
+}
+.room-ico{
+  width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+  display:grid;place-items:center;font-size:19px;
+  background:var(--brand-soft);border:1px solid #D6EDE0;
+}
+.room-tt{min-width:0;flex:1 1 auto}
+.room-tt h1{
+  margin:0;font-size:17px;font-weight:800;letter-spacing:-.3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.room-sub{font-size:11.5px;color:var(--muted);margin-top:2px;font-weight:600}
+.top-r{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.status{
+  display:inline-flex;align-items:center;gap:6px;
+  height:30px;padding:0 10px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--line);
+  font-size:11.5px;font-weight:700;color:var(--ink-2);
+  white-space:nowrap;
+}
+.status .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+#conn-text{white-space:nowrap}
+.status[data-kind="live"] .dot{background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.16)}
+.status[data-kind="poll"] .dot{background:#E0A008}
+.status[data-kind="connecting"] .dot{background:#94A3A0;animation:pulse 1.2s infinite}
+.status[data-kind="missing"]{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
+.status[data-kind="missing"] .dot{background:#E0A008}
+.status[data-kind="auth"]{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.status[data-kind="auth"] .dot{background:var(--red)}
+.status[data-kind="offline"]{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.status[data-kind="offline"] .dot{background:var(--red)}
+.status[data-kind="local"]{background:var(--surface-2);color:var(--ink-2)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.icon-btn{
+  width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+  background:var(--surface-2);border:1px solid var(--line);font-size:15px;line-height:1;
+  transition:background .13s ease;
+}
+.icon-btn:hover{background:#EDF2EF}
+.icon-btn:active{transform:scale(.96)}
+
+/* ---------- 안내 배너 ---------- */
+.notice{
+  display:flex;gap:10px;align-items:flex-start;
+  margin:10px 12px 0;padding:12px 13px;border-radius:14px;
+  background:var(--amber-bg);border:1px solid var(--amber-line);
+  flex:0 0 auto;animation:slidein .2s ease both;
+}
+.notice[data-kind="auth"],.notice[data-kind="offline"]{background:var(--red-bg);border-color:var(--red-line)}
+.notice[data-kind="error"]{background:#FFF9F0;border-color:var(--amber-line)}
+@keyframes slidein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.notice-ico{
+  width:20px;height:20px;border-radius:50%;flex:0 0 auto;margin-top:1px;
+  display:grid;place-items:center;font-size:12px;font-weight:800;
+  background:#F0C469;color:#5B3D02;
+}
+.notice[data-kind="auth"] .notice-ico,.notice[data-kind="offline"] .notice-ico{background:#EDA9A3;color:#6B1510}
+.notice-b{min-width:0;flex:1 1 auto}
+.notice-b b{display:block;font-size:13px;font-weight:800;color:#6B4703;letter-spacing:-.2px}
+.notice[data-kind="auth"] .notice-b b,.notice[data-kind="offline"] .notice-b b{color:#8C1A14}
+.notice-b p{margin:4px 0 0;font-size:12px;line-height:1.55;color:#7A5A20;word-break:keep-all}
+.notice[data-kind="auth"] .notice-b p,.notice[data-kind="offline"] .notice-b p{color:#8E3A34}
+.notice-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip-btn{
+  height:30px;padding:0 11px;border-radius:9px;font-size:12px;font-weight:700;
+  background:var(--surface);border:1px solid #E7D3A9;color:#7A5205;
+  transition:background .12s ease;
+}
+.chip-btn:hover{background:#FFFDF8}
+.chip-btn.strong{background:#7A5205;border-color:#7A5205;color:#fff}
+.chip-btn.strong:hover{background:#644202}
+.notice[data-kind="auth"] .chip-btn,.notice[data-kind="offline"] .chip-btn{border-color:#EBC3BE;color:#8C1A14}
+.notice[data-kind="auth"] .chip-btn.strong,.notice[data-kind="offline"] .chip-btn.strong{background:#8C1A14;border-color:#8C1A14;color:#fff}
+
+/* ---------- 멘션 필터 ---------- */
+.filters{
+  display:flex;gap:6px;align-items:center;overflow-x:auto;
+  padding:9px 12px;flex:0 0 auto;
+  border-bottom:1px solid var(--line-2);background:var(--surface);
+  scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);
+  mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);
+}
+.filters::-webkit-scrollbar{display:none}
+.filters .lbl{font-size:11px;font-weight:800;color:var(--muted);flex:0 0 auto;margin-right:2px;letter-spacing:-.2px}
+.fchip{
+  display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;
+  height:28px;padding:0 10px;border-radius:999px;
+  font-size:12px;font-weight:700;color:var(--ink-2);
+  background:var(--surface-2);border:1px solid var(--line);
+  transition:all .12s ease;
+}
+.fchip:hover{border-color:#D3DED7}
+.fchip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.fchip .cnt{font-size:10.5px;opacity:.62;font-weight:800}
+
+/* ---------- 대화 ---------- */
+.feed{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  background:radial-gradient(120% 70% at 50% 0%, #F7FAF8 0%, #EEF2EF 100%);
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+}
+.feed-inner{padding:14px 14px 6px;display:flex;flex-direction:column;gap:2px;min-height:100%;justify-content:flex-end}
+.day{display:flex;justify-content:center;margin:14px 0 10px}
+.day span{
+  font-size:11px;font-weight:700;color:var(--muted);
+  background:rgba(255,255,255,.82);border:1px solid var(--line);
+  padding:4px 11px;border-radius:999px;
+}
+.day:first-child{margin-top:4px}
+
+.msg{display:flex;gap:8px;align-items:flex-start;margin-top:10px;animation:fade .16s ease both}
+.msg.grouped{margin-top:2px}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.msg .av{
+  width:32px;height:32px;border-radius:11px;flex:0 0 auto;
+  display:grid;place-items:center;font-size:16px;line-height:1;
+  background:color-mix(in srgb, var(--c, #85948C) 13%, #fff);
+  border:1px solid color-mix(in srgb, var(--c, #85948C) 26%, #fff);
+}
+.av-spacer{width:32px;flex:0 0 auto}
+.msg-b{min-width:0;max-width:calc(100% - 50px);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.who{display:flex;align-items:baseline;gap:6px;padding-left:2px}
+.who b{font-size:12.5px;font-weight:800;letter-spacing:-.2px}
+.who .role{font-size:10.5px;font-weight:600;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row2{display:flex;align-items:flex-end;gap:6px;max-width:100%}
+.bubble{
+  font-size:14px;line-height:1.5;letter-spacing:-.1px;
+  padding:9px 12px;border-radius:14px;border-top-left-radius:5px;
+  background:var(--surface);border:1px solid var(--line);
+  box-shadow:var(--shadow-1);
+  white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;
+  max-width:100%;
+}
+.msg.grouped .bubble{border-top-left-radius:14px}
+.time{font-size:10.5px;color:var(--muted);flex:0 0 auto;padding-bottom:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.time .dev{color:#A9B5AE}
+.quote{
+  max-width:100%;font-size:11.5px;color:var(--ink-2);
+  background:#F1F5F2;border-left:2px solid #C6D8CD;
+  padding:5px 9px;border-radius:8px;margin:0 0 6px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-style:normal;
+}
+.msg.me .bubble .quote{background:rgba(255,255,255,.92);border-left-color:#8CC6A5;color:#26402F}
+.mention{
+  color:var(--brand-2);font-weight:800;background:var(--brand-soft);
+  border-radius:6px;padding:1px 4px;margin:0 -1px;font-size:.96em;
+  transition:background .12s ease;
+}
+.mention:hover{background:#D8EEE2}
+.msg.me{flex-direction:row-reverse;justify-content:flex-start}
+.msg.me .msg-b{align-items:flex-end}
+.msg.me .row2{flex-direction:row-reverse}
+.msg.me .bubble{
+  background:var(--brand);border-color:var(--brand);color:#fff;
+  border-top-left-radius:14px;border-top-right-radius:5px;
+}
+.msg.me.grouped .bubble{border-top-right-radius:14px}
+.msg.me .mention{background:rgba(255,255,255,.22);color:#fff}
+.msg.me .time{color:#93A79B}
+
+.sys{display:flex;justify-content:center;margin:12px 0 4px}
+.sys span{
+  font-size:11.5px;font-weight:600;color:var(--ink-2);
+  background:rgba(255,255,255,.9);border:1px solid var(--line);
+  padding:6px 13px;border-radius:999px;max-width:88%;text-align:center;
+  word-break:keep-all;
+}
+
+.empty{
+  flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:40px 20px;text-align:center;color:var(--muted);
+}
+.empty .big{font-size:40px;line-height:1}
+.empty b{font-size:14.5px;color:var(--ink);font-weight:800}
+.empty p{margin:0;font-size:12.5px;line-height:1.6;max-width:280px;word-break:keep-all}
+
+/* ---------- 새 메시지 버튼 ---------- */
+.jump{
+  position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(84px + var(--safe-b));z-index:15;
+  display:inline-flex;align-items:center;gap:6px;
+  height:32px;padding:0 12px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);
+  box-shadow:var(--shadow-2);font-size:12px;font-weight:800;color:var(--brand-2);
+  animation:fade .18s ease both;
+}
+.jump b{background:var(--brand);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center}
+
+/* ---------- 입력줄 ---------- */
+.composer{
+  flex:0 0 auto;display:flex;align-items:flex-end;gap:7px;
+  padding:9px 12px calc(9px + var(--safe-b));
+  background:var(--surface);border-top:1px solid var(--line);z-index:20;
+}
+.sender{
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+  height:38px;padding:0 9px 0 6px;border-radius:12px;
+  background:var(--surface-2);border:1px solid var(--line);
+  max-width:132px;transition:background .12s ease;
+}
+.sender:hover{background:#EDF2EF}
+.sender .av{
+  width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:14px;
+  background:color-mix(in srgb, var(--c, #85948C) 14%, #fff);
+  border:1px solid color-mix(in srgb, var(--c, #85948C) 26%, #fff);
+  flex:0 0 auto;
+}
+.sender-name{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sender .caret{font-size:9px;color:var(--muted)}
+.input-wrap{flex:1 1 auto;min-width:0;position:relative}
+#input{
+  display:block;width:100%;resize:none;border:1px solid var(--line);
+  background:var(--surface-2);border-radius:12px;
+  padding:10px 12px;font-size:14px;line-height:1.45;
+  max-height:120px;overflow-y:auto;letter-spacing:-.1px;
+}
+#input::placeholder{color:#A3AFA8}
+#input:focus{outline:none;border-color:#BFD9CA;background:#fff;box-shadow:0 0 0 3px rgba(18,148,90,.08)}
+.send{
+  width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+  display:grid;place-items:center;background:var(--brand);color:#fff;
+  transition:background .12s ease,transform .1s ease;
+}
+.send:hover{background:var(--brand-2)}
+.send:active{transform:scale(.95)}
+.send[disabled]{background:#C9D6CF;cursor:default}
+.send svg{width:18px;height:18px}
+
+/* 멘션 자동완성 */
+.mentions{
+  position:absolute;left:0;right:0;bottom:calc(100% + 6px);
+  background:var(--surface);border:1px solid var(--line);border-radius:13px;
+  box-shadow:var(--shadow-2);overflow:hidden;z-index:30;
+  max-height:212px;overflow-y:auto;
+}
+.mentions button{
+  display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;text-align:left;
+  border-bottom:1px solid var(--line-2);
+}
+.mentions button:last-child{border-bottom:0}
+.mentions button[data-on="1"]{background:var(--brand-soft)}
+.mentions .av{
+  width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:14px;
+  background:color-mix(in srgb, var(--c, #85948C) 14%, #fff);
+  border:1px solid color-mix(in srgb, var(--c, #85948C) 26%, #fff);
+  flex:0 0 auto;
+}
+.mentions .nm{font-size:13px;font-weight:700}
+.mentions .hd{font-size:11px;color:var(--muted);font-weight:600;margin-left:auto}
+
+/* ---------- 모달 ---------- */
+.modal{
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(14,24,18,.42);backdrop-filter:blur(3px);
+  animation:fade .14s ease both;
+}
+.modal[hidden]{display:none}
+.modal-card{
+  width:100%;max-width:470px;max-height:88dvh;max-height:88vh;display:flex;flex-direction:column;
+  background:var(--surface);border-radius:20px;box-shadow:0 24px 60px rgba(10,20,14,.3);
+  animation:pop .18s cubic-bezier(.2,.9,.3,1) both;overflow:hidden;
+}
+@keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+.modal-hd{display:flex;align-items:center;gap:10px;padding:15px 16px 10px}
+.modal-hd h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.3px;flex:1 1 auto}
+.modal-sub{margin:0 16px 10px;font-size:12px;line-height:1.55;color:var(--muted);word-break:keep-all}
+.modal-bd{flex:1 1 auto;overflow-y:auto;padding:0 12px 8px}
+.modal-ft{display:flex;align-items:center;gap:7px;padding:11px 14px calc(12px + var(--safe-b));border-top:1px solid var(--line-2);background:var(--surface)}
+.modal-ft .spacer{flex:1 1 auto}
+.btn{
+  height:38px;padding:0 14px;border-radius:11px;font-size:13px;font-weight:800;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:background .12s ease;
+}
+.btn:hover{background:#EDF2EF}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-2)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red);border-color:var(--red-line);background:var(--red-bg)}
+.btn.danger:hover{background:#FBE0DD}
+.btn[disabled]{opacity:.5;cursor:default}
+
+/* 멤버 목록 */
+.mrow{
+  display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:12px;
+}
+.mrow:hover{background:var(--surface-2)}
+.mrow .av{
+  width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:17px;flex:0 0 auto;
+  background:color-mix(in srgb, var(--c, #85948C) 13%, #fff);
+  border:1px solid color-mix(in srgb, var(--c, #85948C) 26%, #fff);
+}
+.mrow .info{min-width:0;flex:1 1 auto}
+.mrow .info b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.2px}
+.mrow .info span{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .idtag{font-size:10.5px;color:var(--muted);font-weight:700;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:6px;padding:2px 5px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.mrow .edit{font-size:11.5px;font-weight:800;color:var(--brand-2);padding:6px 8px;border-radius:8px;flex:0 0 auto}
+.mrow .edit:hover{background:var(--brand-soft)}
+
+/* 폼 */
+.form{display:flex;flex-direction:column;gap:11px;padding:2px 4px 6px}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:800;color:var(--ink-2)}
+.form input[type="text"],.form input:not([type]){
+  height:38px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);
+  padding:0 11px;font-size:13.5px;font-weight:600;letter-spacing:-.1px;
+}
+.form input:focus{outline:none;border-color:#BFD9CA;background:#fff;box-shadow:0 0 0 3px rgba(18,148,90,.08)}
+.form .row{display:flex;gap:10px}
+.form .row>label{flex:1 1 auto}
+.form .row>label.short{flex:0 0 84px}
+.seg{display:flex;gap:5px;flex-direction:row;align-items:center;flex-wrap:wrap}
+.seg-opt{
+  display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:9px;
+  border:1px solid var(--line);background:var(--surface-2);font-size:12px;font-weight:700;color:var(--ink-2);
+  cursor:pointer;
+}
+.seg-opt input{accent-color:var(--brand);margin:0;width:14px;height:14px}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:24px;height:24px;border-radius:8px;border:1px solid rgba(0,0,0,.08);position:relative}
+.sw[aria-pressed="true"]::after{
+  content:'';position:absolute;inset:-3px;border-radius:10px;border:2px solid var(--brand);
+}
+.hint{margin:0;font-size:11px;color:var(--muted);line-height:1.5}
+
+/* SQL */
+.sqlbox{
+  margin:0 4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:11.5px;line-height:1.55;color:#24352C;background:#F7FAF8;
+  border:1px solid var(--line);border-radius:12px;padding:11px;
+  max-height:46dvh;max-height:46vh;overflow:auto;white-space:pre;
+}
+
+/* 정보 */
+.info-list{display:flex;flex-direction:column;gap:1px;margin:0 4px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.info-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--line-2);font-size:12.5px}
+.info-row:last-child{border-bottom:0}
+.info-row .k{color:var(--muted);font-weight:700;flex:0 0 96px}
+.info-row .v{font-weight:700;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info-act{display:flex;flex-wrap:wrap;gap:6px;padding:12px 4px 2px}
+
+/* 발신자 시트 */
+.sheet{align-items:flex-end;padding:0}
+.sheet .modal-card{max-width:520px;border-radius:20px 20px 0 0;animation:up .2s cubic-bezier(.2,.9,.3,1) both}
+@keyframes up{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-hd{display:flex;align-items:center;padding:15px 16px 6px}
+.sheet-hd h2{margin:0;font-size:14.5px;font-weight:800;flex:1 1 auto}
+.sheet-grp{font-size:11px;font-weight:800;color:var(--muted);padding:9px 10px 4px;letter-spacing:.2px}
+.srow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:12px;text-align:left}
+.srow:hover{background:var(--surface-2)}
+.srow[aria-selected="true"]{background:var(--brand-soft)}
+.srow .av{
+  width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;flex:0 0 auto;
+  background:color-mix(in srgb, var(--c, #85948C) 13%, #fff);
+  border:1px solid color-mix(in srgb, var(--c, #85948C) 26%, #fff);
+}
+.srow .info{min-width:0;flex:1 1 auto}
+.srow .info b{display:block;font-size:13px;font-weight:800}
+.srow .info span{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.srow .tick{color:var(--brand);font-weight:900;font-size:14px}
+
+/* 토스트 */
+.toast{
+  position:fixed;left:50%;bottom:calc(88px + var(--safe-b));transform:translateX(-50%);
+  background:#1E2A24;color:#fff;font-size:12.5px;font-weight:700;line-height:1.4;
+  padding:9px 15px;border-radius:14px;z-index:200;box-shadow:var(--shadow-2);
+  animation:fade .16s ease both;max-width:82vw;text-align:center;word-break:keep-all;
+}
+.toast[hidden]{display:none}
+
+@media (max-width:420px){
+  .room-tt h1{font-size:15.5px}
+  .status{padding:0 9px}
+  .msg-b{max-width:calc(100% - 46px)}
+  .bubble{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .feed{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="top">
+    <div class="room-ico" aria-hidden="true">🥒</div>
+    <div class="room-tt">
+      <h1>피클 단톡방</h1>
+      <div class="room-sub" id="room-sub">불러오는 중…</div>
+    </div>
+    <div class="top-r">
+      <button class="status" id="conn" data-kind="connecting" data-testid="conn" title="연결 상태">
+        <span class="dot" aria-hidden="true"></span><span id="conn-text">연결 중</span>
+      </button>
+      <button class="icon-btn" id="btn-members" data-testid="btn-members" aria-label="멤버 관리" title="멤버 관리">👥</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" data-testid="notice" hidden>
+    <div class="notice-ico" id="notice-ico" aria-hidden="true">!</div>
+    <div class="notice-b">
+      <b id="notice-t"></b>
+      <p id="notice-d"></p>
+      <div class="notice-a" id="notice-a"></div>
+    </div>
+  </div>
+
+  <div class="filters" id="filters" data-testid="filters" hidden></div>
+
+  <main class="feed" id="feed" data-testid="feed">
+    <div class="feed-inner" id="feed-inner"></div>
+  </main>
+
+  <button class="jump" id="jump" data-testid="jump" hidden>새 메시지 <b id="jump-n">0</b></button>
+
+  <footer class="composer">
+    <button class="sender" id="btn-sender" data-testid="sender" aria-label="보내는 사람 바꾸기">
+      <span class="av" id="sender-av">🍀</span>
+      <span class="sender-name" id="sender-name">파르웬</span>
+      <span class="caret" aria-hidden="true">▼</span>
+    </button>
+    <div class="input-wrap">
+      <textarea id="input" data-testid="input" rows="1" placeholder="메시지 입력 (@로 멘션)" enterkeyhint="send" autocomplete="off"></textarea>
+      <div class="mentions" id="mentions" hidden></div>
+    </div>
+    <button class="send" id="btn-send" data-testid="send" aria-label="보내기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+    </button>
+  </footer>
+</div>
+
+<!-- ============ 멤버 관리 ============ -->
+<div class="modal" id="m-members" data-testid="m-members" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-members-t">
+    <div class="modal-hd">
+      <h2 id="m-members-t">멤버 관리</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <p class="modal-sub">사람과 피클이 함께 있는 방입니다. 새 피클(4호, 5호…)은 [새 멤버]로 추가하고, 이름·이모지·색은 언제든 고칠 수 있어요.</p>
+    <div class="modal-bd" id="member-list" data-testid="member-list"></div>
+    <div class="modal-ft">
+      <button class="btn primary" id="btn-add-member" data-testid="btn-add-member">+ 새 멤버</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 멤버 편집 ============ -->
+<div class="modal" id="m-member" data-testid="m-member" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-member-t">
+    <div class="modal-hd">
+      <h2 id="m-member-t">새 멤버</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="form">
+        <label>이름
+          <input type="text" id="f-name" data-testid="f-name" maxlength="20" placeholder="예: 4호 피클" autocomplete="off">
+        </label>
+        <label>아이디 <span class="hint" style="font-weight:600">영문 소문자·숫자·_</span>
+          <input type="text" id="f-id" data-testid="f-id" maxlength="32" placeholder="예: pickle4" autocomplete="off" spellcheck="false">
+        </label>
+        <label>역할 (선택)
+          <input type="text" id="f-role" data-testid="f-role" maxlength="40" placeholder="예: 태블릿 피클" autocomplete="off">
+        </label>
+        <div class="row">
+          <label class="short">이모지
+            <input type="text" id="f-emoji" data-testid="f-emoji" maxlength="8" placeholder="🥒" autocomplete="off">
+          </label>
+          <label>종류
+            <span class="seg">
+              <span class="seg-opt"><input type="radio" name="f-ai" value="ai" id="f-ai-ai" checked> 피클</span>
+              <span class="seg-opt"><input type="radio" name="f-ai" value="human" id="f-ai-human"> 사람</span>
+            </span>
+          </label>
+        </div>
+        <label>아바타 색
+          <span class="swatches" id="f-colors"></span>
+        </label>
+        <p class="hint" id="f-hint">아이디는 메시지를 올릴 때 쓰는 값이라 한 번 정하면 바꾸지 않는 게 좋아요.</p>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn danger" id="btn-del-member" data-testid="btn-del-member" hidden>삭제</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>취소</button>
+      <button class="btn primary" id="btn-save-member" data-testid="btn-save-member">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SQL ============ -->
+<div class="modal" id="m-sql" data-testid="m-sql" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-sql-t">
+    <div class="modal-hd">
+      <h2 id="m-sql-t">Supabase 설정 SQL</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <p class="modal-sub">Supabase 대시보드 → <b>SQL Editor</b> 에 그대로 붙여넣고 RUN 하세요. 여러 번 실행해도 안전합니다.</p>
+    <div class="modal-bd">
+      <pre class="sqlbox" id="sql-text" data-testid="sql-text">불러오는 중…</pre>
+    </div>
+    <div class="modal-ft">
+      <button class="btn primary" id="btn-sql-copy" data-testid="btn-sql-copy">전체 복사</button>
+      <a class="btn ghost" id="sql-download" href="./schema.sql" download="pickle-chat-schema.sql">파일 저장</a>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 연결 정보 ============ -->
+<div class="modal" id="m-info" data-testid="m-info" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-info-t">
+    <div class="modal-hd">
+      <h2 id="m-info-t">연결 정보</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="info-list" id="info-list"></div>
+      <div class="info-act">
+        <button class="btn" id="btn-info-sync" data-testid="btn-info-sync">지금 동기화</button>
+        <button class="btn" id="btn-info-sql">SQL 보기</button>
+        <button class="btn" id="btn-info-upload" data-testid="btn-info-upload" hidden>이 기기 메시지 올리기</button>
+        <button class="btn danger" id="btn-info-clear">이 기기 기록 지우기</button>
+      </div>
+    </div>
+    <div class="modal-ft"><span class="spacer"></span><button class="btn ghost" data-close>닫기</button></div>
+  </div>
+</div>
+
+<!-- ============ 보내는 사람 선택 ============ -->
+<div class="modal sheet" id="m-sender" data-testid="m-sender" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-sender-t">
+    <div class="sheet-hd">
+      <h2 id="m-sender-t">보내는 사람</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-bd" id="sender-list" data-testid="sender-list" style="padding-bottom:calc(10px + var(--safe-b))"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" data-testid="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     0. 설정
+     ===================================================================== */
+  var VERSION = '1.0.0';
+  var CFG = {
+    URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
+    KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
+    T_MEMBERS: 'pickle_chat_members',
+    T_MESSAGES: 'pickle_chat_messages',
+    POLL_MS: 3500,
+    PAGE: 300
+  };
+  var LS = {
+    sender: 'picklechat.sender.v1',
+    filter: 'picklechat.filter.v1',
+    members: 'picklechat.local.members.v1',
+    msgs: 'picklechat.local.messages.v1'
+  };
+  var PALETTE = ['#12945A', '#2F6FEB', '#7C5CFF', '#F59E0B', '#0EA5A5', '#E0559B', '#8A6A4B', '#5B7083', '#C4342F', '#0B7285', '#6D8B2E', '#9A6BD4'];
+
+  /* DB에 아직 테이블이 없을 때 화면에 먼저 보여 줄 기본 멤버 (schema.sql 시드와 동일) */
+  var SEED = [
+    { id: 'kimjinhyun', name: '김진현',    role: '사람',                   emoji: '🧑', color: '#2F6FEB', is_ai: false },
+    { id: 'parwen',     name: '파르웬',    role: '사람',                   emoji: '🍀', color: '#12945A', is_ai: false },
+    { id: 'kim_pickle', name: '김진현 비서', role: '김진현 님 피클',           emoji: '🤖', color: '#7C5CFF', is_ai: true },
+    { id: 'bangul',     name: '방울',      role: '파르웬 님 피클',            emoji: '🔔', color: '#F59E0B', is_ai: true },
+    { id: 'sub_pickle', name: '서브피클',  role: '서브피클 · @seobeupikeul1', emoji: '🥒', color: '#0EA5A5', is_ai: true }
+  ];
+
+  /* =====================================================================
+     1. 상태
+     ===================================================================== */
+  var st = {
+    members: [],
+    msgs: [],
+    ids: {},
+    cursor: 0,
+    sender: '',
+    filter: localStorage.getItem(LS.filter) || '',
+    mode: 'connecting',     /* connecting | live | poll | local | missing | auth | offline */
+    reason: '',
+    ready: false,
+    local: false,
+    lastSync: 0,
+    pollTimer: null,
+    tickN: 0,
+    ws: null,
+    hb: null,
+    ref: 0,
+    retry: 0,
+    retryTimer: null,
+    sockOn: false,
+    editing: null,          /* 편집 중인 멤버 id (신규면 null) */
+    formColor: PALETTE[0],
+    unread: 0,
+    nearBottom: true,
+    mentionIdx: 0,
+    mentionItems: [],
+    sqlCache: '',
+    localSeq: 0
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function uid() {
+    return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 저장 공간 부족 등은 무시 */ }
+  }
+
+  /* =====================================================================
+     2. Supabase REST
+     ===================================================================== */
+  function isJwt(k) { return /^eyJ[A-Za-z0-9_-]+\./.test(String(k || '')); }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { 'apikey': CFG.KEY, 'Accept': 'application/json' };
+    if (isJwt(CFG.KEY)) headers['Authorization'] = 'Bearer ' + CFG.KEY;
+    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (opts.prefer) headers['Prefer'] = opts.prefer;
+    if (opts.headers) {
+      for (var k in opts.headers) {
+        if (Object.prototype.hasOwnProperty.call(opts.headers, k)) headers[k] = opts.headers[k];
+      }
+    }
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+
+    return fetch(CFG.URL + path, init).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        if (txt) { try { data = JSON.parse(txt); } catch (e) { data = txt; } }
+        return { ok: res.ok, status: res.status, data: data, offline: false };
+      });
+    }).catch(function () {
+      return { ok: false, status: 0, data: null, offline: true };
+    });
+  }
+
+  function errCode(r) {
+    var d = r && r.data;
+    if (!d) return '';
+    if (typeof d === 'string') return '';
+    return String(d.code || '');
+  }
+  function errText(r) {
+    var d = r && r.data;
+    if (!d) return '';
+    if (typeof d === 'string') return d.slice(0, 200);
+    return String(d.message || d.hint || d.details || d.error_description || '');
+  }
+  /* 실패 원인 분류: missing(테이블 없음) · auth(권한) · offline(네트워크) · other */
+  function kindOf(r) {
+    if (!r) return 'other';
+    if (r.offline) return 'offline';
+    var code = errCode(r);
+    var msg = errText(r);
+    if (r.status === 404 || code === 'PGRST205' || code === '42P01' ||
+        /could not find the table|relation .* does not exist|schema cache/i.test(msg)) return 'missing';
+    if (r.status === 401 || r.status === 403 || code === '42501' || /permission denied|row-level security/i.test(msg)) return 'auth';
+    if (r.status >= 500) return 'offline';
+    return 'other';
+  }
+
+  /* =====================================================================
+     3. 데이터
+     ===================================================================== */
+  function normMember(r) {
+    var color = String(r.color || '');
+    if (!/^#[0-9a-fA-F]{6}$/.test(color)) color = PALETTE[0];
+    return {
+      id: String(r.id || '').trim(),
+      name: String(r.name || r.id || '이름없음').trim(),
+      role: (r.role == null ? '' : String(r.role)),
+      emoji: (r.emoji == null || r.emoji === '') ? '🙂' : String(r.emoji),
+      color: color,
+      is_ai: r.is_ai === false ? false : true,
+      created_at: r.created_at || ''
+    };
+  }
+  function normMsg(r) {
+    return {
+      id: Number(r.id) || 0,
+      member_id: String(r.member_id || ''),
+      sender_name: r.sender_name == null ? '' : String(r.sender_name),
+      content: String(r.content == null ? '' : r.content),
+      reply_to: r.reply_to == null ? null : Number(r.reply_to),
+      meta: (r.meta && typeof r.meta === 'object') ? r.meta : {},
+      created_at: r.created_at || new Date().toISOString(),
+      local: !!r.local
+    };
+  }
+
+  function setMembers(rows) {
+    st.members = (rows || []).map(normMember).filter(function (m) { return m.id; });
+    if (!st.members.length) st.members = SEED.map(normMember);
+    if (!memberOf(st.sender)) st.sender = defaultSender();
+  }
+  function mergeMember(row) {
+    var m = normMember(row);
+    if (!m.id) return;
+    var i = st.members.findIndex(function (x) { return x.id === m.id; });
+    if (i >= 0) st.members[i] = m; else st.members.push(m);
+  }
+  function removeMember(id) {
+    st.members = st.members.filter(function (m) { return m.id !== id; });
+  }
+  function memberOf(id) {
+    for (var i = 0; i < st.members.length; i++) if (st.members[i].id === id) return st.members[i];
+    return null;
+  }
+  function memberByToken(tok) {
+    var t = String(tok || '').trim();
+    if (!t) return null;
+    var low = t.toLowerCase();
+    for (var i = 0; i < st.members.length; i++) {
+      if (st.members[i].name === t || st.members[i].id.toLowerCase() === low) return st.members[i];
+    }
+    return null;
+  }
+  function defaultSender() {
+    var saved = localStorage.getItem(LS.sender);
+    if (saved && memberOf(saved)) return saved;
+    for (var i = 0; i < st.members.length; i++) if (!st.members[i].is_ai) return st.members[i].id;
+    return st.members[0] ? st.members[0].id : '';
+  }
+
+  function resetMessages() {
+    st.msgs = []; st.ids = {}; st.cursor = 0;
+  }
+  function mergeMsgs(rows) {
+    var added = 0;
+    (rows || []).forEach(function (r) {
+      var m = normMsg(r);
+      if (!m.id || st.ids[m.id]) return;
+      st.ids[m.id] = 1;
+      st.msgs.push(m);
+      if (m.id > st.cursor) st.cursor = m.id;
+      added++;
+    });
+    if (added) {
+      st.msgs.sort(function (a, b) { return a.id - b.id; });
+      if (st.msgs.length > CFG.PAGE) st.msgs = st.msgs.slice(-CFG.PAGE);
+    }
+    return added;
+  }
+
+  /* 이 기기에만 저장되는 대화 (DB 설정 전 임시 기록) */
+  function localMsgs() { return readJSON(LS.msgs, []); }
+  function saveLocalMsgs(list) { writeJSON(LS.msgs, (list || []).slice(-200)); }
+  function localMembers() { return readJSON(LS.members, []); }
+  function saveLocalMembers(list) { writeJSON(LS.members, list); }
+
+  /* =====================================================================
+     4. 연결
+     ===================================================================== */
+  function setConn(kind, text) {
+    st.mode = kind;
+    var pill = $('conn');
+    pill.setAttribute('data-kind', kind);
+    $('conn-text').textContent = text || ({
+      connecting: '연결 중', live: '실시간 연결', poll: '동기화 중',
+      local: '이 기기에만', missing: 'DB 설정 필요', auth: '권한 확인 필요', offline: '오프라인'
+    }[kind] || kind);
+  }
+
+  function connect() {
+    setConn('connecting');
+    hideNotice();
+    return api('/rest/v1/' + CFG.T_MEMBERS + '?select=id&limit=1').then(function (probe) {
+      if (!probe.ok) return failed(probe);
+      st.ready = true;
+      return api('/rest/v1/' + CFG.T_MEMBERS + '?select=*&order=created_at.asc').then(function (mr) {
+        if (!mr.ok) return failed(mr);
+        setMembers(mr.data);
+        return api('/rest/v1/' + CFG.T_MESSAGES + '?select=*&order=id.desc&limit=' + CFG.PAGE).then(function (gr) {
+          if (!gr.ok) return failed(gr);
+          resetMessages();
+          mergeMsgs(Array.isArray(gr.data) ? gr.data.filter(function (x) { return x && x.id; }).sort(function (a, b) { return a.id - b.id; }) : []);
+          st.local = false;
+          st.lastSync = Date.now();
+          renderAll();
+          startPolling();
+          startRealtime();
+          setConn('poll', '동기화 중');
+          maybeSenderHint();
+          return true;
+        });
+      });
+    });
+  }
+
+  function failed(r) {
+    var kind = kindOf(r);
+    if (kind === 'missing') { enterLocal('missing'); return false; }
+    if (kind === 'auth') { enterLocal('auth'); return false; }
+    if (kind === 'offline') {
+      st.ready = false;
+      stopPolling(); closeRealtime();
+      setConn('offline');
+      showNotice('offline');
+      if (!st.msgs.length) loadLocalView();
+      return false;
+    }
+    st.ready = false;
+    stopPolling(); closeRealtime();
+    setConn('offline');
+    showNotice('error', errText(r));
+    return false;
+  }
+
+  function enterLocal(reason) {
+    st.ready = false;
+    st.local = true;
+    st.reason = reason;
+    stopPolling();
+    closeRealtime();
+    setMembers(localMembers().length ? localMembers() : SEED.map(normMember));
+    resetMessages();
+    var list = localMsgs().map(function (m) { m.local = true; return m; });
+    list.forEach(function (m) { if (m.id && !st.ids[m.id]) { st.ids[m.id] = 1; st.msgs.push(m); } });
+    st.msgs.sort(function (a, b) { return a.id - b.id; });
+    renderAll();
+    setConn(reason === 'auth' ? 'auth' : 'missing');
+    showNotice(reason === 'auth' ? 'auth' : 'missing');
+    maybeSenderHint();
+  }
+
+  function loadLocalView() {
+    st.local = true;
+    if (!st.members.length) setMembers(localMembers().length ? localMembers() : SEED.map(normMember));
+    resetMessages();
+    localMsgs().forEach(function (m) { m.local = true; if (m.id) { st.ids[m.id] = 1; st.msgs.push(m); } });
+    renderAll();
+  }
+
+  /* =====================================================================
+     5. 동기화 (Realtime + 3.5초 폴링)
+     ===================================================================== */
+  function startPolling() {
+    stopPolling();
+    document.addEventListener('visibilitychange', onVisible);
+    st.pollTimer = setInterval(tick, CFG.POLL_MS);
+  }
+  function stopPolling() {
+    if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; }
+  }
+  function onVisible() {
+    if (!document.hidden && st.ready) { tick(); }
+  }
+
+  function messagesUrl() {
+    var base = '/rest/v1/' + CFG.T_MESSAGES + '?select=*';
+    if (st.cursor) return base + '&id=gt.' + st.cursor + '&order=id.asc&limit=' + CFG.PAGE;
+    return base + '&order=id.desc&limit=' + CFG.PAGE;
+  }
+
+  function tick() {
+    if (!st.ready || st.local) return;
+    if (document.hidden) return;
+    st.tickN++;
+    api(messagesUrl()).then(function (r) {
+      if (!r.ok) {
+        var kind = kindOf(r);
+        if (kind === 'offline') { setConn('offline'); return; }
+        if (kind === 'missing' || kind === 'auth') { failed(r); return; }
+        return;
+      }
+      st.lastSync = Date.now();
+      var rows = Array.isArray(r.data) ? r.data : [];
+      var added = mergeMsgs(rows.filter(function (x) { return x && x.id; }));
+      if (added) { afterIncoming(added); }
+      if (st.mode !== 'live') setConn(st.sockOn ? 'live' : 'poll');
+      if (st.tickN % 3 === 0) refreshMembers();
+    });
+  }
+
+  function refreshMembers() {
+    return api('/rest/v1/' + CFG.T_MEMBERS + '?select=*&order=created_at.asc').then(function (r) {
+      if (!r.ok) return;
+      var before = JSON.stringify(st.members);
+      setMembers(r.data);
+      if (JSON.stringify(st.members) !== before) renderAll();
+    });
+  }
+
+  function afterIncoming(n) {
+    var near = isNearBottom();
+    renderAll();
+    if (near) scrollToBottom(false);
+    else { st.unread = (st.unread || 0) + (n || 1); updateJump(); }
+  }
+
+  /* ---------- Realtime ---------- */
+  function closeRealtime() {
+    st.sockOn = false;
+    if (st.hb) { clearInterval(st.hb); st.hb = null; }
+    if (st.retryTimer) { clearTimeout(st.retryTimer); st.retryTimer = null; }
+    if (st.ws) {
+      try { st.ws.onclose = null; st.ws.onerror = null; st.ws.close(); } catch (e) { /* 무시 */ }
+      st.ws = null;
+    }
+  }
+
+  function wsSend(obj) {
+    if (st.ws && st.ws.readyState === 1) {
+      try { st.ws.send(JSON.stringify(obj)); } catch (e) { /* 무시 */ }
+    }
+  }
+
+  function startRealtime() {
+    closeRealtime();
+    if (!st.ready || st.local) return;
+    st.retry = 0;
+    openSocket();
+  }
+
+  function openSocket() {
+    if (!st.ready || st.local) return;
+    if (typeof WebSocket === 'undefined') return;
+    var base = CFG.URL.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
+    var url = base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CFG.KEY) + '&vsn=1.0.0';
+    var ws;
+    try { ws = new WebSocket(url); } catch (e) { return; }
+    st.ws = ws;
+
+    ws.onopen = function () {
+      st.ref++;
+      var jr = String(st.ref);
+      wsSend({
+        topic: 'realtime:pickle-chat',
+        event: 'phx_join',
+        payload: {
+          config: {
+            postgres_changes: [
+              { event: 'INSERT', schema: 'public', table: CFG.T_MESSAGES },
+              { event: '*', schema: 'public', table: CFG.T_MEMBERS }
+            ]
+          }
+        },
+        ref: jr, join_ref: jr
+      });
+      if (st.hb) clearInterval(st.hb);
+      st.hb = setInterval(function () {
+        st.ref++;
+        wsSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(st.ref) });
+      }, 25000);
+    };
+
+    ws.onmessage = function (ev) {
+      var msg = null;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (!msg) return;
+      if (msg.event === 'phx_reply') {
+        var status = msg.payload && msg.payload.status;
+        if (status === 'ok') { st.sockOn = true; st.retry = 0; setConn('live'); }
+        return;
+      }
+      if (msg.event === 'system') {
+        var p = msg.payload || {};
+        if (p.extension === 'postgres_changes' && p.status === 'error') {
+          st.sockOn = false;
+          if (st.ready) setConn('poll');
+        }
+        return;
+      }
+      if (msg.event === 'postgres_changes') {
+        var pl = msg.payload || {};
+        var rec = pl.record || (pl.data && pl.data.record) || null;
+        var table = pl.table || (pl.data && pl.data.table) || '';
+        if (!rec) return;
+        if (table === CFG.T_MEMBERS || (!table && rec.name && !rec.content)) {
+          refreshMembers();
+        } else {
+          if (mergeMsgs([rec])) { st.lastSync = Date.now(); afterIncoming(1); }
+        }
+      }
+    };
+
+    ws.onerror = function () {
+      st.sockOn = false;
+      if (st.ready) setConn('poll');
+    };
+
+    ws.onclose = function () {
+      st.sockOn = false;
+      if (st.hb) { clearInterval(st.hb); st.hb = null; }
+      st.ws = null;
+      if (!st.ready || st.local) return;
+      st.retry++;
+      if (st.retry > 8) { setConn('poll', '동기화 중'); return; }
+      if (st.retryTimer) clearTimeout(st.retryTimer);
+      st.retryTimer = setTimeout(function () {
+        if (st.ready && !st.local) openSocket();
+      }, Math.min(30000, 2000 * Math.pow(2, st.retry - 1)));
+    };
+  }
+
+  /* =====================================================================
+     6. 렌더링
+     ===================================================================== */
+  function renderAll() {
+    renderHeader();
+    renderFilters();
+    renderFeed(true);
+    renderSenderChip();
+    renderMemberList();
+    renderSenderList();
+    if (!$('m-info').hidden) renderInfo();
+  }
+
+  function renderHeader() {
+    var n = st.members.length;
+    var m = st.msgs.length;
+    var txt = '멤버 ' + n + ' · 메시지 ' + m;
+    if (st.filter) {
+      var f = memberOf(st.filter);
+      txt += ' · @' + (f ? f.name : st.filter) + ' 멘션 ' + countMentions(st.filter);
+    }
+    $('room-sub').textContent = txt;
+  }
+
+  function renderFilters() {
+    var box = $('filters');
+    if (!st.members.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var html = '<span class="lbl">@멘션</span>';
+    html += '<button class="fchip" data-filter="" aria-pressed="' + (st.filter ? 'false' : 'true') + '" data-testid="filter-all">전체</button>';
+    st.members.forEach(function (m) {
+      var c = countMentions(m.id);
+      html += '<button class="fchip" data-filter="' + esc(m.id) + '" aria-pressed="' + (st.filter === m.id ? 'true' : 'false') + '"' +
+        ' data-testid="filter-' + esc(m.id) + '">' + esc(m.emoji) + ' ' + esc(m.name) +
+        (c ? '<span class="cnt">' + c + '</span>' : '') + '</button>';
+    });
+    box.innerHTML = html;
+  }
+
+  function countMentions(mid) {
+    var m = memberOf(mid);
+    if (!m) return 0;
+    return st.msgs.filter(function (x) { return mentionsMember(x, m); }).length;
+  }
+
+  function mentionsMember(msg, mem) {
+    if (!msg || !mem) return false;
+    var text = String(msg.content || '');
+    if (text.indexOf('@') < 0) return false;
+    var parts = text.split(/(@[^\s@,.;:!?()\[\]{}'"<>]{1,24})/g);
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].charAt(0) !== '@') continue;
+      var tok = parts[i].slice(1);
+      if (tok === mem.name || tok.toLowerCase() === mem.id.toLowerCase()) return true;
+    }
+    return false;
+  }
+
+  function filtered() {
+    if (!st.filter) return st.msgs;
+    var mem = memberOf(st.filter);
+    if (!mem) return st.msgs;
+    return st.msgs.filter(function (m) { return mentionsMember(m, mem); });
+  }
+
+  function dayKey(iso) {
+    var d = new Date(iso);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function dayLabel(iso) {
+    var d = new Date(iso);
+    var today = new Date();
+    var t = dayKey(d), k = dayKey(today);
+    if (t === k) return '오늘';
+    var y = new Date(today.getTime() - 86400000);
+    if (t === dayKey(y)) return '어제';
+    return (d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일');
+  }
+  function hhmm(iso) {
+    var d = new Date(iso);
+    var h = d.getHours(), mi = d.getMinutes();
+    return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
+  }
+  function ts(iso) { var t = new Date(iso).getTime(); return isNaN(t) ? 0 : t; }
+
+  function renderContent(text) {
+    var parts = String(text).split(/(@[^\s@,.;:!?()\[\]{}'"<>]{1,24})/g);
+    return parts.map(function (p) {
+      if (p.charAt(0) === '@') {
+        var hit = memberByToken(p.slice(1));
+        if (hit) return '<button type="button" class="mention" data-mid="' + esc(hit.id) + '">' + esc(p) + '</button>';
+      }
+      return esc(p);
+    }).join('').replace(/\n/g, '<br>');
+  }
+
+  function badgeOf(mem) {
+    return '<span class="av" style="--c:' + esc(mem.color) + '">' + esc(mem.emoji || '🙂') + '</span>';
+  }
+
+  function msgHtml(m, mem, mine, grouped, byId) {
+    var av = mine ? '' : (grouped ? '<span class="av-spacer"></span>' : badgeOf(mem));
+    var who = (!mine && !grouped)
+      ? '<div class="who"><b>' + esc(mem.name) + '</b>' + (mem.role ? '<span class="role">' + esc(mem.role) + '</span>' : '') + '</div>'
+      : '';
+    var quote = '';
+    if (m.reply_to && byId[m.reply_to]) {
+      var q = String(byId[m.reply_to].content || '').replace(/\s+/g, ' ').slice(0, 60);
+      quote = '<div class="quote">↩ ' + esc(q) + '</div>';
+    }
+    var dev = m.local ? '<span class="dev"> · 이 기기</span>' : '';
+    return '<div class="msg' + (mine ? ' me' : '') + (grouped ? ' grouped' : '') + '" data-id="' + m.id + '" data-testid="msg">' +
+      av +
+      '<div class="msg-b">' + who +
+        '<div class="row2"><div class="bubble">' + quote + renderContent(m.content) + '</div>' +
+        '<span class="time">' + hhmm(m.created_at) + dev + '</span></div>' +
+      '</div></div>';
+  }
+
+  function sysHtml(m) {
+    var txt = String(m.content || '');
+    return '<div class="sys"><span>' + esc(txt) + '</span></div>';
+  }
+
+  function emptyHtml() {
+    if (st.filter) {
+      var f = memberOf(st.filter);
+      return '<div class="empty"><div class="big">@</div><b>아직 @' + esc(f ? f.name : st.filter) + ' 멘션이 없어요</b>' +
+        '<p>메시지에서 <b>@이름</b>으로 부르면 여기에 모입니다.</p></div>';
+    }
+    if (st.local) {
+      return '<div class="empty"><div class="big">🥒</div><b>아직 대화가 없어요</b>' +
+        '<p>지금 보내는 메시지는 이 기기에만 저장됩니다.<br>SQL을 실행하면 모두와 함께 쓰는 방이 됩니다.</p></div>';
+    }
+    return '<div class="empty"><div class="big">🥒</div><b>첫 인사를 건네 보세요</b>' +
+      '<p>피클과 사람이 함께 쓰는 방입니다. 아래에서 보내는 사람을 고르고 <b>@이름</b>으로 불러 보세요.</p></div>';
+  }
+
+  function renderFeed(keepScroll) {
+    var box = $('feed-inner');
+    var list = filtered();
+    var byId = {};
+    st.msgs.forEach(function (m) { byId[m.id] = m; });
+
+    if (!list.length) { box.innerHTML = emptyHtml(); renderHeader(); return; }
+
+    var html = '';
+    var lastDay = '', lastSender = '', lastTs = 0;
+    list.forEach(function (m) {
+      var dk = dayKey(m.created_at);
+      if (dk !== lastDay) {
+        html += '<div class="day"><span>' + esc(dayLabel(m.created_at)) + '</span></div>';
+        lastDay = dk; lastSender = ''; lastTs = 0;
+      }
+      if (m.meta && m.meta.kind === 'system') { html += sysHtml(m); lastSender = ''; return; }
+      var mem = memberOf(m.member_id) || { id: m.member_id, name: m.sender_name || m.member_id || '알 수 없음', emoji: '💬', color: '#85948C', role: '' };
+      if (!mem.name && m.sender_name) mem.name = m.sender_name;
+      var mine = (m.member_id === st.sender);
+      var t = ts(m.created_at);
+      var grouped = (lastSender === m.member_id) && (t - lastTs < 3 * 60 * 1000);
+      html += msgHtml(m, mem, mine, grouped, byId);
+      lastSender = m.member_id; lastTs = t;
+    });
+    box.innerHTML = html;
+    renderHeader();
+    if (!keepScroll) scrollToBottom(false);
+  }
+
+  function isNearBottom() {
+    var f = $('feed');
+    return (f.scrollHeight - f.scrollTop - f.clientHeight) < 90;
+  }
+  function scrollToBottom(smooth) {
+    var f = $('feed');
+    if (smooth) f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' });
+    else f.scrollTop = f.scrollHeight;
+    st.unread = 0; updateJump();
+  }
+  function updateJump() {
+    var j = $('jump');
+    if (st.unread > 0 && !isNearBottom()) { $('jump-n').textContent = st.unread; j.hidden = false; }
+    else j.hidden = true;
+  }
+
+  function renderSenderChip() {
+    var m = memberOf(st.sender) || st.members[0] || { name: '나', emoji: '🙂', color: '#85948C' };
+    var av = $('sender-av');
+    av.textContent = m.emoji || '🙂';
+    av.style.setProperty('--c', m.color);
+    $('sender-name').textContent = m.name;
+  }
+
+  function renderMemberList() {
+    var box = $('member-list');
+    if (!box) return;
+    var html = '';
+    st.members.forEach(function (m) {
+      html += '<div class="mrow" data-mid="' + esc(m.id) + '">' + badgeOf(m) +
+        '<div class="info"><b>' + esc(m.name) + '</b><span>' + esc(m.role || (m.is_ai ? '피클' : '사람')) + '</span></div>' +
+        '<span class="idtag">@' + esc(m.id) + '</span>' +
+        '<button class="edit" data-edit="' + esc(m.id) + '" data-testid="edit-' + esc(m.id) + '">수정</button>' +
+        '</div>';
+    });
+    box.innerHTML = html || '<p class="hint" style="padding:12px">멤버가 없습니다.</p>';
+  }
+
+  function renderSenderList() {
+    var box = $('sender-list');
+    if (!box) return;
+    var people = st.members.filter(function (m) { return !m.is_ai; });
+    var bots = st.members.filter(function (m) { return m.is_ai; });
+    function rows(list) {
+      return list.map(function (m) {
+        return '<button class="srow" data-pick="' + esc(m.id) + '" aria-selected="' + (m.id === st.sender ? 'true' : 'false') + '" data-testid="pick-' + esc(m.id) + '">' +
+          badgeOf(m) + '<div class="info"><b>' + esc(m.name) + '</b><span>' + esc(m.role || '') + '</span></div>' +
+          (m.id === st.sender ? '<span class="tick">✓</span>' : '') + '</button>';
+      }).join('');
+    }
+    var html = '';
+    if (people.length) html += '<div class="sheet-grp">사람</div>' + rows(people);
+    if (bots.length) html += '<div class="sheet-grp">피클</div>' + rows(bots);
+    box.innerHTML = html;
+  }
+
+  function renderInfo() {
+    var box = $('info-list');
+    var modeText = ({
+      live: '실시간 연결됨', poll: '3.5초마다 동기화', connecting: '연결 중',
+      local: '이 기기에만 저장', missing: 'DB 설정 필요', auth: 'DB 권한 확인 필요', offline: '오프라인'
+    }[st.mode] || st.mode);
+    var store = st.local ? '이 기기 (localStorage)' : 'Supabase · ' + CFG.T_MESSAGES;
+    var last = st.lastSync ? new Date(st.lastSync).toLocaleTimeString('ko-KR', { hour12: false }) : '—';
+    var rows = [
+      ['상태', modeText],
+      ['마지막 동기화', last],
+      ['저장 위치', store],
+      ['멤버', st.members.length + '명'],
+      ['메시지', st.msgs.length + '개' + (st.local && localMsgs().length ? ' (이 기기 ' + localMsgs().length + '개)' : '')],
+      ['버전', 'v' + VERSION]
+    ];
+    box.innerHTML = rows.map(function (r) {
+      return '<div class="info-row"><span class="k">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>';
+    }).join('');
+    var up = $('btn-info-upload');
+    var n = localMsgs().length;
+    up.hidden = !(st.ready && !st.local && n > 0);
+    up.textContent = '이 기기 메시지 ' + n + '개 올리기';
+  }
+
+  /* =====================================================================
+     7. 안내 배너
+     ===================================================================== */
+  function showNotice(kind, extra) {
+    var box = $('notice');
+    box.hidden = false;
+    box.setAttribute('data-kind', kind);
+    var t, d, actions;
+    if (kind === 'missing') {
+      t = '초기 DB 설정이 필요합니다';
+      d = '이 방의 Supabase 테이블이 아직 없습니다. 아래 SQL을 Supabase SQL Editor에서 한 번 실행하면 모두와 함께 쓸 수 있어요. 지금 보낸 메시지는 이 기기에만 저장됩니다.';
+      actions = [['sql-copy', 'SQL 복사', 'strong'], ['sql-view', 'SQL 보기'], ['retry', '다시 확인']];
+    } else if (kind === 'auth') {
+      t = '데이터베이스 권한을 확인해 주세요';
+      d = '권한 오류(42501)입니다. schema.sql의 GRANT·RLS 부분까지 실행했는지 확인한 뒤 다시 확인해 주세요.';
+      actions = [['sql-view', 'SQL 보기', 'strong'], ['retry', '다시 확인']];
+    } else if (kind === 'offline') {
+      t = '인터넷 연결을 확인해 주세요';
+      d = '연결되면 자동으로 다시 동기화합니다. 지금은 이 기기에 저장된 대화를 보여 드려요.';
+      actions = [['retry', '다시 시도', 'strong']];
+    } else {
+      t = '동기화에 문제가 생겼습니다';
+      d = extra ? ('자세한 내용: ' + extra) : '잠시 뒤 [다시 확인]을 눌러 주세요.';
+      actions = [['retry', '다시 확인', 'strong']];
+    }
+    $('notice-t').textContent = t;
+    $('notice-d').textContent = d;
+    $('notice-a').innerHTML = actions.map(function (a) {
+      return '<button class="chip-btn ' + (a[2] || '') + '" data-act="' + a[0] + '">' + esc(a[1]) + '</button>';
+    }).join('');
+  }
+  function hideNotice() { $('notice').hidden = true; }
+
+  function noticeAction(act, btn) {
+    if (act === 'retry') { connect(); return; }
+    if (act === 'sql-view') { openSql(); return; }
+    if (act === 'sql-copy') { copySql(btn); return; }
+  }
+
+  /* =====================================================================
+     8. SQL
+     ===================================================================== */
+  function loadSql() {
+    if (st.sqlCache) return Promise.resolve(st.sqlCache);
+    return fetch('./schema.sql', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('schema.sql 없음');
+      return r.text();
+    }).then(function (txt) { st.sqlCache = txt; return txt; }).catch(function () { return ''; });
+  }
+
+  function openSql() {
+    openModal('m-sql');
+    var pre = $('sql-text');
+    if (st.sqlCache) { pre.textContent = st.sqlCache; return; }
+    pre.textContent = '불러오는 중…';
+    loadSql().then(function (txt) {
+      pre.textContent = txt || 'SQL 파일을 불러오지 못했습니다. 아래 [파일 저장]을 눌러 받아 주세요.';
+    });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return false; });
+    }
+    return new Promise(function (resolve) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        resolve(!!ok);
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  function copySql(btn) {
+    loadSql().then(function (txt) {
+      if (!txt) { toast('SQL 파일을 불러오지 못했어요'); openSql(); return; }
+      copyText(txt).then(function (ok) {
+        if (ok) {
+          toast('SQL을 복사했어요 — Supabase SQL Editor에 붙여넣으세요');
+          if (btn) { btn.textContent = '복사됨 ✓'; }
+        } else {
+          toast('복사가 안 되면 SQL 보기에서 직접 선택해 주세요');
+          openSql();
+        }
+      });
+    });
+  }
+
+  /* =====================================================================
+     9. 메시지 보내기
+     ===================================================================== */
+  function send() {
+    var input = $('input');
+    var text = String(input.value || '').trim();
+    if (!text) return;
+    closeMentions();
+    var mem = memberOf(st.sender) || st.members[0];
+    if (!mem) { toast('먼저 보내는 사람을 골라 주세요'); return; }
+
+    var row = {
+      member_id: mem.id,
+      sender_name: mem.name,
+      content: text,
+      meta: { client_id: uid(), from: 'web' }
+    };
+
+    /* 멘션 필터가 걸려 있으면 방금 보낸 메시지가 가려지므로 풀어 준다 */
+    if (st.filter) {
+      st.filter = '';
+      try { localStorage.removeItem(LS.filter); } catch (e) { /* 무시 */ }
+      renderFilters();
+    }
+
+    var btn = $('btn-send');
+    btn.disabled = true;
+
+    if (st.local) {
+      var list = localMsgs();
+      var lm = {
+        id: list.reduce(function (a, x) { return Math.max(a, Number(x.id) || 0); }, 0) + 1,
+        member_id: mem.id, sender_name: mem.name, content: text, reply_to: null,
+        meta: row.meta, created_at: new Date().toISOString(), local: true
+      };
+      list.push(lm);
+      saveLocalMsgs(list);
+      st.ids[lm.id] = 1;
+      st.msgs.push(normMsg(lm));
+      st.msgs.sort(function (a, b) { return a.id - b.id; });
+      input.value = ''; autoGrow();
+      renderAll(); scrollToBottom(true);
+      toast('이 기기에만 저장했어요');
+      btn.disabled = false;
+      return;
+    }
+
+    api('/rest/v1/' + CFG.T_MESSAGES, {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: row
+    }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) {
+        var kind = kindOf(r);
+        if (kind === 'missing' || kind === 'auth') { failed(r); }
+        else toast('보내지 못했어요 · ' + (kind === 'offline' ? '인터넷 연결을 확인해 주세요' : (errText(r) || '잠시 뒤 다시')));
+        return;
+      }
+      var saved = Array.isArray(r.data) ? r.data : (r.data ? [r.data] : []);
+      if (mergeMsgs(saved)) {
+        st.lastSync = Date.now();
+        input.value = ''; autoGrow();
+        renderAll(); scrollToBottom(true);
+      } else {
+        input.value = ''; autoGrow();
+      }
+    });
+  }
+
+  function autoGrow() {
+    var ta = $('input');
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
+  }
+
+  /* =====================================================================
+     10. 멤버 추가·수정·삭제
+     ===================================================================== */
+  function openMemberForm(id) {
+    st.editing = id || null;
+    var m = id ? memberOf(id) : null;
+    $('m-member-t').textContent = m ? '멤버 수정' : '새 멤버';
+    $('f-name').value = m ? m.name : '';
+    $('f-id').value = m ? m.id : '';
+    $('f-role').value = m ? m.role : '';
+    $('f-emoji').value = m ? m.emoji : '🥒';
+    $('f-id').disabled = !!m;
+    $('f-id').style.opacity = m ? '.65' : '1';
+    $('f-hint').textContent = m
+      ? '아이디(@' + m.id + ')는 이미 올린 메시지와 연결되어 있어 바꿀 수 없어요. 이름·역할·이모지·색은 언제든 바꿀 수 있습니다.'
+      : '아이디는 메시지를 올릴 때 쓰는 값이라 한 번 정하면 바꾸지 않는 게 좋아요. (영문 소문자·숫자·_)';
+    $('f-ai-ai').checked = m ? !!m.is_ai : true;
+    $('f-ai-human').checked = m ? !m.is_ai : false;
+    st.formColor = m ? m.color : PALETTE[Math.min(PALETTE.length - 1, st.members.length % PALETTE.length)];
+    renderSwatches();
+    $('btn-del-member').hidden = !m;
+    openModal('m-member');
+    setTimeout(function () { (m ? $('f-name') : $('f-name')).focus(); }, 60);
+  }
+
+  function renderSwatches() {
+    var box = $('f-colors');
+    box.innerHTML = PALETTE.map(function (c) {
+      return '<button type="button" class="sw" data-color="' + c + '" aria-pressed="' + (c.toLowerCase() === String(st.formColor).toLowerCase() ? 'true' : 'false') + '"' +
+        ' style="background:' + c + '" aria-label="색 ' + c + '"></button>';
+    }).join('');
+  }
+
+  function saveMember() {
+    var name = String($('f-name').value || '').trim();
+    var id = String($('f-id').value || '').trim().toLowerCase();
+    var role = String($('f-role').value || '').trim();
+    var emoji = String($('f-emoji').value || '').trim() || '🙂';
+    var isAi = $('f-ai-ai').checked;
+
+    if (!name) { toast('이름을 입력해 주세요'); $('f-name').focus(); return; }
+    if (!st.editing) {
+      if (!/^[a-z0-9_-]{2,32}$/.test(id)) { toast('아이디는 영문 소문자·숫자·_ 2~32자'); $('f-id').focus(); return; }
+      if (memberOf(id)) { toast('이미 쓰는 아이디예요'); $('f-id').focus(); return; }
+    } else {
+      id = st.editing;
+    }
+
+    var payload = { id: id, name: name, role: role, emoji: emoji, color: st.formColor, is_ai: isAi };
+
+    if (st.local) {
+      var list = localMembers().length ? localMembers() : st.members.slice();
+      var i = list.findIndex(function (x) { return x.id === id; });
+      if (i >= 0) list[i] = payload; else list.push(payload);
+      saveLocalMembers(list);
+      mergeMember(payload);
+      closeModal();
+      renderAll();
+      toast('이 기기에만 저장했어요');
+      return;
+    }
+
+    api('/rest/v1/' + CFG.T_MEMBERS + '?on_conflict=id', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=representation',
+      body: payload
+    }).then(function (r) {
+      if (!r.ok) {
+        var kind = kindOf(r);
+        if (kind === 'missing' || kind === 'auth') failed(r);
+        else toast('저장하지 못했어요 · ' + (errText(r) || '잠시 뒤 다시'));
+        return;
+      }
+      var saved = Array.isArray(r.data) && r.data[0] ? r.data[0] : payload;
+      mergeMember(saved);
+      closeModal();
+      if (!st.editing) announceJoin(name, id, isAi);
+      st.editing = null;
+      renderAll();
+      toast('멤버를 저장했어요');
+    });
+  }
+
+  function announceJoin(name, id, isAi) {
+    var text = '🥒 ' + (isAi ? '새 피클 ' : '새 멤버 ') + name + '(@' + id + ')이 방에 들어왔어요';
+    api('/rest/v1/' + CFG.T_MESSAGES, {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: { member_id: 'system', sender_name: '시스템', content: text, meta: { kind: 'system', from: 'web' } }
+    }).then(function (r) {
+      if (r.ok && Array.isArray(r.data)) { if (mergeMsgs(r.data)) { renderFeed(true); scrollToBottom(true); } }
+    });
+  }
+
+  function deleteMember() {
+    var id = st.editing;
+    if (!id) return;
+    var m = memberOf(id);
+    if (!window.confirm('@' + id + ' 멤버를 방에서 뺄까요?\n지난 대화는 그대로 남습니다.')) return;
+    if (st.local) {
+      saveLocalMembers(localMembers().filter(function (x) { return x.id !== id; }));
+      removeMember(id);
+      if (st.sender === id) st.sender = defaultSender();
+      closeModal(); renderAll();
+      toast('멤버를 뺐어요');
+      return;
+    }
+    api('/rest/v1/' + CFG.T_MEMBERS + '?id=eq.' + encodeURIComponent(id), {
+      method: 'DELETE',
+      prefer: 'return=minimal'
+    }).then(function (r) {
+      if (!r.ok) { toast('삭제하지 못했어요 · ' + (errText(r) || '잠시 뒤 다시')); return; }
+      removeMember(id);
+      if (st.sender === id) st.sender = defaultSender();
+      if (st.filter === id) { st.filter = ''; localStorage.removeItem(LS.filter); }
+      closeModal(); renderAll();
+      toast((m ? m.name : id) + ' 멤버를 뺐어요');
+    });
+  }
+
+  /* =====================================================================
+     11. 이 기기 메시지 올리기 / 지우기
+     ===================================================================== */
+  function uploadLocal() {
+    var list = localMsgs();
+    if (!list.length) { toast('올릴 메시지가 없어요'); return; }
+    if (!st.ready || st.local) { toast('DB에 연결된 뒤에 올릴 수 있어요'); return; }
+    var btn = $('btn-info-upload');
+    btn.disabled = true;
+    var done = 0;
+    var chain = Promise.resolve();
+    list.forEach(function (m) {
+      chain = chain.then(function () {
+        return api('/rest/v1/' + CFG.T_MESSAGES, {
+          method: 'POST',
+          prefer: 'return=representation',
+          body: {
+            member_id: m.member_id, sender_name: m.sender_name, content: m.content,
+            meta: (m.meta && m.meta.client_id) ? m.meta : { client_id: uid(), from: 'web' },
+            created_at: m.created_at
+          }
+        }).then(function (r) {
+          if (r.ok) {
+            done++;
+            mergeMsgs(Array.isArray(r.data) ? r.data : []);
+          }
+        });
+      });
+    });
+    chain.then(function () {
+      btn.disabled = false;
+      if (done) {
+        saveLocalMsgs([]);
+        renderAll(); scrollToBottom(true);
+        toast(done + '개 메시지를 방에 올렸어요');
+      } else {
+        toast('올리지 못했어요. 잠시 뒤 다시 시도해 주세요');
+      }
+    });
+  }
+
+  function clearLocal() {
+    if (!window.confirm('이 기기에 저장된 대화를 지울까요?\n서버에 올라간 메시지는 그대로 남습니다.')) return;
+    saveLocalMsgs([]);
+    localStorage.removeItem(LS.members);
+    st.msgs = st.msgs.filter(function (m) { return !m.local; });
+    renderAll();
+    toast('이 기기 기록을 지웠어요');
+  }
+
+  /* =====================================================================
+     12. 멘션 자동완성
+     ===================================================================== */
+  function closeMentions() {
+    $('mentions').hidden = true;
+    st.mentionItems = [];
+    st.mentionIdx = 0;
+  }
+
+  function updateMentions() {
+    var ta = $('input');
+    var caret = ta.selectionStart || 0;
+    var before = String(ta.value).slice(0, caret);
+    var m = before.match(/(?:^|[\s\n])@([^\s@]{0,20})$/);
+    if (!m) { closeMentions(); return; }
+    var q = m[1].toLowerCase();
+    var items = st.members.filter(function (x) {
+      if (!q) return true;
+      return x.name.toLowerCase().indexOf(q) === 0 || x.id.toLowerCase().indexOf(q) === 0;
+    }).slice(0, 6);
+    if (!items.length) { closeMentions(); return; }
+    st.mentionItems = items;
+    st.mentionIdx = 0;
+    var box = $('mentions');
+    box.innerHTML = items.map(function (x, i) {
+      return '<button type="button" data-on="' + (i === 0 ? '1' : '0') + '" data-mention-pick="' + esc(x.id) + '">' +
+        badgeOf(x) + '<span class="nm">' + esc(x.name) + '</span><span class="hd">@' + esc(x.id) + '</span></button>';
+    }).join('');
+    box.hidden = false;
+  }
+
+  function pickMention(id) {
+    var mem = memberOf(id);
+    if (!mem) return;
+    var ta = $('input');
+    var caret = ta.selectionStart || 0;
+    var before = String(ta.value).slice(0, caret);
+    var after = String(ta.value).slice(caret);
+    var m = before.match(/(?:^|[\s\n])@([^\s@]{0,20})$/);
+    if (!m) { closeMentions(); return; }
+    var head = before.slice(0, before.length - m[1].length - 1);
+    var token = mem.name.indexOf(' ') >= 0 ? mem.id : mem.name;
+    var next = head + '@' + token + ' ' + after;
+    ta.value = next;
+    var pos = (head + '@' + token + ' ').length;
+    ta.setSelectionRange(pos, pos);
+    ta.focus();
+    autoGrow();
+    closeMentions();
+  }
+
+  /* =====================================================================
+     13. 모달 · 토스트
+     ===================================================================== */
+  var openStack = [];
+  function openModal(id) {
+    var el = $(id);
+    if (!el) return;
+    el.hidden = false;
+    openStack.push(id);
+    if (id === 'm-info') renderInfo();
+    if (id === 'm-members') renderMemberList();
+    if (id === 'm-sender') renderSenderList();
+  }
+  function closeModal() {
+    var id = openStack.pop();
+    if (id) $(id).hidden = true;
+    if (!openStack.length) closeMentions();
+  }
+  function closeAll() {
+    while (openStack.length) closeModal();
+  }
+
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text;
+    t.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  function maybeSenderHint() {
+    try {
+      if (localStorage.getItem('picklechat.hint.sender.v1')) return;
+      var m = memberOf(st.sender);
+      if (!m) return;
+      localStorage.setItem('picklechat.hint.sender.v1', '1');
+      setTimeout(function () {
+        toast('보내는 사람: ' + m.name + ' · 아래 칩을 눌러 바꿀 수 있어요');
+      }, 900);
+    } catch (e) { /* 무시 */ }
+  }
+
+  /* =====================================================================
+     14. 이벤트 연결
+     ===================================================================== */
+  function wire() {
+    $('conn').addEventListener('click', function () { openModal('m-info'); });
+    $('btn-members').addEventListener('click', function () { openModal('m-members'); });
+    $('btn-add-member').addEventListener('click', function () { openMemberForm(null); });
+    $('btn-save-member').addEventListener('click', saveMember);
+    $('btn-del-member').addEventListener('click', deleteMember);
+    $('btn-sql-copy').addEventListener('click', function () { copySql(this); });
+    $('btn-send').addEventListener('click', send);
+    $('btn-sender').addEventListener('click', function () { openModal('m-sender'); });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (openStack.length) { closeAll(); return; }
+        closeMentions();
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var close = t.closest && t.closest('[data-close]');
+      if (close) { closeModal(); return; }
+      var back = t.closest && t.closest('.modal');
+      if (back && (!t.closest('.modal-card'))) { closeModal(); return; }
+
+      var f = t.closest && t.closest('[data-filter]');
+      if (f) {
+        st.filter = f.getAttribute('data-filter') || '';
+        if (st.filter) localStorage.setItem(LS.filter, st.filter);
+        else localStorage.removeItem(LS.filter);
+        renderFilters(); renderFeed(true);
+        $('feed').scrollTop = $('feed').scrollHeight;
+        return;
+      }
+
+      var act = t.closest && t.closest('[data-act]');
+      if (act) { noticeAction(act.getAttribute('data-act'), act); return; }
+
+      var ed = t.closest && t.closest('[data-edit]');
+      if (ed) { openMemberForm(ed.getAttribute('data-edit')); return; }
+
+      var pick = t.closest && t.closest('[data-pick]');
+      if (pick) {
+        st.sender = pick.getAttribute('data-pick');
+        localStorage.setItem(LS.sender, st.sender);
+        closeModal(); renderAll();
+        toast('보내는 사람: ' + ((memberOf(st.sender) || {}).name || st.sender));
+        return;
+      }
+
+      var mp = t.closest && t.closest('[data-mention-pick]');
+      if (mp) { pickMention(mp.getAttribute('data-mention-pick')); return; }
+
+      var men = t.closest && t.closest('[data-mid]');
+      if (men && men.classList.contains('mention')) {
+        st.filter = men.getAttribute('data-mid');
+        localStorage.setItem(LS.filter, st.filter);
+        renderFilters(); renderFeed(true);
+        $('feed').scrollTop = 0;
+        return;
+      }
+
+      var sw = t.closest && t.closest('[data-color]');
+      if (sw) {
+        st.formColor = sw.getAttribute('data-color');
+        renderSwatches();
+        return;
+      }
+    });
+
+    var ta = $('input');
+    ta.addEventListener('input', function () { updateMentions(); autoGrow(); });
+    ta.addEventListener('click', function () { updateMentions(); });
+    ta.addEventListener('blur', function () { setTimeout(closeMentions, 120); });
+    ta.addEventListener('keydown', function (e) {
+      if (!e.isComposing && $('mentions').hidden === false) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          var n = st.mentionItems.length;
+          if (!n) return;
+          st.mentionIdx = (st.mentionIdx + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+          var btns = $('mentions').querySelectorAll('button');
+          for (var i = 0; i < btns.length; i++) btns[i].setAttribute('data-on', i === st.mentionIdx ? '1' : '0');
+          return;
+        }
+        if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          var item = st.mentionItems[st.mentionIdx];
+          if (item) pickMention(item.id);
+          return;
+        }
+        if (e.key === 'Escape') { closeMentions(); return; }
+      }
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        send();
+      }
+    });
+
+    var feed = $('feed');
+    feed.addEventListener('scroll', function () {
+      if (isNearBottom()) { st.unread = 0; }
+      updateJump();
+    });
+
+    $('jump').addEventListener('click', function () { scrollToBottom(true); });
+    $('btn-info-sync').addEventListener('click', function () {
+      if (st.local) { connect(); toast('다시 확인하는 중…'); }
+      else { tick(); toast('동기화했어요'); }
+    });
+    $('btn-info-sql').addEventListener('click', function () { closeAll(); openSql(); });
+    $('btn-info-upload').addEventListener('click', uploadLocal);
+    $('btn-info-clear').addEventListener('click', clearLocal);
+
+    $('m-member').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); saveMember(); }
+    });
+
+    document.querySelectorAll('.modal').forEach(function (m) {
+      m.addEventListener('click', function (e) {
+        var r = m.getBoundingClientRect();
+        if (m.classList.contains('sheet')) return;
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+          if (openStack[openStack.length - 1] === m.id) closeModal();
+        }
+      });
+    });
+  }
+
+  /* =====================================================================
+     15. 시작
+     ===================================================================== */
+  function registerSw() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () { /* 등록 실패는 조용히 넘어감 */ });
+    });
+  }
+
+  function boot() {
+    wire();
+    autoGrow();
+    st.sender = defaultSender() || '';
+    renderSenderChip();
+    renderFilters();
+    renderMemberList();
+    renderSenderList();
+    renderFeed(true);
+    registerSw();
+    connect();
+    setInterval(updateJump, 1200);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  /* 검사·디버깅용 (읽기 전용) */
+  window.__pickleChat = {
+    version: VERSION,
+    state: st,
+    connect: connect,
+    members: function () { return st.members.slice(); },
+    messages: function () { return st.msgs.slice(); }
+  };
+})();
+</script>
+</body>
+</html>

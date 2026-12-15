@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="피클 단톡방">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17A968"/>
+      <stop offset="1" stop-color="#0A6842"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#g)"/>
+  <path d="M160 112h192a44 44 0 0 1 44 44v92a44 44 0 0 1-44 44H196l-46 44v-44h-34a44 44 0 0 1-44-44v-92a44 44 0 0 1 44-44z" transform="translate(48 30) scale(.83)" fill="#fff"/>
+  <circle cx="196" cy="240" r="17" fill="#12945A"/>
+  <circle cx="256" cy="240" r="17" fill="#12945A"/>
+  <circle cx="316" cy="240" r="17" fill="#12945A"/>
+</svg>
