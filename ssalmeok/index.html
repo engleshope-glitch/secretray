@@ -1362,7 +1362,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         : '외부 운영 · 김진현 님 쪽 기록';
       return out;
     }
-    /* 세팅 진행 중 — 첫 실행 전가지 유예하고 경고하지 않는다. */
+    /* 세팅 진행 중 — 첫 실행 전까지 유예하고 경고하지 않는다. */
     if(kind === 'setup'){
       out.note = '세팅 중';
       out.reason = act.lastAction
@@ -2937,7 +2937,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     if(ch.pending) extra.push(`<span class="chip">${esc(ch.pending)}</span>`);
     if(Array.isArray(ch.tasks) && ch.tasks.length) extra.push(`<span class="chip">${esc(ch.tasks.join(' · '))}</span>`);
     const hCls = health.ok ? (health.kind === 'auto' || health.kind === 'growth' ? 'ok' : 'ext') : 'warn';
-    const hMark = health.ok ? (health.kind === 'external' ? '↗' : (health.kind === 'setup' ? '·' : '✓')) : '⚠';    const hText = health.ok
+    const hMark = health.ok ? (health.kind === 'external' ? '↗' : (health.kind === 'setup' ? '·' : '✓')) : '⚠';
+    const hText = health.ok
       ? ((health.kind === 'auto' && health.note ? `${health.note} · ` : '') + (health.reason || '기록 없음'))
       : '점검 필요 · ' + (health.reason || '기록 없음');
     return `<article class="ch-card ${c.cls}${health.ok ? '' : ' stale'}${c.group === 'income' ? '' : ' managed'}">
