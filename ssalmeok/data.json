@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-14T14:15:00.000Z",
+  "exportedAt": "2026-12-15T02:40:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-14T14:15:00.000Z",
+    "updatedAt": "2026-12-15T02:40:00.000Z",
     "incomes": [
       {
         "id": "inc-20261214-ovay-signup",
@@ -605,6 +605,62 @@
         "incomeId": "",
         "createdAt": "2026-12-14T02:30:00.000Z",
         "updatedAt": "2026-12-14T02:30:00.000Z"
+      },
+      {
+        "id": "gw-20261215-kinac",
+        "event": "2026년 <KINAC 뉴스레터> 서비스 경험 및 만족도 설문조사",
+        "prize": "BHC치킨 3만원(10명)·교보문고 2만원(10명)·네이버페이 1만원(50명)",
+        "value": 10000,
+        "deadline": "2026-12-18",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/8K10AYdT4q",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 네이버 폼 4쪽, 로그인 불필요",
+        "incomeId": "",
+        "createdAt": "2026-12-15T02:40:00.000Z",
+        "updatedAt": "2026-12-15T02:40:00.000Z"
+      },
+      {
+        "id": "gw-20261215-kofice",
+        "event": "2026년 한국국제문화교류진흥원(KOFICE) 홈페이지 이용자 만족도 조사",
+        "prize": "배달의민족 모바일 상품권 1만원권 (10명)",
+        "value": 10000,
+        "deadline": "2026-12-18",
+        "announceDate": "",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLSeHh5yNCw_xxuiw2MmbQ1ATjAsjLOcsoMd_7tWxmbJVgi9FXg/viewform",
+        "status": "응모완료",
+        "memo": "제출 완료(\"응답이 기록되었습니다\"). 구글 폼, 비로그인 제출",
+        "incomeId": "",
+        "createdAt": "2026-12-15T02:40:00.000Z",
+        "updatedAt": "2026-12-15T02:40:00.000Z"
+      },
+      {
+        "id": "gw-20261215-seoulmetro",
+        "event": "교통약자 배려문화 및 임산부 배려석 설문조사",
+        "prize": "올리브영 모바일 상품권 5,000원권 (50명 추첨)",
+        "value": 5000,
+        "deadline": "2026-12-20",
+        "announceDate": "2026-12-30",
+        "link": "https://form.naver.com/response/ILvbAn4zlZu",
+        "status": "응모완료",
+        "memo": "제출 완료(\"설문에 참여해주셔서 감사합니다\"). 일반 고객으로 응답",
+        "incomeId": "",
+        "createdAt": "2026-12-15T02:40:00.000Z",
+        "updatedAt": "2026-12-15T02:40:00.000Z"
+      },
+      {
+        "id": "gw-20261215-yangpyeong",
+        "event": "2026 양평군 군정홍보 선호도 및 실태조사",
+        "prize": "모바일 편의점 상품권 1만원권 (200명 추첨)",
+        "value": 10000,
+        "deadline": "2026-12-18",
+        "announceDate": "2026-12-23",
+        "link": "https://form.naver.com/response/AXwqcHBrOdW",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 네이버 폼 13문항",
+        "incomeId": "",
+        "createdAt": "2026-12-15T02:40:00.000Z",
+        "updatedAt": "2026-12-15T02:40:00.000Z"
       }
     ],
     "panels": [],
@@ -651,6 +707,9 @@
         "rt-daily-giveaway"
       ],
       "2026-12-14": [
+        "rt-daily-giveaway"
+      ],
+      "2026-12-15": [
         "rt-daily-giveaway"
       ]
     },
