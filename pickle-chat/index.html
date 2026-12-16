@@ -1923,6 +1923,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
     ta.style.height = Math.min(120, h) + 'px';
   }
 
+  /* 좁은 화면(폰)에서는 안내문이 두 줄로 접혀 잘리지 않게 짧은 문구를 씁니다. */
+  function fitInputPlaceholder() {
+    var ta = $('input');
+    if (!ta) return;
+    var ph = (window.innerWidth || 0) < 420 ? '메시지 입력' : '메시지 입력 (@로 멘션)';
+    if (ta.placeholder !== ph) ta.placeholder = ph;
+  }
+
   /* =====================================================================
      10. 멤버 추가·수정·삭제
      ===================================================================== */
@@ -2228,6 +2236,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     $('btn-img-cancel').addEventListener('click', function () { clearImage(); $('btn-img').focus(); });
     $('zoom-x').addEventListener('click', closeZoom);
     $('zoom').addEventListener('click', function (e) { if (e.target === $('zoom')) closeZoom(); });
+    window.addEventListener('resize', function () { fitInputPlaceholder(); autoGrow(); });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
@@ -2373,6 +2382,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
   function boot() {
     wire();
+    fitInputPlaceholder();
     autoGrow();
     st.sender = defaultSender() || '';
     renderSenderChip();
