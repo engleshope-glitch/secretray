@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-16 15:25",
+  "updatedAt": "2026-12-16 16:18",
   "totalEarned": 1744,
   "channels": {
     "naverPay": {
@@ -123,24 +123,29 @@
       "label": "네이버 클립",
       "handle": "@parwen11",
       "url": "https://clip.naver.com/@parwen11",
-      "schedule": "숏폼 업로드 연동 진행 중",
+      "schedule": "월·수·금 16:00 정기 업로드",
       "earned": 0,
-      "status": "프로필 개설 완료",
+      "status": "2편 게시 · 정기 업로드 가동 중",
       "healthCheck": "growth",
-      "short": "연동 진행 중",
+      "short": "월·수·금 16:00",
       "rows": [
         [
           "프로필",
           "@parwen11"
         ],
         [
-          "연동",
-          "숏폼 업로드 진행 중"
+          "게시 클립",
+          "2개"
+        ],
+        [
+          "최근 게시",
+          "2026-12-16 고요한 호수 일출"
         ]
       ],
       "tasks": [
-        "parwen11 프로필 개설 · 숏폼 업로드 연동"
-      ]
+        "월·수·금 16:00 힐링 클립 자동 업로드"
+      ],
+      "videos": 2
     },
     "telegram": {
       "label": "텔레그램 뉴스 브리핑",
@@ -380,6 +385,14 @@
       "title": "misic lofi EP.02 30분 풀영상 공개 (심야의 아늑한 카페 서재)",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=1P6GhWlwdd8 · 공개 · 썸네일·태그 15개·AI 사용 고지 적용 · 수익화 전"
+    },
+    {
+      "date": "2026-12-16",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 2호 게시 · 고요한 호수 일출 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/GHLJq2a3 · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 2) · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 15초 VOD 공개 재생 확인 · 수익화 전(클립 크리에이터 활동비 월 10개 조건)"
     }
   ]
 }
