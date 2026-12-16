@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-16 10:15",
+  "updatedAt": "2026-12-16 15:25",
   "totalEarned": 1744,
   "channels": {
     "naverPay": {
@@ -33,10 +33,10 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 1,
+      "videos": 2,
       "estimated": 0,
       "actual": 0,
-      "status": "EP.01 공개됨"
+      "status": "EP.02 공개됨"
     },
     "rakuten": {
       "label": "라쿠텐 인사이트",
@@ -372,6 +372,14 @@
       "title": "클릭 미션 적립 2건 (+15원 · +2원)",
       "amount": 17,
       "note": "10:10 이벤트적립 '클릭 미션_클릭 적립' 2건 · 클릭 앱은 '오늘의 클릭 미션이 이미 완료'라며 8건은 처리 못함 · 노출된 클릭 미션 9건(KB·DB손해보험·삼성화재·삼성 연금보험·삼성증권 IRP·Npay 우리 체크카드·쿠폰받기 3건)은 모두 금융·보험·카드·쿠폰이라 건너뜀 · 잔액 48,180 → 48,197원"
+    },
+    {
+      "date": "2026-12-16",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "misic lofi EP.02 30분 풀영상 공개 (심야의 아늑한 카페 서재)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=1P6GhWlwdd8 · 공개 · 썸네일·태그 15개·AI 사용 고지 적용 · 수익화 전"
     }
   ]
 }
