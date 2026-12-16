@@ -152,7 +152,7 @@ class WidgetSettingsMenuTest {
         val bytes = html.toByteArray(Charsets.UTF_8).size
         assertTrue("index.html 이 480KB 이상이어야 합니다: $bytes", bytes > 480_000)
         assertTrue("v2.29 에서 다친 곳 없이 490KB 근처를 유지해야 합니다: $bytes", bytes > 489_000)
-        assertTrue("버전 표시가 v2.37 이어야 합니다", html.contains("var APP_VERSION = '2.37';"))
+        assertTrue("버전 표시가 v2.38 이어야 합니다", html.contains("var APP_VERSION = '2.38';"))
         assertTrue("할부 현재 회차 기능", html.contains("현재 회차"))
         assertTrue("시세 파일(get-quotes) 경로", html.contains("get-quotes"))
         assertTrue("시작 화면 설정", html.contains("startTabCard"))

@@ -114,12 +114,12 @@ class WebVersionCardTest {
     }
 
     @Test
-    fun `버전은 1_0_15`() {
+    fun `버전은 1_0_16`() {
         val source = appGradle().readText()
-        assertTrue("versionCode 16", source.contains("versionCode = 16"))
-        assertTrue("versionName 1.0.15", source.contains("versionName = \"1.0.15\""))
-        // 웹 자산도 v2.37 로 올라갔다.
-        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.37';"))
+        assertTrue("versionCode 17", source.contains("versionCode = 17"))
+        assertTrue("versionName 1.0.16", source.contains("versionName = \"1.0.16\""))
+        // 웹 자산도 v2.38 로 올라갔다.
+        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.38';"))
     }
 
     /**
