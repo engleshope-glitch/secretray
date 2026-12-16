@@ -7,7 +7,7 @@
 //      →  모두의 화면에 실시간으로 표시
 //
 //  부르는 말
-//    · 본문에 @제미나이 / @gemini / @전체 가 있으면 답장
+//    · 본문에 @제미나이(@제미나이님) / @gemini / @전체 가 있으면 답장
 //    · 또는 답장(reply_to) 대상이 제미나이가 쓴 글이면 답장
 //    · 제미나이 자신이 쓴 글, 빈 글, 이미 답한 글은 건너뜀(무한 반복 방지)
 //
@@ -36,8 +36,8 @@ const MEMBER_NAME = "제미나이"; // 화면에 보이는 이름
 const CONTEXT_LIMIT = 15; // 답장할 때 함께 읽는 최근 메시지 수
 const MAX_CONTENT_CHARS = 4000; // 올릴 답장 최대 길이
 
-// @제미나이 / @gemini  (대소문자 무시)
-const MENTION_TOKENS = ["제미나이", "gemini"];
+// @제미나이 / @제미나이님 / @gemini  (대소문자 무시)
+const MENTION_TOKENS = ["제미나이", "제미나이님", "gemini"];
 // @전체 / @모두 / @전원 — 방 전체를 부르는 말 (웹앱의 ALL_TOKENS 와 동일)
 const ALL_TOKENS = ["전체", "모두", "전원"];
 
