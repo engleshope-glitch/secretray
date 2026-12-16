@@ -1,4 +1,4 @@
-# 🥒 피클 단톡방 Android 앱 v1.2.0
+# 🥒 피클 단톡방 Android 앱 v1.2.1
 
 배포된 단톡방 웹앱(<https://engleshope-glitch.github.io/secretray/pickle-chat/>)을 폰에 앱으로 설치해
 쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고, 앱은 폰에만 있는 것들을 붙입니다.
@@ -6,11 +6,11 @@
 | 항목 | 값 |
 |---|---|
 | 패키지 | `com.picklechat.app` (범용 — 특정인·회사명 없음) |
-| 버전 | versionCode `2` / versionName `1.2.0` |
+| 버전 | versionCode `3` / versionName `1.2.1` |
 | 최소·대상 SDK | minSdk 26 (Android 8.0) / targetSdk 35 |
 | 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager + Firebase Messaging |
-| APK | `pickle-chat-app-v1.2.0-release.apk` (2,966,927 bytes) |
-| SHA-256 | `3192606da967680780ce068651b50949fd56b7e31148508eb02c4e2638081d60` |
+| APK | `pickle-chat-app-v1.2.1-release.apk` (2,967,407 bytes) |
+| SHA-256 | `49989bbbd223ba9bec4f6d30662a3b28f0664629643050e46ee1dd44bdae81ef` |
 | 서명 | v2 · v3 (`keystore/picklechat-release.keystore`, 인증서 SHA-256 `bb68bda2…f2493f`) |
 
 ## 앱이 더하는 것
@@ -24,6 +24,7 @@
 | 파일 선택 | `<input type="file">` → 안드로이드 문서 선택기(accept 확장자를 MIME 으로 변환) |
 | 파일 저장 | SQL 모달의 `파일 저장`(`a[download]`)을 가로채 이름 그대로 **다운로드 폴더**에 저장(Android 10+ 권한 불필요) |
 | 새 메시지 실시간 알림 (v1.2.0) | 서버(Supabase Edge Function `notify-pickle-chat`)가 새 글을 **FCM 푸시**로 바로 보냄. 앱을 닫아 두어도 몇 초 안에 알림. **연결 정보 → 🔔 새 메시지 알림**에서 켜고 끔 |
+| 알림 자동 지우기 (v1.2.1) | 앱 화면이 뜨는 순간(아이콘·최근 앱·알림 탭) 알림을 모두 지우고, 알린 글을 다 받아 오면 그 알림도 지움. 앱을 보는 동안에는 안전망 점검도 알리지 않음 |
 | 새 메시지 알림 (15분 안전망) | 푸시가 막힌 환경을 대비해 앱 밖에서는 15분마다 Supabase 를 한 번 더 확인 |
 | 오류 화면 | 인터넷이 없거나 페이지가 안 열리면 "다시 시도" 화면 |
 

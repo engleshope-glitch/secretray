@@ -61,6 +61,7 @@ import com.picklechat.app.core.AppLinks
 import com.picklechat.app.core.ChatMessage
 import com.picklechat.app.core.DownloadName
 import com.picklechat.app.core.FilePickerMimes
+import com.picklechat.app.core.ReadReceipt
 import com.picklechat.app.core.WebBridgeScript
 import com.picklechat.app.push.AppForeground
 import com.picklechat.app.push.PushSync
@@ -167,6 +168,8 @@ class MainActivity : ComponentActivity() {
         buildErrorView()
         buildWebView()
         MessageNotifier.ensureChannel(this)
+        // 아이콘·최근 앱으로 열어도 지난 알림이 남지 않게 한다(알림을 눌러 열면 시스템이 지운다).
+        MessageNotifier.cancelAll(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(
@@ -221,6 +224,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 화면이 눈에 보이는 순간이면 받은 알림은 확인한 것으로 본다 — 상태 바에서 바로 지운다.
+        MessageNotifier.cancelAll(this)
         if (::webView.isInitialized) {
             webView.onResume()
             // 화면으로 돌아오면 페이지가 다시 그려졌을 수 있어 주입·안전영역·알림 버튼을 한 번 더 맞춘다.
@@ -235,6 +240,18 @@ class MainActivity : ComponentActivity() {
         if (prefs.enabled) MessageScheduler.schedule(this, true, replace = false)
         // 이 기기의 FCM 토큰과 지금 고른 멤버를 서버에 맞춘다(바뀐 게 없으면 바로 돌아온다).
         requestPushSync()
+    }
+
+    /**
+     * 알림을 눌러 **이미 떠 있던 화면**으로 돌아온 경우(singleTop).
+     *
+     * 이때는 onCreate·onResume 이 다시 불리지 않으므로 여기서 알림을 지운다. 빠짐없이 지우는 것이
+     * 목적이라 페이지에 따로 할 일을 시키지는 않는다(웹앱이 스스로 새 글을 받아 화면에 붙인다).
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        MessageNotifier.cancelAll(this)
     }
 
     override fun onPause() {
@@ -515,6 +532,11 @@ class MainActivity : ComponentActivity() {
             val snapshot = AlertSnapshot.parse(json) ?: return
             val before = prefs.sender
             prefs.recordSnapshot(snapshot)
+            // 화면이 알림으로 알린 글까지 받아 왔으면 그 알림은 확인한 내용이다 — 바로 지운다.
+            // (앱을 보는 동안 도착한 알림도 여기서 사라져서 상태 바에 남지 않는다)
+            if (ReadReceipt.covers(prefs.cursor, prefs.lastNotifiedId)) {
+                MessageNotifier.cancelAll(this@MainActivity)
+            }
             // 보내는 사람을 바꿨으면 그 멤버로 FCM 토큰을 다시 묶는다(내 글을 알리지 않기 위해).
             requestPushSync(force = prefs.sender != before)
         }

@@ -6,6 +6,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.picklechat.app.core.MessagePoller
 import com.picklechat.app.core.PollStatus
+import com.picklechat.app.push.AppForeground
 
 /**
  * 백그라운드에서 단톡방 테이블을 한 번 읽고, 앱을 닫아 둔 사이 온 새 글을 알린다.
@@ -32,7 +33,8 @@ class MessageCheckWorker(
             PollStatus.FAILED -> Log.w(TAG, "새 메시지 점검 실패(다음 주기에 다시 시도)")
             PollStatus.DISABLED, PollStatus.NO_NEW -> Unit
         }
-        if (result.shouldNotify) {
+        if (result.shouldNotify && !AppForeground.visible) {
+            // 화면을 보고 있는 동안은 웹앱이 이미 새 글을 붙였다 — 알림을 띄우면 상태 바에 남는다.
             MessageNotifier.notifyNew(applicationContext, result.messages)
         }
         return Result.success()
