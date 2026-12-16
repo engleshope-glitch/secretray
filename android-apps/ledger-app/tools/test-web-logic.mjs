@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 가계부 웹 화면의 순수 로직 테스트 (v2.37)
+ * 가계부 웹 화면의 순수 로직 테스트 (v2.39)
  *
  * `app/src/main/assets/www/index.html` 의 `@test-pure:start ~ @test-pure:end` 구간을 그대로 읽어
  * 이 파일 안에서 평가한 뒤 검사한다. 화면 코드를 복사해 두지 않으므로 실제 배포되는 함수를 그대로 테스트한다.
@@ -27,7 +27,7 @@ const code = html.slice(startAt, endAt);
 
 const exported = ['budgetPlan', 'searchTokens', 'entrySearchText', 'entryMatchesTokens',
   'filterEntriesBySearch', 'csvText', 'csvNumber', 'csvJoin', 'ledgerCsvHeader',
-  'ledgerCsvRow', 'ledgerCsv', 'compactDate', 'manWonShort'];
+  'ledgerCsvRow', 'ledgerCsv', 'compactDate', 'manWonShort', 'recurringAppliedBy'];
 
 const api = new Function(`${code}\nreturn { ${exported.join(', ')} };`)();
 
@@ -212,10 +212,38 @@ check('1만 원 미만은 그대로, 음수는 -', () => {
   eq(api.manWonShort(null), '0원');
 });
 
+/* ================= 정기 결제 적용 시점 (id 254) ================= */
+check('결제일 당일이면 바로 적용된다 (due == today)', () => {
+  eq(api.recurringAppliedBy('2026-12-16', '2026-12-16'), true);
+});
+check('결제일이 지난 뒤도 적용된다 (due < today)', () => {
+  eq(api.recurringAppliedBy('2026-12-15', '2026-12-16'), true);
+  eq(api.recurringAppliedBy('2026-11-30', '2026-12-16'), true);
+});
+check('결제일이 아직 오지 않으면 적용 전이다 (due > today)', () => {
+  eq(api.recurringAppliedBy('2026-12-17', '2026-12-16'), false);
+  eq(api.recurringAppliedBy('2027-01-01', '2026-12-16'), false);
+});
+check('날짜가 없거나 비면 적용 전', () => {
+  eq(api.recurringAppliedBy('', '2026-12-16'), false);
+  eq(api.recurringAppliedBy(null, '2026-12-16'), false);
+  eq(api.recurringAppliedBy('2026-12-16', ''), false);
+  eq(api.recurringAppliedBy(undefined, undefined), false);
+});
+check('연·월 경계에서도 날짜 비교가 정확하다', () => {
+  eq(api.recurringAppliedBy('2026-12-31', '2027-01-01'), true);
+  eq(api.recurringAppliedBy('2027-01-01', '2026-12-31'), false);
+  eq(api.recurringAppliedBy('2026-02-28', '2026-03-01'), true);
+});
+check('시각이 붙어 있어도 날짜만 비교한다', () => {
+  eq(api.recurringAppliedBy('2026-12-16T00:00:00', '2026-12-16'), true);
+  eq(api.recurringAppliedBy('2026-12-17T00:00:00', '2026-12-16'), false);
+});
+
 /* ---------------- 결과 ---------------- */
 if (failures.length) {
   console.error(`✗ ${failures.length}건 실패 (통과 ${passed}건)`);
   failures.forEach((f) => console.error('  · ' + f));
   process.exit(1);
 }
-console.log(`✓ 웹 순수 로직 테스트 ${passed}건 통과 (budgetPlan·검색·CSV)`);
+console.log(`✓ 웹 순수 로직 테스트 ${passed}건 통과 (budgetPlan·검색·CSV·결제일 당일 적용)`);
