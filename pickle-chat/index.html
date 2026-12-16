@@ -406,7 +406,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 @media (max-width:400px){
   .composer{padding:8px 8px calc(8px + var(--safe-b));gap:6px}
   .bar{gap:6px}
-  .sender{max-width:98px;padding:0 7px 0 5px}
+  .sender{max-width:98px;height:34px;padding:0 7px 0 5px}
   .sender .caret{display:none}
   .attach,.send{width:34px;height:34px;border-radius:10px}
   .attach{font-size:16px}
@@ -1912,7 +1912,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
   function autoGrow() {
     var ta = $('input');
     ta.style.height = 'auto';
-    ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
+    var h = ta.scrollHeight;
+    /* 빈 칸일 때는 안내문이 줄바꿈되며 두 줄 높이가 되지 않도록 한 줄 높이로 고정 */
+    if (!String(ta.value || '').length) {
+      var cs = window.getComputedStyle(ta);
+      var one = parseFloat(cs.lineHeight) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) +
+        parseFloat(cs.borderTopWidth || 0) + parseFloat(cs.borderBottomWidth || 0);
+      if (one > 0) h = Math.min(h, one);
+    }
+    ta.style.height = Math.min(120, h) + 'px';
   }
 
   /* =====================================================================
