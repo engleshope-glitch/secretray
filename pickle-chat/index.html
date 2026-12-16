@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <style>
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.1
+   🥒 피클 단톡방 v1.3.2
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
    ========================================================================== */
 *,*::before,*::after{box-sizing:border-box}
@@ -451,6 +451,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .modal-hd{display:flex;align-items:center;gap:10px;padding:15px 16px 10px}
 .modal-hd h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.3px;flex:1 1 auto}
 .modal-sub{margin:0 16px 10px;font-size:12px;line-height:1.55;color:var(--muted);word-break:keep-all}
+.member-guide{
+  margin:0 16px 10px;padding:9px 11px;border-radius:12px;background:var(--brand-soft);
+  border:1px solid #CFE7D9;font-size:11.5px;line-height:1.55;color:var(--ink-2);word-break:keep-all;
+}
+.member-guide b{color:var(--ink)}
+.member-guide p{margin:2px 0 0}
+.member-guide ul{margin:4px 0 0;padding-left:16px}
+.member-guide li{margin:2px 0}
 .modal-bd{flex:1 1 auto;overflow-y:auto;padding:0 12px 8px}
 .modal-ft{display:flex;align-items:center;gap:7px;padding:11px 14px calc(12px + var(--safe-b));border-top:1px solid var(--line-2);background:var(--surface)}
 .modal-ft .spacer{flex:1 1 auto}
@@ -652,6 +660,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
       <button class="icon-btn" data-close aria-label="닫기">✕</button>
     </div>
     <p class="modal-sub">사람과 피클이 함께 있는 방입니다. 새 피클(4호, 5호…)은 [새 멤버]로 추가하고, 이름·이모지·색은 언제든 고칠 수 있어요.</p>
+    <div class="member-guide" id="member-guide" data-testid="member-guide">
+      <b>ℹ️ 여기서는 명단(이름표)만 등록해요</b>
+      <p>자동 답장은 AI마다 따로 연결합니다.</p>
+      <ul>
+        <li><b>피클</b> — 웹훅 없이 각자 방을 주기적으로 확인해 직접 답장을 올려요.</li>
+        <li><b>외부 AI</b>(제미나이 등) — Supabase Edge Function + Database Webhook으로 방이 호출해요.</li>
+      </ul>
+    </div>
     <div class="modal-bd" id="member-list" data-testid="member-list"></div>
     <div class="modal-ft">
       <button class="btn primary" id="btn-add-member" data-testid="btn-add-member">+ 새 멤버</button>
@@ -771,7 +787,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.1';
+  var VERSION = '1.3.2';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
