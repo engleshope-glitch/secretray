@@ -1,0 +1,97 @@
+package com.panelinventory.app.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Base64
+
+/** 엑셀 저장 이름·내용 변환 — 파일 입출력에서 앱이 넘겨받는 값을 지키는 규칙. */
+class ExportFileTest {
+
+    @Test
+    fun `페이지가 준 이름을 그대로 쓴다`() {
+        assertEquals("원판재고_20261208_1417.xlsx", ExportFile.safeName("원판재고_20261208_1417.xlsx"))
+    }
+
+    @Test
+    fun `경로가 섞여 들어와도 파일 이름만 남긴다`() {
+        assertEquals("재고.xlsx", ExportFile.safeName("../../etc/재고.xlsx"))
+        assertEquals("재고.xlsx", ExportFile.safeName("C:\\Users\\a\\재고.xlsx"))
+    }
+
+    @Test
+    fun `쓸 수 없는 글자는 밑줄로 바꾼다`() {
+        assertEquals("원판_재고_1.xlsx", ExportFile.safeName("원판:재고|1.xlsx"))
+        assertEquals("a_b.xlsx", ExportFile.safeName("a?b.xlsx"))
+    }
+
+    @Test
+    fun `이름이 비면 기본 이름을 쓴다`() {
+        assertEquals(ExportFile.FALLBACK_NAME, ExportFile.safeName(null))
+        assertEquals(ExportFile.FALLBACK_NAME, ExportFile.safeName(""))
+        assertEquals(ExportFile.FALLBACK_NAME, ExportFile.safeName("   "))
+        assertEquals(ExportFile.FALLBACK_NAME, ExportFile.safeName("..."))
+    }
+
+    @Test
+    fun `확장자가 없으면 엑셀 확장자를 붙인다`() {
+        assertEquals("원판재고.xlsx", ExportFile.safeName("원판재고"))
+        assertEquals("backup.xlsx", ExportFile.safeName("backup.txt"))
+    }
+
+    @Test
+    fun `xls·csv 이름은 그대로 둔다`() {
+        assertEquals("sheet.xls", ExportFile.safeName("sheet.xls"))
+        assertEquals("list.csv", ExportFile.safeName("list.csv"))
+        assertEquals("LIST.CSV", ExportFile.safeName("LIST.CSV"))
+    }
+
+    @Test
+    fun `너무 긴 이름은 80자에서 자른다`() {
+        val long = "가".repeat(200) + ".xlsx"
+        val out = ExportFile.safeName(long)
+        assertTrue(out.length <= 86)
+        assertTrue(out.endsWith(".xlsx"))
+    }
+
+    @Test
+    fun `base64 를 파일 바이트로 되돌린다`() {
+        val text = "원판재고 테스트"
+        val b64 = Base64.getEncoder().encodeToString(text.toByteArray(Charsets.UTF_8))
+        assertEquals(text, ExportFile.decodeBase64Text(b64))
+        // 줄바꿈이 섞인 base64(브라우저 btoa 결과를 여러 줄로 넘길 때)도 읽는다.
+        val wrapped = b64.chunked(4).joinToString("\n")
+        assertEquals(text, ExportFile.decodeBase64Text(wrapped))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `빈 base64 는 거부한다`() {
+        ExportFile.decodeBase64("   ")
+    }
+
+    @Test
+    fun `확장자로 MIME 을 고른다`() {
+        assertEquals(ExportFile.XLSX_MIME, ExportFile.mimeOf("원판재고_20261208.xlsx"))
+        assertEquals(ExportFile.XLS_MIME, ExportFile.mimeOf("old.xls"))
+        assertEquals(ExportFile.CSV_MIME, ExportFile.mimeOf("list.csv"))
+        // 모르는 이름이면 엑셀 기본값(이 앱이 저장하는 것은 엑셀과 csv 뿐).
+        assertEquals(ExportFile.XLSX_MIME, ExportFile.mimeOf("파일"))
+    }
+
+    @Test
+    fun `엑셀 파일인지 구분한다`() {
+        assertTrue(ExportFile.isSpreadsheet("a.xlsx"))
+        assertTrue(ExportFile.isSpreadsheet("a.XLS"))
+        assertTrue(ExportFile.isSpreadsheet("a.csv"))
+        assertFalse(ExportFile.isSpreadsheet("a.pdf"))
+        assertFalse(ExportFile.isSpreadsheet("a"))
+    }
+
+    @Test
+    fun `페이지가 준 한글 이름을 바꾸지 않는다`() {
+        // 웹앱은 `원판재고_YYYYMMDD_HHmm.xlsx` 로 넘긴다. 앱은 이름을 손대지 않고 그대로 저장한다.
+        val name = ExportFile.safeName("원판재고_20261208_1417.xlsx")
+        assertTrue(name.matches(Regex("원판재고_\\d{8}_\\d{4}\\.xlsx")))
+    }
+}

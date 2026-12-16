@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#241C23</color>
+
+    <color name="widget_title">#F6ECF2</color>
+    <color name="widget_sub">#D6C5CE</color>
+    <color name="widget_day">#F6ECF2</color>
+</resources>

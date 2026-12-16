@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 상단바 알람 알림 아이콘 — 흰색 단색(안드로이드 알림 아이콘 규칙). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2c-0.83,0 -1.5,0.67 -1.5,1.5v0.79C7.91,4.94 6,7.53 6,10.5v4.29l-1.71,1.7C3.53,17.25 4.22,19 5.29,19h13.42c1.07,0 1.76,-1.75 1,-2.51L18,14.79V10.5c0,-2.97 -1.91,-5.56 -4.5,-6.21V3.5C13.5,2.67 12.83,2 12,2zM12,22c1.1,0 2,-0.9 2,-2h-4C10,21.1 10.9,22 12,22z" />
+</vector>

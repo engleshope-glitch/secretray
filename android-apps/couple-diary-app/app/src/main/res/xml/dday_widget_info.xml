@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 우리 둘 D-day 위젯 정보 (v1.1.5).
+     · `configure` + `widgetFeatures="reconfigurable"` — 홈 화면에서 위젯을 **길게 눌러 `설정`** 을 누르면
+       앱 ⚙ 설정 의 `🎯 홈 화면 D-day 위젯` 카드가 바로 열린다(새 위젯을 추가할 때도 같은 화면).
+     · 4×2 칸을 기본으로 하고 가로·세로로 늘리거나 줄일 수 있다.
+       작게(2칸 높이)는 D-day 하나만 크게, 키우면 2~3개가 목록으로 붙는다(WidgetDdayPlan.maxItems).
+     · **1×1 초소형까지 줄일 수 있다** — minResizeWidth/Height 40dp.
+       이때는 제목+`D-22` 숫자만 남기고 머리·날짜·목록을 숨긴다
+       (WidgetDdayPlan.layout → DdayLayout.TINY, DdayWidgetProvider 의 초소형 분기).
+     · updatePeriodMillis 30분 — 앱이 닫혀 있어도 가끔 다시 그려 날짜(D-22 → D-21)를 맞춘다.
+       실시간 갱신은 앱이 열려 있을 때 브리지가 밀어 준다(브로드캐스트). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="com.couplediary.ourtwo.widget.DdayWidgetConfigureActivity"
+    android:description="@string/widget_dday_description"
+    android:initialLayout="@layout/widget_dday"
+    android:minHeight="120dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minWidth="250dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable"
+    tools:targetApi="s" />

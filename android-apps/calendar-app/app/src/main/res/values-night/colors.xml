@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#FF121216</color>
+
+    <!-- 홈 화면 위젯(다크) -->
+    <color name="widget_bg">#FF1C1C21</color>
+    <color name="widget_stroke">#33FFFFFF</color>
+    <color name="widget_title">#FFF3F3F6</color>
+    <color name="widget_text">#FFE4E4EA</color>
+    <color name="widget_sub">#FF9A9AA6</color>
+    <color name="widget_accent">#FFA9BAFF</color>
+    <color name="widget_work">#FFB5BDD9</color>
+    <color name="widget_personal">#FFB5D9CC</color>
+    <color name="widget_anniversary">#FFDEAFBC</color>
+    <color name="widget_sun">#FFFF9AA8</color>
+    <color name="widget_sat">#FFA9BAFF</color>
+    <color name="widget_out">#FF6A6A76</color>
+    <color name="widget_today_bg">#FF26346F</color>
+    <color name="widget_today_fg">#FFDDE3FF</color>
+</resources>

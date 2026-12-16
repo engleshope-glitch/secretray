@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ 테마 아이콘(단색)용. 전경과 같은 모양을 흰색만으로 그립니다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M26,76.5 L88,76.5 A1.6,1.6 0 0 1 88,79.7 L26,79.7 A1.6,1.6 0 0 1 26,76.5 Z" />
+        <path
+            android:pathData="M30,74 C40,30 60,25 73,32"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.4"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M73,30 L76.6,30 L76.6,76 L73,76 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M76.6,30 L93,36.5 L76.6,43 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M31,68 m-7.4,0 a7.4,7.4 0 1,0 14.8,0 a7.4,7.4 0 1,0 -14.8,0" />
+    </group>
+</vector>

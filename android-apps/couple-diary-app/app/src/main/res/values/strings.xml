@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">우리 둘</string>
+    <string name="google_connecting">브라우저에서 Google 로그인을 마친 뒤 앱으로 돌아와 주세요</string>
+
+    <!-- v1.1.11 · 상대방 업데이트 알림(FCM) -->
+    <string name="notify_channel_updates">상대방 업데이트</string>
+    <string name="notify_channel_updates_desc">상대 기기에서 일정·할일·메모를 바꿀 때 알려 줍니다.</string>
+
+    <!-- 홈 화면 월간 달력 위젯 -->
+    <string name="widget_month_label">우리 둘 월간 달력</string>
+    <string name="widget_month_description">둘의 일정·D-day·하트를 한 달 달력으로 봐요. 날짜를 누르면 앱의 그 날짜로, `+`는 새 일정으로 갑니다.</string>
+    <string name="widget_today_button">오늘</string>
+    <string name="widget_today_button_description">오늘로 이동</string>
+    <string name="widget_prev_month">이전 달</string>
+    <string name="widget_next_month">다음 달</string>
+    <string name="widget_open_calendar">우리 둘 일정 탭 열기</string>
+    <string name="widget_add_event">새 일정 추가</string>
+    <string name="widget_refresh">지금 동기화</string>
+    <string name="widget_empty_hint">앱을 열면 둘의 일정이 여기 보여요</string>
+    <string name="widget_syncing">동기화 중…</string>
+    <string name="widget_prev_arrow">‹</string>
+    <string name="widget_next_arrow">›</string>
+    <string name="widget_week_sun">일</string>
+    <string name="widget_week_mon">월</string>
+    <string name="widget_week_tue">화</string>
+    <string name="widget_week_wed">수</string>
+    <string name="widget_week_thu">목</string>
+    <string name="widget_week_fri">금</string>
+    <string name="widget_week_sat">토</string>
+
+    <!-- 홈 화면 D-day 위젯 -->
+    <string name="widget_dday_label">우리 둘 D-day</string>
+    <string name="widget_dday_description">우리가 함께 세는 D-day 를 홈 화면에서 봐요. 핀 고정한 D-day 부터 보여 주고, 키우면 2~3개가 목록으로 붙어요. 한 칸(1×1)까지 줄이면 제목과 숫자만 크게 보여요.</string>
+    <string name="widget_dday_header">우리의 D-DAY</string>
+    <string name="widget_dday_empty">D-day를 추가해 보세요 💗</string>
+    <string name="widget_dday_hint">앱을 열면 우리의 D-day가 여기 보여요</string>
+    <!-- 1×1 초소형 — 한 칸에 들어가는 아주 짧은 안내. -->
+    <string name="widget_dday_hint_tiny">앱을 열면
+보여요</string>
+    <string name="widget_dday_empty_tiny">D-day
+없음</string>
+    <string name="widget_dday_open">우리 둘 D-day 열기</string>
+    <string name="widget_dday_pin">📌</string>
+</resources>

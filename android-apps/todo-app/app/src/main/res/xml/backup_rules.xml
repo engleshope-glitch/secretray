@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- 할 일 문서만 백업합니다. 로그인 토큰(todo_session)은 백업하지 않습니다. -->
+    <include
+        domain="sharedpref"
+        path="todo_state.xml" />
+</full-backup-content>

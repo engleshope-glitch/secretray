@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Android 9 이하에서 임시로 만든 엑셀 파일을 공유할 때만 쓴다. -->
+    <external-path name="downloads" path="Download/" />
+    <external-files-path name="shared" path="shared/" />
+    <cache-path name="cache" path="." />
+</paths>

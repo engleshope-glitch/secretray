@@ -1,0 +1,150 @@
+package com.todomanager.todo.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.todomanager.todo.core.Categories
+import com.todomanager.todo.core.CategoryColor
+import com.todomanager.todo.core.CategoryEdits
+import com.todomanager.todo.core.Todo
+import com.todomanager.todo.core.TodoCategory
+import com.todomanager.todo.core.TodoFilter
+import com.todomanager.todo.core.TrashedTodo
+import com.todomanager.todo.core.WidgetStyle
+import com.todomanager.todo.data.SyncState
+import com.todomanager.todo.data.TodoRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
+
+    val todos: StateFlow<List<Todo>> = repo.todos
+    val sync: StateFlow<SyncState> = repo.sync
+
+    /** 사용자가 만든 분류까지 포함한 탭 목록(기본 업무·개인). */
+    val categories: StateFlow<List<TodoCategory>> = repo.categories
+
+    /** 보관함(휴지통) — 최근에 지운 것이 먼저. */
+    val trash: StateFlow<List<TrashedTodo>> = repo.trash
+
+    private val _filter = MutableStateFlow(repo.filter)
+    val filter: StateFlow<TodoFilter> = _filter.asStateFlow()
+
+    private val _addKind = MutableStateFlow(repo.addKind)
+    val addKind: StateFlow<String> = _addKind.asStateFlow()
+
+    private val _addPinned = MutableStateFlow(repo.addPinned)
+    val addPinned: StateFlow<Boolean> = _addPinned.asStateFlow()
+
+    private val _widgetStyle = MutableStateFlow(repo.widgetStyle)
+    val widgetStyle: StateFlow<WidgetStyle.Style> = _widgetStyle.asStateFlow()
+
+    /**
+     * 탭을 고른다. 분류 탭으로 가면 **새 할 일의 기본 분류도 그 분류**로 맞춘다
+     * (업무 탭에서 적으면 업무로 들어가야 자연스럽다).
+     */
+    fun setFilter(value: TodoFilter) {
+        if (_filter.value == value && (value !is TodoFilter.Category || _addKind.value == value.id)) return
+        _filter.value = value
+        repo.filter = value
+        if (value is TodoFilter.Category) setAddKind(value.id)
+    }
+
+    fun setAddKind(value: String) {
+        if (_addKind.value == value) return
+        _addKind.value = value
+        repo.addKind = value
+    }
+
+    fun setAddPinned(value: Boolean) {
+        _addPinned.value = value
+        repo.addPinned = value
+    }
+
+    /** 설정에서 고른 위젯 스타일 — 저장과 위젯 다시 그리기는 저장소가 맡는다. */
+    fun setWidgetStyle(value: WidgetStyle.Style) {
+        if (_widgetStyle.value == value) return
+        _widgetStyle.value = value
+        repo.widgetStyle = value
+    }
+
+    /** 빈 내용이면 null(추가하지 않음). */
+    fun add(text: String): Todo? {
+        val kind = effectiveAddKind()
+        val todo = repo.add(text, kind, _addPinned.value) ?: return null
+        if (_addPinned.value) setAddPinned(false)
+        if (_filter.value != TodoFilter.All && (_filter.value as? TodoFilter.Category)?.id != todo.kind) {
+            setFilter(TodoFilter.Category(todo.kind))
+        }
+        return todo
+    }
+
+    /** 지금 고른 분류가 사라졌으면 첫 분류로. */
+    private fun effectiveAddKind(): String {
+        val cats = categories.value
+        if (cats.isEmpty()) return Categories.WORK
+        return cats.firstOrNull { it.id == _addKind.value }?.id ?: cats.first().id
+    }
+
+    fun update(id: String, text: String, kind: String, pinned: Boolean): Boolean =
+        repo.update(id, text, kind, pinned) != null
+
+    fun toggleDone(id: String): Todo? = repo.toggleDone(id)
+
+    fun togglePin(id: String) {
+        repo.togglePin(id)
+    }
+
+    fun delete(id: String): TrashedTodo? = repo.delete(id)
+
+    fun restoreFromTrash(id: String): Todo? = repo.restoreFromTrash(id)
+
+    fun purgeFromTrash(id: String): Boolean = repo.purgeFromTrash(id)
+
+    fun emptyTrash(): Int = repo.emptyTrash()
+
+    fun trashCount(): Int = repo.trashCount()
+
+    fun todoById(id: String): Todo? = repo.todoById(id)
+
+    // ------------------------------ 분류 관리 ------------------------------
+
+    fun addCategory(name: String, emoji: String, color: CategoryColor?): TodoCategory? =
+        repo.addCategory(name, emoji, color)
+
+    fun updateCategory(id: String, name: String, emoji: String, color: CategoryColor): Boolean =
+        repo.updateCategory(id, name, emoji, color)
+
+    fun deleteCategory(id: String, moveToId: String? = null): CategoryEdits.Outcome? =
+        repo.deleteCategory(id, moveToId)
+
+    fun reorderCategories(orderedIds: List<String>): Boolean = repo.reorderCategories(orderedIds)
+
+    fun syncNow() = repo.syncNow()
+
+    fun autoSync() = repo.autoSync()
+
+    fun signIn(email: String, password: String) {
+        viewModelScope.launch { repo.signIn(email, password) }
+    }
+
+    fun signUp(email: String, password: String) {
+        viewModelScope.launch { repo.signUp(email, password) }
+    }
+
+    fun signOut() = repo.signOut()
+
+    fun refreshWidget() = repo.refreshWidget()
+
+    class Factory(private val repo: TodoRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            require(modelClass.isAssignableFrom(TodoViewModel::class.java)) {
+                "Unknown ViewModel class: ${modelClass.name}"
+            }
+            return TodoViewModel(repo) as T
+        }
+    }
+}

@@ -1,0 +1,17 @@
+# 빌드 산출물·로컬 설정 — 커밋하지 않습니다.
+.gradle/
+.kotlin/
+build/
+.cxx/
+local.properties
+keystore.properties
+keystore/
+*.jks
+*.keystore
+*.apk
+*.aab
+app/google-services.json
+__pycache__/
+*.pyc
+hs_err_pid*.log
+replay_pid*.log

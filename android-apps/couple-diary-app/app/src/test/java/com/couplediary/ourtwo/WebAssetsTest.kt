@@ -1,0 +1,231 @@
+package com.couplediary.ourtwo
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * 앱에 넣은 웹앱 자산이 기준본(`deliverables/couple-diary/`)과 같은지 확인한다.
+ * 웹앱 파일을 고치면 assets 로 다시 복사해야 한다는 것을 빌드 단계에서 잡아 준다.
+ */
+class WebAssetsTest {
+
+    private fun root(): File {
+        val candidates = listOf(
+            File("src/main/assets"),
+            File("app/src/main/assets"),
+            File("../app/src/main/assets"),
+        )
+        return candidates.firstOrNull { it.isDirectory }
+            ?: throw AssertionError("assets 폴더를 찾지 못했어요: " + File(".").absolutePath)
+    }
+
+    private fun webAppDir(): File? {
+        val candidates = listOf(
+            File("../../couple-diary"),
+            File("../couple-diary"),
+            File("../../../couple-diary"),
+            File("/workspace/deliverables/couple-diary"),
+        )
+        return candidates.firstOrNull { File(it, "index.html").isFile }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { stream ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = stream.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    @Test
+    fun `웹앱 파일이 assets 에 있다`() {
+        val assets = root()
+        for (name in listOf("index.html", "manifest.webmanifest", "sw.js", "icons/icon-192.png")) {
+            assertTrue("assets/www/$name 가 필요해요", File(assets, "www/$name").isFile)
+        }
+        assertTrue("assets/android/bridge.js 가 필요해요", File(assets, "android/bridge.js").isFile)
+    }
+
+    /**
+     * 앱은 웹앱 **v1.1.13** 을 그대로 담는다 — 뒤로가기 한 겹씩(라이트박스 → 창 → 월별 폴더).
+     *
+     * 기준본(`deliverables/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
+     * 기준본이 아직 v1.1.13 를 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.13 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     */
+    @Test
+    fun `index_html 은 v1_1_13 기준본과 같은 파일이다`() {
+        val mine = File(root(), "www/index.html")
+        val hash = sha256(mine)
+        val baseline = webAppDir()
+        val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
+        val baselineIsSame = baselineHtml != null &&
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.13'")
+        if (baselineIsSame) {
+            assertEquals(
+                "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
+                sha256(baselineHtml!!),
+                hash,
+            )
+        } else {
+            assertEquals(
+                "내장 웹앱은 v1.1.13 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "30591ff19552d7d77e7713759f0fe4672afea7951d31bde7fbb63403f45bd249",
+                hash,
+            )
+        }
+    }
+
+    /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
+    @Test
+    fun `sw_js 는 v1_1_13 캐시본이다`() {
+        val mine = File(root(), "www/sw.js")
+        val js = mine.readText()
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.13'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.12'"))
+        val baseline = webAppDir()
+        val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
+        if (baselineSw != null) {
+            assertEquals(
+                "sw.js 가 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
+                sha256(baselineSw),
+                sha256(mine),
+            )
+        }
+    }
+
+    @Test
+    fun `웹앱의 5개 탭과 사진 선택기가 그대로다`() {
+        val html = File(root(), "www/index.html").readText()
+        for (tab in listOf("일정", "할일", "리뷰", "사진", "메모")) {
+            assertTrue("탭 이름 $tab", html.contains(tab))
+        }
+        assertTrue("멀티 사진 선택", html.contains("id=\"photoFile\""))
+        assertTrue("사진·영상 선택", html.contains("accept=\"image/*,video/*\""))
+        assertTrue("여러 장", html.contains("multiple"))
+        assertTrue("전체 검색", html.contains("id=\"globalSearch\""))
+    }
+
+    @Test
+    fun `웹앱은 v1_1_13 뒤로가기까지 담은 기준본이다`() {
+        val html = File(root(), "www/index.html").readText()
+        assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
+        assertTrue("couple_state 테이블", html.contains("couple_state"))
+        assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
+        assertTrue("버전 표시", html.contains("우리 둘 v1.1.13"))
+        assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
+        assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
+        assertTrue("변경 요약 이름", html.contains("changeSummary"))
+        assertTrue("FCM 푸시 함수", html.contains("/functions/v1/send-fcm-push"))
+        assertTrue("하트 저장(hearts)", html.contains("state.hearts"))
+        assertTrue("D-day 최소 하트", html.contains("dday"))
+        assertTrue("머리 한 줄(오늘 버튼)", html.contains("[오늘"))
+        // v1.1.0 에서 없어진 것 — 남아 있으면 옛 초대 흐름과 충돌한다
+        assertFalse("초대 해시가 남아 있습니다", html.contains("#join="))
+        assertFalse("옛 방 테이블이 남아 있습니다", html.contains("couple_rooms"))
+        assertFalse("옛 서버 설정 입력이 남아 있습니다", html.contains("settings.supabase"))
+        // v1.1.5 — 사진 한 장 = Drive fileId 하나 · 쿠키 없는 썸네일 경로 · PC 현재 탭 OAuth
+        assertTrue("fileId 중복 제거", html.contains("function dedupePhotos"))
+        assertTrue("Bearer 이미지 로더", html.contains("async function imageUrl"))
+        assertTrue("서명 썸네일", html.contains("thumbnailLink"))
+        assertTrue("서명 썸네일 실패 시 원본", html.contains("alt=media"))
+        assertTrue("현재 탭 OAuth", html.contains("startRedirect("))
+        // v1.1.6 — 설정의 중복 ‘💑 사람 · 담당’ 카드를 화면에서 뺐지만 데이터·연동은 그대로다
+        assertFalse("설정의 사람 카드가 남아 있습니다", html.contains("id=\"peopleCard\""))
+        assertFalse("담당 관리 바로가기가 남아 있습니다", html.contains("manage-people"))
+        assertTrue("아이들 설정 카드는 유지", html.contains("id=\"kidsCard\""))
+        assertTrue("사람 데이터 정규화 유지", html.contains("function normalizePeople"))
+        // v1.1.10 — 사진 탭의 동영상(video/*)·GIF(image/gif) 지원
+        assertTrue("동영상 썸네일 재생 배지", html.contains("class=\"ph-play\""))
+        assertTrue("동영상 길이 표기", html.contains("function fmtDur"))
+        assertTrue("라이트박스 video 요소", html.contains("id=\"lbVideo\""))
+        assertTrue("동영상 blob 로더", html.contains("async function mediaUrl"))
+        assertTrue("동영상 썸네일 전용", html.contains("thumbOnly"))
+        assertTrue("GIF 원본 유지", html.contains("isGifFile"))
+        assertTrue("동영상 용량 상한", html.contains("VIDEO_LIMIT"))
+        assertTrue("blob 정리", html.contains("releaseLbVideo"))
+        // v1.1.11 — 업로드 30개 제한 해제·소수 동시 큐·Drive 다중 페이지·점진 렌더·폴더/끌어다 놓기
+        assertFalse("업로드 30개 상한이 남아 있습니다", html.contains("arr.slice(0, 30)"))
+        assertTrue("동시 업로드 2개 큐", html.contains("UPLOAD_CONCURRENCY = 2"))
+        assertTrue("대량 업로드 묶음 실행", html.contains("async function runUploadBatch"))
+        assertTrue("실패 재시도", html.contains("data-act=\"retry-uploads\""))
+        assertTrue("목록 pageSize 1000", html.contains("PHOTO_PAGE_SIZE = 1000"))
+        assertTrue("nextPageToken 끝까지", html.contains("seen[nextTok]"))
+        assertTrue("120장씩 점진 렌더", html.contains("var PHOTO_CHUNK = 120"))
+        assertTrue("더 보기", html.contains("photo-more"))
+        assertTrue("화면 밖 카드 생략", html.contains("content-visibility:auto"))
+        assertTrue("폴더째 올리기", html.contains("id=\"photoFolderInput\"") && html.contains("webkitdirectory"))
+        assertTrue("끌어다 놓기", html.contains("id=\"photoDrop\""))
+        assertTrue("폴더 재귀 탐색", html.contains("webkitGetAsEntry") && html.contains("async function collectDropEntry"))
+        assertFalse("옛 5페이지 제한이 남아 있습니다", html.contains("i < 5; i += 1"))
+        // v1.1.12 — 사진 날짜(EXIF → 파일 이름 → 올린 날) · 월별 폴더 · 날짜별 섹션
+        assertTrue("EXIF 촬영일", html.contains("imageMediaMetadata(time,width,height)"))
+        assertTrue("날짜 결정 함수", html.contains("function photoDateInfo"))
+        assertTrue("EXIF 파서", html.contains("function photoExifDay"))
+        assertTrue("파일 이름 날짜", html.contains("function photoNameDay"))
+        assertTrue("날짜 출처 저장", html.contains("dateSrc"))
+        assertTrue("월별 폴더 카드", html.contains("class=\"photo-month\""))
+        assertTrue("월 폴더 열기", html.contains("data-act=\"open-month\""))
+        assertTrue("날짜별 섹션", html.contains("function photoDayHeadHtml") && html.contains("class=\"photo-day\""))
+        assertTrue("보기 전환", html.contains("id=\"photoViewSeg\"") && html.contains("data-act=\"photo-view\""))
+        assertTrue("돌아가기", html.contains("data-act=\"photo-month-back\""))
+        assertTrue("월 단위 필터", html.contains("function photoMonthItems"))
+        assertTrue("라이트박스 날짜 출처", html.contains("function photoDateLabel"))
+        assertFalse("월별 폴더 보기가 기본 아님", html.contains("photoView: 'day'"))
+        // v1.1.13 — 뒤로가기 한 겹씩: 라이트박스 → 창 → 사진 탭의 열린 달 폴더
+        assertTrue("뒤로가기 한 겹 함수", html.contains("function backStep"))
+        assertTrue("달 폴더를 닫는 분기", html.contains("ui.photoMonth = '';"))
+        assertTrue("앱 진입점", html.contains("window.__coupleBackStep"))
+        assertTrue("앱(WebView) 판별", html.contains("function backNative"))
+        assertTrue("브라우저 history 표시", html.contains("history.pushState({ coupleBack: 1 }"))
+        assertTrue("popstate 처리", html.contains("addEventListener('popstate'"))
+        assertTrue("닫을 것 확인", html.contains("function backCanStep"))
+    }
+
+    @Test
+    fun `웹앱은 24색 분류 팔레트를 갖고 예전 hex 를 그대로 읽는다`() {
+        val html = File(root(), "www/index.html").readText()
+        // v1.1.7 — 일정수첩 v1.30·일정관리 v1.2.12·DesktopCalendar v1.0.21 과 같은 24색 ID.
+        assertTrue("팔레트 표", html.contains("var CAT_PALETTE = ["))
+        assertTrue("첫 색 blue", html.contains("{ id: 'blue',"))
+        assertTrue("마지막 색 gray", html.contains("{ id: 'gray',"))
+        assertTrue("장미 rose", html.contains("{ id: 'rose',"))
+        // 저장값은 ID, 예전 hex 는 그대로 보존.
+        assertTrue("색 정규화", html.contains("function safeCatColor"))
+        assertTrue("해석", html.contains("function resolveColor"))
+        // 기본 분류 5색이 24색 ID 로 바뀌었다.
+        assertTrue("데이트 rose", html.contains("color: 'rose'"))
+        assertTrue("아이들 amber", html.contains("color: 'amber'"))
+    }
+
+    @Test
+    fun `핀치 줌을 막지 않는다`() {
+        val html = File(root(), "www/index.html").readText()
+        val head = html.take(4000)
+        assertFalse("user-scalable=no 를 쓰면 안 됩니다", head.contains("user-scalable=no"))
+        assertFalse("maximum-scale=1 을 쓰면 안 됩니다", head.contains("maximum-scale=1"))
+    }
+
+    @Test
+    fun `브리지는 앱 기능을 모두 건다`() {
+        val js = File(root(), "android/bridge.js").readText()
+        assertTrue("네이티브 다리 감지", js.contains("window.CoupleAndroid"))
+        assertTrue("Google 연결 가로채기", js.contains("drive.connect = function"))
+        assertTrue("사진 저장", js.contains("downloadDriveFile"))
+        assertTrue("뒤로 가기", js.contains("__handleCoupleBack"))
+        assertTrue("웹 버전 카드", js.contains("data-couple-act"))
+        assertTrue("토큰 주입", js.contains("App.test.setToken"))
+        assertTrue("위젯 자료 밀기", js.contains("pushWidgetState"))
+        assertTrue("위젯 요청", js.contains("onWidgetRequest"))
+    }
+}

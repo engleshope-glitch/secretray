@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 배경(투명 0%) — 바탕도 테두리도 없이 완전히 투명하다.
+     v1.0.4 는 0% 일 때 테두리만 남긴 그림(widget_bg_transparent_dark/light)을 썼지만,
+     실기기에서 얇은 사각형 테두리가 보인다는 피드백(v1.0.5)으로 지웠다. 이제 홈 화면
+     배경화면만 그대로 비치고 글자만 남는다(할일관리와 같은 동작). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+</shape>

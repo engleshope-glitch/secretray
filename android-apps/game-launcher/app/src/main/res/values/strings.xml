@@ -1,0 +1,16 @@
+<resources>
+    <!-- 화면 문구는 대부분 Compose 안에서 한국어로 직접 씁니다.
+         여기에는 앱 이름처럼 시스템이 읽는 값만 둡니다. -->
+    <string name="app_name">원터치 게임 런처</string>
+
+    <string name="widget_1x1_label">게임 런처 1×1</string>
+    <string name="widget_2x1_label">게임 런처 2×1</string>
+    <string name="widget_play_symbol">▶</string>
+    <string name="widget_quick_launch">원터치 실행</string>
+
+    <string name="widget_1x1_description">탭 한 번으로 선택한 게임을 설정과 함께 실행합니다.</string>
+    <string name="widget_2x1_description">게임 이름과 함께 원터치 실행 버튼을 보여 줍니다.</string>
+
+    <string name="accessibility_service_label">게임 런처 정리 보조</string>
+    <string name="accessibility_service_description">백그라운드 앱 정리 옵션을 켰을 때만 사용합니다. 화면에 떠 있는 앱을 확인해 대상 게임을 보호하고, 정리 후 홈으로 돌아갑니다. 앱을 강제로 종료하지는 않습니다.</string>
+</resources>

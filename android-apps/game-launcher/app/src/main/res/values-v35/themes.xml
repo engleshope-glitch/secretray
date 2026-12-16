@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Android 15(API 35)은 targetSdk 35 앱에 edge-to-edge 를 강제한다.
+      이 앱은 content 를 시스템 창 안쪽에 배치하는 방식을 쓰므로, 강제 edge-to-edge 만 끈다.
+      (상태바·내비게이션 바가 UI 를 가리지 않도록 하는 핵심 설정)
+    -->
+    <style name="Theme.GameLauncher" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/widget_accent</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

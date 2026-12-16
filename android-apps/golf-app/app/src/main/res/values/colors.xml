@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">골프 샷 분석</string>
+
+    <!-- 앱 배경(라이트). WebView 첫 페인트 전 깜빡임을 막는 색입니다. -->
+    <color name="app_bg">#F4F7F5</color>
+
+    <!-- 적응형 아이콘: 플랫 에메랄드 -->
+    <color name="ic_launcher_bg">#0E8F5F</color>
+</resources>

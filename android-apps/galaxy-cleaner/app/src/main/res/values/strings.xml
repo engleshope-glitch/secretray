@@ -1,0 +1,5 @@
+<resources>
+    <!-- 화면 문구는 대부분 Compose 안에서 한국어로 직접 씁니다.
+         여기에는 앱 이름처럼 시스템이 읽는 값만 둡니다. -->
+    <string name="app_name">저장공간 정리</string>
+</resources>

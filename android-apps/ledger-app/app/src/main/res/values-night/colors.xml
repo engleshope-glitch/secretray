@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#0F1115</color>
+    <color name="widget_preview_fg">#1B1B1F</color>
+    <color name="ic_launcher_background">#0CAE90</color>
+</resources>

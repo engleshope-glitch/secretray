@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 배경(투명 0%) — 바탕도 테두리도 없이 완전히 투명하다.
+     홈 화면 배경화면만 그대로 비치고 글자만 남는다(메모·할일·일정 위젯과 같은 동작). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+</shape>

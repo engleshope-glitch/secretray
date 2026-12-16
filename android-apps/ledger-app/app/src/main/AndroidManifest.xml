@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 가계부 클라우드(Supabase) 동기화와 카드 알림 전송에만 씁니다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:name=".LedgerApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.LedgerManager"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.LedgerManager"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="카드 알림 자동 입력"
+            android:theme="@style/Theme.LedgerManager"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- ⚙ 설정 › 🎨 위젯 설정 — ＋ 빠른 기록 위젯 모양만 따로 정하는 화면(v1.0.8 분리). -->
+        <activity
+            android:name=".WidgetStyleActivity"
+            android:exported="false"
+            android:label="위젯 설정"
+            android:theme="@style/Theme.LedgerManager"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 카드사 앱 알림을 읽어 결제만 골라 가계부로 보낸다(MacroDroid 대체). -->
+        <service
+            android:name=".card.CardNotificationListenerService"
+            android:exported="false"
+            android:label="@string/notification_listener_label"
+            android:description="@string/notification_listener_description"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 홈 화면 '빠른 기록(+)' 아이콘형 위젯 -->
+        <receiver
+            android:name=".widget.QuickEntryWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_entry_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>

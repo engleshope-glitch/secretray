@@ -1,0 +1,314 @@
+package com.todomanager.todo.core
+
+import com.todomanager.todo.core.json.JsonValue
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.random.Random
+
+/**
+ * 기본 분류의 id — 일정수첩 웹이 쓰는 `work`(업무)·`personal`(개인)과 같은 값.
+ * 사용자가 더한 분류는 `cat_...` id 를 쓰고, 이름·색은 [Categories] 가 들고 있다.
+ */
+object TodoKinds {
+    const val WORK = Categories.WORK
+    const val PERSONAL = Categories.PERSONAL
+
+    /** 저장된 `kind` 문자열을 다듬는다. 비었거나 너무 길면 업무. */
+    fun of(raw: String?): String {
+        val v = raw?.trim().orEmpty()
+        if (v.isEmpty() || v.length > 40) return WORK
+        if (!v.all { it.isLetterOrDigit() || it == '_' || it == '-' }) return WORK
+        // 웹·이 앱 모두 소문자 id 를 쓴다(`WORK` 같은 표기가 섞여도 같은 분류로 본다).
+        return v.lowercase()
+    }
+}
+
+/**
+ * 할 일 한 건 — `secretary_state.data.todos[]` 의 원소와 1:1 대응한다.
+ *
+ * 일정수첩 v1.12 가 실제로 쓰는 필드는 다음 6개다(`0-index.html` 의 `sAddTodo`·`sNormalizeData` 확인).
+ *
+ * ```json
+ * { "id": "td_...", "text": "...", "kind": "work"|"personal",
+ *   "pinned": false, "done": false, "createdAt": "2026-12-02T09:00:00.000Z" }
+ * ```
+ *
+ * `dueDate`·`doneAt`·`updatedAt` 은 v1.12 에 없다. 다만 나중에 다른 기기·다른 버전이 덧붙인
+ * 필드를 지우지 않도록, 읽을 때 모르는 키는 [extras] 에 그대로 담아 다시 쓸 때 뒤에 붙인다.
+ */
+data class Todo(
+    val id: String,
+    val text: String,
+    /** 분류 id — `work`·`personal` 또는 사용자가 만든 `cat_...`. */
+    val kind: String = TodoKinds.WORK,
+    val pinned: Boolean = false,
+    val done: Boolean = false,
+    val createdAt: String,
+    /** 이 앱이 모르는 필드(있으면 값·순서 그대로 보존). */
+    val extras: Map<String, JsonValue> = emptyMap(),
+) {
+    /** 저장 문서에 넣을 정식 모양(키 순서도 웹과 같게). */
+    fun toJson(): JsonValue.Obj {
+        val out = JsonValue.Obj.of(
+            "id" to JsonValue.Str(id),
+            "text" to JsonValue.Str(text),
+            "kind" to JsonValue.Str(kind),
+            "pinned" to JsonValue.Bool(pinned),
+            "done" to JsonValue.Bool(done),
+            "createdAt" to JsonValue.Str(createdAt),
+        )
+        for ((key, value) in extras) {
+            if (!Todos.CANONICAL_KEYS.contains(key)) out.put(key, value.deepCopy())
+        }
+        return out
+    }
+
+    /** 내용·분류·고정만 바꾼다(완료 상태와 적은 시각은 그대로). */
+    fun edited(
+        text: String,
+        kind: String = this.kind,
+        pinned: Boolean = this.pinned,
+    ): Todo = copy(text = text, kind = kind, pinned = pinned)
+
+    /** 완료를 켜고 끈다. */
+    fun withDone(value: Boolean): Todo = copy(done = value)
+}
+
+object Todos {
+
+    const val MAX_TEXT = 200
+    const val MAX_COUNT = 1000
+
+    /** 웹이 쓰는 필드 이름(이 여섯 개 말고는 extras 로 보존). */
+    val CANONICAL_KEYS: Set<String> = setOf("id", "text", "kind", "pinned", "done", "createdAt")
+
+    private val ISO_MILLIS: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).withZone(ZoneOffset.UTC)
+
+    /** `new Date().toISOString()` 와 같은 모양(항상 밀리초 3자리, UTC, Z). */
+    fun toIso(millis: Long): String = ISO_MILLIS.format(Instant.ofEpochMilli(millis))
+
+    fun nowIso(nowMillis: Long = System.currentTimeMillis()): String = toIso(nowMillis)
+
+    /** 여러 표기를 받아 밀리초로. 읽을 수 없으면 null. */
+    fun parseMillis(raw: String?): Long? {
+        if (raw.isNullOrBlank()) return null
+        val s = raw.trim()
+        runCatching { return Instant.parse(s).toEpochMilli() }
+        runCatching { return OffsetDateTime.parse(s).toInstant().toEpochMilli() }
+        runCatching { return LocalDateTime.parse(s).toInstant(ZoneOffset.UTC).toEpochMilli() }
+        runCatching { return LocalDate.parse(s).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }
+        return null
+    }
+
+    /** 읽을 수 있는 시각은 표준 ISO 로 다듬고, 아니면 [fallback]. */
+    fun isoOr(raw: String?, fallback: String): String {
+        val ms = parseMillis(raw) ?: return fallback
+        return toIso(ms)
+    }
+
+    /**
+     * 본문 정리 — 일정수첩 `sClean` 과 같은 규칙.
+     * CRLF → LF, 제어 문자 제거, 줄 끝 공백 제거, 앞뒤 공백 제거, 길이 제한(200자).
+     */
+    fun cleanText(raw: String?, max: Int = MAX_TEXT): String {
+        if (raw == null) return ""
+        var s = raw.replace("\r\n", "\n").replace('\r', '\n')
+        s = s.filter { ch -> ch.code >= 0x20 || ch == '\n' || ch == '\t' }
+        s = s.split('\n').joinToString("\n") { it.trimEnd(' ', '\t') }
+        s = s.trim()
+        if (max > 0 && s.length > max) s = s.substring(0, max)
+        return s
+    }
+
+    /** 문서에서 읽은 할 일 목록(읽기 전용). 본문이 빈 원소는 건너뛴다. */
+    fun fromDocument(doc: JsonValue.Obj?): List<Todo> {
+        val arr = doc?.arr(KEY_TODOS) ?: return emptyList()
+        val out = ArrayList<Todo>(arr.size)
+        for (item in arr.items) {
+            val obj = item as? JsonValue.Obj ?: continue
+            if (out.size >= MAX_COUNT) break
+            out.add(fromJson(obj) ?: continue)
+        }
+        return out
+    }
+
+    /** 저장 문서의 한 원소를 할 일로. 본문이 비면 null(웹의 정규화와 같은 규칙). */
+    fun fromJson(obj: JsonValue.Obj): Todo? {
+        val text = cleanText(obj.string("text"))
+        if (text.isEmpty()) return null
+        val id = cleanId(obj.string("id")) ?: newId()
+        val created = isoOr(obj.string("createdAt"), nowIso())
+        val extras = LinkedHashMap<String, JsonValue>()
+        for ((key, value) in obj.entries) {
+            if (!CANONICAL_KEYS.contains(key)) extras[key] = value.deepCopy()
+        }
+        return Todo(
+            id = id,
+            text = text,
+            kind = TodoKinds.of(obj.string("kind")),
+            pinned = (obj["pinned"] as? JsonValue.Bool)?.value == true,
+            done = (obj["done"] as? JsonValue.Bool)?.value == true,
+            createdAt = created,
+            extras = extras,
+        )
+    }
+
+    private fun cleanId(raw: String?): String? {
+        val v = raw?.trim().orEmpty()
+        if (v.isEmpty() || v.length > 60) return null
+        return v
+    }
+
+    /** 웹 `sUid('td')` 와 같은 모양: td_ + base36 시각 + 일련번호 + 임의 문자. */
+    private val seq = java.util.concurrent.atomic.AtomicInteger(0)
+    fun newId(nowMillis: Long = System.currentTimeMillis()): String {
+        val n = seq.incrementAndGet()
+        val rand = Random.nextInt(0, 36 * 36 * 36)
+        return "td_" + nowMillis.toString(36) + n.toString(36) + rand.toString(36).padStart(3, '0')
+    }
+
+    /**
+     * 웹 `sSortTodos` 와 같은 순서.
+     * 1) 안 끝난 일이 먼저 2) 📌 고정이 먼저 3) 새로 적은 것이 위 4) id 내림차순.
+     */
+    fun sort(list: List<Todo>): List<Todo> = list.sortedWith(
+        compareBy<Todo> { it.done }
+            .thenByDescending { it.pinned }
+            .thenByDescending { it.createdAt }
+            .thenByDescending { it.id },
+    )
+
+    fun filter(list: List<Todo>, filter: TodoFilter): List<Todo> =
+        sort(list).filter { filter.matches(it) }
+
+    /** 아직 안 끝난 일만(위젯이 보여 주는 목록). */
+    fun remaining(list: List<Todo>): List<Todo> = sort(list).filter { !it.done }
+
+    fun counts(list: List<Todo>): TodoCounts {
+        val byKind = LinkedHashMap<String, Int>()
+        var all = 0
+        var done = 0
+        var pinned = 0
+        for (t in list) {
+            if (t.done) {
+                done++
+                continue
+            }
+            all++
+            byKind[t.kind] = (byKind[t.kind] ?: 0) + 1
+            if (t.pinned) pinned++
+        }
+        return TodoCounts(all = all, done = done, pinned = pinned, byKind = byKind)
+    }
+
+    /** 날짜 표시 `12.02`. */
+    fun shortStamp(createdAt: String, zone: ZoneId = ZoneId.systemDefault()): String {
+        val ms = parseMillis(createdAt) ?: return ""
+        val d = Instant.ofEpochMilli(ms).atZone(zone)
+        return String.format(Locale.US, "%02d.%02d", d.monthValue, d.dayOfMonth)
+    }
+
+    /** 날짜 표시 `2026.12.02`. */
+    fun fullStamp(createdAt: String, zone: ZoneId = ZoneId.systemDefault()): String {
+        val ms = parseMillis(createdAt) ?: return ""
+        val d = Instant.ofEpochMilli(ms).atZone(zone)
+        return String.format(Locale.US, "%04d.%02d.%02d", d.year, d.monthValue, d.dayOfMonth)
+    }
+
+    /** `오늘 14:03` 처럼 사람이 읽기 쉬운 시각(마지막 동기화 표시용). */
+    fun friendlyTime(iso: String?, nowMillis: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String {
+        val ms = parseMillis(iso) ?: return "-"
+        val d = Instant.ofEpochMilli(ms).atZone(zone)
+        val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
+        val hm = String.format(Locale.US, "%02d:%02d", d.hour, d.minute)
+        return when {
+            d.toLocalDate() == now.toLocalDate() -> "오늘 $hm"
+            d.toLocalDate() == now.toLocalDate().minusDays(1) -> "어제 $hm"
+            d.year == now.year -> String.format(Locale.US, "%d.%02d.%02d %s", d.year, d.monthValue, d.dayOfMonth, hm)
+            else -> String.format(Locale.US, "%04d.%02d.%02d %s", d.year, d.monthValue, d.dayOfMonth, hm)
+        }
+    }
+
+    fun relativeAge(iso: String?, nowMillis: Long = System.currentTimeMillis()): String {
+        val ms = parseMillis(iso) ?: return ""
+        val diff = abs(nowMillis - ms)
+        val minutes = diff / 60_000
+        return when {
+            minutes < 1 -> "방금"
+            minutes < 60 -> "${minutes}분 전"
+            minutes < 60 * 24 -> "${minutes / 60}시간 전"
+            else -> "${minutes / (60 * 24)}일 전"
+        }
+    }
+
+    const val KEY_TODOS = "todos"
+}
+
+/**
+ * 화면·위젯이 보는 범위 — `전체` 또는 한 분류.
+ * 분류는 사용자가 만드는 것이라 개수가 정해져 있지 않아 enum 대신 값으로 둔다.
+ * 저장·인텐트에는 [wire] 문자열(`all` · `kind:work` · `kind:cat_...`)을 쓴다.
+ */
+sealed interface TodoFilter {
+
+    data object All : TodoFilter
+
+    data class Category(val id: String) : TodoFilter
+
+    val wire: String
+        get() = when (this) {
+            All -> "all"
+            is Category -> "kind:$id"
+        }
+
+    fun matches(todo: Todo): Boolean = when (this) {
+        All -> true
+        is Category -> todo.kind == id
+    }
+
+    companion object {
+        const val ALL_WIRE = "all"
+        const val KIND_PREFIX = "kind:"
+
+        /** 저장된 문자열 → 범위. v1.0.4 이하의 `ALL`·`WORK`·`PERSONAL` 도 읽는다. */
+        fun of(raw: String?): TodoFilter {
+            val v = raw?.trim().orEmpty()
+            if (v.isEmpty()) return All
+            if (v.equals("all", ignoreCase = true) || v.equals("전체", ignoreCase = true)) return All
+            if (v.startsWith(KIND_PREFIX, ignoreCase = true)) {
+                val id = v.substring(KIND_PREFIX.length).trim()
+                return if (id.isEmpty()) All else Category(id)
+            }
+            if (v.equals("WORK", ignoreCase = true)) return Category(Categories.WORK)
+            if (v.equals("PERSONAL", ignoreCase = true)) return Category(Categories.PERSONAL)
+            // 분류 id 문자열 그대로 저장된 경우(`work`·`personal`·`cat_...`).
+            return if (v.length <= 40) Category(v) else All
+        }
+    }
+}
+
+/** 목록에 보여 줄 개수 — [all] 은 아직 안 끝난 일의 합(웹 `sTodoCounts` 와 같다). */
+data class TodoCounts(
+    val all: Int,
+    val done: Int,
+    val pinned: Int,
+    /** 분류 id 별 아직 안 끝난 일 개수. */
+    val byKind: Map<String, Int> = emptyMap(),
+) {
+    fun of(filter: TodoFilter): Int = when (filter) {
+        TodoFilter.All -> all
+        is TodoFilter.Category -> byKind[filter.id] ?: 0
+    }
+
+    fun work(): Int = byKind[Categories.WORK] ?: 0
+
+    fun personal(): Int = byKind[Categories.PERSONAL] ?: 0
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 27+ (다크): 태블릿 가로 등에서 디스플레이 컷아웃까지 화면을 쓰고,
+         실제 여백은 Compose 의 safeDrawing 인셋(상단 바 / 하단 실행 바)이 처리한다. -->
+    <style name="Theme.GalaxyCleaner" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

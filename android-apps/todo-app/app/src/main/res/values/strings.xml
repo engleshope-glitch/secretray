@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">할일관리</string>
+    <string name="widget_label">할일관리 위젯</string>
+    <string name="widget_title">할 일</string>
+    <string name="widget_refresh">위젯 새로고침</string>
+    <string name="widget_empty">남은 할 일이 없어요 🎉\n앱에서 적으면 여기서 바로 체크할 수 있어요</string>
+    <string name="widget_description">남은 할 일을 홈 화면에서 보고, 위쪽 탭으로 업무·개인·내가 만든 분류만 골라 봅니다. 목록은 위젯 안에서 밀어(스크롤) 전부 볼 수 있고, 동그라미를 누르면 앱을 열지 않고 바로 완료합니다.</string>
+    <string name="widget_check">할 일 완료 처리</string>
+    <string name="widget_open_app">할일관리 열기</string>
+    <string name="widget_refresh_done">동기화 완료</string>
+    <string name="widget_refresh_offline">오프라인 상태예요</string>
+    <string name="widget_refresh_logged_out">먼저 로그인해 주세요</string>
+    <string name="widget_refresh_failed">동기화에 실패했어요</string>
+
+    <!-- 위젯 고르기 미리보기(previewLayout)에만 쓰는 기본 탭 글자 — 실제 위젯은 그릴 때 값을 채운다. -->
+    <string name="widget_preview_tab_all">전체</string>
+    <string name="widget_preview_tab_work">💼 업무</string>
+    <string name="widget_preview_tab_personal">🏠 개인</string>
+</resources>

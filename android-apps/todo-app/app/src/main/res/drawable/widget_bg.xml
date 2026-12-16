@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 배경(면) — 모서리 22dp 둥근 사각형. 색은 그리면서 setColorFilter 로 바꿔 칠한다
+     (설정의 투명도·테마). 여기 색은 위젯 고르기 미리보기용 기본값(라이트/다크 자동). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_bg" />
+    <corners android:radius="22dp" />
+</shape>

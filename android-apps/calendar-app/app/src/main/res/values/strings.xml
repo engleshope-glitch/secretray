@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">일정관리</string>
+    <string name="widget_today_label">일정관리 · 오늘 일정</string>
+    <string name="widget_month_label">일정관리 · 월간 달력</string>
+    <string name="widget_today_title">일정</string>
+    <string name="widget_today_preview_title">오늘 일정</string>
+    <string name="widget_today_empty">오늘·다가오는 일정이 없어요\n앱에서 일정을 적어 보세요</string>
+    <string name="widget_refresh">새로고침 (클라우드에서 최신 일정 받기)</string>
+    <string name="widget_today_button">오늘</string>
+    <string name="widget_today_button_description">오늘로 이동</string>
+    <string name="widget_add_event">새 일정 추가</string>
+    <string name="widget_today_description">오늘과 다가오는 일정을 분류 색으로 보여 줍니다. ↻ 를 누르면 클라우드에서 최신 일정을 받아옵니다.</string>
+    <string name="widget_month_description">6주 달력 격자의 날짜마다 일정 제목을 색 막대와 함께 보여 줍니다. 여러 날 일정은 한 주 안에서 하나의 가로 막대로 이어지고, 칸에 다 못 넣은 일정은 +N 으로 셉니다. 이전/다음 달로 넘기거나 `오늘` 로 이번 달로 돌아올 수 있고, `+` 를 누르면 새 일정 추가 화면이 바로 열리며, 날짜를 누르면 앱 달력이 열립니다.</string>
+</resources>

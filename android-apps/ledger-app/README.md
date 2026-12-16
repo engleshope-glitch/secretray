@@ -1,0 +1,104 @@
+# 가계부 (Android)
+
+`repos/ledger/index.html`(가계부 v2.36)을 앱 안에 그대로 담고, 안드로이드에서만 되는 것들을 네이티브로 붙인 앱입니다.
+
+| 항목 | 값 |
+| --- | --- |
+| 패키지 | `com.ledgermanager.ledger` |
+| 라벨 | 가계부 |
+| 버전 | 1.0.14 (versionCode 15) |
+| minSdk / targetSdk | 26 / 35 |
+| 서명 | 범용 키스토어 `keystore/ledger-manager.jks` · `CN=Ledger Manager, O=Ledger Manager, C=KR` |
+| 산출물 | `app-release.apk` |
+
+## 무엇이 들어 있나
+
+1. **가계부 본체** — `app/src/main/assets/www/index.html`(v2.36, `repos/ledger/index.html` = 배포본과 바이트 동일). 앱은 이 파일을 `https://appassets.androidplatform.net/` 로 가로채서 연다.
+   - https 출처라 `localStorage`·클립보드·Supabase 통신이 PC 브라우저와 같게 동작한다.
+   - `SUPABASE_URL`·`SUPABASE_ANON_KEY`(publishable), 테이블 `ledger_state`, RPC `ingest_card_notification`,
+     `ledger_inbox` 폴링·`ledger_webhook_tokens` 토큰 등 **모두 원본 index.html 코드에서 그대로 확인해 맞췄다**.
+2. **홈 화면 위젯 `빠른 기록(+)`** — 아이콘형 1×1. 지출·예산 숫자는 넣지 않는다(확정 사양).
+   누르면 `EXTRA_OPEN_QUICK_ENTRY=true` 로 앱이 열리고 금액 입력칸에 포커스된다.
+   백그라운드에 있다가 위젯으로 다시 들어와도(`onNewIntent`) 열린 창을 모두 닫고 빠른 기록으로 간다(v1.0.4, `window.__openQuickEntry()`).
+   **시작 화면 설정(v1.0.5)** 과 상관없이 위젯 진입은 늘 `내역 › 빠른 기록` — 콜드 스타트는 `?quick=1` 로 첫 화면부터 연다(`QuickEntry.launchUrl`).
+   **위젯 스타일**(v1.0.2 기능, v1.0.9 부터 `⚙ 설정 › ☁️ 클라우드 동기화` 바로 아래 `🎨 위젯 설정` 메뉴에서 진입) — 배경 투명도(0/50/100%) · 배경 테마(시스템/라이트/다크) ·
+   글자/아이콘 색(자동/흰색/검정) + 미리보기. 메모·할일·일정 위젯과 같은 바탕색을 쓴다.
+3. **카드 결제 알림 자동 입력** — `NotificationListenerService` 로 카드사 앱 알림을 읽어
+   결제(승인)만 골라 Supabase `ingest_card_notification` RPC 로 보낸다. MacroDroid 불필요.
+   - 한국 카드사 문구 파서(현대·삼성·롯데·신한·KB국민·하나·우리·NH농협·BC·카카오뱅크/페이·토스·네이버페이·삼성월렛)
+   - 취소·거절·입금·광고 제외, 같은 날짜·금액 3분 중복 1건만
+   - 오프라인/로그인 만료 시 기기에 쌓아 두고 WorkManager 로 재전송
+   - 설정: 알림 접근 권한 상태·바로가기, 자동 입력 ON/OFF, 최근 인식/기록 로그
+4. **APK 전용 화면 두 개** — 웹앱 설정 › `☁️ 클라우드 동기화` 바로 아래 **`🎨 위젯 설정`** 카드 → `WidgetStyleActivity`, 그 아래 **`🌐 웹 버전`** 카드(v1.0.10 — `🌐 웹 버전으로 열기`=기본 브라우저, `주소 복사`), 그리고 `⚡ 카드 알림 자동 입력` 카드 › `⚙ 알림 권한 · 자동 입력 설정` → `SettingsActivity`(v1.0.8 에서 완전히 분리)
+   - `WidgetStyleActivity`/`WidgetStyleScreen`: 배경 투명도·테마·글자/아이콘 색 + 미리보기, 고르면 즉시 저장·위젯 다시 그리기
+   - 카드 알림 자동 입력 스위치, 알림 접근 권한, 최근 기록, **PC용 링크 복사/공유**
+   - 웹 설정 카드의 `고급 · 개발용 도구`(접힘)에 SQL 복사·파서 테스트
+   - **뒤로가기**: `MainActivity` 가 `window.__handleLedgerBack()` 을 먼저 호출해 열린 모달/시트를 한 단계씩 닫는다(v1.0.3).
+5. **백업** — 웹앱의 `JSON으로 내보내기` 가 브라우저 다운로드 대신 **다운로드 폴더에 파일로 저장**된다(브리지).
+   `JSON 가져오기` 는 안드로이드 파일 선택기로 동작한다.
+
+## 소스 구조
+
+```
+app/src/main/
+  assets/www/index.html            가계부 v2.36 (⚙ 설정 › 클라우드 동기화 아래 🎨 위젯 설정 → 🌐 웹 버전 + 앱 브리지)
+  assets/www/sw.js·manifest.webmanifest·icon*.png·apple-touch-icon.png   웹 배포본과 같은 PWA 자산(v2.36)
+  assets/www/quotes.json           빈 시세 파일(앱은 배포본 시세를 쓴다)
+  res/drawable-*dpi/ic_launcher_foreground.png·ic_launcher_monochrome.png   v1.0.5 플랫 런처 아이콘(tools/make_launcher_icon.py)
+  java/com/ledgermanager/ledger/
+    MainActivity.kt                WebView 호스트 · 자산 가로채기 · LedgerAndroid 브리지 · 위젯 진입
+    SettingsActivity.kt            APK 전용 설정(Compose)
+    ui/SettingsScreen.kt           설정 화면(Scaffold + WindowInsets.safeDrawing, imePadding 중복 없음)
+    ui/InsetsPolicy.kt             아래쪽 인셋(내비게이션 바·키보드)을 한 번만 적용하는 규칙 (v1.0.1)
+    core/WidgetStyle.kt            위젯 색 계산(투명도·테마·글자색, 순수 코틀린 · 단위 테스트 21건) (v1.0.2)
+    core/QuickEntry.kt             위젯 → 빠른 기록 규칙 · 콜드 스타트 주소(?quick=1) (v1.0.5)
+    widget/WallpaperContrast.kt    투명(0%) 위젯의 배경화면 밝기 판단 (v1.0.2)
+    card/CardAlert.kt              알림 → 결제 해석(순수 코틀린, 웹앱과 같은 규칙) + 중복 판정
+    card/CardNotificationListenerService.kt  알림 수신·필터·대기열·로그
+    card/CardGateway.kt            로그인 연장 · 토큰 확보 · RPC 전송 · 재시도
+    card/SupabaseClient.kt         REST 호출(웹앱과 같은 표/함수)
+    card/HttpClient.kt             HttpURLConnection 래퍼(예외를 결과로)
+    data/CardPrefs.kt              세션·토큰·대기열·로그·위젯 스타일 저장
+    data/AuthSession.kt            웹앱 localStorage 로그인 정보 호환
+    work/CardDrainWorker.kt        네트워크 복구 시 대기열 재전송
+    widget/QuickEntryWidgetProvider.kt  아이콘형 위젯 — 스타일 적용
+```
+
+## 빌드
+
+```sh
+cd deliverables/ledger-app
+./build.sh :app:testDebugUnitTest     # 단위 테스트
+./build.sh :app:lintDebug             # lint (오류 0)
+./build.sh :app:assembleRelease       # 서명된 release APK
+cp app/build/outputs/apk/release/app-release.apk app-release.apk
+```
+
+`build.sh` 는 캐시된 툴체인(`/workspace/.toolchain`, Gradle 홈 `/workspace/tmp/gradle-home`)을 쓰고
+`--no-daemon --max-workers=1` 로 돈다. 서명 정보는 `keystore.properties`(저장소 밖)에 있다.
+
+## 변경 이력
+
+- **v1.0.14** — 가계부 v2.36 반영: 두 요청을 한 번에. ② **달력에 필터**(분류 · 결제수단 · 유형(전체·지출·수입·이체·구독·고정지출·할부)) — 달력 칸 금액·합계·날짜별 내역이 함께 걸러지고 `전체 보기 ✕` 로 해제. ① **카드별·계좌별로 내역을 볼 때 구독·고정지출·할부 회차가 목록에서 빠져 금액이 어긋나던 문제** 수정(제보: "이번달 현대카드 지출내역을 확인하는데 구독내역들이 싹 다 빠져있어서 금액이 이상해"). 카드·계좌·분류로 걸러 볼 때 그 결제수단의 정기 결제를 같은 목록에 `고정지출`/`구독`/`할부 3/12` 배지로 넣고 합계에도 반영(결제일 미도래는 `예정`), 계좌 카드에 `정기 예정 내역` 목록과 `내역 보기`(계좌 필터)를 추가했다. 할부는 회차 금액으로만 한 번 잡아 원금과 겹치지 않는다. 네이티브 변경 없음(웹 자산 + 버전 두 줄). `docs/변경사항-v1.0.14.md`
+- **v1.0.13** — 가계부 v2.34 반영: **금액 입력칸이 숫자 자판**(`inputmode="numeric"`)으로 열리고, 숫자 자판에 없는 `+ − × ÷` 와 `결과` 버튼을 금액칸 아래에 넣었다. 2단 그리드 안의 금액칸은 한 줄 전체로 옮겨 320px 에서도 버튼 폭 53px. 네이티브 변경 없음. `docs/변경사항-v1.0.13.md`
+- **v1.0.12** — 가계부 v2.33 반영: **달력 칸 하루 금액 표기**를 10만원 미만은 `15,000`처럼 전체 금액(천 단위 콤마), 10만원 이상은 `10만`·`15.2만`으로 바꿨다. 부호(−/+)·색 규칙 그대로, 320px 폭에서도 잘리지 않는다(실측). 웹 자산·서명은 그대로, 버전 두 줄만 올렸다. `docs/변경사항-v1.0.12.md`
+- **v1.0.11** — 가계부 v2.31 반영: 내역 줄의 **`할부 1/2`** 배지만 커 보이던 문제 수정 — 원인이던 CSS 클래스 이름 충돌(할부 카드 `.inst` ↔ 배지 `.badge.inst`)을 없애 할부 카드를 **`.inst-card`** 로 옮기고, 배지 크기는 `.badge` 한 곳에서만 정한다(`padding:3px 8px` · `10.5px` · `999px` · `700` · `line-height:1.45` → 높이 21.22px). `충동구매`·`할부 2개월`·`할부 1/2`·`고정`·`구독` 이 모두 같은 크기. 네이티브 변경 없음(웹 자산 + 버전 두 줄). `docs/변경사항-v1.0.11.md`
+- **v1.0.10** — 가계부 v2.30 반영: `⚙ 설정` 에 **`🌐 웹 버전`** 카드 추가(`🎨 위젯 설정` 바로 아래 · 앱 전용). **`🌐 웹 버전으로 열기`** 는 기기 기본 브라우저(`Intent.ACTION_VIEW`)로 `https://engleshope-glitch.github.io/ledger/` 를 열고, **`주소 복사`** 는 클립보드에 넣고 `웹 주소를 복사했어요` 토스트를 띄운다(브리지 `openWebVersion()`·`copyWebLink()`). `docs/변경사항-v1.0.10.md`
+- **v1.0.9** — 가계부 v2.29 반영: `⚙ 설정` 의 **`🎨 위젯 설정` 카드를 맨 위에서 `☁️ 클라우드 동기화` 바로 아래로 이동**(자주 쓰는 메뉴가 아니라는 요청). 카드 순서는 `🎯 결산 설정 → 🏷️ 항목 설정 → 🏠 시작 화면 → ☁️ 클라우드 동기화 → 🎨 위젯 설정 → ⚡ 카드 알림 자동 입력`. 네이티브 Kotlin·매니페스트·리소스 변경 없음(웹 자산 + 버전 두 줄). `docs/변경사항-v1.0.9.md`
+- **v1.0.8** — 가계부 v2.28 반영: **`🎨 위젯 설정`을 `⚡ 카드 알림 자동 입력` 설정에서 완전히 분리**해 `⚙ 설정` 의 독립 메뉴로 만들었다(카드 전체를 누르면 바로 열림, v1.0.9 에서 클라우드 동기화 바로 아래로 이동). 카드 알림 설정 화면(`SettingsScreen`)에서는 위젯 스타일 카드를 없애고, 위젯 모양은 새 `WidgetStyleActivity`/`WidgetStyleScreen` 한 곳에서만 다룬다. `docs/변경사항-v1.0.8.md`
+- **v1.0.7** — 가계부 v2.27 반영(할부 **`현재 회차`** 입력 → 시작 연월 역산·카드에 `15/18개월 · 3회 남음 · 잔액 · 완납월`, **`🔄 시세 업데이트` 무한 대기 수정** — AbortController + 5/6초 타임아웃 · 파일 폴백 · `finally` 로딩 해제 · 앱은 배포본 `quotes.json`). 네이티브 코드 변경 없음. `docs/변경사항-v1.0.7.md`
+- **v1.0.6** — 가계부 v2.26 반영(헤더 로고 `.brand-mark` 파란 `₩` → **`#0CAE90` 에메랄드 + 흰 지갑·카드**, 파비콘 SVG data URI, `icon.svg`/`icon-180.png`/`icon-512.png` 교체) — 런처 아이콘과 한 그림으로 통일. 네이티브 코드 변경 없음. `docs/변경사항-v1.0.6.md`
+- **v1.0.5** — 가계부 v2.25 반영(`⚙ 설정 › 🏠 시작 화면` 5탭·기본 내역, 첫 진입 탭 결정 순서, **웹에서 `⚡ 카드 알림 자동 입력` 카드 삭제**, `<title>가계부</title>`·고정 `15일` 문구 정리) + 위젯 콜드 스타트 `?quick=1` + **플랫 런처 아이콘 교체**(adaptive·monochrome, safe zone 32dp). `docs/변경사항-v1.0.5.md`
+- **v1.0.4** — 가계부 v2.24 반영(`분류 변경 ▾` 통일 · 결산 › 분류별 `🏠 생활비 ▾` 시트 · `🏷️ 항목 설정` 카드 규격 · 필터/분류 변경 시 스크롤 유지) + `🎨 위젯 스타일` 독립 카드와 `openWidgetStyleSettings()` · 홈 위젯 백그라운드 재진입(`__openQuickEntry`). `docs/변경사항-v1.0.4.md`
+- **v1.0.3** — 가계부 v2.23 반영(설정 `🎯 결산 설정` 간소화 · `항목 설정` 맨 위로 · 결산 탭 집중 집계 숨김 복구 · 하위 시트 ✕/뒤로가기로 이전 모달 복귀) + 카드 알림 설정 카드 단일화(`⚙ 앱 설정 열기`)·개발용 도구 접기 + 시스템 뒤로가기 연동. `docs/변경사항-v1.0.3.md`
+- **v1.0.2** — 가계부 v2.22 반영(집중 집계 분류 선택 · 내역 빠른 필터 분류 선택 · 결산 기준일 선택 · 카드별 결산 분리) + `＋ 빠른 기록` 위젯 스타일(투명도·테마·글자색·미리보기). `docs/변경사항-v1.0.2.md`
+- **v1.0.1** — 하단 탭 바 아래 두꺼운 흰 여백 수정(내비게이션 바 인셋 이중 적용 제거). `docs/변경사항-v1.0.1.md`
+- v1.0.0 — 첫 배포
+
+## 원본 웹앱에서 바꾼 점(범용화)
+
+- `💕 데이트만` 필터 칩 → `💕 데이트` (v2.22 부터는 설정에서 고른 분류가 표시된다)
+- `김진현님은 …` 개인화 주석 → 일반 문구
+- 앱 브리지(`window.LedgerAndroid` / `window.LedgerApp`) 추가, APK 에서는 설정 카드가
+  MacroDroid 대신 **앱 내장** 안내를 보여 준다(v2.25 부터 **웹에서는 이 카드 자체가 없다**).
+- 그 외 기능·저장 키·동기화 스키마는 원본과 같다(기존 계정 데이터와 호환).

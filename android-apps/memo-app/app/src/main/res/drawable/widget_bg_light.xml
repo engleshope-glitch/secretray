@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 배경(라이트 테마 고정) — 설정에서 `라이트` 를 골랐거나 시스템이 라이트일 때.
+     투명도는 이 그림의 알파(setImageAlpha)로 준다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="22dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#1F20212B" />
+</shape>

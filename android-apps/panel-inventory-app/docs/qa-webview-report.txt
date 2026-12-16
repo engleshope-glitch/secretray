@@ -1,0 +1,40 @@
+원판재고 APK 내장 페이지 QA — 37/37 통과
+대상: /workspace/deliverables/panel-inventory-app/app/src/main/assets/www/index.html
+
+[PASS] 초기 14건이 목록에 보인다 — 14건
+[PASS] 초기 데이터에 현장명 빈칸 3건이 있다 — 3건
+[PASS] 내보내기 가로채기 스크립트가 설치된다
+[PASS] --safe-b 가 앱이 준 48px 로 고정된다 — 48px
+[PASS] 입고 버튼이 안전영역 위로 올라간다 — 66px
+[PASS] 파일 이름이 원판재고_YYYYMMDD_HHmm.xlsx 형식 — 원판재고_20261208_1452.xlsx
+[PASS] 엑셀 파일 크기가 1KB 이상 — 21269 bytes
+[PASS] 시트 이름이 재고 — ['재고']
+[PASS] 머리글 9칸이 웹앱과 같다 — ['날짜', '업체명', '현장명', '판업체명', '색상', '폭', '길이', '수량', '비고']
+[PASS] 내보낸 행이 14건 — 14건
+[PASS] 현장명이 빈 원판은 현장명 칸이 빈칸으로 저장된다 — [None, None, None]
+[PASS] 비고가 그대로 저장된다 — [None, '샘플제작 사용', '사이즈 체크 필요']
+[PASS] 수량이 숫자로 저장된다 — 1
+[PASS] 불러오기 미리보기에 2건이 잡힌다 — ['엑셀 불러오기 · 미리보기', '', '불러오기-테스트.xlsx · 시트 재고']
+[PASS] 불러온 2건이 추가된다 — 16건
+[PASS] 불러오기에서도 현장명 빈칸이 유지된다 — [{'id': 'im-mxea8dbo-2zvrmx', 'date': '2026-12-08', 'company': '테스트상사', 'site': '', 'vendor': '테스트판넬', 'color': '화이트', 'width': 1200, 'length': 2400, 'qty': 2, 'note': '현장명빈칸건', 'status': 'active', 'createdAt': '2026-12-08T05:52:20.340Z', 'updatedAt': '2026-12-08T05:52:20.340Z', 'origin': 'import'}]
+[PASS] 업체명 칸이 required 로 표시된다
+[PASS] 현장명 칸은 required 가 아니다
+[PASS] 비고 칸은 required 가 아니다
+[PASS] 업체명을 비우면 등록되지 않는다 — open=True items=16
+[PASS] 현장명을 비워도 등록된다 — [{'id': 'it-mxea8dy5-41xfrs', 'date': '2026-12-08', 'company': '테스트상사', 'site': '', 'vendor': '테스트판넬', 'color': '그레이', 'width': 1200, 'length': 2400, 'qty': 1, 'note': '현장명빈칸등록', 'status': 'active', 'createdAt': '2026-12-08T05:52:21.149Z', 'updatedAt': '2026-12-08T05:52:21.149Z'}]
+[PASS] 뒤로가기 스크립트가 열린 모달을 닫는다 — closed=True hidden=True
+[PASS] 모달이 없으면 뒤로가기는 앱에 맡긴다
+[PASS] 42501 은 로그인 필요가 아니라 오류로 표시된다 — {'status': 'error', 'err': 'Supabase 테이블 권한(GRANT/RLS)이 부족합니다. SQL 파일의 GRANT 문까지 실행해 주세요.', 'perm': True, 'label': '오류'}
+[PASS] 42501 안내에 GRANT 문구가 나온다 — Supabase 테이블 권한(GRANT/RLS)이 부족합니다. SQL 파일의 GRANT 문까지 실행해 주세요.
+[PASS] 42501 안내에 로그인 만료 문구가 없다 — Supabase 테이블 권한(GRANT/RLS)이 부족합니다. SQL 파일의 GRANT 문까지 실행해 주세요.
+[PASS] 42501 은 토큰 갱신을 시도하지 않는다 — refresh=0
+[PASS] 계정 창에 테이블 권한 설정 필요 안내가 보인다 — 계정 · 동기화  qa@example.com  ✕ 테이블 권한 설정 필요 마지막 확인 — Supabase 테이블 권한(GRANT/RLS)이 부족합니다. SQL 파일의 GRANT 문까지 실행해 주세요. 테이블 권한이 
+[PASS] 401(JWT expired)은 갱신 후 재시도해 동기화된다 — {'status': 'synced', 'err': '', 'perm': False, 'label': '동기화됨'}
+[PASS] 갱신은 refresh_token 으로 1회만 한다 — 1회
+[PASS] 재시도 요청은 새 토큰으로 나간다 — ['Bearer old-token', 'Bearer fresh-token']
+[PASS] 갱신 뒤 오류 표시가 지워진다
+[PASS] 갱신 뒤에도 401이면 로그인 필요로 표시된다 — {'status': 'auth', 'err': '로그인이 만료됐어요. 다시 로그인해 주세요.', 'perm': False, 'label': '로그인 필요'}
+[PASS] 두 번 실패하면 다시 로그인 안내가 나온다 — 로그인이 만료됐어요. 다시 로그인해 주세요.
+[PASS] 갱신은 한 번만 시도한다(무한 재시도 없음) — 1회
+[PASS] 콘솔 오류 0건
+[PASS] 자바스크립트 예외 0건

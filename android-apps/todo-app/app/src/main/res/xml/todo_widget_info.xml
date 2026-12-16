@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 크기 — 홈 화면에서 `4×2`(가장 작음)부터 `4×5` 이상까지 늘리고 줄일 수 있다.
+     minWidth/minHeight 는 「한 칸 ≈ 70dp」 기준으로 4칸·2칸 값을 적는다(4칸 250dp, 2칸 110dp).
+     한 칸을 90dp 넘게 잡는 런처(삼성 One UI 등)에서도 이 값이면 4×2 까지 줄일 수 있다.
+     minResize* 를 함께 적어야 안드로이드 12+ 와 삼성 런처가 「줄일 수 있는 최소 크기」로 인정한다.
+     targetCellWidth/Height 는 처음 놓을 때의 크기(4×2)다. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_todo"
+    android:minHeight="110dp"
+    android:minResizeHeight="110dp"
+    android:minResizeWidth="250dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/widget_preview"
+    android:previewLayout="@layout/widget_todo"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    tools:targetApi="s" />

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 탭의 알약 배경 — 흰색으로 채우고, 위젯을 그릴 때 setColorFilter + setImageAlpha 로
+     글자색 계열과 선택 여부를 칠한다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="999dp" />
+</shape>

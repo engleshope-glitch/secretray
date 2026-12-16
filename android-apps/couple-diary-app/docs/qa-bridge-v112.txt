@@ -1,0 +1,22 @@
+브리지가 붙었다 OK
+앱 버전 1.1.12 OK
+부팅 오류 없음 OK
+앱이 승인 주소를 받았다 OK
+response_type=code OK
+access_type=offline OK
+prompt=consent OK
+PKCE S256 OK
+redirect_uri = 앱 로컬 서버 OK
+state 가 네이티브에도 넘어갔다 OK
+교환 요청이 갔다 OK
+앱의 redirect_uri 로 교환 OK
+code_verifier 를 보냈다 OK
+연결됨(자동 갱신) OK
+앱 저장소로 토큰을 넘겼다 OK
+앱에는 refresh token 을 넘기지 않는다 OK
+state 가 다르면 연결되지 않는다 OK
+이유를 알려 준다 OK
+콘솔 pageerror 없음 OK
+웹앱 v1.1.9 를 담고 있다 OK
+
+20/20

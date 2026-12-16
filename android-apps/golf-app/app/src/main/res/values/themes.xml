@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      표준 시스템 바 레이아웃(일정관리·가계부 APK 와 동일).
+      창이 상태바·내비게이션바 안쪽으로 들어오고, 바 색은 앱 배경색과 같게 둡니다.
+      (Android 15 처럼 edge-to-edge 가 강제되는 기기에서는 바가 투명해져 뒤의 앱 배경이 그대로 보입니다.)
+    -->
+    <style name="Theme.GolfAnalyzer.Base" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/app_bg</item>
+        <item name="android:colorBackground">@color/app_bg</item>
+        <item name="android:statusBarColor">@color/app_bg</item>
+        <item name="android:navigationBarColor">@color/app_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.GolfAnalyzer" parent="Theme.GolfAnalyzer.Base" />
+</resources>

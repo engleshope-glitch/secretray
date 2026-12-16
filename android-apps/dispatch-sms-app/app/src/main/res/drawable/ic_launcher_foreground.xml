@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 말풍선(문자) 위의 세 줄: 업무 문자 양식 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.18"
+        android:pathData="M34,24H74A10,10 0 0,1 84,34V60A10,10 0 0,1 74,70H52L42,80L42,70H34A10,10 0 0,1 24,60V34A10,10 0 0,1 34,24Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M37,37H71A2.5,2.5 0 0,1 71,42H37A2.5,2.5 0 0,1 37,37Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.9"
+        android:pathData="M37,47H65A2.5,2.5 0 0,1 65,52H37A2.5,2.5 0 0,1 37,47Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.75"
+        android:pathData="M37,57H57A2.5,2.5 0 0,1 57,62H37A2.5,2.5 0 0,1 37,57Z" />
+</vector>

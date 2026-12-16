@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Supabase 실시간 동기화·Google Drive 사진에만 씁니다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- v1.1.11 · 상대방 업데이트 푸시 알림(Android 13+ 는 사용자 허용이 필요) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".CoupleApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.OurTwo"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.OurTwo"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Google 승인 화면에서 돌아올 때: couplediary://oauth/done -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="couplediary" android:host="oauth" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- v1.1.11 · 상대방 업데이트 FCM 푸시 — 서비스가 알림을 그리고, 누르면 앱이 열린다.
+             google-services.json 이 없으면 Firebase 가 초기화되지 않아 이 서비스는 조용히 쉽니다. -->
+        <service
+            android:name=".notify.UpdateMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- 앱이 백그라운드일 때 시스템이 그리는 알림의 기본 채널·아이콘 -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="couple_updates" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notify_update" />
+
+        <!-- 위젯 `설정` — 홈 화면에서 위젯을 **길게 눌러 `설정`** 을 누르면(v1.1.5) 이 화면이 뜨고,
+             곧바로 앱 ⚙ 설정 의 그 위젯 카드로 데려간다. 위젯을 처음 추가할 때도 같은 화면이 열린다.
+             화면을 그리지 않는 투명 액티비티라 깜빡임 없이 앱이 열린다. -->
+        <activity
+            android:name=".widget.MonthWidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_month_label"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".widget.DdayWidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_dday_label"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- 홈 화면 월간 달력 위젯 — 앱이 닫혀 있어도 앱 저장소의 자료 사본으로 그린다.
+             날짜가 바뀌면(자정·시간대 변경) 앱을 열지 않아도 다시 그려 [오늘] 을 맞춘다.
+             updatePeriodMillis(30분)는 appwidget-provider(month_widget_info.xml)에 있다. -->
+        <receiver
+            android:name=".widget.MonthWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_month_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/month_widget_info" />
+        </receiver>
+        <!-- 홈 화면 D-day 위젯 — 앱 위쪽 `우리의 D-DAY` 를 홈 화면에 옮긴다.
+             월간 위젯과 같은 자료 사본을 쓰고, 날이 바뀌면 D-22 → D-21 처럼 숫자를 다시 그린다.
+             updatePeriodMillis(30분)는 appwidget-provider(dday_widget_info.xml)에 있다. -->
+        <receiver
+            android:name=".widget.DdayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_dday_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dday_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>

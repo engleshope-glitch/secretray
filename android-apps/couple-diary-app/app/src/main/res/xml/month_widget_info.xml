@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 우리 둘 월간 달력 위젯 정보 (v1.1.5).
+     · `configure` + `widgetFeatures="reconfigurable"` — 홈 화면에서 위젯을 **길게 눌러 `설정`** 을 누르면
+       앱 ⚙ 설정 의 `🗓 홈 화면 월간 달력 위젯` 카드가 바로 열린다(새 위젯을 추가할 때도 같은 화면).
+     · 5×5 칸 크기를 기본으로 하고 가로·세로로 늘릴 수 있다.
+     · updatePeriodMillis 30분 — 앱이 닫혀 있어도 가끔 다시 그려 날짜(오늘 강조)를 맞춘다.
+       실시간 갱신은 앱이 열려 있을 때 브리지가 밀어 준다(브로드캐스트). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="com.couplediary.ourtwo.widget.MonthWidgetConfigureActivity"
+    android:description="@string/widget_month_description"
+    android:initialLayout="@layout/widget_month"
+    android:minHeight="320dp"
+    android:minResizeHeight="240dp"
+    android:minResizeWidth="180dp"
+    android:minWidth="250dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="5"
+    android:targetCellWidth="5"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable"
+    tools:targetApi="s" />

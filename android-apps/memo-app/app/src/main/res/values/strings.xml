@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">메모관리</string>
+    <string name="widget_label">메모관리 위젯</string>
+    <string name="widget_title">메모</string>
+    <string name="widget_refresh">위젯 새로고침</string>
+    <string name="widget_pin">📌</string>
+    <string name="widget_empty">아직 메모가 없어요\n앱에서 제목과 내용을 적어 보세요</string>
+    <string name="widget_empty_kind">‘%1$s’ 메모가 없어요\n앱에서 메모를 적어 보세요</string>
+    <string name="widget_empty_short">메모가 없어요</string>
+    <string name="widget_empty_kind_short">‘%1$s’ 메모가 없어요</string>
+    <string name="widget_description">메모를 홈 화면에서 위아래로 밀어 모두 봅니다. 위쪽 탭으로 전체·업무·개인·내가 만든 분류만 골라 볼 수 있고, 줄을 누르면 메모관리가 열립니다.</string>
+</resources>

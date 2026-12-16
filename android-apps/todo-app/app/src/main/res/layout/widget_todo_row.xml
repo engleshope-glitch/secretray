@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 목록의 한 줄 — RemoteViewsFactory 가 이 레이아웃으로 줄마다 RemoteViews 를 만든다.
+     왼쪽 동그라미를 누르면 앱을 열지 않고 완료, 줄(본문)을 누르면 앱이 열린다.
+     (클릭은 ListView 의 PendingIntent 템플릿 + 이 줄의 fill-in intent 로 전달된다.) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp">
+
+    <ImageButton
+        android:id="@+id/widget_row_check"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/widget_check"
+        android:padding="3dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_todo_check_off" />
+
+    <TextView
+        android:id="@+id/widget_row_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/widget_text"
+        android:textSize="14.5sp" />
+
+    <TextView
+        android:id="@+id/widget_row_kind"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:textColor="@color/widget_work"
+        android:textSize="12sp" />
+</LinearLayout>

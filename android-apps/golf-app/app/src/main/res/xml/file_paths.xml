@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- JSON 내보내기·공유에 쓰는 캐시 폴더 -->
+    <cache-path name="golf_exports" path="exports/" />
+    <cache-path name="golf_photos" path="photos/" />
+</paths>

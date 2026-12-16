@@ -1,0 +1,63 @@
+package com.carlog.app.core
+
+/**
+ * 파일 선택(`<input type="file">`)을 안드로이드 문서 선택기로 넘길 때 쓸 MIME 목록.
+ *
+ * WebView 는 `accept=".json,application/json"` 을 그대로 넘겨 준다. 안드로이드 문서 선택기는
+ * 확장자가 아니라 MIME 으로 거르기 때문에, 확장자를 MIME 으로 바꿔 줘야
+ * 갤럭시 "내 파일"에서 백업 파일이 보인다.
+ */
+object FilePickerMimes {
+
+    const val ALL = "*/*"
+
+    private val json = arrayOf("application/json", "text/json")
+    private val csv = arrayOf("text/csv", "text/comma-separated-values", "application/csv")
+    private val text = arrayOf("text/plain")
+    private val pdf = arrayOf("application/pdf")
+    private val img = arrayOf("image/*")
+
+    /**
+     * `accept` 값들(예: [".json", "application/json"], 전체 파일)을 문서 선택기용 MIME 배열로.
+     *
+     * - 알 수 없는 확장자만 있으면 모든 파일(별표 슬래시 별표)로 열어 파일을 가리지 않는다.
+     * - JSON·CSV 가 있으면 `application/octet-stream` 도 함께 넣는다. 기기·파일 앱에 따라
+     *   JSON 파일의 MIME 이 octet-stream 으로 잡히면 그 값이 없을 때 목록에서 사라진다.
+     */
+    fun mimeTypes(acceptTypes: Array<String>?): Array<String> {
+        val tokens = acceptTypes
+            ?.flatMap { it.split(',') }
+            ?.map { it.trim().lowercase() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+        if (tokens.isEmpty()) return arrayOf(ALL)
+
+        val out = LinkedHashSet<String>()
+        var data = false
+        var known = false
+        tokens.forEach { t ->
+            when (t) {
+                ".json", "application/json", "text/json" -> {
+                    data = true; known = true; out += json
+                }
+                ".csv", "text/csv" -> {
+                    data = true; known = true; out += csv
+                }
+                ".txt", "text/plain" -> {
+                    known = true; out += text
+                }
+                ".pdf", "application/pdf" -> {
+                    known = true; out += pdf
+                }
+                ".png", ".jpg", ".jpeg", ".gif", ".webp", "image/*" -> {
+                    known = true; out += img
+                }
+                ALL -> return arrayOf(ALL)
+                else -> Unit // 모르는 확장자는 무시하고, 알려진 것이 하나도 없으면 */* 로 연다.
+            }
+        }
+        if (!known) return arrayOf(ALL)
+        if (data) out += "application/octet-stream"
+        return out.toTypedArray()
+    }
+}

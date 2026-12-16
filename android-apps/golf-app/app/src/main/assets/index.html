@@ -1,0 +1,2706 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F4F7F5">
+<title>골프 샷 분석</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f7f5;
+    --card: #ffffff;
+    --card-2: #edf3ef;
+    --text: #15221a;
+    --muted: #5f7166;
+    --line: #dbe5df;
+    --accent: #137a52;
+    --accent-2: #22b573;
+    --accent-soft: #e2f4ea;
+    --ok: #15803d;
+    --warn: #b45309;
+    --danger: #dc2626;
+    --shadow: 0 4px 18px rgba(15, 40, 26, 0.06);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1511;
+      --card: #16201a;
+      --card-2: #1d2b23;
+      --text: #edf5f0;
+      --muted: #9ab0a4;
+      --line: #283a30;
+      --accent: #3ecf8a;
+      --accent-2: #55e39b;
+      --accent-soft: #163827;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; background: var(--bg); }
+  body {
+    margin: 0;
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    color: var(--text);
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app { max-width: 1080px; margin: 0 auto; padding: 12px 13px calc(30px + env(safe-area-inset-bottom)); }
+
+  /* ---------- 머리말 ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 13px; flex: 0 0 auto;
+    background: linear-gradient(140deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; font-size: 22px; line-height: 1;
+    box-shadow: 0 4px 12px rgba(19, 122, 82, 0.28);
+  }
+  h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { font-size: 11.5px; color: var(--muted); }
+  .unit-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    font-family: inherit; font-size: 11.5px; font-weight: 800; border-radius: 99px;
+    padding: 7px 11px; cursor: pointer; white-space: nowrap;
+  }
+  .unit-btn b { color: var(--accent); }
+
+  /* ---------- 탭 ---------- */
+  .tabs {
+    position: sticky; top: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    background: var(--card-2); border-radius: 14px; padding: 4px; margin-bottom: 13px;
+  }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); font-family: inherit;
+    font-size: 12.5px; font-weight: 800; padding: 10px 2px; border-radius: 11px; cursor: pointer;
+  }
+  .tab.on { background: var(--card); color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+
+  .view { display: none; }
+  .view.on { display: block; }
+  .grid2 { display: grid; gap: 12px; }
+  @media (min-width: 860px) { .grid2 { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .stack { display: grid; gap: 12px; }
+
+  /* ---------- 카드 ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow); margin-bottom: 12px;
+  }
+  .card:last-child { margin-bottom: 0; }
+  .card-h {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin: 0 0 11px;
+  }
+  .card-h h2 { margin: 0; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
+  .card-h .hint { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  /* ---------- 폼 ---------- */
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: flex; flex-direction: column; min-width: 0; }
+  .field.wide { grid-column: 1 / -1; }
+  .field label {
+    font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .auto { font-size: 9.5px; font-weight: 800; color: var(--accent); background: var(--accent-soft);
+          border-radius: 5px; padding: 1px 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    font-variant-numeric: tabular-nums; min-width: 0;
+  }
+  .field input::placeholder { color: var(--muted); font-weight: 500; opacity: .8; }
+  .field textarea { min-height: 60px; resize: vertical; font-weight: 600; font-size: 13px; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+  .field .tip { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card-2); color: var(--text);
+    border-radius: 99px; padding: 6px 10px; font-size: 11.5px; font-weight: 800;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip.mini { padding: 4px 8px; font-size: 11px; }
+
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
+    font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+    margin-top: 10px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-soft { background: var(--accent-soft); color: var(--accent); }
+  .btn-line { background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--line); }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-row .btn { margin-top: 8px; }
+
+  /* ---------- 사진 ---------- */
+  .photo-box { display: flex; gap: 8px; align-items: center; }
+  .photo-box .btn { margin-top: 0; padding: 10px 8px; font-size: 12.5px; }
+  .photo-preview {
+    position: relative; margin-top: 8px; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--line); background: var(--card-2);
+  }
+  .photo-preview img { display: block; width: 100%; height: 150px; object-fit: cover; }
+  .photo-preview .rm {
+    position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%;
+    border: 0; background: rgba(0,0,0,0.55); color: #fff; font-size: 15px; cursor: pointer;
+  }
+  .photo-empty {
+    margin-top: 8px; border: 1px dashed var(--line); border-radius: 12px;
+    padding: 12px; text-align: center; font-size: 11.5px; color: var(--muted);
+  }
+
+  /* ---------- 요약 표 ---------- */
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  table.tbl th {
+    text-align: right; font-size: 10px; font-weight: 800; color: var(--muted);
+    padding: 6px 5px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  table.tbl th:first-child, table.tbl td:first-child { text-align: left; }
+  table.tbl td {
+    text-align: right; padding: 7px 5px; border-bottom: 1px solid var(--line);
+    font-weight: 700; white-space: nowrap;
+  }
+  table.tbl tr:last-child td { border-bottom: 0; }
+  table.tbl td.club { color: var(--accent); font-weight: 900; }
+  table.tbl tr.fresh td { background: var(--accent-soft); }
+
+  /* ---------- 기록 카드 ---------- */
+  .rec {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+    padding: 11px 12px; margin-bottom: 8px;
+  }
+  .rec:last-child { margin-bottom: 0; }
+  .rec-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .rec-dist { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+  .rec-dist small { font-size: 12px; font-weight: 800; color: var(--muted); margin-left: 2px; }
+  .rec-meta { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+  .rec-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .tag {
+    background: var(--card-2); color: var(--text); border-radius: 6px;
+    padding: 3px 6px; font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .tag b { color: var(--accent); font-weight: 900; }
+  .del {
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    border-radius: 8px; padding: 5px 8px; font-size: 10.5px; font-weight: 800;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .del.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .thumb {
+    width: 54px; height: 54px; border-radius: 10px; object-fit: cover; cursor: pointer;
+    border: 1px solid var(--line); flex: 0 0 auto;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 20px 8px; font-size: 12.5px; line-height: 1.6; }
+  .empty b { color: var(--accent); }
+
+  /* ---------- 분석 ---------- */
+  .mode-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sec-title { font-size: 12px; font-weight: 800; color: var(--muted); margin: 0 0 7px; }
+  .filter-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 3px; -webkit-overflow-scrolling: touch; }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  @media (min-width: 520px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 860px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+  .kpi { background: var(--card-2); border-radius: 12px; padding: 9px 9px 8px; min-width: 0; }
+  .kpi-l { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .kpi-v { font-size: 16px; font-weight: 900; letter-spacing: -0.02em; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .kpi-v small { font-size: 10.5px; color: var(--muted); font-weight: 800; margin-left: 1px; }
+  .kpi-s { font-size: 9.5px; font-weight: 800; margin-top: 2px; color: var(--muted); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--danger); }
+
+  .diag { display: grid; gap: 6px; margin-top: 10px; }
+  .diag-item { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 10px; padding: 9px 10px; font-size: 12px; }
+  .diag-item.warn { background: rgba(180, 83, 9, .10); border-left-color: var(--warn); }
+  .diag-item.bad { background: rgba(220, 38, 38, .10); border-left-color: var(--danger); }
+  .diag-item b { display: block; font-size: 11.5px; margin-bottom: 1px; }
+
+  .chart { width: 100%; display: block; border-radius: 12px; background: var(--card-2); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 10.5px; color: var(--muted); font-weight: 700; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .chart-note { font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+  .bar-row { margin-bottom: 9px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 800; margin-bottom: 1px; }
+  .bar-sub { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+  .bar-track { height: 8px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+  /* ---------- 백업 ---------- */
+  .json {
+    width: 100%; height: 150px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; padding: 9px; resize: vertical; line-height: 1.4;
+  }
+  .note { font-size: 11.5px; color: var(--muted); margin: 0 0 9px; line-height: 1.55; }
+  .note b { color: var(--text); }
+  .info-row { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .info-row:last-child { border-bottom: 0; }
+  .info-row span:first-child { color: var(--muted); font-weight: 700; }
+  .info-row span:last-child { font-weight: 800; text-align: right; word-break: break-all; }
+
+  /* ---------- 사진 자동 등록 ---------- */
+  .ocr-toggle { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); font-weight: 700; margin-top: 9px; }
+  .ocr-toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .ocr-status { margin-top: 9px; font-size: 11.5px; color: var(--muted); font-weight: 700; line-height: 1.55; }
+  .ocr-status b { color: var(--accent); }
+  .ocr-status .undo { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 0; }
+  .ocr-cleanup-note { margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+  .sheet { position: fixed; inset: 0; background: rgba(6, 18, 12, .55); display: none; z-index: 100; align-items: flex-end; justify-content: center; }
+  .sheet.on { display: flex; }
+  .sheet-panel {
+    background: var(--card); width: 100%; max-width: 700px; max-height: 92vh;
+    border-radius: 20px 20px 0 0; display: flex; flex-direction: column;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .25);
+  }
+  @media (min-width: 700px) { .sheet { align-items: center; } .sheet-panel { border-radius: 20px; max-height: 88vh; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 14px 8px; }
+  .sheet-head b { font-size: 15px; font-weight: 900; letter-spacing: -0.01em; }
+  .sheet-x { border: 0; background: var(--card-2); color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+  .sheet-body { overflow-y: auto; padding: 0 14px 6px; -webkit-overflow-scrolling: touch; }
+  .sheet-foot { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .sheet-foot .btn { margin-top: 0; }
+  .sheet-foot .btn:disabled { opacity: .5; }
+
+  .ocr-item { display: flex; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; background: var(--bg); align-items: flex-start; }
+  .ocr-item.off { opacity: .5; }
+  .ocr-item img { width: 62px; height: 62px; border-radius: 10px; object-fit: cover; flex: 0 0 auto; border: 1px solid var(--line); }
+  .ocr-item .body { min-width: 0; flex: 1; }
+  .ocr-item .row1 { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .ocr-item select {
+    font-family: inherit; font-size: 11px; font-weight: 800; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); border-radius: 7px; padding: 3px 5px;
+  }
+  .ocr-targetrow { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+  .ocr-item .ocr-target { width: 62px; margin-top: 0; font-family: inherit; font-size: 11.5px; font-weight: 800; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 7px; padding: 3px 5px; }
+  .ocr-check { display: flex; padding-top: 20px; }
+  .ocr-check input { width: 19px; height: 19px; accent-color: var(--accent); }
+  .ocr-badge { font-size: 9.5px; font-weight: 900; border-radius: 5px; padding: 2px 6px; background: var(--accent-soft); color: var(--accent); }
+  .ocr-badge.warnb { background: rgba(180, 83, 9, .13); color: var(--warn); }
+  .ocr-dist { font-size: 17px; font-weight: 900; letter-spacing: -0.02em; margin: 2px 0 1px; }
+  .ocr-dist small { font-size: 11px; color: var(--muted); font-weight: 800; margin-left: 1px; }
+  .ocr-meta2 { font-size: 10px; color: var(--muted); font-weight: 700; }
+  .ocr-tags2 { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .ocr-tags2 span { background: var(--card-2); border-radius: 5px; padding: 2px 5px; font-size: 9.5px; font-weight: 700; }
+  .ocr-warn { color: var(--warn); font-size: 10px; font-weight: 800; margin-top: 3px; }
+  .ocr-raw { margin-top: 5px; font-size: 10px; color: var(--muted); }
+  .ocr-raw summary { cursor: pointer; font-weight: 800; }
+  .ocr-raw div { margin-top: 3px; line-height: 1.45; word-break: break-all; }
+  .ocr-skip-head { font-size: 11px; font-weight: 800; color: var(--muted); padding: 8px 2px 6px; }
+
+  /* ---------- 모달 / 토스트 ---------- */
+  .modal { position: fixed; inset: 0; background: rgba(6, 18, 12, .82); display: none; z-index: 90; padding: 18px; }
+  .modal.on { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .modal img { max-width: 100%; max-height: 76vh; border-radius: 14px; object-fit: contain; }
+  .modal .cap { color: #eaf5ee; font-size: 12px; font-weight: 700; text-align: center; }
+  .modal .x { position: absolute; top: 14px; right: 16px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 18px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #15221a; color: #fff; padding: 10px 16px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 800; opacity: 0; pointer-events: none;
+    transition: .22s; z-index: 120; max-width: 88vw; text-align: center;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (prefers-color-scheme: dark) { .toast { background: #e9f6ee; color: #10201a; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">⛳</div>
+      <div>
+        <h1>골프 샷 분석</h1>
+        <div class="sub" id="brand-sub">임팩트비전 · 풀스윙 &amp; 어프로치</div>
+      </div>
+    </div>
+    <button class="unit-btn" id="btn-unit" title="속도 단위 바꾸기">속도 <b>m/s</b></button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="full">풀스윙</button>
+    <button class="tab" data-tab="approach">어프로치</button>
+    <button class="tab" data-tab="analysis">분석</button>
+    <button class="tab" data-tab="backup">백업</button>
+  </nav>
+
+  <!-- ================= 풀스윙 ================= -->
+  <section class="view on" id="view-full">
+    <div class="card ocr-card">
+      <div class="card-h"><h2>사진으로 한 번에 등록</h2><span class="hint">자동 인식 · 오프라인</span></div>
+      <p class="note">타석 화면 사진을 <b>여러 장</b> 고르면 숫자를 읽어 바로 저장합니다. 숫자가 없는 그래프 화면은 알아서 건너뜁니다.</p>
+      <button class="btn btn-primary ocr-pick" type="button">🖼️ 사진 여러 장 고르기</button>
+      <label class="ocr-toggle"><input type="checkbox" class="ocr-auto" checked> 고르면 확인 없이 바로 저장</label>
+      <label class="ocr-toggle"><input type="checkbox" class="ocr-cleanup" checked> 등록한 사진은 갤러리에서 정리 (휴지통으로 이동)</label>
+      <div class="ocr-status">사진을 고르면 진행 상황이 여기에 나옵니다.</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h"><h2>샷 입력</h2><span class="hint">기계 화면 그대로</span></div>
+        <div class="form">
+          <div class="field">
+            <label>날짜</label>
+            <input type="date" id="f-date">
+          </div>
+          <div class="field">
+            <label>클럽</label>
+            <select id="f-club"></select>
+          </div>
+
+          <div class="field">
+            <label>비거리 <span class="auto">자동</span></label>
+            <input type="number" id="f-total" step="0.1" inputmode="decimal" placeholder="176.1">
+          </div>
+          <div class="field">
+            <label>캐리</label>
+            <input type="number" id="f-carry" step="0.1" inputmode="decimal" placeholder="164.1">
+          </div>
+          <div class="field">
+            <label>런</label>
+            <input type="number" id="f-run" step="0.1" inputmode="decimal" placeholder="11.9">
+          </div>
+          <div class="field">
+            <label>스매시 팩터 <span class="auto" id="smash-auto">자동</span></label>
+            <input type="number" id="f-smash" step="0.01" inputmode="decimal" placeholder="볼÷헤드">
+          </div>
+
+          <div class="field">
+            <label>헤드스피드 <span class="sub" id="u-head">m/s</span></label>
+            <input type="number" id="f-head" step="0.1" inputmode="decimal" placeholder="37.3">
+          </div>
+          <div class="field">
+            <label>볼스피드 <span class="sub" id="u-ball">m/s</span></label>
+            <input type="number" id="f-ball" step="0.1" inputmode="decimal" placeholder="53.1">
+          </div>
+
+          <div class="field">
+            <label>발사각</label>
+            <input type="number" id="f-launch" step="0.1" inputmode="decimal" placeholder="14.5">
+          </div>
+          <div class="field">
+            <label>방향각</label>
+            <input type="text" id="f-direction" inputmode="text" placeholder="L3.5 / R0.9">
+          </div>
+
+          <div class="field">
+            <label>좌우거리</label>
+            <input type="text" id="f-offline" inputmode="text" placeholder="L36.8 / R9.4">
+          </div>
+          <div class="field">
+            <label>백스핀</label>
+            <input type="number" id="f-back" step="1" inputmode="numeric" placeholder="2267">
+          </div>
+
+          <div class="field">
+            <label>사이드스핀</label>
+            <input type="text" id="f-side" inputmode="text" placeholder="L835 / R133">
+          </div>
+          <div class="field">
+            <label>구질 <span class="sub">(선택)</span></label>
+            <select id="f-shape"></select>
+          </div>
+
+          <div class="field wide">
+            <label>메모</label>
+            <input type="text" id="f-note" placeholder="예: 임팩트 굿, 페이스 살짝 열림">
+          </div>
+
+          <div class="field wide">
+            <label>타석 화면 사진 <span class="sub">(선택)</span></label>
+            <div class="photo-box">
+              <button class="btn btn-line" id="btn-cam" type="button">📷 촬영</button>
+              <button class="btn btn-line" id="btn-gal" type="button">🖼️ 갤러리</button>
+            </div>
+            <div id="photo-slot"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btn-save-full">샷 저장</button>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-h"><h2>최근 5타</h2><span class="hint">기계 표와 같은 형식</span></div>
+          <div class="tbl-wrap" id="recent-full"></div>
+          <div class="chart-note">Distance·Carry 는 m, Ball.Spd 는 <span id="tbl-unit">m/s</span>, Direction 은 왼쪽 − / 오른쪽 + 입니다.</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>샷 기록</h2><span class="hint" id="count-full">0타</span></div>
+          <div id="list-full"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 어프로치 ================= -->
+  <section class="view" id="view-approach">
+    <div class="card ocr-card">
+      <div class="card-h"><h2>사진으로 한 번에 등록</h2><span class="hint">자동 인식 · 오프라인</span></div>
+      <p class="note">타석 화면 사진을 <b>여러 장</b> 고르면 숫자를 읽어 바로 저장합니다. 숫자가 없는 그래프 화면은 알아서 건너뜁니다.</p>
+      <button class="btn btn-primary ocr-pick" type="button">🖼️ 사진 여러 장 고르기</button>
+      <label class="ocr-toggle"><input type="checkbox" class="ocr-auto" checked> 고르면 확인 없이 바로 저장</label>
+      <label class="ocr-toggle"><input type="checkbox" class="ocr-cleanup" checked> 등록한 사진은 갤러리에서 정리 (휴지통으로 이동)</label>
+      <div class="ocr-status">사진을 고르면 진행 상황이 여기에 나옵니다.</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h"><h2>어프로치 입력</h2><span class="hint">웨지 컨트롤</span></div>
+        <div class="form">
+          <div class="field">
+            <label>날짜</label>
+            <input type="date" id="a-date">
+          </div>
+          <div class="field">
+            <label>클럽</label>
+            <select id="a-club"></select>
+          </div>
+
+          <div class="field wide">
+            <label>목표 거리 <span class="auto">거리변경</span></label>
+            <div class="chips" id="a-target-chips"></div>
+          </div>
+          <div class="field wide" style="margin-top:-2px">
+            <input type="number" id="a-target" step="1" inputmode="decimal" placeholder="50">
+          </div>
+
+          <div class="field wide">
+            <label>스윙 크기</label>
+            <div class="chips" id="a-swing-chips"></div>
+          </div>
+
+          <div class="field">
+            <label>비거리 <span class="auto">자동</span></label>
+            <input type="number" id="a-total" step="0.1" inputmode="decimal" placeholder="51.2">
+          </div>
+          <div class="field">
+            <label>캐리</label>
+            <input type="number" id="a-carry" step="0.1" inputmode="decimal" placeholder="48.6">
+          </div>
+          <div class="field">
+            <label>런</label>
+            <input type="number" id="a-run" step="0.1" inputmode="decimal" placeholder="2.6">
+          </div>
+          <div class="field">
+            <label>발사각 <span class="sub">(선택)</span></label>
+            <input type="number" id="a-launch" step="0.1" inputmode="decimal" placeholder="31.0">
+          </div>
+          <div class="field">
+            <label>헤드스피드 <span class="sub" id="u-ahead">m/s</span></label>
+            <input type="number" id="a-head" step="0.1" inputmode="decimal" placeholder="23.1">
+          </div>
+          <div class="field">
+            <label>볼스피드 <span class="sub" id="u-aball">m/s</span></label>
+            <input type="number" id="a-ball" step="0.1" inputmode="decimal" placeholder="28.4">
+          </div>
+
+          <div class="field">
+            <label>좌우거리</label>
+            <input type="text" id="a-offline" inputmode="text" placeholder="L2.4 / R1.1">
+          </div>
+          <div class="field">
+            <label>방향각</label>
+            <input type="text" id="a-direction" inputmode="text" placeholder="L1.0 / R0.5">
+          </div>
+          <div class="field">
+            <label>백스핀</label>
+            <input type="number" id="a-back" step="1" inputmode="numeric" placeholder="9200">
+          </div>
+          <div class="field">
+            <label>사이드스핀</label>
+            <input type="text" id="a-side" inputmode="text" placeholder="L120 / R80">
+          </div>
+
+          <div class="field wide">
+            <label>메모</label>
+            <input type="text" id="a-note" placeholder="예: 9시 그립, 핀 살짝 왼쪽">
+          </div>
+
+          <div class="field wide">
+            <label>타석 화면 사진 <span class="sub">(선택)</span></label>
+            <div class="photo-box">
+              <button class="btn btn-line" id="a-btn-cam" type="button">📷 촬영</button>
+              <button class="btn btn-line" id="a-btn-gal" type="button">🖼️ 갤러리</button>
+            </div>
+            <div id="a-photo-slot"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btn-save-approach">어프로치 저장</button>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-h"><h2>최근 5타</h2><span class="hint">장타 모드와 같은 형식</span></div>
+          <div class="tbl-wrap" id="recent-approach"></div>
+          <div class="chart-note">러프·웨지도 기계처럼 Club · Distance · Carry · Ball.Spd · Angle · Direction 을 그대로 보여 주고, 어프로치에서 중요한 <b>목표</b>를 끝에 붙였습니다.</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>어프로치 기록</h2><span class="hint" id="count-approach">0타</span></div>
+          <div id="list-approach"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 분석 ================= -->
+  <section class="view" id="view-analysis">
+    <div class="card">
+      <div class="mode-row">
+        <div class="chips" id="ana-mode">
+          <button class="chip on" data-mode="full">풀스윙 분석</button>
+          <button class="chip" data-mode="approach">어프로치 분석</button>
+        </div>
+        <span class="hint" id="ana-count"></span>
+      </div>
+      <p class="sec-title">클럽별로 모아 보기</p>
+      <div class="filter-row" id="ana-clubs"></div>
+      <div style="height:11px"></div>
+      <div class="kpis" id="ana-kpis"></div>
+      <div class="diag" id="ana-diag"></div>
+      <div class="chart-note" style="margin-top:8px">※ 적정 범위(스매시·발사각·백스핀)는 트랙맨·한국 아마추어 기준표 값입니다. 임팩트비전 시뮬레이터는 같은 샷도 백스핀이 더 낮게 표시될 수 있습니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>탄도 (거리 × 높이)</h2><span class="hint" id="traj-scale">0~300m</span></div>
+      <div id="traj"></div>
+      <div class="chart-legend" id="traj-legend"></div>
+      <div class="chart-note">높이는 발사각·캐리로 추정한 값(≈0.55 × 캐리 × tan 발사각)입니다. 기계에는 높이 항목이 없습니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>좌우 탄착 분포</h2><span class="hint" id="disp-scale">0~300m</span></div>
+      <div id="disp"></div>
+      <div class="chart-note">위쪽이 멀리, 가운데 점선이 목표 라인입니다. 점 하나가 한 타입니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>클럽별 평균 비교</h2><span class="hint" id="cmp-count"></span></div>
+      <div id="club-bars"></div>
+    </div>
+
+    <div class="card" id="approach-extra" style="display:none">
+      <div class="card-h"><h2>어프로치 상세</h2><span class="hint">스윙 크기 · 목표 거리</span></div>
+      <p class="sec-title">스윙 크기별 평균</p>
+      <div class="tbl-wrap" id="swing-table"></div>
+      <p class="sec-title" style="margin-top:12px">목표 거리별 안착률</p>
+      <div class="tbl-wrap" id="target-table"></div>
+    </div>
+  </section>
+
+  <!-- ================= 백업 ================= -->
+  <section class="view" id="view-backup">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-h"><h2>JSON 내보내기</h2><span class="hint">백업</span></div>
+        <p class="note">샷·어프로치 기록과 첨부 사진을 한 파일로 저장합니다. 나중에 그대로 불러오면 됩니다.</p>
+        <textarea class="json" id="json-out" readonly></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-save-json">파일로 저장</button>
+          <button class="btn btn-soft" id="btn-share-json">공유하기</button>
+        </div>
+        <button class="btn btn-line" id="btn-copy-json">JSON 복사</button>
+        <div class="chart-note" id="save-hint"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>JSON 불러오기</h2><span class="hint">복원 · 합치기</span></div>
+        <p class="note">백업 파일을 고르거나 JSON 텍스트를 붙여넣으세요. 같은 id 는 한 번만 들어갑니다.</p>
+        <div class="field">
+          <label>백업 파일</label>
+          <input type="file" id="json-file" accept=".json,application/json">
+        </div>
+        <div class="field" style="margin-top:8px">
+          <label>또는 JSON 붙여넣기</label>
+          <textarea class="json" id="json-in" placeholder='{"version":2,"shots":[...],"approaches":[...]}'></textarea>
+        </div>
+        <button class="btn btn-primary" id="btn-import">불러오기</button>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>데이터 관리</h2></div>
+        <p class="note">예시 데이터는 임팩트비전 드라이버 실측 8타와 어프로치 예시 6타입니다. 언제든 지울 수 있습니다.</p>
+        <button class="btn btn-line" id="btn-sample">예시 데이터 넣기</button>
+        <button class="btn btn-line" id="btn-sample-del">예시 데이터만 지우기</button>
+        <button class="btn btn-danger" id="btn-clear-all">모든 기록 지우기</button>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>앱 정보</h2></div>
+        <div class="info-row"><span>버전</span><span id="info-version">1.0.0</span></div>
+        <div class="info-row"><span>저장 위치</span><span id="info-store">이 기기 안 (localStorage)</span></div>
+        <div class="info-row"><span>사진 OCR</span><span id="info-ocr">앱에서 동작(오프라인)</span></div>
+        <div class="info-row"><span>기록</span><span id="info-count">풀스윙 0 · 어프로치 0</span></div>
+        <div class="chart-note">이 앱은 네트워크를 쓰지 않습니다. 기록은 기기 밖으로 나가지 않습니다.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal">
+  <button class="x" id="modal-x">✕</button>
+  <img id="modal-img" alt="">
+  <div class="cap" id="modal-cap"></div>
+</div>
+<div class="sheet" id="ocr-sheet">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <b id="ocr-sheet-title">인식 결과</b>
+      <button class="sheet-x" id="ocr-sheet-x" type="button">✕</button>
+    </div>
+    <div class="sheet-body" id="ocr-sheet-body"></div>
+    <div class="sheet-foot">
+      <button class="btn btn-line" id="ocr-sheet-close" type="button">닫기</button>
+      <button class="btn btn-primary" id="ocr-sheet-save" type="button">저장</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===================== 기본 상수 ===================== */
+  const APP_VERSION = '1.0.3';
+  const STORE_KEY = 'golf.analyzer.doc.v2';
+  const MAX_PHOTOS = 30;
+  const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
+
+  const CLUBS = [
+    { id: 'DR', name: '드라이버', table: 'Dr',  smash: [1.45, 1.50], warn: 1.42, launch: [10, 15], spin: [2000, 2700] },
+    { id: '3W', name: '3번 우드', table: '3W',  smash: [1.42, 1.48], warn: 1.40, launch: [11, 16], spin: [2800, 3800] },
+    { id: '5W', name: '5번 우드', table: '5W',  smash: [1.40, 1.46], warn: 1.38, launch: [12, 17], spin: [3200, 4200] },
+    { id: 'UT', name: '유틸리티', table: 'UT',  smash: [1.40, 1.45], warn: 1.38, launch: [14, 19], spin: [3500, 4800] },
+    { id: '2U', name: '2번 유틸', table: '2U',  smash: [1.40, 1.45], warn: 1.38, launch: [13, 18], spin: [3400, 4600] },
+    { id: '3U', name: '3번 유틸', table: '3U',  smash: [1.40, 1.45], warn: 1.38, launch: [14, 19], spin: [3500, 4800] },
+    { id: '4U', name: '4번 유틸', table: '4U',  smash: [1.40, 1.45], warn: 1.38, launch: [14, 19], spin: [3600, 4900] },
+    { id: '5U', name: '5번 유틸', table: '5U',  smash: [1.38, 1.44], warn: 1.36, launch: [15, 20], spin: [3800, 5100] },
+    { id: '5I', name: '5번 아이언', table: '5I', smash: [1.36, 1.41], warn: 1.32, launch: [12, 17], spin: [4300, 5500] },
+    { id: '6I', name: '6번 아이언', table: '6I', smash: [1.34, 1.39], warn: 1.30, launch: [14, 19], spin: [4800, 6200] },
+    { id: '7I', name: '7번 아이언', table: '7I', smash: [1.33, 1.37], warn: 1.28, launch: [16, 20], spin: [5500, 7100] },
+    { id: '8I', name: '8번 아이언', table: '8I', smash: [1.29, 1.34], warn: 1.24, launch: [18, 23], spin: [6400, 8100] },
+    { id: '9I', name: '9번 아이언', table: '9I', smash: [1.25, 1.30], warn: 1.20, launch: [20, 26], spin: [7200, 8800] },
+    { id: 'PW', name: '피칭 (PW)', table: 'PW', smash: [1.22, 1.30], warn: 1.18, launch: [23, 29], spin: [8000, 9500] },
+    { id: 'AW', name: '어프로치 (AW)', table: 'AW', smash: [1.20, 1.28], warn: 1.16, launch: [24, 30], spin: [8000, 9500] },
+    { id: '50', name: '50° 웨지', table: '50°', smash: [1.18, 1.28], warn: 1.14, launch: [25, 32], spin: [8200, 10000] },
+    { id: '52', name: '52° 웨지', table: '52°', smash: [1.15, 1.26], warn: 1.10, launch: [27, 34], spin: [8500, 10500] },
+    { id: '56', name: '56° 웨지', table: '56°', smash: [1.10, 1.24], warn: 1.05, launch: [30, 38], spin: [9000, 11500] },
+    { id: 'SW', name: 'SW 샌드웨지', table: 'SW', smash: [1.10, 1.24], warn: 1.05, launch: [30, 38], spin: [9000, 11500] },
+    { id: '60', name: '60° 웨지', table: '60°', smash: [1.05, 1.20], warn: 1.00, launch: [32, 40], spin: [9500, 12000] }
+  ];
+  const CLUB = {};
+  CLUBS.forEach(function (c) { CLUB[c.id] = c; });
+  const APPROACH_CLUBS = ['PW', 'AW', '50', '52', '56', 'SW', '60'];
+  const SHAPES = ['스트레이트', '드로우', '페이드', '훅', '슬라이스', '푸시', '풀'];
+  const SWINGS = ['7시', '8시', '9시', '풀'];
+  const TARGETS = [20, 30, 40, 50, 70, 100];
+  const PALETTE = ['#137a52', '#2f9e6b', '#0e7490', '#b45309', '#7c3aed', '#be123c',
+                   '#0f766e', '#a16207', '#0369a1', '#9333ea', '#c2410c', '#15803d',
+                   '#4d7c0f', '#0d9488'];
+  const MPS_TO_MPH = 2.2369362920544;
+
+  /* ===================== 작은 도구 ===================== */
+  const $ = function (id) { return document.getElementById(id); };
+  const round1 = function (v) { return Math.round(v * 10) / 10; };
+  const round2 = function (v) { return Math.round(v * 100) / 100; };
+  const isNum = function (v) { return v !== null && v !== undefined && v !== '' && isFinite(v); };
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function uid() {
+    return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  function todayIso() {
+    const d = new Date();
+    const p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function mean(arr) {
+    const v = arr.filter(isNum);
+    if (!v.length) return null;
+    return v.reduce(function (a, b) { return a + b; }, 0) / v.length;
+  }
+  function stdDev(arr) {
+    const v = arr.filter(isNum);
+    if (!v.length) return null;
+    const m = v.reduce(function (a, b) { return a + b; }, 0) / v.length;
+    return Math.sqrt(v.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / v.length);
+  }
+  function toMps(displayValue) {
+    if (!isNum(displayValue)) return null;
+    return doc.settings.speedUnit === 'mph' ? displayValue / MPS_TO_MPH : displayValue;
+  }
+  function speedValue(mps) {
+    if (!isNum(mps)) return null;
+    return doc.settings.speedUnit === 'mph' ? mps * MPS_TO_MPH : mps;
+  }
+
+  /* L/R·좌/우 표기와 마이너스 부호를 모두 받아 숫자로 (왼쪽 = 음수). */
+  function parseLR(raw) {
+    if (raw === null || raw === undefined) return null;
+    let s = String(raw).trim().replace(/\s+/g, '');
+    if (!s) return null;
+    let sign = 1;
+    if (/^[Ll]/.test(s)) { sign = -1; s = s.slice(1); }
+    else if (/^[Rr]/.test(s)) { sign = 1; s = s.slice(1); }
+    else if (/^좌/.test(s)) { sign = -1; s = s.slice(1); }
+    else if (/^우/.test(s)) { sign = 1; s = s.slice(1); }
+    s = s.replace(/[^0-9.+\-]/g, '');
+    if (!s || s === '-' || s === '+' || s === '.') return null;
+    const n = Number(s);
+    if (!isFinite(n)) return null;
+    return sign < 0 ? -Math.abs(n) : n;
+  }
+  function fmtLR(v, unit, digits) {
+    if (!isNum(v)) return '-';
+    const d = digits === undefined ? 1 : digits;
+    const a = Math.abs(v).toFixed(d);
+    return (Number(a) === 0 ? '' : (v < 0 ? 'L' : 'R')) + a + (unit || '');
+  }
+  function fmtDist(v, digits) {
+    if (!isNum(v)) return '-';
+    return Number(v).toFixed(digits === undefined ? 1 : digits);
+  }
+  function fmtSpeed(mps, digits) {
+    const v = speedValue(mps);
+    if (!isNum(v)) return '-';
+    return v.toFixed(digits === undefined ? 1 : digits);
+  }
+  function unitLabel() { return doc.settings.speedUnit === 'mph' ? 'mph' : 'm/s'; }
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('on'); }, 2100);
+  }
+
+  /* ===================== 저장 문서 ===================== */
+  function emptyDoc() {
+    return {
+      version: 2,
+      app: 'golf-shot-analyzer',
+      updatedAt: new Date().toISOString(),
+      settings: { speedUnit: 'ms', lastClub: 'DR', ocrAuto: true, ocrCleanup: true },
+      shots: [],
+      approaches: []
+    };
+  }
+
+  function normalizeDoc(raw) {
+    const d = emptyDoc();
+    if (!raw || typeof raw !== 'object') return d;
+    d.updatedAt = raw.updatedAt || d.updatedAt;
+    if (raw.settings && typeof raw.settings === 'object') {
+      d.settings.speedUnit = raw.settings.speedUnit === 'mph' ? 'mph' : 'ms';
+      d.settings.lastClub = raw.settings.lastClub || 'DR';
+      d.settings.ocrAuto = raw.settings.ocrAuto !== false;
+      d.settings.ocrCleanup = raw.settings.ocrCleanup !== false;
+    }
+    d.shots = Array.isArray(raw.shots) ? raw.shots.filter(Boolean).map(normalizeRecord) : [];
+    d.approaches = Array.isArray(raw.approaches) ? raw.approaches.filter(Boolean).map(normalizeRecord) : [];
+    return d;
+  }
+
+  /** 앱이 모르는 클럽 id 를 안전한 값으로 바꿉니다(유틸 번호 → UT, 나머지는 기본 클럽). */
+  function safeClubId(id, fallback) {
+    const s = typeof id === 'string' ? id.toUpperCase() : '';
+    if (/^[1-7]U$/.test(s)) return 'UT';
+    return fallback;
+  }
+
+  function normalizeRecord(r) {
+    const o = Object.assign({}, r);
+    o.id = o.id ? String(o.id) : uid();
+    o.date = o.date || todayIso();
+    if (!CLUB[o.club]) o.club = safeClubId(o.club, r.kind === 'approach' ? 'PW' : 'DR');
+    // 사진은 data URL 만 미리보기로 쓴다(백업 파일에 파일 이름만 있을 수 있음).
+    if (typeof o.photo !== 'string' || o.photo.indexOf('data:image') !== 0) {
+      if (o.photo) o.sourcePhoto = o.sourcePhoto || o.photo;
+      o.photo = null;
+    }
+    ['carry', 'run', 'total', 'headSpeed', 'ballSpeed', 'launchAngle', 'offline',
+      'direction', 'backSpin', 'sideSpin', 'target'].forEach(function (k) {
+      o[k] = isNum(o[k]) ? Number(o[k]) : null;
+    });
+    o.smashFactor = isNum(o.smashFactor) ? Number(o.smashFactor)
+      : (isNum(o.ballSpeed) && isNum(o.headSpeed) && o.headSpeed > 0 ? round2(o.ballSpeed / o.headSpeed) : null);
+    if (o.total === null) o.total = resolveTotals(o.carry, o.run, null).total;
+    if (o.run === null && isNum(o.carry) && isNum(o.total)) o.run = round1(Math.max(0, o.total - o.carry));
+    return o;
+  }
+
+  function resolveTotals(carry, run, total) {
+    let c = isNum(carry) ? round1(carry) : null;
+    let r = isNum(run) ? round1(run) : null;
+    let t = isNum(total) ? round1(total) : null;
+    if (t === null && c !== null && r !== null) t = round1(c + r);
+    else if (r === null && c !== null && t !== null) r = round1(Math.max(0, t - c));
+    else if (c === null && t !== null && r !== null) c = round1(Math.max(0, t - r));
+    else if (t === null && c !== null) t = c;
+    return { carry: c, run: r, total: t };
+  }
+
+  function loadDoc() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return emptyDoc();
+      return normalizeDoc(JSON.parse(raw));
+    } catch (e) {
+      return emptyDoc();
+    }
+  }
+
+  let doc = loadDoc();
+
+  function photoCount() {
+    return doc.shots.filter(function (s) { return !!s.photo; }).length +
+           doc.approaches.filter(function (s) { return !!s.photo; }).length;
+  }
+
+  function dropOldestPhotos(n) {
+    const withPhoto = doc.shots.concat(doc.approaches)
+      .filter(function (s) { return !!s.photo; })
+      .sort(function (a, b) { return String(a.createdAt || '').localeCompare(String(b.createdAt || '')); });
+    let removed = 0;
+    for (let i = 0; i < withPhoto.length && removed < n; i++) {
+      withPhoto[i].photo = null;
+      removed++;
+    }
+    return removed;
+  }
+
+  function persist() {
+    doc.updatedAt = new Date().toISOString();
+    let removed = 0;
+    while (photoCount() > MAX_PHOTOS) {
+      const n = dropOldestPhotos(1);
+      if (!n) break;
+      removed += n;
+    }
+    while (true) {
+      try {
+        const text = JSON.stringify(doc);
+        if (text.length > MAX_PHOTO_BYTES) {
+          const n = dropOldestPhotos(1);
+          if (!n) break;
+          removed += n;
+          continue;
+        }
+        localStorage.setItem(STORE_KEY, text);
+        if (removed) toast('저장 공간을 위해 오래된 사진 ' + removed + '장을 정리했어요');
+        return true;
+      } catch (e) {
+        const n = dropOldestPhotos(1);
+        if (!n) {
+          toast('저장 공간이 부족해요. JSON 으로 백업한 뒤 기록을 지워 주세요.');
+          return false;
+        }
+        removed += n;
+      }
+    }
+    return false;
+  }
+
+  /* ===================== 탭 ===================== */
+  let currentTab = 'full';
+  function switchTab(name) {
+    currentTab = name;
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.tab === name);
+    });
+    document.querySelectorAll('.view').forEach(function (v) {
+      v.classList.toggle('on', v.id === 'view-' + name);
+    });
+    if (name === 'analysis') renderAnalysis();
+    if (name === 'backup') renderBackup();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('tabs').addEventListener('click', function (e) {
+    const b = e.target.closest('.tab');
+    if (b) switchTab(b.dataset.tab);
+  });
+
+  /* ===================== 폼 준비 ===================== */
+  function fillSelect(sel, ids, selected) {
+    sel.innerHTML = ids.map(function (id) {
+      const c = CLUB[id];
+      return '<option value="' + id + '"' + (id === selected ? ' selected' : '') + '>' +
+        escapeHtml(c.name) + '</option>';
+    }).join('');
+  }
+  fillSelect($('f-club'), CLUBS.map(function (c) { return c.id; }), 'DR');
+  fillSelect($('a-club'), APPROACH_CLUBS, 'PW');
+  $('f-shape').innerHTML = SHAPES.map(function (s) {
+    return '<option>' + s + '</option>';
+  }).join('');
+
+  let selectedShape = '스트레이트';
+  let selectedSwing = '9시';
+  let pendingPhoto = null;
+  let pendingRequest = null;
+
+  function chipsHtml(values, current, cls) {
+    return values.map(function (v) {
+      return '<button type="button" class="chip' + (cls ? ' ' + cls : '') +
+        (v === current ? ' on' : '') + '" data-v="' + escapeHtml(v) + '">' + escapeHtml(v) + '</button>';
+    }).join('');
+  }
+  $('a-target-chips').innerHTML = TARGETS.map(function (t) {
+    return '<button type="button" class="chip mini" data-target="' + t + '">' + t + 'm</button>';
+  }).join('');
+  $('a-swing-chips').innerHTML = chipsHtml(SWINGS, selectedSwing);
+
+  $('a-target-chips').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-target]');
+    if (!b) return;
+    $('a-target').value = b.dataset.target;
+    markTargetChip(b.dataset.target);
+  });
+  function markTargetChip(v) {
+    $('a-target-chips').querySelectorAll('.chip').forEach(function (c) {
+      c.classList.toggle('on', String(c.dataset.target) === String(v));
+    });
+  }
+  $('a-swing-chips').addEventListener('click', function (e) {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    selectedSwing = b.dataset.v;
+    $('a-swing-chips').querySelectorAll('.chip').forEach(function (c) {
+      c.classList.toggle('on', c.dataset.v === selectedSwing);
+    });
+  });
+  $('a-target').addEventListener('input', function () { markTargetChip(this.value); });
+
+  /* ===================== 속도 단위 ===================== */
+  $('btn-unit').addEventListener('click', function () {
+    doc.settings.speedUnit = doc.settings.speedUnit === 'mph' ? 'ms' : 'mph';
+    persist();
+    applyUnitLabels();
+    renderFull();
+    renderApproach();
+    if (currentTab === 'analysis') renderAnalysis();
+    renderBackup();
+  });
+  function applyUnitLabels() {
+    const u = unitLabel();
+    $('btn-unit').innerHTML = '속도 <b>' + u + '</b>';
+    $('u-head').textContent = u;
+    $('u-ball').textContent = u;
+    $('u-ahead').textContent = u;
+    $('u-aball').textContent = u;
+    $('tbl-unit').textContent = u;
+  }
+
+  /* ===================== 자동 계산 ===================== */
+  function updateFullAuto() {
+    const carry = parseLR($('f-carry').value);
+    const run = parseLR($('f-run').value);
+    const totalEl = $('f-total');
+    if (isNum(carry) && isNum(run) && totalEl.dataset.manual !== '1' && totalEl.value === '') {
+      totalEl.value = round1(carry + run);
+    }
+    if (isNum(carry) && isNum(totalEl.value) && $('f-run').value === '' && run === null) {
+      const t = Number(totalEl.value);
+      if (isNum(t) && t >= carry) $('f-run').value = round1(t - carry);
+    }
+    const head = toMps(parseLR($('f-head').value));
+    const ball = toMps(parseLR($('f-ball').value));
+    const tag = $('smash-auto');
+    const smashEl = $('f-smash');
+    if (isNum(head) && isNum(ball) && head > 0) {
+      const s = round2(ball / head);
+      tag.textContent = '자동 ' + s.toFixed(2);
+      if (!smashEl.value && smashEl.dataset.manual !== '1') smashEl.value = s.toFixed(2);
+    } else {
+      tag.textContent = '자동';
+    }
+  }
+  ['f-carry', 'f-run', 'f-head', 'f-ball'].forEach(function (id) {
+    $(id).addEventListener('input', updateFullAuto);
+  });
+  $('f-total').addEventListener('input', function () {
+    this.dataset.manual = this.value ? '1' : '';
+    updateFullAuto();
+  });
+  $('f-smash').addEventListener('input', function () {
+    this.dataset.manual = this.value ? '1' : '';
+  });
+
+  function updateApproachAuto() {
+    const carry = parseLR($('a-carry').value);
+    const run = parseLR($('a-run').value);
+    const totalEl = $('a-total');
+    if (isNum(carry) && isNum(run) && totalEl.value === '' && totalEl.dataset.manual !== '1') {
+      totalEl.value = round1(carry + run);
+    }
+    if (isNum(carry) && isNum(totalEl.value) && $('a-run').value === '') {
+      const t = Number(totalEl.value);
+      if (isNum(t) && t >= carry) $('a-run').value = round1(t - carry);
+    }
+  }
+  ['a-carry', 'a-run'].forEach(function (id) { $(id).addEventListener('input', updateApproachAuto); });
+  $('a-total').addEventListener('input', function () {
+    this.dataset.manual = this.value ? '1' : '';
+    updateApproachAuto();
+  });
+
+  /* ===================== 사진 ===================== */
+  function renderPhotoSlot(slotId) {
+    const slot = $(slotId);
+    if (!pendingPhoto) {
+      slot.innerHTML = '<div class="photo-empty">사진을 고르면 여기에 미리보기가 나옵니다.</div>';
+      return;
+    }
+    slot.innerHTML = '<div class="photo-preview"><img src="' + pendingPhoto.dataUrl + '" alt="첨부 사진">' +
+      '<button class="rm" type="button" id="' + slotId + '-rm">✕</button></div>';
+    const rm = $(slotId + '-rm');
+    if (rm) rm.addEventListener('click', function () { pendingPhoto = null; renderPhotoSlot(slotId); });
+  }
+
+  function shrinkFile(file) {
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = function () {
+        const maxSide = 900;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.6), width: w, height: h });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('이미지를 읽지 못했어요')); };
+      img.src = url;
+    });
+  }
+
+  function pickPhotoWeb(source, slotId) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    if (source === 'camera') input.setAttribute('capture', 'environment');
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    input.addEventListener('change', function () {
+      const file = input.files && input.files[0];
+      document.body.removeChild(input);
+      if (!file) return;
+      shrinkFile(file).then(function (out) {
+        pendingPhoto = { dataUrl: out.dataUrl, width: out.width, height: out.height, source: source };
+        renderPhotoSlot(slotId);
+        toast('사진을 첨부했어요');
+      }).catch(function () { toast('사진을 불러오지 못했어요'); });
+    });
+    input.click();
+  }
+
+  function pickPhoto(source, slotId) {
+    if (window.GolfAndroid && window.GolfAndroid.pickPhoto) {
+      const reqId = 'p' + Date.now().toString(36);
+      pendingRequest = { id: reqId, slot: slotId };
+      try {
+        window.GolfAndroid.pickPhoto(reqId, source);
+      } catch (e) {
+        pendingRequest = null;
+        toast('사진을 열지 못했어요');
+      }
+      return;
+    }
+    pickPhotoWeb(source, slotId);
+  }
+
+  window.__onPhotoResult = function (payload) {
+    if (!payload || !pendingRequest || payload.requestId !== pendingRequest.id) return;
+    const slot = pendingRequest.slot;
+    pendingRequest = null;
+    pendingPhoto = {
+      dataUrl: payload.dataUrl,
+      width: payload.width,
+      height: payload.height,
+      source: payload.source || 'gallery'
+    };
+    renderPhotoSlot(slot);
+    toast('사진을 첨부했어요');
+  };
+  window.__onPhotoCancel = function (requestId, message) {
+    if (pendingRequest && requestId && pendingRequest.id !== requestId) return;
+    pendingRequest = null;
+    toast(message || '사진 첨부를 취소했어요');
+  };
+
+  $('btn-cam').addEventListener('click', function () { pickPhoto('camera', 'photo-slot'); });
+  $('btn-gal').addEventListener('click', function () { pickPhoto('gallery', 'photo-slot'); });
+  $('a-btn-cam').addEventListener('click', function () { pickPhoto('camera', 'a-photo-slot'); });
+  $('a-btn-gal').addEventListener('click', function () { pickPhoto('gallery', 'a-photo-slot'); });
+
+  /* ===================== 저장 ===================== */
+  function readCommon(prefix) {
+    return {
+      date: $(prefix + 'date').value || todayIso(),
+      carry: parseLR($(prefix + 'carry').value),
+      run: parseLR($(prefix + 'run').value),
+      total: parseLR($(prefix + 'total').value),
+      offline: parseLR($(prefix + 'offline').value),
+      direction: parseLR($(prefix + 'direction').value),
+      backSpin: parseLR($(prefix + 'back').value),
+      sideSpin: parseLR($(prefix + 'side').value),
+      launchAngle: parseLR($(prefix + 'launch') ? $(prefix + 'launch').value : null),
+      note: ($(prefix + 'note').value || '').trim()
+    };
+  }
+
+  $('btn-save-full').addEventListener('click', function () {
+    const f = readCommon('f-');
+    const headSpeed = toMps(parseLR($('f-head').value));
+    const ballSpeed = toMps(parseLR($('f-ball').value));
+    const totals = resolveTotals(f.carry, f.run, f.total);
+    if (!isNum(totals.total) && !isNum(ballSpeed) && !isNum(headSpeed)) {
+      toast('비거리·캐리·볼스피드 중 하나는 입력해 주세요');
+      return;
+    }
+    let smash = parseLR($('f-smash').value);
+    if (!isNum(smash) && isNum(ballSpeed) && isNum(headSpeed) && headSpeed > 0) {
+      smash = round2(ballSpeed / headSpeed);
+    }
+    const rec = {
+      id: uid(),
+      kind: 'full',
+      date: f.date,
+      club: $('f-club').value,
+      carry: totals.carry,
+      run: totals.run,
+      total: totals.total,
+      headSpeed: headSpeed,
+      ballSpeed: ballSpeed,
+      smashFactor: isNum(smash) ? round3(smash) : null,
+      launchAngle: f.launchAngle,
+      offline: f.offline,
+      direction: f.direction,
+      backSpin: f.backSpin,
+      sideSpin: f.sideSpin,
+      shape: $('f-shape').value || '스트레이트',
+      note: f.note,
+      photo: pendingPhoto ? pendingPhoto.dataUrl : null,
+      photoSource: pendingPhoto ? pendingPhoto.source : null,
+      sample: false,
+      createdAt: new Date().toISOString()
+    };
+    doc.shots.unshift(rec);
+    doc.settings.lastClub = rec.club;
+    if (persist()) {
+      clearFullForm();
+      renderFull();
+      toast('샷을 저장했어요 · ' + CLUB[rec.club].name + ' ' + fmtDist(rec.total) + 'm');
+    }
+  });
+
+  function round3(v) { return Math.round(v * 1000) / 1000; }
+
+  $('btn-save-approach').addEventListener('click', function () {
+    const f = readCommon('a-');
+    const target = parseLR($('a-target').value);
+    const totals = resolveTotals(f.carry, f.run, f.total);
+    if (!isNum(target)) { toast('목표 거리를 입력해 주세요'); return; }
+    if (!isNum(totals.total)) { toast('캐리나 비거리를 입력해 주세요'); return; }
+    const aHead = toMps(parseLR($('a-head').value));
+    const aBall = toMps(parseLR($('a-ball').value));
+    const rec = {
+      id: uid(),
+      kind: 'approach',
+      date: f.date,
+      club: $('a-club').value,
+      target: target,
+      swing: selectedSwing,
+      carry: totals.carry,
+      run: totals.run,
+      total: totals.total,
+      headSpeed: aHead,
+      ballSpeed: aBall,
+      smashFactor: isNum(aHead) && isNum(aBall) && aHead > 0 ? round3(aBall / aHead) : null,
+      launchAngle: f.launchAngle,
+      offline: f.offline,
+      direction: f.direction,
+      backSpin: f.backSpin,
+      sideSpin: f.sideSpin,
+      note: f.note,
+      photo: pendingPhoto ? pendingPhoto.dataUrl : null,
+      photoSource: pendingPhoto ? pendingPhoto.source : null,
+      sample: false,
+      createdAt: new Date().toISOString()
+    };
+    doc.approaches.unshift(rec);    if (persist()) {
+      clearApproachForm();
+      renderApproach();
+      toast('어프로치를 저장했어요 · ' + target + 'm 목표 ' + fmtDist(rec.total) + 'm');
+    }
+  });
+
+  function clearFullForm() {
+    ['f-carry', 'f-run', 'f-total', 'f-head', 'f-ball', 'f-smash', 'f-launch',
+      'f-direction', 'f-offline', 'f-back', 'f-side', 'f-note'].forEach(function (id) {
+      const el = $(id);
+      el.value = '';
+      delete el.dataset.manual;
+    });
+    $('f-shape').value = '스트레이트';
+    $('smash-auto').textContent = '자동';
+    pendingPhoto = null;
+    renderPhotoSlot('photo-slot');
+    updateFullAuto();
+  }
+
+  function clearApproachForm() {
+    ['a-carry', 'a-run', 'a-total', 'a-launch', 'a-head', 'a-ball', 'a-direction', 'a-offline',
+      'a-back', 'a-side', 'a-note'].forEach(function (id) {
+      const el = $(id);
+      el.value = '';
+      delete el.dataset.manual;
+    });
+    pendingPhoto = null;
+    renderPhotoSlot('a-photo-slot');
+  }
+
+  /* ===================== 목록 ===================== */
+  let delConfirm = null;
+
+  function recDistance(r) {
+    if (isNum(r.total)) return r.total;
+    if (isNum(r.carry) && isNum(r.run)) return round1(r.carry + r.run);
+    return isNum(r.carry) ? r.carry : null;
+  }
+  function recCarry(r) { return isNum(r.carry) ? r.carry : null; }
+
+  function deleteButton(id, kind) {
+    const confirming = delConfirm === id;
+    return '<button class="del' + (confirming ? ' confirm' : '') +
+      '" data-del="' + id + '" data-kind="' + kind + '">' + (confirming ? '삭제 확인' : '삭제') + '</button>';
+  }
+
+  function bindDeletes(root) {
+    root.querySelectorAll('[data-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = btn.dataset.del;
+        const kind = btn.dataset.kind;
+        if (delConfirm !== id) { delConfirm = id; renderAll(); return; }
+        if (kind === 'full') doc.shots = doc.shots.filter(function (s) { return s.id !== id; });
+        else doc.approaches = doc.approaches.filter(function (s) { return s.id !== id; });
+        delConfirm = null;
+        persist();
+        renderAll();
+        toast('삭제했어요');
+      });
+    });
+  }
+
+  function renderRecent(kind) {
+    const list = (kind === 'full' ? doc.shots : doc.approaches).slice(0, 5);
+    const el = $(kind === 'full' ? 'recent-full' : 'recent-approach');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">아직 기록이 없어요.<br>기계 화면 값을 <b>샷 입력</b>에 넣어 주세요.</div>';
+      return;
+    }
+    const rows = list.map(function (r) {
+      const c = CLUB[r.club];
+      const ball = isNum(r.ballSpeed) ? Math.floor(speedValue(r.ballSpeed) + 1e-9) : '-';
+      const targetCell = kind === 'approach'
+        ? '<td>' + (isNum(r.target) ? Math.round(r.target) + 'm' : '-') + '</td>'
+        : '';
+      return '<tr><td class="club">' + escapeHtml(c.table) + '</td>' +
+        '<td>' + fmtDist(recDistance(r)) + 'm</td>' +
+        '<td>' + fmtDist(recCarry(r)) + 'm</td>' +
+        '<td>' + ball + '</td>' +
+        '<td>' + (isNum(r.launchAngle) ? r.launchAngle.toFixed(1) + '°' : '-') + '</td>' +
+        '<td>' + (isNum(r.direction) ? (r.direction > 0 ? '+' : '') + r.direction.toFixed(1) + '°' : '-') + '</td>' +
+        targetCell + '</tr>';
+    }).join('');
+    el.innerHTML = '<table class="tbl"><thead><tr>' +
+      '<th>Club</th><th>Distance</th><th>Carry</th><th>Ball.Spd</th><th>Angle</th><th>Direction</th>' +
+      (kind === 'approach' ? '<th>목표</th>' : '') +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function fullTags(r) {
+    const t = [];
+    t.push('<span class="tag">캐리 <b>' + fmtDist(r.carry) + '</b>m</span>');
+    if (isNum(r.run)) t.push('<span class="tag">런 <b>' + fmtDist(r.run) + '</b>m</span>');
+    if (isNum(r.headSpeed)) t.push('<span class="tag">헤드 <b>' + fmtSpeed(r.headSpeed) + '</b>' + unitLabel() + '</span>');
+    if (isNum(r.ballSpeed)) t.push('<span class="tag">볼 <b>' + fmtSpeed(r.ballSpeed) + '</b>' + unitLabel() + '</span>');
+    if (isNum(r.smashFactor)) t.push('<span class="tag">스매시 <b>' + r.smashFactor.toFixed(2) + '</b></span>');
+    if (isNum(r.launchAngle)) t.push('<span class="tag">발사 <b>' + r.launchAngle.toFixed(1) + '</b>°</span>');
+    if (isNum(r.direction)) t.push('<span class="tag">방향 <b>' + fmtLR(r.direction, '°', 1) + '</b></span>');
+    if (isNum(r.offline)) t.push('<span class="tag">좌우 <b>' + fmtLR(r.offline, 'm', 1) + '</b></span>');
+    if (isNum(r.backSpin)) t.push('<span class="tag">백스핀 <b>' + Math.round(r.backSpin).toLocaleString() + '</b>rpm</span>');
+    if (isNum(r.sideSpin)) t.push('<span class="tag">사이드 <b>' + fmtLR(r.sideSpin, '', 0) + '</b></span>');
+    return t.join('');
+  }
+
+  function approachTags(r) {
+    const t = [];
+    if (isNum(r.target)) t.push('<span class="tag">목표 <b>' + fmtDist(r.target, 0) + '</b>m</span>');
+    if (r.swing) t.push('<span class="tag">' + escapeHtml(r.swing) + ' 스윙</span>');
+    t.push('<span class="tag">캐리 <b>' + fmtDist(r.carry) + '</b>m</span>');
+    if (isNum(r.run)) t.push('<span class="tag">런 <b>' + fmtDist(r.run) + '</b>m</span>');
+    if (isNum(r.headSpeed)) t.push('<span class="tag">헤드 <b>' + fmtSpeed(r.headSpeed) + '</b>' + unitLabel() + '</span>');
+    if (isNum(r.ballSpeed)) t.push('<span class="tag">볼 <b>' + fmtSpeed(r.ballSpeed) + '</b>' + unitLabel() + '</span>');
+    if (isNum(r.smashFactor)) t.push('<span class="tag">스매시 <b>' + r.smashFactor.toFixed(2) + '</b></span>');
+    if (isNum(r.offline)) t.push('<span class="tag">좌우 <b>' + fmtLR(r.offline, 'm', 1) + '</b></span>');
+    if (isNum(r.direction)) t.push('<span class="tag">방향 <b>' + fmtLR(r.direction, '°', 1) + '</b></span>');
+    if (isNum(r.backSpin)) t.push('<span class="tag">백스핀 <b>' + Math.round(r.backSpin).toLocaleString() + '</b>rpm</span>');
+    if (isNum(r.sideSpin)) t.push('<span class="tag">사이드 <b>' + fmtLR(r.sideSpin, '', 0) + '</b></span>');
+    if (isNum(r.launchAngle)) t.push('<span class="tag">발사 <b>' + r.launchAngle.toFixed(1) + '</b>°</span>');
+    return t.join('');
+  }
+
+  function renderList(kind) {
+    const list = kind === 'full' ? doc.shots : doc.approaches;
+    const el = $(kind === 'full' ? 'list-full' : 'list-approach');
+    $(kind === 'full' ? 'count-full' : 'count-approach').textContent = list.length + '타';
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">기록이 쌓이면 클럽별 분석과 탄도 그래프가 채워집니다.</div>';
+      return;
+    }
+    el.innerHTML = list.map(function (r) {
+      const c = CLUB[r.club];
+      const dist = recDistance(r);
+      const err = kind === 'approach' && isNum(r.target) && isNum(dist) ? round1(dist - r.target) : null;
+      const errTxt = isNum(err)
+        ? '<span class="tag">오차 <b class="' + (Math.abs(err) <= 3 ? 'ok' : Math.abs(err) <= 5 ? 'warn' : 'bad') + '">' +
+          (err > 0 ? '+' : '') + err.toFixed(1) + '</b>m</span>'
+        : '';
+      return '<div class="rec">' +
+        '<div class="rec-top">' +
+          '<div style="min-width:0">' +
+            '<div class="rec-dist">' + (isNum(dist) ? fmtDist(dist, 1) : '-') + '<small>m</small></div>' +
+            '<div class="rec-meta">' + escapeHtml(c.name) + ' · ' + escapeHtml(r.date) + '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px">' +
+            (r.photo && r.photo.indexOf('data:image') === 0 ? '<img class="thumb" data-photo="' + r.id + '" data-kind="' + kind + '" src="' + r.photo + '" alt="첨부 사진">' : '') +
+            deleteButton(r.id, kind) +
+          '</div>' +
+        '</div>' +
+        '<div class="rec-tags">' + errTxt + (kind === 'full' ? fullTags(r) : approachTags(r)) + '</div>' +
+        (r.note ? '<div class="rec-meta" style="margin-top:6px">' + escapeHtml(r.note) + '</div>' : '') +
+      '</div>';
+    }).join('');
+    bindDeletes(el);
+    el.querySelectorAll('[data-photo]').forEach(function (img) {
+      img.addEventListener('click', function () {
+        const id = img.dataset.photo;
+        const k = img.dataset.kind;
+        const rec = (k === 'full' ? doc.shots : doc.approaches).find(function (s) { return s.id === id; });
+        if (rec && rec.photo) openModal(rec.photo, CLUB[rec.club].name + ' · ' + rec.date + ' · ' + fmtDist(recDistance(rec)) + 'm');
+      });
+    });
+  }
+
+  function renderFull() { renderRecent('full'); renderList('full'); }
+  function renderApproach() { renderRecent('approach'); renderList('approach'); }
+  function renderAll() { renderFull(); renderApproach(); }
+
+  /* ===================== 모달 ===================== */
+  function openModal(src, caption) {
+    $('modal-img').src = src;
+    $('modal-cap').textContent = caption || '';
+    $('modal').classList.add('on');
+  }
+  function closeModal() { $('modal').classList.remove('on'); $('modal-img').src = ''; }
+  $('modal-x').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+
+  /* ===================== 분석 ===================== */
+  let analysisMode = 'full';
+  let analysisClub = 'all';
+
+  $('ana-mode').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-mode]');
+    if (!b) return;
+    analysisMode = b.dataset.mode;
+    analysisClub = 'all';
+    $('ana-mode').querySelectorAll('.chip').forEach(function (c) {
+      c.classList.toggle('on', c.dataset.mode === analysisMode);
+    });
+    renderAnalysis();
+  });
+
+  function poolOf(mode) { return mode === 'full' ? doc.shots : doc.approaches; }
+
+  function clubIdsUsed(mode) {
+    const set = [];
+    poolOf(mode).forEach(function (r) {
+      if (set.indexOf(r.club) < 0) set.push(r.club);
+    });
+    return set;
+  }
+
+  function renderAnalysis() {
+    const mode = analysisMode;
+    const all = poolOf(mode);
+    const used = clubIdsUsed(mode);
+    if (analysisClub !== 'all' && used.indexOf(analysisClub) < 0) analysisClub = 'all';
+    $('ana-count').textContent = all.length ? all.length + '타 기록' : '기록 없음';
+    $('approach-extra').style.display = mode === 'approach' ? '' : 'none';
+
+    // 클럽 필터
+    const chips = ['all'].concat(used);
+    $('ana-clubs').innerHTML = chips.map(function (id) {
+      const label = id === 'all' ? '전체' : CLUB[id].table;
+      const n = id === 'all' ? all.length : all.filter(function (r) { return r.club === id; }).length;
+      return '<button class="chip' + (analysisClub === id ? ' on' : '') + '" data-club="' + id + '">' +
+        escapeHtml(label) + ' <span style="opacity:.7">' + n + '</span></button>';
+    }).join('');
+    $('ana-clubs').querySelectorAll('[data-club]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        analysisClub = b.dataset.club;
+        renderAnalysis();
+      });
+    });
+
+    const pool = analysisClub === 'all' ? all : all.filter(function (r) { return r.club === analysisClub; });
+    $('ana-count').textContent = analysisClub === 'all'
+      ? (all.length ? all.length + '타 기록' : '기록 없음')
+      : CLUB[analysisClub].name + ' ' + pool.length + '타';
+    if (!pool.length) {
+      $('ana-kpis').innerHTML = '<div class="empty" style="grid-column:1/-1">이 클럽의 기록이 아직 없어요.<br>샷을 저장하면 평균·판정·차트가 자동으로 채워집니다.</div>';
+      $('ana-diag').innerHTML = '';
+      $('traj').innerHTML = '<div class="empty">데이터 없음</div>';
+      $('disp').innerHTML = '<div class="empty">데이터 없음</div>';
+      $('traj-legend').innerHTML = '';
+      $('club-bars').innerHTML = '<div class="empty">클럽별 기록이 생기면 막대 비교가 나옵니다.</div>';
+      if (mode === 'approach') { $('swing-table').innerHTML = ''; $('target-table').innerHTML = ''; }
+      return;
+    }
+
+    if (mode === 'full') renderFullAnalysis(pool); else renderApproachAnalysis(pool);
+    renderTrajectory(pool, mode);
+    renderDispersion(pool, mode);
+    renderClubBars(mode);
+    if (mode === 'approach') { renderSwingTable(pool); renderTargetTable(pool); }
+  }
+
+  function specOf(pool) {
+    if (analysisClub !== 'all') return CLUB[analysisClub];
+    const counts = {};
+    pool.forEach(function (r) { counts[r.club] = (counts[r.club] || 0) + 1; });
+    const top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+    return CLUB[top] || CLUB.DR;
+  }
+
+  function judgeRange(v, range, unit) {
+    if (!isNum(v)) return { cls: '', text: '데이터 없음' };
+    const lo = range[0], hi = range[1];
+    if (v >= lo && v <= hi) return { cls: 'ok', text: '적정 ' + lo + '~' + hi + (unit || '') };
+    if (v < lo) return { cls: 'warn', text: '낮음 (' + lo + '~' + hi + (unit || '') + ')' };
+    return { cls: 'warn', text: '높음 (' + lo + '~' + hi + (unit || '') + ')' };
+  }
+  function judgeSmash(v, spec) {
+    if (!isNum(v)) return { cls: '', text: '데이터 없음' };
+    if (v >= spec.smash[0] && v <= spec.smash[1]) return { cls: 'ok', text: '적정 ' + spec.smash[0] + '~' + spec.smash[1] };
+    if (v < spec.warn) return { cls: 'bad', text: '경고 ' + spec.warn + ' 미만' };
+    if (v < spec.smash[0]) return { cls: 'warn', text: '기준보다 낮음' };
+    return { cls: 'warn', text: '기준보다 높음' };
+  }
+
+  function kpi(label, value, sub, cls) {
+    return '<div class="kpi"><div class="kpi-l">' + label + '</div>' +
+      '<div class="kpi-v">' + value + '</div>' +
+      '<div class="kpi-s ' + (cls || '') + '">' + (sub || '') + '</div></div>';
+  }
+
+  function renderFullAnalysis(pool) {
+    const spec = specOf(pool);
+    const totals = pool.map(recDistance);
+    const avgTotal = mean(totals);
+    const avgCarry = mean(pool.map(recCarry));
+    const avgRun = mean(pool.map(function (r) { return r.run; }));
+    const avgBall = mean(pool.map(function (r) { return r.ballSpeed; }));
+    const avgHead = mean(pool.map(function (r) { return r.headSpeed; }));
+    const avgSmash = mean(pool.map(function (r) {
+      if (isNum(r.smashFactor)) return r.smashFactor;
+      if (isNum(r.ballSpeed) && isNum(r.headSpeed) && r.headSpeed > 0) return r.ballSpeed / r.headSpeed;
+      return null;
+    }));
+    const avgLaunch = mean(pool.map(function (r) { return r.launchAngle; }));
+    const avgSpin = mean(pool.map(function (r) { return r.backSpin; }));
+    const avgSide = mean(pool.map(function (r) { return r.sideSpin; }));
+    const smashAvg = isNum(avgSmash) ? round2(avgSmash) : null;
+    const launchAvg = isNum(avgLaunch) ? round1(avgLaunch) : null;
+    const spinAvg = isNum(avgSpin) ? Math.round(avgSpin) : null;
+    const offs = pool.map(function (r) { return r.offline; });
+    const bias = mean(offs);
+    const sd = stdDev(offs);
+    const jSmash = judgeSmash(smashAvg, spec);
+    const jLaunch = judgeRange(launchAvg, spec.launch, '°');
+    const jSpin = judgeRange(spinAvg, spec.spin, '');
+
+    $('ana-kpis').innerHTML =
+      kpi('평균 비거리', isNum(avgTotal) ? avgTotal.toFixed(1) + '<small>m</small>' : '-', pool.length + '타') +
+      kpi('평균 캐리', isNum(avgCarry) ? avgCarry.toFixed(1) + '<small>m</small>' : '-',
+        isNum(avgRun) ? '런 ' + avgRun.toFixed(1) + 'm' : '') +
+      kpi('볼스피드', isNum(avgBall) ? fmtSpeed(avgBall) + '<small>' + unitLabel() + '</small>' : '-',
+        isNum(avgHead) ? '헤드 ' + fmtSpeed(avgHead) : '') +
+      kpi('스매시 팩터', isNum(smashAvg) ? smashAvg.toFixed(2) : '-', jSmash.text, jSmash.cls) +
+      kpi('발사각', isNum(launchAvg) ? launchAvg.toFixed(1) + '<small>°</small>' : '-', jLaunch.text, jLaunch.cls) +
+      kpi('백스핀', isNum(spinAvg) ? spinAvg.toLocaleString() + '<small>rpm</small>' : '-', jSpin.text, jSpin.cls) +
+      kpi('좌우 편향', isNum(bias) ? fmtLR(bias, 'm', 1) : '-',
+        Math.abs(bias) > 8 ? '에이밍 점검' : '편향 작음', Math.abs(bias) > 8 ? 'warn' : 'ok') +
+      kpi('편차 폭', isNum(sd) ? sd.toFixed(1) + '<small>m</small>' : '-',
+        sd > 15 ? '일관성 점검' : '안정적', sd > 15 ? 'warn' : 'ok');
+
+    // 진단
+    const msgs = [];
+    const nm = spec.name;
+    if (isNum(smashAvg)) {
+      if (smashAvg < spec.warn) {
+        msgs.push(['bad', '정타율이 낮아요',
+          '스매시 ' + smashAvg.toFixed(2) + ' 는 ' + nm + ' 경고선(' + spec.warn + ')보다 낮습니다. 페이스 중심에 맞으면 같은 스윙으로도 비거리가 바로 늘어납니다.']);
+      } else if (smashAvg < spec.smash[0]) {
+        msgs.push(['warn', '스매시가 기준보다 조금 낮아요',
+          '평균 ' + smashAvg.toFixed(2) + ' · 적정 ' + spec.smash[0] + '~' + spec.smash[1] + '. 타점을 조금만 안쪽으로 옮겨 보세요.']);
+      } else if (smashAvg > spec.smash[1]) {
+        msgs.push(['ok', '스매시가 좋아요', '평균 ' + smashAvg.toFixed(2) + ' 로 ' + nm + ' 적정 범위(' + spec.smash[0] + '~' + spec.smash[1] + ') 안입니다.']);
+      } else {
+        msgs.push(['ok', '스매시 적정', '평균 ' + smashAvg.toFixed(2) + ' · 적정 ' + spec.smash[0] + '~' + spec.smash[1] + ' 범위입니다.']);
+      }
+    }
+    if (isNum(launchAvg) && isNum(spinAvg)) {
+      const hiL = launchAvg > spec.launch[1], loL = launchAvg < spec.launch[0];
+      const hiS = spinAvg > spec.spin[1], loS = spinAvg < spec.spin[0];
+      if (hiL && hiS) msgs.push(['warn', '풍선 탄도', '발사각 ' + launchAvg.toFixed(1) + '° · 백스핀 ' + spinAvg + 'rpm 으로 둘 다 높습니다. 공은 뜨는데 전진력과 런이 줄어드는 조합이라, 티 높이를 낮추고 다운블로 타점을 점검해 보세요.']);
+      else if (loL && hiS) msgs.push(['bad', '비거리에 가장 불리한 조합', '발사각이 낮고 백스핀은 높습니다(끌려 맞는 형태). 캐리와 런을 모두 잃기 쉬우니 타점·어택앵글을 먼저 확인하세요.']);
+      else if (loL && loS) msgs.push(['warn', '저탄도 런 위주', '발사각 ' + launchAvg.toFixed(1) + '° · 백스핀 ' + spinAvg + 'rpm 으로 낮습니다. 캐리가 부족할 수 있어 티 높이·로프트·어택앵글을 점검해 보세요.']);
+      else if (hiL && !hiS) msgs.push(['warn', '발사각이 높아요', '발사각 ' + launchAvg.toFixed(1) + '° 는 ' + nm + ' 적정(' + spec.launch[0] + '~' + spec.launch[1] + '°)보다 높습니다. 볼이 떠서 맞는 느낌이라면 티를 조금 낮춰 보세요.']);
+      else if (!hiL && !loL) msgs.push(['ok', '탄도 균형 양호', '발사각 ' + launchAvg.toFixed(1) + '° · 백스핀 ' + spinAvg + 'rpm 이 ' + nm + ' 기준 범위에 들어옵니다.']);
+    }
+    if (isNum(bias) && isNum(sd)) {
+      if (Math.abs(bias) > 8) msgs.push(['warn', '좌우 편향이 큼', '평균 ' + fmtLR(bias, 'm', 1) + ' 로 한쪽으로 치우쳐 있습니다. 에이밍과 페이스 정렬을 먼저 맞춰 보세요.']);
+      else if (sd > 15) msgs.push(['warn', '편차 폭이 넓음', '좌우 표준편차가 ' + sd.toFixed(1) + 'm 입니다. 방향이 아니라 스윙·타점 일관성 문제일 수 있어요.']);
+      else msgs.push(['ok', '방향 안정', '평균 ' + fmtLR(bias, 'm', 1) + ' · 표준편차 ' + sd.toFixed(1) + 'm 로 흔들림이 크지 않습니다.']);
+    }
+    if (spec.id === 'DR' && isNum(avgBall)) {
+      const lo = avgBall * 3.25, hi = avgBall * 3.45;
+      if (isNum(avgCarry)) {
+        const diff = avgCarry - (lo + hi) / 2;
+        msgs.push([Math.abs(diff) <= 8 ? 'ok' : 'warn', '볼스피드 대비 캐리',
+          '볼스피드 ' + fmtSpeed(avgBall) + unitLabel() + ' 기준 기대 캐리 ' + lo.toFixed(0) + '~' + hi.toFixed(0) +
+          'm, 실제 평균 ' + avgCarry.toFixed(1) + 'm (' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + 'm).']);
+      }
+    }
+
+    $('ana-diag').innerHTML = msgs.map(function (m) {
+      return '<div class="diag-item ' + (m[0] === 'ok' ? '' : m[0]) + '"><b>' + escapeHtml(m[1]) + '</b>' + escapeHtml(m[2]) + '</div>';
+    }).join('');
+  }
+
+  function renderApproachAnalysis(pool) {
+    const errors = pool.map(function (r) {
+      const d = recDistance(r);
+      return isNum(r.target) && isNum(d) ? round1(d - r.target) : null;
+    });
+    const misses = pool.map(function (r) {
+      const d = recDistance(r);
+      if (!isNum(r.target) || !isNum(d)) return null;
+      const e = d - r.target;
+      const o = isNum(r.offline) ? r.offline : 0;
+      return Math.round(Math.hypot(e, o) * 10) / 10;
+    });
+    const avgErr = mean(errors);
+    const mae = mean(errors.map(function (e) { return isNum(e) ? Math.abs(e) : null; }));
+    const r3 = misses.filter(isNum);
+    const rate3 = r3.length ? r3.filter(function (m) { return m <= 3; }).length / r3.length : null;
+    const rate5 = r3.length ? r3.filter(function (m) { return m <= 5; }).length / r3.length : null;
+    const bias = mean(pool.map(function (r) { return r.offline; }));
+    const sd = stdDev(pool.map(function (r) { return r.offline; }));
+    const avgRun = mean(pool.map(function (r) { return r.run; }));
+    const avgBall = mean(pool.map(function (r) { return r.ballSpeed; }));
+    const avgHead = mean(pool.map(function (r) { return r.headSpeed; }));
+    const avgSmash = mean(pool.map(function (r) { return r.smashFactor; }));
+
+    $('ana-kpis').innerHTML =
+      kpi('평균 오차', isNum(avgErr) ? (avgErr > 0 ? '+' : '') + avgErr.toFixed(1) + '<small>m</small>' : '-',
+        isNum(avgErr) ? (avgErr < 0 ? '짧음' : avgErr > 0 ? '김' : '정확') : '') +
+      kpi('평균 절대 오차', isNum(mae) ? mae.toFixed(1) + '<small>m</small>' : '-', 'MAE') +
+      kpi('±3m 안착률', isNum(rate3) ? Math.round(rate3 * 100) + '<small>%</small>' : '-',
+        rate3 === null ? '' : rate3 >= 0.6 ? '좋음' : rate3 >= 0.4 ? '보통' : '낮음',
+        rate3 === null ? '' : rate3 >= 0.6 ? 'ok' : rate3 >= 0.4 ? 'warn' : 'bad') +
+      kpi('±5m 안착률', isNum(rate5) ? Math.round(rate5 * 100) + '<small>%</small>' : '-',
+        rate5 === null ? '' : rate5 >= 0.8 ? '좋음' : rate5 >= 0.6 ? '보통' : '낮음',
+        rate5 === null ? '' : rate5 >= 0.8 ? 'ok' : rate5 >= 0.6 ? 'warn' : 'bad') +
+      kpi('좌우 편향', isNum(bias) ? fmtLR(bias, 'm', 1) : '-', isNum(sd) ? '표준편차 ' + sd.toFixed(1) + 'm' : '') +
+      kpi('평균 런', isNum(avgRun) ? avgRun.toFixed(1) + '<small>m</small>' : '-',
+        isNum(avgRun) && avgRun > 8 ? '그린에서 흐를 수 있음' : '잘 멈춤',
+        isNum(avgRun) && avgRun > 8 ? 'warn' : 'ok') +
+      kpi('볼스피드', isNum(avgBall) ? fmtSpeed(avgBall) + '<small>' + unitLabel() + '</small>' : '-',
+        isNum(avgSmash) ? '스매시 ' + avgSmash.toFixed(2) : (isNum(avgHead) ? '헤드 ' + fmtSpeed(avgHead) : ''));
+
+    const msgs = [];
+    if (isNum(avgErr)) {
+      if (avgErr <= -3) msgs.push(['warn', '평균 ' + Math.abs(avgErr).toFixed(1) + 'm 짧아요', '목표보다 짧게 떨어지는 경향입니다. 스윙 크기를 한 단계 올리거나 클럽을 한 단계 낮춰 보세요.']);
+      else if (avgErr >= 3) msgs.push(['warn', '평균 ' + avgErr.toFixed(1) + 'm 길어요', '목표를 넘기는 경향입니다. 스윙 크기를 조금 줄여 보세요.']);
+      else msgs.push(['ok', '거리감이 좋아요', '평균 오차 ' + (avgErr > 0 ? '+' : '') + avgErr.toFixed(1) + 'm 로 목표에 잘 맞고 있습니다.']);
+    }
+    if (isNum(mae)) {
+      msgs.push([mae <= 3 ? 'ok' : mae <= 5 ? 'warn' : 'bad', '절대 오차 ' + mae.toFixed(1) + 'm',
+        mae <= 3 ? '편차가 작아 같은 스윙을 반복하면 핀을 노릴 수 있습니다.'
+          : '같은 거리에서도 편차가 큽니다. 목표 거리별로 스윙 크기를 하나씩 정해 두면 좋습니다.']);
+    }
+    if (isNum(rate3)) {
+      msgs.push([rate3 >= 0.6 ? 'ok' : rate3 >= 0.4 ? 'warn' : 'bad', '±3m 안착률 ' + Math.round(rate3 * 100) + '%',
+        rate3 >= 0.6 ? '아마추어 기준으로 좋은 편입니다.' : '핀 근처에 붙이는 연습(같은 클럽·같은 스윙 크기 10타)을 추천합니다.']);
+    }
+    if (isNum(bias) && Math.abs(bias) > 4) {
+      msgs.push(['warn', '좌우 편향 ' + fmtLR(bias, 'm', 1), '짧은 거리에서 방향 편향이 크면 핀을 직접 노리기보다 여유 있는 쪽으로 겨냥하세요.']);
+    }
+
+    $('ana-diag').innerHTML = msgs.map(function (m) {
+      return '<div class="diag-item ' + (m[0] === 'ok' ? '' : m[0]) + '"><b>' + escapeHtml(m[1]) + '</b>' + escapeHtml(m[2]) + '</div>';
+    }).join('');
+  }
+
+  /* ---------- 탄도 그래프 ---------- */
+  function clubColor(id) {
+    const idx = CLUBS.findIndex(function (c) { return c.id === id; });
+    return PALETTE[(idx < 0 ? 0 : idx) % PALETTE.length];
+  }
+  function apexOf(r) {
+    const carry = recCarry(r);
+    if (!isNum(carry) || carry <= 0) return null;
+    const spec = CLUB[r.club];
+    const launch = isNum(r.launchAngle) ? r.launchAngle : (spec.launch[0] + spec.launch[1]) / 2;
+    return carry * Math.tan(launch * Math.PI / 180) * 0.55;
+  }
+
+  function renderTrajectory(pool, mode) {
+    // P.t 를 넉넉히 두는 이유: y축 단위 `m` 을 최상단 눈금(예: 80) **위**에 따로 놓기 위해서입니다.
+    // (2026-12-03 실기기 제보: `80` 과 `m` 이 겹쳐 `8m` 처럼 보였습니다.)
+    const W = 360, H = 200, P = { l: 34, r: 10, t: 20, b: 24 };
+    const maxD = mode === 'approach' ? 150 : 300;
+    const curves = pool.map(function (r) {
+      return { rec: r, carry: recCarry(r), apex: apexOf(r), color: clubColor(r.club) };
+    }).filter(function (c) { return isNum(c.carry) && isNum(c.apex) && c.carry > 0; });
+
+    if (!curves.length) {
+      $('traj').innerHTML = '<div class="empty">캐리와 발사각이 있으면 탄도 곡선을 그려 드려요.</div>';
+      $('traj-legend').innerHTML = '';
+      return;
+    }
+    const maxApex = Math.max.apply(null, curves.map(function (c) { return c.apex; }));
+    const maxH = Math.max(20, Math.ceil(maxApex * 1.2 / 10) * 10);
+    const X = function (d) { return P.l + (d / maxD) * (W - P.l - P.r); };
+    const Y = function (h) { return H - P.b - (h / maxH) * (H - P.t - P.b); };
+
+    let svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+    // 격자
+    for (let h = 0; h <= maxH; h += maxH / 5) {
+      svg += '<line x1="' + P.l + '" y1="' + Y(h).toFixed(1) + '" x2="' + (W - P.r) + '" y2="' + Y(h).toFixed(1) +
+        '" stroke="currentColor" stroke-opacity="0.12" stroke-width="1"/>' +
+        '<text x="' + (P.l - 5) + '" y="' + (Y(h) + 3.2).toFixed(1) + '" font-size="8" fill="currentColor" fill-opacity="0.55" text-anchor="end">' + Math.round(h) + '</text>';
+    }
+    const step = mode === 'approach' ? 25 : 50;
+    for (let d = 0; d <= maxD; d += step) {
+      svg += '<line x1="' + X(d).toFixed(1) + '" y1="' + P.t + '" x2="' + X(d).toFixed(1) + '" y2="' + (H - P.b) +
+        '" stroke="currentColor" stroke-opacity="0.10" stroke-width="1"/>';
+      if (d > 0) {
+        svg += '<text x="' + X(d).toFixed(1) + '" y="' + (H - P.b + 12) + '" font-size="8" fill="currentColor" fill-opacity="0.55" text-anchor="middle">' + d + '</text>';
+      }
+    }
+    svg += '<text x="' + (P.l - 5) + '" y="' + (P.t - 8) + '" font-size="8" fill="currentColor" fill-opacity="0.55" text-anchor="end">m</text>';
+
+    // 개별 탄도
+    curves.forEach(function (c) {
+      const cx = X(c.carry / 2);
+      const cy = Y(c.apex * 2);
+      svg += '<path d="M ' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + ' Q ' + cx.toFixed(1) + ',' + cy.toFixed(1) +
+        ' ' + X(c.carry).toFixed(1) + ',' + Y(0).toFixed(1) + '" fill="none" stroke="' + c.color +
+        '" stroke-width="1.6" stroke-opacity="0.38" stroke-linecap="round"/>';
+    });
+    // 평균 탄도
+    const avgCarry = mean(curves.map(function (c) { return c.carry; }));
+    const avgApex = mean(curves.map(function (c) { return c.apex; }));
+    svg += '<path d="M ' + X(0).toFixed(1) + ',' + Y(0).toFixed(1) + ' Q ' + X(avgCarry / 2).toFixed(1) + ',' + Y(avgApex * 2).toFixed(1) +
+      ' ' + X(avgCarry).toFixed(1) + ',' + Y(0).toFixed(1) + '" fill="none" stroke="' + PALETTE[0] + '" stroke-width="2.6" stroke-linecap="round"/>';
+    svg += '<circle cx="' + X(avgCarry / 2).toFixed(1) + '" cy="' + Y(avgApex).toFixed(1) + '" r="3" fill="' + PALETTE[0] + '"/>';
+    svg += '<text x="' + (X(avgCarry / 2) + 5).toFixed(1) + '" y="' + (Y(avgApex) - 5).toFixed(1) +
+      '" font-size="8.5" font-weight="700" fill="currentColor">평균 최고 ' + avgApex.toFixed(0) + 'm</text>';
+    svg += '</svg>';
+    $('traj').innerHTML = svg;
+    $('traj-scale').textContent = '0~' + maxD + 'm · 높이 ' + maxH + 'm';
+
+    const clubsIn = [];
+    curves.forEach(function (c) {
+      if (!clubsIn.some(function (k) { return k.id === c.rec.club; })) clubsIn.push({ id: c.rec.club, color: c.color });
+    });
+    $('traj-legend').innerHTML = clubsIn.map(function (k) {
+      return '<span><i class="dot" style="background:' + k.color + '"></i>' + escapeHtml(CLUB[k.id].name) + '</span>';
+    }).join('');
+  }
+
+  /* ---------- 좌우 탄착 분포 ---------- */
+  function renderDispersion(pool, mode) {
+    const pts = pool.map(function (r) {
+      return { offline: isNum(r.offline) ? r.offline : 0, dist: recDistance(r), club: r.club, hasOff: isNum(r.offline) };
+    }).filter(function (p) { return isNum(p.dist); });
+
+    if (!pts.length) {
+      $('disp').innerHTML = '<div class="empty">비거리와 좌우거리가 있으면 탄착 분포를 그려 드려요.</div>';
+      return;
+    }
+    const W = 360, H = 260, P = { l: 32, r: 14, t: 20, b: 26 };
+    const targets = [];
+    pool.forEach(function (r) { if (isNum(r.target) && targets.indexOf(r.target) < 0) targets.push(r.target); });
+    let yMin = 0;
+    let yMax = mode === 'approach' ? 150 : 300;
+    if (mode === 'approach' && targets.length) {
+      // 목표 근처만 보여 줘야 ±3m/±5m 안착 존이 눈에 들어옵니다.
+      const lo = Math.min.apply(null, targets);
+      const hi = Math.max.apply(null, targets);
+      yMin = Math.max(0, Math.floor((lo - 20) / 10) * 10);
+      yMax = Math.min(150, Math.ceil((hi + 20) / 10) * 10);
+      if (yMax - yMin < 40) yMax = Math.min(150, yMin + 40);
+    }
+    const ySpan = Math.max(20, yMax - yMin);
+    const maxAbs = Math.max.apply(null, pts.map(function (p) { return Math.abs(p.offline); }));
+    const base = mode === 'approach' ? 10 : 40;
+    const xMax = Math.max(base, Math.ceil((maxAbs + 2) / (mode === 'approach' ? 2 : 5)) * (mode === 'approach' ? 2 : 5));
+
+    const X = function (off) { return W / 2 + (off / xMax) * (W / 2 - P.l); };
+    const Y = function (d) { return H - P.b - ((d - yMin) / ySpan) * (H - P.t - P.b); };
+
+    let svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+
+    // 페어웨이(±10m) 띠
+    if (mode === 'full') {
+      svg += '<rect x="' + X(-10).toFixed(1) + '" y="' + P.t + '" width="' + (X(10) - X(-10)).toFixed(1) +
+        '" height="' + (H - P.t - P.b) + '" fill="' + PALETTE[0] + '" fill-opacity="0.07"/>';
+      [-20, -10, 10, 20].forEach(function (m) {
+        svg += '<line x1="' + X(m).toFixed(1) + '" y1="' + P.t + '" x2="' + X(m).toFixed(1) + '" y2="' + (H - P.b) +
+          '" stroke="currentColor" stroke-opacity="0.10" stroke-dasharray="2 3"/>';
+      });
+    }
+
+    // 가로 거리선 (맨 위 값은 L/R 라벨과 겹쳐서 생략)
+    for (let i = 0; i <= 6; i++) {
+      const d = yMin + (ySpan * i) / 6;
+      svg += '<line x1="' + P.l + '" y1="' + Y(d).toFixed(1) + '" x2="' + (W - P.r) + '" y2="' + Y(d).toFixed(1) +
+        '" stroke="currentColor" stroke-opacity="0.10"/>';
+      if (i < 6) {
+        svg += '<text x="' + (P.l + 3) + '" y="' + (Y(d) + 3).toFixed(1) + '" font-size="7.5" fill="currentColor" fill-opacity="0.45" text-anchor="start">' + Math.round(d) + '</text>';
+      }
+    }
+
+    // 목표 라인
+    svg += '<line x1="' + (W / 2) + '" y1="' + P.t + '" x2="' + (W / 2) + '" y2="' + (H - P.b) +
+      '" stroke="' + PALETTE[0] + '" stroke-width="1.4" stroke-dasharray="5 4"/>';
+
+    // 어프로치: 목표 지점의 ±3m · ±5m 안착 존(가로·세로 모두 m 기준)
+    if (mode === 'approach') {
+      const tgt = targets.length ? mean(targets) : null;
+      if (isNum(tgt)) {
+        const zone = function (rad, fillOpacity, strokeOpacity, dash) {
+          const x1 = X(-rad), x2 = X(rad), y1 = Y(tgt + rad), y2 = Y(tgt - rad);
+          return '<rect x="' + x1.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + (x2 - x1).toFixed(1) +
+            '" height="' + (y2 - y1).toFixed(1) + '" fill="' + PALETTE[0] + '" fill-opacity="' + fillOpacity +
+            '" stroke="' + PALETTE[0] + '" stroke-opacity="' + strokeOpacity +
+            '" stroke-dasharray="' + dash + '"/>';
+        };
+        svg += zone(5, 0.07, 0.35, '3 3');
+        svg += zone(3, 0.10, 0.55, '');
+        svg += '<text x="' + (W / 2 + 4) + '" y="' + (Y(tgt + 5) - 3).toFixed(1) +
+          '" font-size="7.5" fill="currentColor" fill-opacity="0.6">±5m 안착 존</text>';
+        svg += '<text x="' + (W - P.r) + '" y="' + (Y(tgt) + 3).toFixed(1) +
+          '" font-size="7.5" fill="currentColor" fill-opacity="0.6" text-anchor="end">목표 ' + Math.round(tgt) + 'm</text>';
+      }
+    }
+
+    // 점
+    pts.forEach(function (p) {
+      const color = analysisClub === 'all' ? clubColor(p.club) : PALETTE[0];
+      const cx = X(Math.max(-xMax, Math.min(xMax, p.offline)));
+      const cy = Y(Math.max(yMin, Math.min(yMax, p.dist)));
+      svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="' + color +
+        '" fill-opacity="' + (p.hasOff ? 0.85 : 0.35) + '" stroke="' + color + '" stroke-opacity="0.5"/>';
+    });
+
+    // 축 라벨
+    svg += '<text x="' + (P.l - 4) + '" y="' + (P.t - 7) + '" font-size="8" fill="currentColor" fill-opacity="0.55" text-anchor="middle">L' + Math.round(xMax) + '</text>' +
+      '<text x="' + (W / 2) + '" y="' + (P.t - 7) + '" font-size="8" fill="currentColor" fill-opacity="0.55" text-anchor="middle">목표</text>' +
+      '<text x="' + (W - P.r) + '" y="' + (P.t - 7) + '" font-size="8" fill="currentColor" fill-opacity="0.55" text-anchor="middle">R' + Math.round(xMax) + '</text>' +
+      '<text x="' + (W - P.r) + '" y="' + (H - P.b + 14) + '" font-size="8" fill="currentColor" fill-opacity="0.55" text-anchor="end">거리(m)</text>';
+    svg += '</svg>';
+    $('disp').innerHTML = svg;
+    $('disp-scale').textContent = 'L' + Math.round(xMax) + '~R' + Math.round(xMax) + 'm · ' +
+      Math.round(yMin) + '~' + Math.round(yMax) + 'm';
+  }
+
+  /* ---------- 클럽별 막대 ---------- */
+  function renderClubBars(mode) {
+    const all = poolOf(mode);
+    const rows = CLUBS.map(function (c) {
+      const sub = all.filter(function (r) { return r.club === c.id; });
+      if (!sub.length) return null;
+      return {
+        club: c,
+        n: sub.length,
+        carry: mean(sub.map(recCarry)),
+        total: mean(sub.map(recDistance)),
+        ball: mean(sub.map(function (r) { return r.ballSpeed; })),
+        smash: mean(sub.map(function (r) { return r.smashFactor; })),
+        mae: mean(sub.map(function (r) {
+          const d = recDistance(r);
+          return isNum(r.target) && isNum(d) ? Math.abs(d - r.target) : null;
+        }))
+      };
+    }).filter(Boolean).sort(function (a, b) { return (b.total || 0) - (a.total || 0); });
+
+    if (!rows.length) {
+      $('club-bars').innerHTML = '<div class="empty">클럽별 기록이 생기면 막대 비교가 나옵니다.</div>';
+      $('cmp-count').textContent = '';
+      return;
+    }
+    const maxTotal = mode === 'approach' ? 150 : 300;
+    $('cmp-count').textContent = rows.length + '개 클럽';
+    $('club-bars').innerHTML = rows.map(function (r) {
+      const w = Math.min(100, Math.max(4, Math.round((r.total || 0) / maxTotal * 100)));
+      const right = mode === 'full'
+        ? '비거리 ' + fmtDist(r.total) + 'm · 캐리 ' + fmtDist(r.carry) + 'm · ' +
+          (isNum(r.ball) ? fmtSpeed(r.ball) + unitLabel() : '-') + ' · ' +
+          (isNum(r.smash) ? '스매시 ' + r.smash.toFixed(2) : '-')
+        : '비거리 ' + fmtDist(r.total) + 'm · 캐리 ' + fmtDist(r.carry) + 'm · ' +
+          (isNum(r.mae) ? 'MAE ' + r.mae.toFixed(1) + 'm' : '-');
+      return '<div class="bar-row">' +
+        '<div class="bar-head"><span>' + escapeHtml(r.club.name) +
+        ' <span style="color:var(--muted);font-weight:700">' + r.n + '타</span></span></div>' +
+        '<div class="bar-sub">' + right + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + w + '%"></div></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------- 어프로치 표 ---------- */
+  function renderSwingTable(pool) {
+    const rows = SWINGS.map(function (sw) {
+      const sub = pool.filter(function (r) { return r.swing === sw; });
+      if (!sub.length) return null;
+      const mae = mean(sub.map(function (r) {
+        const d = recDistance(r);
+        return isNum(r.target) && isNum(d) ? Math.abs(d - r.target) : null;
+      }));
+      const misses = sub.map(function (r) {
+        const d = recDistance(r);
+        if (!isNum(r.target) || !isNum(d)) return null;
+        return Math.hypot(d - r.target, isNum(r.offline) ? r.offline : 0);
+      }).filter(isNum);
+      const rate3 = misses.length ? misses.filter(function (m) { return m <= 3; }).length / misses.length * 100 : null;
+      return '<tr><td class="club">' + escapeHtml(sw) + '</td><td>' + sub.length + '</td>' +
+        '<td>' + fmtDist(mean(sub.map(recCarry))) + 'm</td>' +
+        '<td>' + fmtDist(mean(sub.map(recDistance))) + 'm</td>' +
+        '<td>' + (isNum(mae) ? mae.toFixed(1) + 'm' : '-') + '</td>' +
+        '<td>' + (isNum(rate3) ? Math.round(rate3) + '%' : '-') + '</td></tr>';
+    }).filter(Boolean);
+    $('swing-table').innerHTML = rows.length
+      ? '<table class="tbl"><thead><tr><th>스윙</th><th>타수</th><th>평균 캐리</th><th>평균 비거리</th><th>MAE</th><th>±3m</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+      : '<div class="empty">스윙 크기를 골라 저장하면 표가 채워집니다.</div>';
+  }
+
+  function renderTargetTable(pool) {
+    const targets = [];
+    pool.forEach(function (r) {
+      if (isNum(r.target) && targets.indexOf(r.target) < 0) targets.push(r.target);
+    });
+    targets.sort(function (a, b) { return a - b; });
+    const rows = targets.map(function (t) {
+      const sub = pool.filter(function (r) { return r.target === t; });
+      const misses = sub.map(function (r) {
+        const d = recDistance(r);
+        if (!isNum(d)) return null;
+        return Math.hypot(d - t, isNum(r.offline) ? r.offline : 0);
+      }).filter(isNum);
+      const rate3 = misses.length ? misses.filter(function (m) { return m <= 3; }).length / misses.length * 100 : null;
+      const rate5 = misses.length ? misses.filter(function (m) { return m <= 5; }).length / misses.length * 100 : null;
+      const err = mean(sub.map(function (r) {
+        const d = recDistance(r);
+        return isNum(d) ? d - t : null;
+      }));
+      return '<tr><td class="club">' + Math.round(t) + 'm</td><td>' + sub.length + '</td>' +
+        '<td>' + (isNum(err) ? (err > 0 ? '+' : '') + err.toFixed(1) + 'm' : '-') + '</td>' +
+        '<td>' + (isNum(rate3) ? Math.round(rate3) + '%' : '-') + '</td>' +
+        '<td>' + (isNum(rate5) ? Math.round(rate5) + '%' : '-') + '</td></tr>';
+    });
+    $('target-table').innerHTML = rows.length
+      ? '<table class="tbl"><thead><tr><th>목표</th><th>타수</th><th>평균 오차</th><th>±3m</th><th>±5m</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+      : '<div class="empty">목표 거리별로 쌓이면 안착률을 보여 드립니다.</div>';
+  }
+
+  /* ===================== 백업 ===================== */
+  function buildExport() {
+    return {
+      version: 2,
+      app: 'golf-shot-analyzer',
+      appVersion: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      settings: doc.settings,
+      shots: doc.shots,
+      approaches: doc.approaches
+    };
+  }
+  function exportText() { return JSON.stringify(buildExport(), null, 2); }
+  function exportName() {
+    return 'golf-shots-' + todayIso() + '.json';
+  }
+
+  function renderBackup() {
+    $('json-out').value = exportText();
+    $('info-version').textContent = APP_VERSION + (window.GolfAndroid && window.GolfAndroid.appInfo ? ' (앱)' : ' (웹)');
+    $('info-store').textContent = window.GolfAndroid ? '이 기기 안 (앱 저장소)' : '이 브라우저 안 (localStorage)';
+    $('info-count').textContent = '풀스윙 ' + doc.shots.length + ' · 어프로치 ' + doc.approaches.length;
+    $('save-hint').textContent = window.GolfAndroid
+      ? '저장하면 다운로드 폴더(골프샷분석)에 JSON 파일이 만들어집니다.'
+      : '브라우저에서는 다운로드 폴더로 저장됩니다.';
+    let ocr = window.GolfAndroid ? '앱에서 동작(오프라인)' : '앱에서만 동작(웹 미지원)';
+    try {
+      if (window.GolfAndroid && window.GolfAndroid.ocrStatus) {
+        const s = JSON.parse(window.GolfAndroid.ocrStatus());
+        if (s && s.message) ocr = s.message;
+      }
+    } catch (e) { /* 무시 */ }
+    $('info-ocr').textContent = ocr;
+  }
+
+  $('btn-save-json').addEventListener('click', function () {
+    const text = exportText();
+    const name = exportName();
+    if (window.GolfAndroid && window.GolfAndroid.saveJson) {
+      let r = null;
+      try { r = JSON.parse(window.GolfAndroid.saveJson(name, text)); } catch (e) { r = null; }
+      if (r && r.ok) toast(r.message || 'JSON 을 저장했어요');
+      else toast((r && r.message) || '저장하지 못했어요');
+      return;
+    }
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('JSON 파일을 내려받았어요');
+  });
+
+  $('btn-share-json').addEventListener('click', function () {
+    const text = exportText();
+    const name = exportName();
+    if (window.GolfAndroid && window.GolfAndroid.shareJson) {
+      let r = null;
+      try { r = JSON.parse(window.GolfAndroid.shareJson(name, text)); } catch (e) { r = null; }
+      toast((r && r.message) || '공유 창을 열었어요');
+      return;
+    }
+    if (navigator.share) {
+      navigator.share({ title: '골프 샷 백업', text: text }).catch(function () {});
+      return;
+    }
+    toast('이 환경에서는 공유를 지원하지 않아요. 파일로 저장해 주세요.');
+  });
+
+  $('btn-copy-json').addEventListener('click', function () {
+    const text = exportText();
+    const done = function () { toast('JSON 을 복사했어요'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
+    function fallback() {
+      const ta = $('json-out');
+      ta.removeAttribute('readonly');
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('복사하지 못했어요'); }
+      ta.setAttribute('readonly', 'readonly');
+    }
+  });
+
+  function mergeDoc(raw) {
+    if (!raw || typeof raw !== 'object') throw new Error('JSON 형식이 아니에요');
+    const shots = Array.isArray(raw.shots) ? raw.shots : (Array.isArray(raw) ? raw : []);
+    const approaches = Array.isArray(raw.approaches) ? raw.approaches : [];
+    if (!shots.length && !approaches.length) throw new Error('shots / approaches 가 비어 있어요');
+
+    const seenS = {};
+    const seenA = {};
+    doc.shots.forEach(function (s) { seenS[s.id] = true; });
+    doc.approaches.forEach(function (a) { seenA[a.id] = true; });
+
+    let nS = 0, nA = 0;
+    shots.forEach(function (r) {
+      if (!r || typeof r !== 'object') return;
+      const rec = normalizeRecord(Object.assign({ kind: 'full' }, r));
+      if (seenS[rec.id]) return;
+      seenS[rec.id] = true;
+      doc.shots.push(rec);
+      nS++;
+    });
+    approaches.forEach(function (r) {
+      if (!r || typeof r !== 'object') return;
+      const rec = normalizeRecord(Object.assign({ kind: 'approach' }, r));
+      if (seenA[rec.id]) return;
+      seenA[rec.id] = true;
+      doc.approaches.push(rec);
+      nA++;
+    });
+    if (raw.settings && raw.settings.speedUnit === 'mph') doc.settings.speedUnit = 'mph';
+    sortRecords();
+    return { shots: nS, approaches: nA };
+  }
+
+  function sortRecords() {
+    const key = function (r) { return String(r.date || '') + String(r.createdAt || ''); };
+    doc.shots.sort(function (a, b) { return key(b).localeCompare(key(a)); });
+    doc.approaches.sort(function (a, b) { return key(b).localeCompare(key(a)); });
+  }
+
+  $('btn-import').addEventListener('click', function () {
+    const text = $('json-in').value.trim();
+    if (!text) { toast('불러올 JSON 을 넣어 주세요'); return; }
+    try {
+      const res = mergeDoc(JSON.parse(text));
+      if (persist()) {
+        applyUnitLabels();
+        renderAll();
+        if (currentTab === 'analysis') renderAnalysis();
+        renderBackup();
+        toast('풀스윙 ' + res.shots + '타 · 어프로치 ' + res.approaches + '타를 불러왔어요');
+      }
+    } catch (e) {
+      toast(e.message || 'JSON 을 읽지 못했어요');
+    }
+  });
+
+  $('json-file').addEventListener('change', function (e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      $('json-in').value = String(reader.result || '');
+      toast('파일을 읽었어요. 불러오기를 눌러 주세요');
+    };
+    reader.readAsText(file);
+  });
+
+  /* ===================== 예시 데이터 ===================== */
+  function sampleShots() {
+    // 2026-12-03 임팩트비전 드라이버 실측 8타 (사진 판독값)
+    const rows = [
+      { club: 'DR', total: 217.6, carry: 207.9, run: 9.7, headSpeed: 43.0, ballSpeed: 63.2, launchAngle: 14.5, offline: -8.2, direction: 0.6, backSpin: 2989, sideSpin: -270 },
+      { club: 'DR', total: 186.8, carry: 177.4, run: 9.4, headSpeed: null, ballSpeed: 55, launchAngle: 17.7, offline: null, direction: -0.5, backSpin: null, sideSpin: null },
+      { club: 'DR', total: 180.3, carry: 169.8, run: 10.5, headSpeed: null, ballSpeed: 53, launchAngle: 16.5, offline: null, direction: 2.7, backSpin: null, sideSpin: null },
+      { club: 'DR', total: 185.7, carry: 175.3, run: 10.3, headSpeed: 38.0, ballSpeed: 54.7, launchAngle: 16.6, offline: -3.6, direction: 0.9, backSpin: 2968, sideSpin: -225 },
+      { club: 'DR', total: 182.5, carry: 174.1, run: 8.4, headSpeed: 37.5, ballSpeed: 54.6, launchAngle: 19.4, offline: 23.5, direction: 5.6, backSpin: 3190, sideSpin: 133 },
+      { club: 'DR', total: 182.0, carry: 173.5, run: 8.5, headSpeed: 37.8, ballSpeed: 54.5, launchAngle: 19.8, offline: 9.4, direction: 4.6, backSpin: 3172, sideSpin: -237 },
+      { club: 'DR', total: 176.1, carry: 164.1, run: 11.9, headSpeed: 37.3, ballSpeed: 53.1, launchAngle: 14.5, offline: -36.8, direction: -3.5, backSpin: 2267, sideSpin: -835 },
+      { club: 'DR', total: 139.2, carry: 110.5, run: 28.7, headSpeed: null, ballSpeed: 49, launchAngle: 5.9, offline: null, direction: -0.1, backSpin: null, sideSpin: null }
+    ];
+    return rows.map(function (r, i) {
+      return normalizeRecord(Object.assign({}, r, {
+        id: 'sample-f' + i,
+        kind: 'full',
+        date: '2026-12-03',
+        shape: '드로우',
+        note: '임팩트비전 실측 예시',
+        sample: true,
+        createdAt: '2026-12-03T09:0' + i + ':00'
+      }));
+    });
+  }
+
+  function sampleApproaches() {
+    const rows = [
+      { target: 30, club: '56', swing: '9시', total: 31.2, carry: 29.4, run: 1.8, headSpeed: 20.0, ballSpeed: 24.6, launchAngle: 34.0, offline: -1.2, direction: -0.8, backSpin: 9800, sideSpin: -120 },
+      { target: 30, club: '56', swing: '9시', total: 28.4, carry: 26.9, run: 1.5, headSpeed: 19.6, ballSpeed: 24.0, launchAngle: 35.5, offline: 0.8, direction: 0.6, backSpin: 9700, sideSpin: 90 },
+      { target: 50, club: '52', swing: '9시', total: 52.6, carry: 50.1, run: 2.5, headSpeed: 21.4, ballSpeed: 26.4, launchAngle: 30.0, offline: 2.1, direction: 1.2, backSpin: 9200, sideSpin: 140 },
+      { target: 50, club: '52', swing: '9시', total: 47.9, carry: 46.2, run: 1.7, headSpeed: 21.0, ballSpeed: 25.8, launchAngle: 31.2, offline: -0.6, direction: -0.4, backSpin: 9100, sideSpin: -80 },
+      { target: 70, club: 'PW', swing: '풀', total: 71.8, carry: 68.9, run: 2.9, headSpeed: 24.4, ballSpeed: 30.2, launchAngle: 28.0, offline: -3.4, direction: -1.9, backSpin: 8600, sideSpin: -260 },
+      { target: 70, club: 'PW', swing: '풀', total: 69.2, carry: 66.8, run: 2.4, headSpeed: 24.0, ballSpeed: 29.6, launchAngle: 27.2, offline: 1.5, direction: 0.9, backSpin: 8500, sideSpin: 110 }
+    ];
+    return rows.map(function (r, i) {
+      return normalizeRecord(Object.assign({}, r, {
+        id: 'sample-a' + i,
+        kind: 'approach',
+        date: '2026-12-03',
+        note: '어프로치 예시',
+        sample: true,
+        createdAt: '2026-12-03T10:0' + i + ':00'
+      }));
+    });
+  }
+
+  $('btn-sample').addEventListener('click', function () {
+    const has = doc.shots.some(function (s) { return s.sample; }) || doc.approaches.some(function (s) { return s.sample; });
+    if (has) { toast('예시 데이터가 이미 들어 있어요'); return; }
+    doc.shots = sampleShots().concat(doc.shots);
+    doc.approaches = sampleApproaches().concat(doc.approaches);
+    sortRecords();
+    if (persist()) {
+      renderAll();
+      renderBackup();
+      toast('예시 데이터를 넣었어요 (풀스윙 8 · 어프로치 6)');
+    }
+  });
+
+  $('btn-sample-del').addEventListener('click', function () {
+    const before = doc.shots.length + doc.approaches.length;
+    doc.shots = doc.shots.filter(function (s) { return !s.sample; });
+    doc.approaches = doc.approaches.filter(function (s) { return !s.sample; });
+    const after = doc.shots.length + doc.approaches.length;
+    persist();
+    renderAll();
+    renderBackup();
+    toast(before === after ? '지울 예시 데이터가 없어요' : '예시 데이터 ' + (before - after) + '건을 지웠어요');
+  });
+
+  let clearConfirm = false;
+  $('btn-clear-all').addEventListener('click', function () {
+    if (!clearConfirm) {
+      clearConfirm = true;
+      this.textContent = '정말 모두 지울까요? (한 번 더 누르기)';
+      const self = this;
+      setTimeout(function () { if (clearConfirm) { clearConfirm = false; self.textContent = '모든 기록 지우기'; } }, 4000);
+      return;
+    }
+    clearConfirm = false;
+    this.textContent = '모든 기록 지우기';
+    doc.shots = [];
+    doc.approaches = [];
+    persist();
+    renderAll();
+    renderBackup();
+    toast('모든 기록을 지웠어요');
+  });
+
+  /* ===================== 사진 여러 장 → OCR 자동 등록 ===================== */
+  let ocrState = null;
+  let ocrSheetMode = 'review';
+
+  function ocrAutoOn() { return doc.settings.ocrAuto !== false; }
+  /** 등록이 끝난 사진을 갤러리 휴지통으로 보낼지(기본 ON). */
+  function ocrCleanupOn() { return doc.settings.ocrCleanup !== false; }
+
+  function renderOcrStatus(html) {
+    document.querySelectorAll('.ocr-status').forEach(function (el) { el.innerHTML = html; });
+  }
+  function syncOcrAuto() {
+    document.querySelectorAll('.ocr-auto').forEach(function (el) { el.checked = ocrAutoOn(); });
+  }
+  function syncOcrCleanup() {
+    document.querySelectorAll('.ocr-cleanup').forEach(function (el) { el.checked = ocrCleanupOn(); });
+  }
+  document.querySelectorAll('.ocr-auto').forEach(function (el) {
+    el.addEventListener('change', function () {
+      doc.settings.ocrAuto = el.checked;
+      persist();
+      syncOcrAuto();
+      toast(el.checked ? '사진을 고르면 바로 저장합니다' : '사진을 고르면 확인 창을 띄웁니다');
+    });
+  });
+  document.querySelectorAll('.ocr-cleanup').forEach(function (el) {
+    el.addEventListener('change', function () {
+      doc.settings.ocrCleanup = el.checked;
+      persist();
+      syncOcrCleanup();
+      toast(el.checked ? '등록한 사진은 갤러리에서 정리합니다' : '사진은 갤러리에 그대로 둡니다');
+    });
+  });
+
+  document.querySelectorAll('.ocr-pick').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (!(window.GolfAndroid && window.GolfAndroid.pickShots)) {
+        toast('사진 자동 인식은 앱에서만 됩니다');
+        return;
+      }
+      if (ocrState && ocrState.running) { toast('지금 사진을 읽는 중이에요'); return; }
+      const reqId = 'o' + Date.now().toString(36);
+      ocrState = { requestId: reqId, total: 0, done: 0, items: [], running: true, savedIds: [], cleanupAsked: 0 };
+      renderOcrStatus('사진을 고르는 중…');
+      try {
+        window.GolfAndroid.pickShots(reqId);
+      } catch (e) {
+        ocrState = null;
+        renderOcrStatus('사진을 열지 못했어요');
+      }
+    });
+  });
+
+  window.__onOcrStart = function (requestId, total) {
+    if (!ocrState || ocrState.requestId !== requestId) return;
+    ocrState.total = total; ocrState.done = 0; ocrState.running = true;
+    renderOcrStatus('사진 <b>' + total + '장</b> 읽는 중…');
+  };
+  window.__onOcrProgress = function (requestId, done, total) {
+    if (!ocrState || ocrState.requestId !== requestId) return;
+    ocrState.done = done;
+    renderOcrStatus('읽는 중 <b>' + done + '/' + total + '</b> · 잠시만요');
+  };
+  window.__onOcrItem = function (payload) {
+    if (!ocrState || !payload || payload.requestId !== ocrState.requestId) return;
+    if (payload.item) ocrState.items.push(payload.item);
+  };
+  window.__onOcrCancel = function (requestId, message) {
+    if (ocrState && requestId && ocrState.requestId !== requestId) return;
+    if (ocrState) ocrState.running = false;
+    ocrState = null;
+    renderOcrStatus(escapeHtml(message || '사진을 읽지 못했어요'));
+    toast(message || '사진을 읽지 못했어요');
+  };
+  window.__onOcrDone = function (requestId, ok, skipped, total) {
+    if (!ocrState || ocrState.requestId !== requestId) return;
+    ocrState.running = false;
+    ocrState.total = total || ocrState.items.length;
+    prepareOcrItems();
+    const usable = ocrState.items.filter(function (it) { return it.include; });
+    if (ocrAutoOn() && usable.length) {
+      const n = saveOcrItems();
+      renderOcrSaved(n);
+      toast(n + '타를 사진에서 자동 등록했어요');
+    } else if (!ocrState.items.length) {
+      renderOcrStatus('사진에서 글자를 찾지 못했어요. 화면이 크게 나오게 다시 찍어 주세요.');
+    } else if (!usable.length && ocrState.items.every(function (it) { return !it.ok; })) {
+      renderOcrStatus(ocrState.total + '장을 읽었지만 등록할 샷이 없어요 (숫자 없는 화면)');
+    } else {
+      openOcrSheet('review');
+    }
+  };
+
+  function ocrReason(code) {
+    const map = {
+      no_numbers: '숫자가 없는 화면(그래프 등)',
+      only_target: '목표 거리만 보이는 그래프 화면',
+      no_text: '글자를 찾지 못함',
+      error: '사진을 읽지 못함',
+      ok: ''
+    };
+    return map[code] || '값을 찾지 못함';
+  }
+
+  function shotSignature(s) {
+    const f = function (v) { return isNum(v) ? Number(v).toFixed(1) : '-'; };
+    return [s.club, f(s.total), f(s.carry), f(s.ballSpeed)].join('|');
+  }
+
+  function prepareOcrItems() {
+    const seenBall = {};
+    const seenSig = {};
+    doc.shots.concat(doc.approaches).forEach(function (r) {
+      if (r.ballNo !== null && r.ballNo !== undefined) seenBall[r.date + '#' + r.ballNo] = true;
+      seenSig[shotSignature(r)] = true;
+    });
+    const batchBall = {};
+    const batchSig = {};
+    ocrState.items.forEach(function (it) {
+      const s = it.shot;
+      it.dup = false;
+      it.include = false;
+      if (!it.ok || !s) return;
+      const ballKey = todayIso() + '#' + s.ballNo;
+      const sig = shotSignature(s);
+      if (s.ballNo !== null && s.ballNo !== undefined && s.ballNo !== '' &&
+          (seenBall[ballKey] || batchBall[ballKey])) {
+        it.dup = true;
+        return;
+      }
+      if (s.ballNo === null || s.ballNo === undefined || s.ballNo === '') {
+        if (seenSig[sig] || batchSig[sig]) { it.dup = true; return; }
+        batchSig[sig] = true;
+      } else {
+        batchBall[ballKey] = true;
+      }
+      it.include = true;
+      it.club = (s.club && CLUB[s.club]) ? s.club : safeClubId(s.club, 'DR');
+      it.kind = s.kind === 'approach' ? 'approach' : 'full';
+      it.target = isNum(s.target) ? Math.round(s.target)
+        : (isNum(s.total) ? Math.max(10, Math.round(s.total / 10) * 10) : 50);
+    });
+  }
+
+  function ocrNote(s) {
+    let bits = ['사진 자동 인식'];
+    if (s.ballNo !== null && s.ballNo !== undefined) bits.push('Ball ' + s.ballNo);
+    if (s.notes && s.notes.length) bits = bits.concat(s.notes);
+    return bits.join(' · ');
+  }
+
+  function saveOcrItems() {
+    const now = new Date().toISOString();
+    let n = 0;
+    const savedIndexes = [];
+    ocrState.items.forEach(function (it, idx) {
+      if (!it.include || !it.shot) return;
+      const s = it.shot;
+      const totals = resolveTotals(s.carry, s.run, s.total);
+      const rec = {
+        id: uid(),
+        kind: it.kind,
+        date: todayIso(),
+        club: it.club,
+        carry: totals.carry,
+        run: totals.run,
+        total: totals.total,
+        headSpeed: isNum(s.headSpeed) ? s.headSpeed : null,
+        ballSpeed: isNum(s.ballSpeed) ? s.ballSpeed : null,
+        smashFactor: (isNum(s.ballSpeed) && isNum(s.headSpeed) && s.headSpeed > 0)
+          ? round2(s.ballSpeed / s.headSpeed) : null,
+        launchAngle: isNum(s.launchAngle) ? s.launchAngle : null,
+        offline: isNum(s.offline) ? s.offline : null,
+        direction: isNum(s.direction) ? s.direction : null,
+        backSpin: isNum(s.backSpin) ? s.backSpin : null,
+        sideSpin: isNum(s.sideSpin) ? s.sideSpin : null,
+        note: ocrNote(s),
+        photo: it.thumb || null,
+        photoSource: 'gallery',
+        ballNo: isNum(s.ballNo) ? s.ballNo : null,
+        ocr: true,
+        sourcePhoto: it.fileName || null,
+        sample: false,
+        createdAt: now
+      };
+      if (it.kind === 'approach') {
+        rec.target = isNum(it.target) ? Number(it.target)
+          : (isNum(totals.total) ? Math.max(10, Math.round(totals.total / 10) * 10) : null);
+        if (!isNum(s.target)) rec.note = (rec.note ? rec.note + ' · ' : '') + '목표 거리는 비거리 기준으로 넣었어요';
+        doc.approaches.unshift(rec);
+      } else {
+        rec.shape = '스트레이트';
+        doc.shots.unshift(rec);
+      }
+      ocrState.savedIds.push(rec.id);
+      savedIndexes.push(idx);
+      n++;
+    });
+    if (n) {
+      sortRecords();
+      persist();
+      renderAll();
+      if (currentTab === 'analysis') renderAnalysis();
+      // 등록까지 끝난 사진만 갤러리에서 정리합니다(건너뜄·중복 사진은 그대로 둔다).
+      requestPhotoCleanup(savedIndexes);
+    }
+    return n;
+  }
+
+  /** 네이티브에 "이 사진들을 휴지통으로" 한 번에 요청합니다(Android 11+ 는 확인 팝업 1회). */
+  function requestPhotoCleanup(indexes) {
+    if (!ocrCleanupOn()) return;
+    if (!indexes || !indexes.length) return;
+    if (!ocrState) return;
+    const bridge = window.GolfAndroid;
+    if (!bridge || typeof bridge.cleanupShots !== 'function') return;   // 웹에서는 갤러리 정리가 없습니다
+    try {
+      bridge.cleanupShots(ocrState.requestId, JSON.stringify(indexes));
+      ocrState.cleanupAsked = indexes.length;
+    } catch (e) {
+      // 브릿지 오류는 등록 결과에 영향을 주지 않습니다.
+    }
+  }
+
+  /** 네이티브가 휴지통/삭제 결과를 돌려줍니다. */
+  window.__onOcrCleanup = function (payload) {
+    if (!payload) return;
+    const trashed = Number(payload.trashed) || 0;
+    const message = String(payload.message || '');
+    if (trashed > 0) {
+      renderPhotoCleanupDone(trashed);
+      toast('사진 ' + trashed + '장을 휴지통으로 보냈어요');
+    } else if (message) {
+      renderPhotoCleanupDone(0, message);
+      toast(message);
+    }
+  };
+
+  /** 진행 줄 아래에 사진 정리 결과를 한 줄 더 붙입니다. */
+  function renderPhotoCleanupDone(trashed, message) {
+    document.querySelectorAll('.ocr-status').forEach(function (el) {
+      let line = el.querySelector('.ocr-cleanup-note');
+      if (!line) {
+        line = document.createElement('div');
+        line.className = 'ocr-cleanup-note';
+        el.appendChild(line);
+      }
+      if (trashed > 0) {
+        line.innerHTML = '📷 등록한 사진 <b>' + trashed + '</b>장을 휴지통으로 보냈어요 · 필요하면 갤러리 휴지통에서 되살릴 수 있어요';
+      } else {
+        line.textContent = '📷 ' + (message || '사진은 갤러리에 그대로 두었어요');
+      }
+    });
+  }
+
+  function renderOcrSaved(n) {
+    const total = ocrState ? ocrState.items.length : 0;
+    const skipped = Math.max(0, total - n);
+    let html = '<b>' + n + '타</b>를 자동 등록했어요';
+    if (skipped > 0) html += ' · 사진 ' + total + '장 중 ' + skipped + '장 제외';
+    html += ' · <button class="undo" type="button" data-ocr="undo">되돌리기</button>';
+    html += ' · <button class="undo" type="button" data-ocr="view">자세히</button>';
+    renderOcrStatus(html);
+    document.querySelectorAll('.ocr-status [data-ocr]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.dataset.ocr === 'undo') undoOcrSave();
+        else openOcrSheet('saved');
+      });
+    });
+  }
+
+  function undoOcrSave() {
+    const ids = (ocrState && ocrState.savedIds) ? ocrState.savedIds : [];
+    if (!ids.length) { toast('되돌릴 등록이 없어요'); return; }
+    doc.shots = doc.shots.filter(function (r) { return ids.indexOf(r.id) < 0; });
+    doc.approaches = doc.approaches.filter(function (r) { return ids.indexOf(r.id) < 0; });
+    ocrState.savedIds = [];
+    persist();
+    renderAll();
+    renderOcrStatus('방금 등록한 샷을 지웠어요' +
+      (ocrState.cleanupAsked ? '<div class="ocr-cleanup-note">📷 사진은 이미 휴지통에 있어요 · 필요하면 갤러리 휴지통에서 되살려 주세요</div>' : ''));
+    toast('등록을 되돌렸어요');
+  }
+
+  function ocrTagList(s) {
+    const t = [];
+    if (isNum(s.carry)) t.push('캐리 ' + fmtDist(s.carry) + 'm');
+    if (isNum(s.headSpeed)) t.push('헤드 ' + fmtSpeed(s.headSpeed) + unitLabel());
+    if (isNum(s.ballSpeed)) t.push('볼 ' + fmtSpeed(s.ballSpeed) + unitLabel());
+    if (isNum(s.ballSpeed) && isNum(s.headSpeed) && s.headSpeed > 0) {
+      t.push('스매시 ' + (s.ballSpeed / s.headSpeed).toFixed(2));
+    }
+    if (isNum(s.launchAngle)) t.push('발사 ' + s.launchAngle.toFixed(1) + '°');
+    if (isNum(s.offline)) t.push('좌우 ' + fmtLR(s.offline, 'm', 1));
+    if (isNum(s.direction)) t.push('방향 ' + fmtLR(s.direction, '°', 1));
+    if (isNum(s.backSpin)) t.push('백스핀 ' + Math.round(s.backSpin).toLocaleString());
+    if (isNum(s.sideSpin)) t.push('사이드 ' + fmtLR(s.sideSpin, '', 0));
+    return t;
+  }
+
+  function ocrItemHtml(it, i) {
+    if (!it.ok || !it.shot) {
+      return '<div class="ocr-item off">' +
+        (it.thumb ? '<img src="' + it.thumb + '" alt="">' : '') +
+        '<div class="body">' +
+          '<div class="row1"><span class="ocr-badge warnb">건너뜀</span></div>' +
+          '<div class="ocr-meta2">' + escapeHtml(it.fileName || '사진') + ' · ' + escapeHtml(ocrReason(it.reason)) + '</div>' +
+        '</div></div>';
+    }
+    const s = it.shot;
+    const clubOptions = CLUBS.map(function (c) {
+      return '<option value="' + c.id + '"' + (it.club === c.id ? ' selected' : '') + '>' +
+        escapeHtml(c.name) + '</option>';
+    }).join('');
+    const meta = [];
+    meta.push('사진 ' + (i + 1));
+    if (s.ballNo !== null && s.ballNo !== undefined) meta.push('Ball ' + s.ballNo);
+    if (isNum(s.confidence)) meta.push('신뢰도 ' + s.confidence);
+    const tags = ocrTagList(s).map(function (t) { return '<span>' + escapeHtml(t) + '</span>'; }).join('');
+    return '<div class="ocr-item' + (it.include ? '' : ' off') + '" data-i="' + i + '">' +
+      '<label class="ocr-check"><input type="checkbox" class="ocr-include" data-i="' + i + '"' +
+        (it.include ? ' checked' : '') + '></label>' +
+      (it.thumb ? '<img src="' + it.thumb + '" alt="">' : '') +
+      '<div class="body">' +
+        '<div class="row1">' +
+          '<select class="ocr-kind" data-i="' + i + '">' +
+            '<option value="full"' + (it.kind === 'full' ? ' selected' : '') + '>풀스윙</option>' +
+            '<option value="approach"' + (it.kind === 'approach' ? ' selected' : '') + '>어프로치</option>' +
+          '</select>' +
+          '<select class="ocr-club" data-i="' + i + '">' + clubOptions + '</select>' +
+          (it.dup ? '<span class="ocr-badge warnb">이미 있는 샷</span>' : '') +
+        '</div>' +
+        '<div class="ocr-dist">' + fmtDist(s.total, 1) + '<small>m</small></div>' +
+        (it.kind === 'approach'
+          ? '<div class="ocr-meta2 ocr-targetrow"><span>목표 거리</span><input class="ocr-target" data-i="' + i + '" type="number" inputmode="decimal" value="' + (it.target || '') + '"><span>m</span></div>'
+          : '') +
+        '<div class="ocr-tags2">' + tags + '</div>' +
+        '<div class="ocr-meta2">' + escapeHtml(meta.join(' · ')) + '</div>' +
+        (s.notes && s.notes.length ? '<div class="ocr-warn">' + escapeHtml(s.notes.join(' · ')) + '</div>' : '') +
+        (it.text ? '<details class="ocr-raw"><summary>인식 글자</summary><div>' + escapeHtml(it.text) + '</div></details>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  function openOcrSheet(mode) {
+    ocrSheetMode = mode;
+    const items = ocrState ? ocrState.items : [];
+    const shotItems = items.filter(function (it) { return it.ok && it.shot; });
+    const skipped = items.length - shotItems.length;
+    $('ocr-sheet-title').textContent = items.length + '장 중 ' + shotItems.length + '타 인식';
+    let html = '';
+    items.forEach(function (it, i) {
+      if (it.ok && it.shot) html += ocrItemHtml(it, i);
+    });
+    if (skipped > 0) {
+      html += '<div class="ocr-skip-head">건너뛴 사진 ' + skipped + '장</div>';
+      items.forEach(function (it, i) {
+        if (!it.ok || !it.shot) html += ocrItemHtml(it, i);
+      });
+    }
+    if (!items.length) html = '<div class="empty">인식된 사진이 없어요.</div>';
+    $('ocr-sheet-body').innerHTML = html;
+    $('ocr-sheet-body').scrollTop = 0;
+    bindOcrSheet();
+    updateOcrSaveLabel();
+    $('ocr-sheet').classList.add('on');
+  }
+
+  function closeOcrSheet() {
+    $('ocr-sheet').classList.remove('on');
+    if (ocrState && ocrState.running) return;
+    if (ocrSheetMode === 'review' && ocrState && ocrState.items.length) {
+      renderOcrStatus('사진 ' + ocrState.items.length + '장을 읽었어요 · <button class="undo" type="button" data-ocr="view2">결과 보기</button>');
+      document.querySelectorAll('.ocr-status [data-ocr="view2"]').forEach(function (b) {
+        b.addEventListener('click', function () { openOcrSheet('review'); });
+      });
+    }
+  }
+
+  function bindOcrSheet() {
+    const body = $('ocr-sheet-body');
+    body.querySelectorAll('.ocr-include').forEach(function (el) {
+      el.addEventListener('change', function () {
+        const it = ocrState.items[+el.dataset.i];
+        if (!it) return;
+        it.include = el.checked;
+        const card = el.closest('.ocr-item');
+        if (card) card.classList.toggle('off', !el.checked);
+        updateOcrSaveLabel();
+      });
+    });
+    body.querySelectorAll('.ocr-club').forEach(function (el) {
+      el.addEventListener('change', function () {
+        const it = ocrState.items[+el.dataset.i];
+        if (it) it.club = el.value;
+      });
+    });
+    body.querySelectorAll('.ocr-kind').forEach(function (el) {
+      el.addEventListener('change', function () {
+        const it = ocrState.items[+el.dataset.i];
+        if (!it) return;
+        it.kind = el.value;
+        if (it.kind === 'approach' && !isNum(it.target)) {
+          it.target = isNum(it.shot.total) ? Math.round(it.shot.total) : 50;
+        }
+        openOcrSheet(ocrSheetMode);
+      });
+    });
+    body.querySelectorAll('.ocr-target').forEach(function (el) {
+      el.addEventListener('input', function () {
+        const it = ocrState.items[+el.dataset.i];
+        if (it) it.target = isNum(el.value) ? Number(el.value) : null;
+      });
+    });
+  }
+
+  function updateOcrSaveLabel() {
+    const save = $('ocr-sheet-save');
+    if (ocrSheetMode === 'saved') {
+      save.textContent = '방금 등록 되돌리기';
+      save.className = 'btn btn-line';
+      save.disabled = false;
+      return;
+    }
+    const n = ocrState ? ocrState.items.filter(function (it) { return it.include; }).length : 0;
+    save.textContent = '선택 ' + n + '타 저장';
+    save.className = 'btn btn-primary';
+    save.disabled = n === 0;
+  }
+
+  $('ocr-sheet-x').addEventListener('click', closeOcrSheet);
+  $('ocr-sheet-close').addEventListener('click', closeOcrSheet);
+  $('ocr-sheet').addEventListener('click', function (e) { if (e.target === $('ocr-sheet')) closeOcrSheet(); });
+  $('ocr-sheet-save').addEventListener('click', function () {
+    if (ocrSheetMode === 'saved') {
+      undoOcrSave();
+      closeOcrSheet();
+      return;
+    }
+    const n = saveOcrItems();
+    $('ocr-sheet').classList.remove('on');
+    if (n) {
+      renderOcrSaved(n);
+      toast(n + '타를 저장했어요');
+    } else {
+      toast('저장할 샷을 선택해 주세요');
+    }
+  });
+
+  /* ===================== 안드로이드 뒤로가기 ===================== */
+  window.__androidBack = function () {
+    if ($('ocr-sheet').classList.contains('on')) { closeOcrSheet(); return true; }
+    if ($('modal').classList.contains('on')) { closeModal(); return true; }
+    if (currentTab !== 'full') { switchTab('full'); return true; }
+    return false;
+  };
+
+  window.__golfTest = {
+    doc: function () { return doc; },
+    reload: function () { doc = loadDoc(); applyUnitLabels(); renderAll(); },
+    exportText: exportText,
+    merge: function (obj) { const r = mergeDoc(obj); persist(); renderAll(); return r; },
+    sample: function () { return { shots: sampleShots(), approaches: sampleApproaches() }; },
+    tab: function (t) { switchTab(t); },
+    analysis: function (mode, club) { analysisMode = mode; analysisClub = club || 'all'; renderAnalysis(); },
+    ocrFeed: function (items) {
+      const reqId = 'test' + Date.now().toString(36);
+      ocrState = { requestId: reqId, total: items.length, done: 0, items: [], running: true, savedIds: [], cleanupAsked: 0 };
+      window.__onOcrStart(reqId, items.length);
+      items.forEach(function (it) { window.__onOcrItem({ requestId: reqId, item: it }); });
+      const okCount = items.filter(function (i) { return i.ok; }).length;
+      window.__onOcrDone(reqId, okCount, items.length - okCount, items.length);
+      return reqId;
+    },
+    ocrState: function () { return ocrState; },
+    ocrOpen: function (mode) { openOcrSheet(mode || 'review'); },
+    ocrSetAuto: function (on) { doc.settings.ocrAuto = !!on; persist(); syncOcrAuto(); },
+    ocrSetCleanup: function (on) { doc.settings.ocrCleanup = !!on; persist(); syncOcrCleanup(); },
+    ocrCleanupAsked: function () { return ocrState ? ocrState.cleanupAsked : 0; }
+  };
+
+  /* ===================== 초기화 ===================== */
+  function init() {
+    const t = todayIso();
+    $('f-date').value = t;
+    $('a-date').value = t;
+    applyUnitLabels();
+    renderPhotoSlot('photo-slot');
+    renderPhotoSlot('a-photo-slot');
+    markTargetChip('');
+    syncOcrAuto();
+    syncOcrCleanup();
+    renderAll();
+    renderBackup();
+
+    // 앱에서 쓰는 단위 설정 복원
+    if (doc.settings.lastClub && CLUB[doc.settings.lastClub]) {
+      $('f-club').value = doc.settings.lastClub;
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>

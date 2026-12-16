@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#FFFCFCFD</color>
+
+    <!-- 홈 화면 위젯(라이트) -->
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_stroke">#1F20212B</color>
+    <color name="widget_title">#FF1B1B1F</color>
+    <color name="widget_text">#FF2A2A31</color>
+    <color name="widget_sub">#FF74747F</color>
+    <color name="widget_work">#FF487A68</color>
+    <color name="widget_check_on">#FF0E8F62</color>
+
+    <color name="ic_launcher_background">#FF0E8F62</color>
+</resources>
