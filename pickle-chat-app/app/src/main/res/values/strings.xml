@@ -1,4 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">피클 단톡방</string>
+
+    <!-- 📊 사용량 위젯 (크기 세 가지) -->
+    <string name="widget_usage_label">피클 사용량 (동그라미)</string>
+    <string name="widget_usage_description">메인피클·방울·서브피클·말랑이의 일일 사용량(%) — 동그란 링 네 개</string>
+    <string name="widget_usage_compact_label">피클 사용량 (간략)</string>
+    <string name="widget_usage_compact_description">한 줄로 보는 네 피클의 일일 사용량(%)</string>
+    <string name="widget_usage_detail_label">피클 사용량 (자세히)</string>
+    <string name="widget_usage_detail_description">네 피클의 일일 사용량(%)과 마지막으로 적은 시각</string>
+
+    <string name="widget_usage_title">📊 피클 사용량</string>
+    <string name="widget_usage_short_title">📊</string>
+    <string name="widget_usage_refresh">새로고침</string>
+    <string name="widget_usage_name_1">🤖 메인피클</string>
+    <string name="widget_usage_name_2">🔔 방울</string>
+    <string name="widget_usage_name_3">🥒 서브피클</string>
+    <string name="widget_usage_name_4">🍡 말랑이</string>
+    <string name="widget_usage_no_value">—</string>
+    <string name="widget_usage_never">아직 없음</string>
+    <string name="widget_usage_loading">사용량을 불러오는 중…</string>
+    <string name="widget_usage_ok">값은 단톡방 오른쪽 위 📊에서 적어요</string>
+    <string name="widget_usage_updated">%1$s 갱신 · 누르면 단톡방</string>
+    <string name="widget_usage_missing">SQL 실행 대기 중 — 단톡방 📊에서 SQL 복사</string>
+    <string name="widget_usage_auth">DB 권한 확인 필요</string>
+    <string name="widget_usage_offline">오프라인 — 지난 값</string>
+    <string name="widget_usage_failed">불러오지 못했어요</string>
+    <string name="widget_usage_toast_ok">사용량을 새로 불러왔어요</string>
+    <string name="widget_usage_toast_offline">인터넷 연결을 확인해 주세요</string>
 </resources>

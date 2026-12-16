@@ -7,4 +7,22 @@
     <color name="surface">#FFFFFF</color>
     <color name="ink">#16211B</color>
     <color name="ic_launcher_background">#12945A</color>
+
+    <!-- 📊 사용량 위젯 — 낮(밝은 홈 화면) -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_line">#E4EAE6</color>
+    <color name="widget_ink">#16211B</color>
+    <color name="widget_muted">#85948C</color>
+    <color name="widget_refresh_bg">#F1F5F2</color>
+    <color name="widget_ring_bg">#E7EDE9</color>
+
+    <!-- 피클별 막대 색(단톡방 멤버 아바타 색과 같게) -->
+    <color name="usage_main">#7C5CFF</color>
+    <color name="usage_bangul">#F59E0B</color>
+    <color name="usage_sub">#0EA5A5</color>
+    <color name="usage_malang">#EC4899</color>
+
+    <!-- 한도에 가까워질 때 % 글자 색 -->
+    <color name="usage_warn">#C07A00</color>
+    <color name="usage_danger">#C4342F</color>
 </resources>

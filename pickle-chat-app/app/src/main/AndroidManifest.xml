@@ -45,6 +45,44 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- 📊 피클 사용량 홈 화면 위젯 — 크기별로 세 가지(간략 4×1 · 기본 4×2 · 자세히 4×3).
+             값은 단톡방 화면(오른쪽 위 📊)에서 적고, 위젯은 Supabase pickle_usage 를 읽어 온다. -->
+        <receiver
+            android:name=".widget.UsageWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_usage_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/usage_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CompactUsageWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_usage_compact_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/usage_widget_compact_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DetailUsageWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_usage_detail_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/usage_widget_detail_info" />
+        </receiver>
+
         <!-- FCM — 새 글이 올라오면 서버(Supabase Edge Function)가 이 기기로 바로 밀어 준다.
              앱을 닫아 두어도 도착하며, 알림은 앱이 직접 만든다(data 전용 메시지). -->
         <service
