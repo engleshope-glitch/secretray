@@ -7,16 +7,29 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// 릴리스 서명 정보는 keystore.properties 에 둡니다(저장소에는 올리지 않음).
-// 파일이 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
+// 릴리스 서명 정보는 두 가지 길로 받습니다(저장소에는 절대 올리지 않음).
+//  1) keystore.properties (storeFile·storePassword·keyAlias·keyPassword) — 예전과 같은 방식
+//  2) 환경 변수 LEDGER_KEYSTORE_FILE · LEDGER_KEYSTORE_PASSWORD · LEDGER_KEYSTORE_ALIAS
+//     — 비밀번호를 파일에 쓰지 않고 금고(vault)에서 빌드 프로세스로 바로 넣을 때 (v1.0.15)
+// 둘 다 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null
+val envStoreFile = System.getenv("LEDGER_KEYSTORE_FILE")
+val envStorePassword = System.getenv("LEDGER_KEYSTORE_PASSWORD")
+val envKeyAlias = System.getenv("LEDGER_KEYSTORE_ALIAS")
+val useEnvSigning = !envStoreFile.isNullOrBlank() && !envStorePassword.isNullOrBlank()
+val hasReleaseSigning = useEnvSigning ||
+    (keystorePropertiesFile.exists() && keystoreProperties.getProperty("storeFile") != null)
+
+/** 서명 설정 한 벌 — 환경 변수가 있으면 그쪽을 먼저 쓴다. */
+val signingStoreFile = if (useEnvSigning) envStoreFile!! else keystoreProperties.getProperty("storeFile")
+val signingStorePassword = if (useEnvSigning) envStorePassword!! else keystoreProperties.getProperty("storePassword")
+val signingKeyAlias = if (useEnvSigning) (envKeyAlias ?: "ledgermanager") else keystoreProperties.getProperty("keyAlias")
+val signingKeyPassword = if (useEnvSigning) envStorePassword!! else keystoreProperties.getProperty("keyPassword")
 
 android {
     namespace = "com.ledgermanager.ledger"
@@ -26,8 +39,8 @@ android {
         applicationId = "com.ledgermanager.ledger"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.0.14"
+        versionCode = 16
+        versionName = "1.0.15"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -36,10 +49,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = if (useEnvSigning) file(signingStoreFile) else rootProject.file(signingStoreFile)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
             }
         }
     }

@@ -36,6 +36,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.ledgermanager.ledger.card.CardUiNotifier
+import com.ledgermanager.ledger.core.BackupFile
 import com.ledgermanager.ledger.core.QuickEntry
 import com.ledgermanager.ledger.data.AuthSession
 import com.ledgermanager.ledger.data.CardPrefs
@@ -475,20 +476,29 @@ class MainActivity : ComponentActivity() {
         /** JSON 백업을 다운로드 폴더에 저장한다(브라우저 다운로드 대신). */
         @JavascriptInterface
         fun saveBackup(name: String?, content: String?) {
+            saveTextFile(name, content, BackupFile.FALLBACK_JSON)
+        }
+
+        /** v1.0.15 — 내역 CSV 를 다운로드 폴더에 저장한다(`text/csv`). */
+        @JavascriptInterface
+        fun saveCsv(name: String?, content: String?) {
+            saveTextFile(name, content, BackupFile.FALLBACK_CSV)
+        }
+
+        /** 백업·CSV 저장 길 — 이름을 다듬고 확장자에 맞는 MIME 으로 다운로드 폴더에 넣는다. */
+        private fun saveTextFile(name: String?, content: String?, fallbackName: String) {
             if (content.isNullOrEmpty()) return
-            val safeName = (name ?: "가계부-백업.json")
-                .replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                .take(80)
-                .ifEmpty { "가계부-백업.json" }
+            val safeName = BackupFile.safeDownloadName(name, fallbackName)
+            val kind = BackupFile.kindLabel(safeName)
             ioScope.launch {
                 val where = try {
-                    saveToDownloads(safeName, content)
+                    saveToDownloads(safeName, content, BackupFile.mimeFor(safeName))
                 } catch (t: Throwable) {
-                    Log.w(TAG, "백업을 저장하지 못했어요", t)
+                    Log.w(TAG, "$kind 을 저장하지 못했어요", t)
                     ""
                 }
                 runOnUiThread {
-                    val message = if (where.isNotEmpty()) "JSON을 저장했어요 · $where" else "JSON을 저장하지 못했어요"
+                    val message = if (where.isNotEmpty()) "$kind 을 저장했어요 · $where" else "$kind 을 저장하지 못했어요"
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 }
             }
@@ -501,12 +511,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun saveToDownloads(name: String, content: String): String {
+    private fun saveToDownloads(name: String, content: String, mime: String): String {
         val bytes = content.toByteArray(Charsets.UTF_8)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
-                put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                put(MediaStore.Downloads.MIME_TYPE, mime)
                 put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
