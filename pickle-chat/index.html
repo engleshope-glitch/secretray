@@ -2387,7 +2387,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
     connect: connect,
     members: function () { return st.members.slice(); },
     messages: function () { return st.msgs.slice(); },
-    image: function () { return st.img ? { w: st.img.w, h: st.img.h, bytes: st.img.bytes, mime: st.img.mime } : null; }
+    image: function () { return st.img ? { w: st.img.w, h: st.img.h, bytes: st.img.bytes, mime: st.img.mime } : null; },
+    rerender: function () { renderFeed(true); }
   };
 })();
 </script>
