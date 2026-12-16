@@ -843,7 +843,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.4';
+  var VERSION = '1.3.5';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -2421,7 +2421,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       return x.name.toLowerCase().indexOf(q) === 0 || x.id.toLowerCase().indexOf(q) === 0;
     });
     if (!q || ALL_NAME.indexOf(q) === 0 || '모두'.indexOf(q) === 0) items.unshift(ALL_ITEM);
-    items = items.slice(0, 6);
+    items = items.slice(0, 12);   /* v1.3.5 — 피클이 늘어도 @목록에서 잘리지 않게(말랑이·제미나이가 없어 보이던 문제) */
     if (!items.length) { closeMentions(); return; }
     st.mentionItems = items;
     st.mentionIdx = 0;
