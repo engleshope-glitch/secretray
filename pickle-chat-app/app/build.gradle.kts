@@ -6,6 +6,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Firebase 설정(google-services.json)은 공개 저장소에 올리지 않습니다.
+// 파일이 있는 빌드(기기에서 만드는 서명 빌드)에서만 google-services 플러그인을 붙입니다.
+// 파일이 없으면(CI 의 소스 검증 빌드) FCM 설정 없이 빌드되고, 앱은 푸시 없이 그대로 동작합니다.
+if (project.file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // 릴리스 서명 정보는 keystore.properties 에 둡니다(저장소에는 올리지 않음).
 // 파일이 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -25,8 +32,8 @@ android {
         applicationId = "com.picklechat.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.2.0"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -48,7 +55,9 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            // Firebase(google-services.json)는 패키지 이름으로 앱을 찾는다.
+            // 디버그 빌드도 같은 패키지를 써서 같은 설정·같은 FCM 토큰으로 시험할 수 있게 한다
+            // (버전 이름에만 -debug 를 붙인다).
             versionNameSuffix = "-debug"
             isMinifyEnabled = false
         }
@@ -104,6 +113,13 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // FCM — 앱을 닫아 두어도 새 글을 몇 초 안에 받는다(firebase-messaging-ktx 는 기본 모듈에 합쳐졌음).
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
+    // firebase-messaging 이 끌고 오는 아주 예전 androidx.fragment(1.0.0)를 최신으로 올린다.
+    // (이 앱은 프래그먼트를 쓰지 않지만, 예전 버전이 남으면 ActivityResult 계열 lint 검사가 오류로 멈춘다)
+    implementation("androidx.fragment:fragment:1.8.5")
 
     testImplementation("junit:junit:4.13.2")
     // 단위 테스트에서 진짜 JSONObject 를 쓰기 위한 구현체(android.jar 의 것은 비어 있음).

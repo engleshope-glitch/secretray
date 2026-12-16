@@ -16,6 +16,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import android.view.Gravity
@@ -61,6 +62,8 @@ import com.picklechat.app.core.ChatMessage
 import com.picklechat.app.core.DownloadName
 import com.picklechat.app.core.FilePickerMimes
 import com.picklechat.app.core.WebBridgeScript
+import com.picklechat.app.push.AppForeground
+import com.picklechat.app.push.PushSync
 import com.picklechat.app.ui.ChatSwipeRefresh
 import com.picklechat.app.ui.InsetsPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -79,7 +82,8 @@ import java.util.Locale
  * - 페이지는 한 글자도 고치지 않는다. 안드로이드에만 필요한 것들을 주입 스크립트로 붙인다
  *   ([WebBridgeScript] 참고) — SQL 파일 저장, 뒤로가기로 시트 닫기, 하단 안전영역,
  *   대화 목록 맨 위 여부(당겨서 새로고침 조건), 연결 정보 시트의 '새 메시지 알림' 버튼.
- * - 앱을 닫아 둔 사이의 새 글은 WorkManager(15분 주기)가 확인해 알림으로 알려 준다.
+ * - 앱을 닫아 둔 사이의 새 글은 서버가 FCM 푸시로 바로 밀어 주고(몇 초),
+ *   푸시가 막힌 환경을 대비해 WorkManager(15분 주기)가 한 번 더 확인해 알림으로 알려 준다.
  */
 class MainActivity : ComponentActivity() {
 
@@ -106,6 +110,10 @@ class MainActivity : ComponentActivity() {
     /** Android 9 이하에서 저장 권한을 기다리는 파일. */
     private var pendingLegacySave: Pair<String, ByteArray>? = null
 
+    /** FCM 토큰 등록을 마지막으로 시도한 시각(불필요한 반복을 줄인다). */
+    @Volatile
+    private var lastPushSyncAt = 0L
+
     private val openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = fileChooserCallback
         fileChooserCallback = null
@@ -131,7 +139,8 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
                 setNotificationsEnabled(true)
-                toast("새 메시지 알림을 켰어요 · 15분마다 확인해요")
+                requestPushSync(force = true)
+                toast("새 메시지 알림을 켰어요 · 새 글은 몇 초 안에 옵니다")
             } else {
                 setNotificationsEnabled(false)
                 toast("알림 권한이 없어 알림을 보낼 수 없어요. 설정 › 알림에서 허용할 수 있어요")
@@ -199,6 +208,17 @@ class MainActivity : ComponentActivity() {
         webView.loadUrl(AppLinks.START_URL)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // 눈에 보이는 동안은 푸시 알림을 띄우지 않는다(화면에 이미 붙는다).
+        AppForeground.onStart()
+    }
+
+    override fun onStop() {
+        AppForeground.onStop()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         if (::webView.isInitialized) {
@@ -213,6 +233,8 @@ class MainActivity : ComponentActivity() {
         }
         // 알림을 켜 두었으면 주기 작업이 걸려 있는지 확인한다(지워졌으면 다시 건다).
         if (prefs.enabled) MessageScheduler.schedule(this, true, replace = false)
+        // 이 기기의 FCM 토큰과 지금 고른 멤버를 서버에 맞춘다(바뀐 게 없으면 바로 돌아온다).
+        requestPushSync()
     }
 
     override fun onPause() {
@@ -311,6 +333,7 @@ class MainActivity : ComponentActivity() {
             pushPageSafeArea()
             pushAlertRow()
             snapshotToPrefs()
+            requestPushSync()
             maybeAskNotificationPermission()
         }
 
@@ -482,13 +505,18 @@ class MainActivity : ComponentActivity() {
             val snapshot = AlertSnapshot(cursor = 0L, sender = "", apiUrl = url, apiKey = key)
             if (snapshot.api() == null) return
             prefs.recordSnapshot(snapshot)
+            // 접속 정보가 처음 잠힌 순간 — 이제 FCM 토큰을 올릴 수 있다.
+            requestPushSync(force = true)
         }
 
         /** 마지막으로 읽은 메시지 번호 등 페이지 상태. */
         @JavascriptInterface
         fun updateSnapshot(json: String?) {
             val snapshot = AlertSnapshot.parse(json) ?: return
+            val before = prefs.sender
             prefs.recordSnapshot(snapshot)
+            // 보내는 사람을 바꿨으면 그 멤버로 FCM 토큰을 다시 묶는다(내 글을 알리지 않기 위해).
+            requestPushSync(force = prefs.sender != before)
         }
 
         /** 대화 목록이 맨 위인가 — 당겨서 새로고침을 걸어도 되는지 판단한다. */
@@ -662,18 +690,20 @@ class MainActivity : ComponentActivity() {
     /** 첫 실행에서 한 번만 알림을 권한다(Android 13+ 는 권한 창이 함께 뜬다). */
     private fun maybeAskNotificationPermission() {
         if (prefs.permissionAsked) return
-        if (prefs.enabled) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && MessageNotifier.canNotify(this)) {
-            prefs.permissionAsked = true
+        prefs.permissionAsked = true
+        // 권한이 이미 있거나(Android 12 이하 포함) 요권이 필요 없는 기기면 바로 켠다.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || MessageNotifier.canNotify(this)) {
+            setNotificationsEnabled(true)
+            requestPushSync(force = true)
             return
         }
-        prefs.permissionAsked = true
         AlertDialog.Builder(this)
             .setTitle("새 메시지 알림")
             .setMessage(
                 "단톡방에 새 글이 올라오면 알려 드릴까요?\n\n" +
-                    "앱을 닫아 두어도 15분마다 확인해 알림을 띄웁니다(안드로이드가 정한 최소 주기).\n" +
-                    "앱을 열어 둔 동안에는 웹앱이 몇 초마다 바로 받아 옵니다.\n\n" +
+                    "앱을 닫아 두어도 새 글이 올라오면 몇 초 안에 알림이 옵니다(실시간 푸시).\n" +
+                    "푸시가 막힌 환경을 대비해 15분마다 한 번 더 확인합니다.\n" +
+                    "앱을 열어 둔 동안은 알림 없이 화면에 바로 붙습니다.\n\n" +
                     "알림은 이 기기에서만 울리고, 연결 정보 시트에서 언제든 끌 수 있어요.",
             )
             .setPositiveButton("알림 받기") { _, _ -> requestNotifications() }
@@ -694,8 +724,9 @@ class MainActivity : ComponentActivity() {
             isChecked = prefs.enabled
         }
         val help = TextView(this).apply {
-            text = "앱을 닫아 두면 15분마다 새 글을 확인해 알려 드려요(안드로이드 최소 주기).\n" +
-                "앱을 열어 둔 동안에는 웹앱이 몇 초마다 바로 받아 오고, 알림은 앱 밖에 있을 때 온 글에만 떠요.\n" +
+            text = "앱을 닫아 두어도 새 글이 올라오면 몇 초 안에 알림이 와요(실시간 푸시).\n" +
+                "푸시가 막힌 환경을 대비해 15분마다 한 번 더 확인합니다.\n" +
+                "앱을 열어 둔 동안에는 화면에 바로 붙어서 알림이 오지 않아요.\n" +
                 "알림을 누르면 단톡방이 열립니다."
             setPadding(0, dp(8), 0, dp(4))
         }
@@ -763,7 +794,29 @@ class MainActivity : ComponentActivity() {
         }
         setNotificationsEnabled(true)
         snapshotToPrefs()
-        toast("새 메시지 알림을 켰어요 · 15분마다 확인해요")
+        requestPushSync(force = true)
+        toast("새 메시지 알림을 켰어요 · 새 글은 몇 초 안에 옵니다")
+    }
+
+    /* ------------------------------------------------------------------ FCM */
+
+    /**
+     * 이 기기의 FCM 토큰과 지금 고른 멤버를 서버 표에 맞춘다.
+     *
+     * 토큰 조회·네트워크가 있어 IO 스레드에서 돌린다. 10초 안에 이미 시도했다면
+     * 멤버가 바뀐 경우([force])가 아닌 한 생략한다(앱을 오가며 반복하지 않게).
+     */
+    private fun requestPushSync(force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastPushSyncAt < 10_000L) return
+        lastPushSyncAt = now
+        ioScope.launch {
+            try {
+                PushSync(this@MainActivity).syncBlocking()
+            } catch (e: Exception) {
+                Log.w(TAG, "FCM 토큰을 서버에 맞추지 못했어요", e)
+            }
+        }
     }
 
     /* ------------------------------------------------------------------ 잡동사니 */

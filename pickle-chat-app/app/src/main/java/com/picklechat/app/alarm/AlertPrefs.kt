@@ -25,6 +25,34 @@ class AlertPrefs(context: Context) {
         get() = prefs.getLong(KEY_CURSOR, 0L)
         set(value) = prefs.edit().putLong(KEY_CURSOR, value.coerceAtLeast(0L)).apply()
 
+    /**
+     * 지금 고른 발신자(멤버 id). FCM 토큰을 이 멤버에 묶고, 내 글은 알리지 않는 데 쓴다.
+     * 페이지가 `SNAPSHOT_JS` 로 알려 주는 값을 그대로 적어 둔다.
+     */
+    var sender: String
+        get() = prefs.getString(KEY_SENDER, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_SENDER, value.trim()).apply()
+
+    /** 이 기기의 FCM 등록 토큰(마지막으로 서버에 올린 값). */
+    var pushToken: String
+        get() = prefs.getString(KEY_PUSH_TOKEN, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_PUSH_TOKEN, value).apply()
+
+    /** 서버에 올릴 때 함께 적은 멤버 id — 바뀌면 다시 올린다. */
+    var pushMemberId: String
+        get() = prefs.getString(KEY_PUSH_MEMBER, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_PUSH_MEMBER, value).apply()
+
+    /** 서버에 올릴 때 쓴 Supabase 주소 — 바뀌면 다시 올린다. */
+    var pushApiUrl: String
+        get() = prefs.getString(KEY_PUSH_API, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_PUSH_API, value).apply()
+
+    /** 마지막으로 알린(또는 이미 본 것으로 처리한) 푸시 번호 — 중복 알림을 막는다. */
+    var lastNotifiedId: Long
+        get() = prefs.getLong(KEY_LAST_NOTIFIED, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_NOTIFIED, value.coerceAtLeast(0L)).apply()
+
     var apiUrl: String
         get() = prefs.getString(KEY_API_URL, "").orEmpty()
         set(value) = prefs.edit().putString(KEY_API_URL, value).apply()
@@ -50,10 +78,12 @@ class AlertPrefs(context: Context) {
      * 페이지가 넘겨 준 상태를 반영한다.
      *
      * - 메시지 번호는 **앞으로만** 간다(페이지가 마지막 300개만 보고 있어도 중복 알림이 없다).
-     * - 접속 정보는 쓸 수 있는 값일 때만 바꾼다(빈 값으로 덮어쓰지 않는다).
+     * - 발신자·접속 정보는 쓸 수 있는 값일 때만 바꾼다(빈 값으로 덮어쓰지 않는다).
      */
     fun recordSnapshot(snapshot: AlertSnapshot) {
         if (snapshot.cursor > cursor) cursor = snapshot.cursor
+        val who = snapshot.sender.trim()
+        if (who.isNotEmpty() && who != sender) sender = who
         if (snapshot.api() != null) {
             apiUrl = snapshot.apiUrl.trim().trimEnd('/')
             apiKey = snapshot.apiKey.trim()
@@ -70,5 +100,10 @@ class AlertPrefs(context: Context) {
         const val KEY_API_URL = "api_url"
         const val KEY_API_KEY = "api_key"
         const val KEY_ASKED = "asked"
+        const val KEY_SENDER = "sender"
+        const val KEY_PUSH_TOKEN = "push_token"
+        const val KEY_PUSH_MEMBER = "push_member"
+        const val KEY_PUSH_API = "push_api"
+        const val KEY_LAST_NOTIFIED = "last_notified_id"
     }
 }

@@ -1,4 +1,4 @@
-# 🥒 피클 단톡방 Android 앱 v1.0.0
+# 🥒 피클 단톡방 Android 앱 v1.2.0
 
 배포된 단톡방 웹앱(<https://engleshope-glitch.github.io/secretray/pickle-chat/>)을 폰에 앱으로 설치해
 쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고, 앱은 폰에만 있는 것들을 붙입니다.
@@ -6,11 +6,11 @@
 | 항목 | 값 |
 |---|---|
 | 패키지 | `com.picklechat.app` (범용 — 특정인·회사명 없음) |
-| 버전 | versionCode `1` / versionName `1.0.0` |
+| 버전 | versionCode `2` / versionName `1.2.0` |
 | 최소·대상 SDK | minSdk 26 (Android 8.0) / targetSdk 35 |
-| 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager |
-| APK | `app-release-v1.0.0.apk` (2,172,523 bytes) |
-| SHA-256 | `de08ce369be641220f83ee21d748f9258392290c678afecca087d6539b5fef99` |
+| 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager + Firebase Messaging |
+| APK | `pickle-chat-app-v1.2.0-release.apk` (2,966,927 bytes) |
+| SHA-256 | `3192606da967680780ce068651b50949fd56b7e31148508eb02c4e2638081d60` |
 | 서명 | v2 · v3 (`keystore/picklechat-release.keystore`, 인증서 SHA-256 `bb68bda2…f2493f`) |
 
 ## 앱이 더하는 것
@@ -23,7 +23,8 @@
 | 뒤로가기 | 열린 시트를 먼저 닫고, 없으면 히스토리 뒤로, 그것도 없으면 앱 종료 |
 | 파일 선택 | `<input type="file">` → 안드로이드 문서 선택기(accept 확장자를 MIME 으로 변환) |
 | 파일 저장 | SQL 모달의 `파일 저장`(`a[download]`)을 가로채 이름 그대로 **다운로드 폴더**에 저장(Android 10+ 권한 불필요) |
-| 새 메시지 알림 | 앱 밖에 있을 때 15분마다 Supabase 를 읽어 새 글을 알림으로. **연결 정보 → 🔔 새 메시지 알림**에서 켜고 끔 |
+| 새 메시지 실시간 알림 (v1.2.0) | 서버(Supabase Edge Function `notify-pickle-chat`)가 새 글을 **FCM 푸시**로 바로 보냄. 앱을 닫아 두어도 몇 초 안에 알림. **연결 정보 → 🔔 새 메시지 알림**에서 켜고 끔 |
+| 새 메시지 알림 (15분 안전망) | 푸시가 막힌 환경을 대비해 앱 밖에서는 15분마다 Supabase 를 한 번 더 확인 |
 | 오류 화면 | 인터넷이 없거나 페이지가 안 열리면 "다시 시도" 화면 |
 
 ## 주입 스크립트 (페이지는 그대로)
@@ -37,16 +38,33 @@
 5. `SNAPSHOT_JS` — 마지막으로 읽은 메시지 번호·접속 정보를 앱에 전달
 6. `BACK_JS` — 뒤로가기 한 번에 열린 시트 닫기
 
+## FCM 실시간 푸시 (v1.2.0)
+
+| 조각 | 내용 |
+|---|---|
+| `push/PickleFirebaseMessagingService` | FCM 수신. `onNewToken` → 토큰을 서버 표에 등록 / `onMessageReceived` → 내 글·중복 거르고 알림 |
+| `push/PushSync` | 지금 토큰 + 지금 고른 멤버를 `pickle_chat_fcm_tokens` 에 upsert(바뀐 게 없으면 요청 없음) |
+| `push/FcmTokens` | upsert 주소·본문 규칙(순수 함수) |
+| `core/PushPayload` | data 페이로드 파싱 · 내 글 판별 · 중복 판별(순수 함수) |
+| `supabase/fcm_tokens.sql` | 토큰 표 + RLS |
+| `supabase/functions/notify-pickle-chat/index.ts` | 메시지 INSERT → FCM 발송 Edge Function |
+| `docs/supabase-fcm-설정.md` | Supabase 에 넣는 순서(표·Secret·함수·웹훅) |
+
+- 서버는 **data 전용** 메시지를 보내고 알림 문구는 앱이 만듭니다. 앱을 보고 있는 동안은 알림을 띄우지 않습니다(화면에 이미 붙음).
+- `google-services.json` 은 **저장소에 올리지 않습니다**(공개 저장소). 파일이 있으면 빌드가 google-services 플러그인을 자동 적용하고, 없으면 FCM 없이 빌드됩니다.
+- 토큰은 공개 키(`apikey`)와 `?on_conflict=token` upsert 로만 올립니다(메시지 표와 같은 공개 링크형 RLS).
+
 ## 빌드
 
 ```bash
-./build.sh :app:testReleaseUnitTest   # 단위 테스트 65개
+./build.sh :app:testReleaseUnitTest   # 단위 테스트 80개
 ./build.sh :app:lintRelease           # Lint (오류 0)
 ./build.sh :app:assembleRelease       # app/build/outputs/apk/release/app-release.apk
 ```
 
 `build.sh` 는 작은 빌드 환경용입니다(JDK 17 · Android SDK 35 · Gradle 8.9, 데몬 없이 1워커).
 서명 정보는 `keystore.properties`(로컬 보관)에 있고, 없으면 서명 없이 빌드됩니다.
+FCM 을 쓰는 빌드는 `app/google-services.json` 을 두고 빌드합니다(없으면 FCM 없는 APK).
 
 ## 폴더
 
@@ -58,12 +76,16 @@ app/src/main/java/com/picklechat/app/
   core/AlertSnapshot.kt      페이지가 준 상태 파싱(주소·키 검증)
   core/MessageAlert.kt       알림 제목·본문 규칙
   core/MessagePoller.kt      백그라운드 점검 로직(HTTP 주입 가능)
+  core/PushPayload.kt        FCM data 파싱 · 내 글·중복 판별
+  core/HttpPost.kt           POST 한 번(토큰 등록, 테스트 주입)
   core/DownloadName.kt       파일 이름 다듬기
   core/FilePickerMimes.kt    accept → 문서 선택기 MIME
   core/RefreshGate.kt        당겨서 새로고침 조건
   alarm/…                    AlertPrefs · Worker · Notifier · Scheduler · HttpUrlGet
+  push/…                     FCM 서비스 · PushSync · FcmTokens · HttpUrlPost · AppForeground
   ui/…                       InsetsPolicy · ChatSwipeRefresh
-app/src/test/…               단위 테스트 65개
+app/src/test/…               단위 테스트 80개
+supabase/…                   FCM 토큰 표 SQL · notify-pickle-chat Edge Function
 tools/make_launcher_icon.py  런처 아이콘(말풍선+오이) 생성
 tools/qa_webview.py          페이지 주입 스크립트 QA(Playwright)
 docs/                        테스트 결과 · 서명 키 · 사용 안내
