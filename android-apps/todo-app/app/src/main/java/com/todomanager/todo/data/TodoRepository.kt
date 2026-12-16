@@ -7,8 +7,11 @@ import com.todomanager.todo.core.CategoryEdits
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
 import com.todomanager.todo.core.TodoDocument
+import com.todomanager.todo.core.TodoDue
 import com.todomanager.todo.core.TodoFilter
 import com.todomanager.todo.core.TodoQuickAction
+import com.todomanager.todo.core.TodoRepeatPlan
+import com.todomanager.todo.core.TodoSort
 import com.todomanager.todo.core.SyncOutcome
 import com.todomanager.todo.core.TodoSessionSeed
 import com.todomanager.todo.core.TodoSync
@@ -17,6 +20,8 @@ import com.todomanager.todo.core.Todos
 import com.todomanager.todo.core.TrashedTodo
 import com.todomanager.todo.core.WidgetStyle
 import com.todomanager.todo.core.json.JsonValue
+import com.todomanager.todo.reminder.TodoNotifications
+import com.todomanager.todo.reminder.TodoReminders
 import com.todomanager.todo.widget.TodoWidgetProvider
 import com.todomanager.todo.work.TodoSyncScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -130,7 +135,7 @@ class TodoRepository(
 
     // ------------------------------ 할 일 고치기 ------------------------------
 
-    fun add(text: String, kind: String, pinned: Boolean = false): Todo? {
+    fun add(text: String, kind: String, pinned: Boolean = false, due: TodoDue? = null): Todo? {
         val cleaned = Todos.cleanText(text)
         if (cleaned.isEmpty()) return null
         val now = Todos.nowIso()
@@ -141,6 +146,7 @@ class TodoRepository(
             pinned = pinned,
             done = false,
             createdAt = now,
+            due = due,
         )
         synchronized(lock) {
             val current = Todos.fromDocument(docState)
@@ -151,7 +157,7 @@ class TodoRepository(
         return todo
     }
 
-    fun update(id: String, text: String, kind: String, pinned: Boolean): Todo? {
+    fun update(id: String, text: String, kind: String, pinned: Boolean, due: TodoDue?): Todo? {
         val cleaned = Todos.cleanText(text)
         if (cleaned.isEmpty()) return null
         val now = Todos.nowIso()
@@ -160,7 +166,7 @@ class TodoRepository(
             val current = Todos.fromDocument(docState)
             val index = current.indexOfFirst { it.id == id }
             if (index < 0) return null
-            val todo = current[index].edited(text = cleaned, kind = kind, pinned = pinned)
+            val todo = current[index].edited(text = cleaned, kind = kind, pinned = pinned, due = due)
             updated = todo
             commitLocked(current.toMutableList().apply { this[index] = todo }, now)
         }
@@ -168,18 +174,35 @@ class TodoRepository(
         return updated
     }
 
-    /** 완료를 켜고 끈다. 바뀐 할 일을 돌려준다(스낵바 `되돌리기` 용). */
+    /**
+     * 완료를 켜고 끈다. 바뀐 할 일을 돌려준다(스낵바 `되돌리기` 용).
+     *
+     * v1.0.12 — 반복 할 일을 완료하면 **다음 회차를 새로 만든다**([TodoRepeatPlan.nextOccurrence]).
+     * 완료를 되돌리면 방금 만든 다음 회차를 거둔다(중복 생기지 않게).
+     */
     fun toggleDone(id: String): Todo? {
-        val now = Todos.nowIso()
+        val nowMillis = System.currentTimeMillis()
+        val now = Todos.nowIso(nowMillis)
         var updated: Todo? = null
         synchronized(lock) {
             val current = Todos.fromDocument(docState)
             val index = current.indexOfFirst { it.id == id }
             if (index < 0) return null
-            val todo = current[index].withDone(!current[index].done)
+            val done = !current[index].done
+            val todo = current[index].withDone(done)
             updated = todo
-            commitLocked(current.toMutableList().apply { this[index] = todo }, now)
+            val next = current.toMutableList().apply { this[index] = todo }
+            if (done) {
+                val occurrence = TodoRepeatPlan.nextOccurrence(todo, nowMillis)
+                if (occurrence != null && next.size < Todos.MAX_COUNT) next.add(occurrence)
+            } else {
+                val kept = TodoRepeatPlan.revokeGenerated(next, todo, nowMillis)
+                next.clear()
+                next.addAll(kept)
+            }
+            commitLocked(next, now)
         }
+        if (updated?.done == true) TodoNotifications.cancel(appContext, id)
         afterChange()
         return updated
     }
@@ -215,6 +238,7 @@ class TodoRepository(
             trashed = TodoTrash.find(next, id)
             commitTrashLocked(current.filterNot { it.id == id }, next, now)
         }
+        TodoNotifications.cancel(appContext, id)
         afterChange()
         return trashed
     }
@@ -353,7 +377,14 @@ class TodoRepository(
 
     private fun afterChange() {
         TodoWidgetProvider.updateAll(appContext)
+        refreshReminders()
         scheduleSync()
+    }
+
+    /** 마감 알람을 지금 목록에 맞춘다(바뀐 것만 다시 건다 — 싸고 조용하다). */
+    private fun refreshReminders() {
+        runCatching { TodoReminders.reschedule(appContext, _todos.value) }
+            .onFailure { /* 알림 예약 실패로 저장이 막히지는 않게 한다 */ }
     }
 
     // ------------------------------ 위젯에서 바로 완료 ------------------------------
@@ -368,11 +399,12 @@ class TodoRepository(
      * 방송 리시버의 `goAsync()` 작업 스레드에서 부르는 **블로킹** 함수다(메인 스레드 금지).
      */
     fun completeFromWidget(id: String): Boolean {
-        val now = Todos.nowIso()
+        val nowMillis = System.currentTimeMillis()
+        val now = Todos.nowIso(nowMillis)
         var changed = false
         var changedTodo: Todo? = null
         synchronized(lock) {
-            val result = TodoQuickAction.complete(docState, id, now) ?: return false
+            val result = TodoQuickAction.complete(docState, id, now, nowMillis) ?: return false
             if (!result.changed) return false
             docState = result.doc
             prefs.saveDoc(docState)
@@ -383,6 +415,8 @@ class TodoRepository(
             changedTodo = result.todo
         }
         TodoWidgetProvider.updateAll(appContext)
+        TodoNotifications.cancel(appContext, id)
+        refreshReminders()
 
         if (changed && sessionState != null && changedTodo != null) {
             val task = widgetSync.submit { runBlocking { runSync(waitForLock = true) } }
@@ -625,6 +659,7 @@ class TodoRepository(
             dirty = if (trashChanged) true else if (resetDirty) false else dirty
         }
         TodoWidgetProvider.updateAll(appContext)
+        refreshReminders()
     }
 
     private fun markSynced(remoteUpdatedAt: String?, localIso: String, message: String) {
@@ -748,6 +783,7 @@ class TodoRepository(
         }
         TodoWidgetProvider.updateAll(appContext)
         _sync.value = SyncState(loggedIn = false, status = SyncStatus.LOCAL, message = message)
+        refreshReminders()
         // 로그아웃하면 백그라운드 주기 동기화도 예약을 지운다(로그인 전에는 서버에 물을 것이 없다).
         runCatching { TodoSyncScheduler.cancel(appContext) }
     }
@@ -763,6 +799,13 @@ class TodoRepository(
         get() = prefs.filter
         set(value) {
             prefs.filter = value
+        }
+
+    /** 목록 순서(`최근순`·`마감순`) — 기기에 기억한다. */
+    var sort: TodoSort
+        get() = prefs.sort
+        set(value) {
+            prefs.sort = value
         }
 
     var addKind: String
@@ -816,6 +859,7 @@ class TodoRepository(
             changeCount++
         }
         TodoWidgetProvider.updateAll(appContext)
+        refreshReminders()
         // 로그인했으니 앱이 닫혀 있어도 30분마다 서버와 맞추도록 예약한다.
         runCatching { TodoSyncScheduler.ensure(appContext) }
     }

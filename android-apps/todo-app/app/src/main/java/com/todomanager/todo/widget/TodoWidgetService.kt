@@ -8,6 +8,8 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import com.todomanager.todo.R
 import com.todomanager.todo.core.Categories
+import com.todomanager.todo.core.DueFormat
+import com.todomanager.todo.core.DueTone
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
 import com.todomanager.todo.core.Todos
@@ -72,7 +74,8 @@ class TodoWidgetFactory(
         val all = Todos.fromDocument(doc)
         categories = Categories.ensureKnown(Categories.fromDocument(doc), all)
         val filter = prefs.widgetTabs.filterFor(appWidgetId, categories)
-        rows = WidgetRows.snapshot(doc, MAX_ROWS, filter).rows
+        // 앱에서 고른 목록 순서(최근순·마감순)를 위젯도 그대로 따른다.
+        rows = WidgetRows.snapshot(doc, MAX_ROWS, filter, prefs.sort).rows
         look = WidgetRender.look(context, prefs)
     }
 
@@ -106,6 +109,33 @@ class TodoWidgetFactory(
             android.util.TypedValue.COMPLEX_UNIT_SP,
             look.sizes.kind,
         )
+
+        // 마감 배지 — `오늘 14:30` · `내일` · `D-2` · `기한 지남`(빨강). 반복은 `↻` 를 앞에 붙인다.
+        val due = todo.due
+        if (due != null) {
+            val now = System.currentTimeMillis()
+            val label = DueFormat.badge(due, now)
+            views.setViewVisibility(R.id.widget_row_due, View.VISIBLE)
+            views.setTextViewText(
+                R.id.widget_row_due,
+                (if (todo.repeats) "↻ " else "") + label,
+            )
+            views.setTextColor(
+                R.id.widget_row_due,
+                when (DueFormat.tone(due, now)) {
+                    DueTone.OVERDUE -> if (look.colors.dark) OVERDUE_DARK else OVERDUE_LIGHT
+                    DueTone.TODAY -> look.colors.accent
+                    else -> look.colors.sub
+                },
+            )
+            views.setTextViewTextSize(
+                R.id.widget_row_due,
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                look.sizes.kind,
+            )
+        } else {
+            views.setViewVisibility(R.id.widget_row_due, View.GONE)
+        }
         // 동그라미도 글자색 설정을 따르고, 완료된 줄만 강조색으로 채운다.
         views.setInt(
             R.id.widget_row_check,
@@ -136,5 +166,9 @@ class TodoWidgetFactory(
     companion object {
         /** 위젯 목록에 그리는 최대 줄 수 — 사실상 제한 없음(아주 많은 목록에서만 잘린다). */
         const val MAX_ROWS = 200
+
+        /** 기한 지남 — 어두운 위젯 배경에서도 잘 보이는 빨강. */
+        private const val OVERDUE_DARK = 0xFFFF8A80.toInt()
+        private const val OVERDUE_LIGHT = 0xFFD32F2F.toInt()
     }
 }

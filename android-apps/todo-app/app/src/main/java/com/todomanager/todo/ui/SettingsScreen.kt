@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -51,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,6 +79,7 @@ import com.todomanager.todo.core.WidgetStyle
 import com.todomanager.todo.data.SupabaseApi
 import com.todomanager.todo.data.SyncState
 import com.todomanager.todo.data.SyncStatus
+import com.todomanager.todo.reminder.TodoNotifications
 
 /** 설정 — 계정(로그인·회원가입)·동기화, 홈 화면 위젯, 앱 정보. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -316,6 +319,40 @@ fun SettingsScreen(
             }
 
             SectionCard(
+                title = "마감 알림",
+                subtitle = "마감·반복·알림이 켜져 있는지 확인",
+            ) {
+                val context = LocalContext.current
+                val canPost = remember { TodoNotifications.canPost(context) }
+                Text(
+                    text = if (canPost) {
+                        "마감을 정한 할 일은 고른 시각(예: 1시간 전)에 알림으로 알려 드립니다. " +
+                            "완료하거나 지우면 예약이 바로 취소돼요."
+                    } else {
+                        "지금은 알림이 꺼져 있어 마감 알림이 울리지 않아요. 아래 버튼으로 알림을 켜 주세요."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (canPost) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { openNotificationSettings(context) },
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                ) {
+                    Text("알림 설정 열기")
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "· 알림 권한을 끄면 다른 설정은 그대로이고 알림만 오지 않아요.\n" +
+                        "· 휴대폰이 ‘정확한 알람’을 허용하지 않으면 몇 분 늦게 올 수 있어요.\n" +
+                        "· 재부팅하거나 시간대를 바꿔도 예약은 자동으로 다시 잡혀요.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            SectionCard(
                 title = "웹 버전",
                 subtitle = "폰 브라우저에서 같은 할 일을 열어 보기",
             ) {
@@ -377,7 +414,7 @@ fun SettingsScreen(
 
             SectionCard(title = "앱 정보") {
                 InfoRow("앱 버전", BuildConfig.VERSION_NAME)
-                InfoRow("동기화 영역", "할 일(todos) · 보관함(todoTrash)")
+                InfoRow("동기화 영역", "할 일(todos) · 보관함(todoTrash) · 마감(due)")
                 InfoRow("클라우드", SupabaseApi.DEFAULT_URL.removePrefix("https://"))
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -670,6 +707,29 @@ private fun <T> StyleChoice(
  * `🌐 웹 버전으로 열기` — 기기 **기본 브라우저**(`Intent.ACTION_VIEW`)로 웹 버전 주소를 연다.
  * 브라우저 앱이 없는 기기에서도 앱이 죽지 않도록, 열지 못하면 토스트로 알린다.
  */
+/**
+ * `알림 설정 열기` — 이 앱의 알림 설정 화면으로 바로 간다(권한이 꺼져 있을 때 특히 유용).
+ * 기기가 그 화면을 열어 주지 못하면 앱 알림 설정 목록으로 물러난다.
+ */
+private fun openNotificationSettings(context: Context) {
+    // minSdk 26 이라 앱 알림 설정 화면을 바로 열 수 있다.
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        try {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "휴대폰 설정에서 알림을 켜 주세요", Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
 private fun openWebVersion(context: Context) {
     val address = WebVersion.URL.trim()
     if (!WebVersion.isOpenableAddress(address)) {

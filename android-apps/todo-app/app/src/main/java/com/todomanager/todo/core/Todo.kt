@@ -40,6 +40,11 @@ object TodoKinds {
  *   "pinned": false, "done": false, "createdAt": "2026-12-02T09:00:00.000Z" }
  * ```
  *
+ * v1.0.12 부터 이 앱은 **마감(`due`)·반복·알림**을 위해 키 두 개를 더 쓴다.
+ * - `due`   : `{ "date": "2026-12-20", "time": "14:30", "repeat": "weekly", "remind": { "before": 60 } }`
+ *   ([TodoDue]) — 없으면 마감이 없는 할 일이라 키를 쓰지 않는다.
+ * - `series`: 반복 회차를 이어 주는 id — 반복이 아니면 키를 쓰지 않는다.
+ *
  * `dueDate`·`doneAt`·`updatedAt` 은 v1.12 에 없다. 다만 나중에 다른 기기·다른 버전이 덧붙인
  * 필드를 지우지 않도록, 읽을 때 모르는 키는 [extras] 에 그대로 담아 다시 쓸 때 뒤에 붙인다.
  */
@@ -51,9 +56,15 @@ data class Todo(
     val pinned: Boolean = false,
     val done: Boolean = false,
     val createdAt: String,
+    /** 마감·반복·알림(v1.0.12). 없으면 마감 없는 할 일. */
+    val due: TodoDue? = null,
+    /** 반복 회차를 이어 주는 id — 자동으로 만들어진 다음 회차에만 채워진다. */
+    val series: String = "",
     /** 이 앱이 모르는 필드(있으면 값·순서 그대로 보존). */
     val extras: Map<String, JsonValue> = emptyMap(),
 ) {
+    val repeats: Boolean get() = due?.repeat?.repeats == true
+
     /** 저장 문서에 넣을 정식 모양(키 순서도 웹과 같게). */
     fun toJson(): JsonValue.Obj {
         val out = JsonValue.Obj.of(
@@ -64,21 +75,33 @@ data class Todo(
             "done" to JsonValue.Bool(done),
             "createdAt" to JsonValue.Str(createdAt),
         )
+        due?.let { out.put(KEY_DUE, it.toJson()) }
+        if (series.isNotEmpty()) out.put(KEY_SERIES, JsonValue.Str(series))
         for ((key, value) in extras) {
-            if (!Todos.CANONICAL_KEYS.contains(key)) out.put(key, value.deepCopy())
+            // 읽지 못한 `due`·`series` 는 extras 에 남아 있으므로 그때는 그대로 다시 쓴다.
+            if (key == KEY_DUE && due != null) continue
+            if (key == KEY_SERIES && series.isNotEmpty()) continue
+            if (Todos.CANONICAL_KEYS.contains(key) && key != KEY_DUE && key != KEY_SERIES) continue
+            out.put(key, value.deepCopy())
         }
         return out
     }
 
-    /** 내용·분류·고정만 바꾼다(완료 상태와 적은 시각은 그대로). */
+    /** 내용·분류·고정·마감을 바꾼다(완료 상태와 적은 시각은 그대로). */
     fun edited(
         text: String,
         kind: String = this.kind,
         pinned: Boolean = this.pinned,
-    ): Todo = copy(text = text, kind = kind, pinned = pinned)
+        due: TodoDue? = this.due,
+    ): Todo = copy(text = text, kind = kind, pinned = pinned, due = due)
 
     /** 완료를 켜고 끈다. */
     fun withDone(value: Boolean): Todo = copy(done = value)
+
+    companion object {
+        const val KEY_DUE = "due"
+        const val KEY_SERIES = "series"
+    }
 }
 
 object Todos {
@@ -86,8 +109,17 @@ object Todos {
     const val MAX_TEXT = 200
     const val MAX_COUNT = 1000
 
-    /** 웹이 쓰는 필드 이름(이 여섯 개 말고는 extras 로 보존). */
-    val CANONICAL_KEYS: Set<String> = setOf("id", "text", "kind", "pinned", "done", "createdAt")
+    /** 이 앱이 직접 읽고 쓰는 필드 이름(이 밖의 키는 extras 로 보존). */
+    val CANONICAL_KEYS: Set<String> = setOf(
+        "id",
+        "text",
+        "kind",
+        "pinned",
+        "done",
+        "createdAt",
+        Todo.KEY_DUE,
+        Todo.KEY_SERIES,
+    )
 
     private val ISO_MILLIS: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).withZone(ZoneOffset.UTC)
@@ -146,8 +178,19 @@ object Todos {
         if (text.isEmpty()) return null
         val id = cleanId(obj.string("id")) ?: newId()
         val created = isoOr(obj.string("createdAt"), nowIso())
+        val due = TodoDue.fromJson(obj[Todo.KEY_DUE])
+        val series = cleanSeries(obj.string(Todo.KEY_SERIES))
         val extras = LinkedHashMap<String, JsonValue>()
         for ((key, value) in obj.entries) {
+            // 이 앱이 읽지 못한 `due`·`series` 값은 지우지 않고 extras 로 보존한다.
+            if (key == Todo.KEY_DUE && due == null) {
+                extras[key] = value.deepCopy()
+                continue
+            }
+            if (key == Todo.KEY_SERIES && series.isEmpty()) {
+                extras[key] = value.deepCopy()
+                continue
+            }
             if (!CANONICAL_KEYS.contains(key)) extras[key] = value.deepCopy()
         }
         return Todo(
@@ -157,6 +200,8 @@ object Todos {
             pinned = (obj["pinned"] as? JsonValue.Bool)?.value == true,
             done = (obj["done"] as? JsonValue.Bool)?.value == true,
             createdAt = created,
+            due = due,
+            series = series,
             extras = extras,
         )
     }
@@ -167,6 +212,9 @@ object Todos {
         return v
     }
 
+    /** 회차 계열 id — id 와 같은 규칙(비었거나 너무 길면 없는 것으로 본다). */
+    private fun cleanSeries(raw: String?): String = cleanId(raw) ?: ""
+
     /** 웹 `sUid('td')` 와 같은 모양: td_ + base36 시각 + 일련번호 + 임의 문자. */
     private val seq = java.util.concurrent.atomic.AtomicInteger(0)
     fun newId(nowMillis: Long = System.currentTimeMillis()): String {
@@ -176,17 +224,30 @@ object Todos {
     }
 
     /**
-     * 웹 `sSortTodos` 와 같은 순서.
-     * 1) 안 끝난 일이 먼저 2) 📌 고정이 먼저 3) 새로 적은 것이 위 4) id 내림차순.
+     * 목록 순서.
+     * - [TodoSort.RECENT] — 웹 `sSortTodos` 와 같은 순서.
+     *   1) 안 끝난 일이 먼저 2) 📌 고정이 먼저 3) 새로 적은 것이 위 4) id 내림차순.
+     * - [TodoSort.DUE] — 마감이 가까운 것이 위(마감 없는 일은 뒤), 그 안에서는 📌 고정·최근 순.
      */
-    fun sort(list: List<Todo>): List<Todo> = list.sortedWith(
-        compareBy<Todo> { it.done }
-            .thenByDescending { it.pinned }
-            .thenByDescending { it.createdAt }
-            .thenByDescending { it.id },
-    )
+    fun sort(list: List<Todo>, sort: TodoSort = TodoSort.RECENT): List<Todo> = when (sort) {
+        TodoSort.RECENT -> list.sortedWith(
+            compareBy<Todo> { it.done }
+                .thenByDescending { it.pinned }
+                .thenByDescending { it.createdAt }
+                .thenByDescending { it.id },
+        )
 
-    fun filter(list: List<Todo>, filter: TodoFilter): List<Todo> =
+        TodoSort.DUE -> list.sortedWith(
+            compareBy<Todo> { it.done }
+                .thenByDescending { it.pinned }
+                .thenBy { it.due?.date?.toEpochDay() ?: Long.MAX_VALUE }
+                .thenBy { it.due?.let { due -> due.at().toLocalTime().toSecondOfDay().toLong() } ?: Long.MAX_VALUE }
+                .thenByDescending { it.createdAt }
+                .thenByDescending { it.id },
+        )
+    }
+
+    fun filter(list: List<Todo>, filter: TodoFilter, sort: TodoSort = TodoSort.RECENT): List<Todo> =
         sort(list).filter { filter.matches(it) }
 
     /** 아직 안 끝난 일만(위젯이 보여 주는 목록). */
@@ -292,6 +353,24 @@ sealed interface TodoFilter {
             // 분류 id 문자열 그대로 저장된 경우(`work`·`personal`·`cat_...`).
             return if (v.length <= 40) Category(v) else All
         }
+    }
+}
+
+/**
+ * 목록 순서 — 화면 위쪽의 `최근순 / 마감순` 칩이 고른다(기기에 기억).
+ * 값은 저장·인텐트에 쓰는 짧은 문자열([wire])이다.
+ */
+enum class TodoSort(val wire: String) {
+    /** 새로 적은 것이 위(기본 — 웹과 같은 순서). */
+    RECENT("recent"),
+
+    /** 마감이 가까운 것이 위(마감 없는 일은 뒤). */
+    DUE("due"),
+    ;
+
+    companion object {
+        fun of(raw: String?): TodoSort =
+            if (raw?.trim()?.lowercase() == DUE.wire) DUE else RECENT
     }
 }
 

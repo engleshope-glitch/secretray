@@ -26,12 +26,23 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:layout_marginEnd="6dp"
+        android:layout_marginEnd="4dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/widget_text"
         android:textSize="14.5sp" />
+
+    <!-- 마감 배지(v1.0.12) — `오늘`·`D-2`·`기한 지남`(빨강). 마감이 없으면 숨긴다. -->
+    <TextView
+        android:id="@+id/widget_row_due"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/widget_sub"
+        android:textSize="11.5sp" />
 
     <TextView
         android:id="@+id/widget_row_kind"

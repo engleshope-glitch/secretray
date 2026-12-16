@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import com.todomanager.todo.core.TodoDocument
 import com.todomanager.todo.core.TodoFilter
+import com.todomanager.todo.core.TodoSort
 import com.todomanager.todo.core.Categories
 import com.todomanager.todo.core.Todos
 import com.todomanager.todo.core.WidgetStyle
@@ -84,6 +85,11 @@ class TodoPrefs(context: Context) {
         get() = TodoFilter.of(prefs.getString(KEY_FILTER, null))
         set(value) = prefs.edit().putString(KEY_FILTER, value.wire).apply()
 
+    /** 목록 순서 — `최근순`(기본) / `마감순`. */
+    var sort: TodoSort
+        get() = TodoSort.of(prefs.getString(KEY_SORT, null))
+        set(value) = prefs.edit().putString(KEY_SORT, value.wire).apply()
+
     /** 새 할 일의 기본 분류 id — 마지막으로 고른 분류(없으면 `업무`). */
     var addKind: String
         get() = prefs.getString(KEY_ADD_KIND, null)?.trim()?.takeIf { it.isNotEmpty() } ?: Categories.WORK
@@ -127,6 +133,7 @@ class TodoPrefs(context: Context) {
         private const val KEY_SESSION = "session.v1"
         private const val KEY_ACTIVE_USER = "active_user.v1"
         private const val KEY_FILTER = "filter.v1"
+        private const val KEY_SORT = "sort.v1"
         private const val KEY_ADD_KIND = "add_kind.v1"
         private const val KEY_ADD_PINNED = "add_pinned.v1"
         private const val KEY_WIDGET_TRANSPARENCY = "widget_transparency.v1"

@@ -135,9 +135,10 @@ object TodoSections {
         list: List<Todo>,
         filter: TodoFilter,
         categories: List<TodoCategory>,
+        sort: TodoSort = TodoSort.RECENT,
     ): List<Section> {
         val known = Categories.ensureKnown(categories, list)
-        val undone = Todos.sort(list).filter { !it.done }
+        val undone = Todos.sort(list, sort).filter { !it.done }
         return when (filter) {
             TodoFilter.All -> known.mapNotNull { category ->
                 val items = undone.filter { it.kind == category.id }

@@ -1,0 +1,322 @@
+package com.todomanager.todo.core
+
+import com.todomanager.todo.core.json.JsonValue
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+/**
+ * 반복 주기 — 저장 문서 `todos[].due.repeat` 의 값.
+ *
+ * 값은 짧은 영문(`none`·`daily`·`weekly`·`monthly`)으로 저장한다. 이 앱을 모르는 판(웹 등)이
+ * 문서를 다시 써도 글자 하나만 남으면 되고, 나중에 다른 주기(요일 지정 등)를 더해도
+ * 모르는 값은 [NONE] 으로 읽혀 목록이 깨지지 않는다.
+ */
+enum class TodoRepeat(val wire: String) {
+    NONE("none"),
+    DAILY("daily"),
+    WEEKLY("weekly"),
+    MONTHLY("monthly"),
+    ;
+
+    val repeats: Boolean get() = this != NONE
+
+    /**
+     * 다음 회차 날짜. [NONE] 은 같은 날(반복 없음).
+     *
+     * 매월은 그 달에 없는 날을 그 달 마지막 날로 당긴다(`1/31 → 2/28`). 한번 당겨진 날은 그 뒤에도
+     * 그 날짜로 이어진다(`2/28 → 3/28`). 원래 날(31일)로 되돌리려면 그 날을 따로 기억해야 해서,
+     * 사람이 보기에 가장 덜 놀라운 쪽(달력이 가리키는 날 그대로)을 택했다.
+     */
+    fun next(date: LocalDate): LocalDate = when (this) {
+        NONE -> date
+        DAILY -> date.plusDays(1)
+        WEEKLY -> date.plusDays(7)
+        MONTHLY -> date.plusMonths(1)
+    }
+
+    fun label(): String = when (this) {
+        NONE -> "반복 없음"
+        DAILY -> "매일"
+        WEEKLY -> "매주"
+        MONTHLY -> "매월"
+    }
+
+    companion object {
+        fun of(raw: String?): TodoRepeat {
+            val v = raw?.trim()?.lowercase().orEmpty()
+            return entries.firstOrNull { it.wire == v } ?: NONE
+        }
+    }
+}
+
+/**
+ * 알림 시점.
+ *
+ * - [Before] — 마감 **몇 분 전**. (하루 종일 마감이면 그날 09:00 을 기준으로 센다 — [TodoDue.at])
+ * - [At] — **그날 그 시각**. (하루 종일 마감에도 쓸 수 있다: "당일 09:00")
+ */
+sealed interface TodoRemind {
+
+    data class Before(val minutes: Int) : TodoRemind
+
+    data class At(val time: LocalTime) : TodoRemind
+
+    /** 화면에 보여 줄 이름. */
+    fun label(): String = when (this) {
+        is Before -> when {
+            minutes <= 0 -> "마감 때"
+            minutes % 1440 == 0 -> "${minutes / 1440}일 전"
+            minutes % 60 == 0 -> "${minutes / 60}시간 전"
+            else -> "${minutes}분 전"
+        }
+
+        is At -> "그날 " + DueFormat.clock(time)
+    }
+
+    fun toJson(): JsonValue.Obj = when (this) {
+        is Before -> JsonValue.Obj.of("before" to JsonValue.Num(minutes.toString()))
+        is At -> JsonValue.Obj.of("at" to JsonValue.Str(DueFormat.clock(time)))
+    }
+
+    companion object {
+        /** 저장값 → 알림 시점. 모르는 모양이면 null(알림 없음). */
+        fun fromJson(raw: JsonValue?): TodoRemind? {
+            val obj = raw as? JsonValue.Obj ?: return null
+            (obj["before"] as? JsonValue.Num)?.long?.let { minutes ->
+                if (minutes in 0..MAX_BEFORE_MINUTES) return Before(minutes.toInt())
+            }
+            TodoDue.parseTime(obj.string("at"))?.let { return At(it) }
+            return null
+        }
+
+        /** 마감 60일 전까지 — 그보다 긴 값은 저장하지 않는다(오타·이상값 방지). */
+        const val MAX_BEFORE_MINUTES = 60L * 24 * 60
+    }
+}
+
+/**
+ * 할 일 하나의 마감 정보 — 저장 문서에서 `todos[].due` 객체 하나로 오간다.
+ *
+ * ```json
+ * "due": { "date": "2026-12-20", "time": "14:30", "repeat": "weekly", "remind": { "before": 60 } }
+ * ```
+ *
+ * - `date` 는 **기기 시간대의 날짜**(`yyyy-MM-dd`)다. 시각을 따로 두므로 시간대가 바뀌어도
+ *   "12월 20일 오후 2시 반"이라는 사람이 정한 뜻이 그대로 남는다.
+ * - `time` 이 없으면 **하루 종일** 마감이다.
+ * - `repeat`·`remind` 는 없으면 키를 쓰지 않는다(예전 저장분과 모양이 같아진다).
+ * - 이 기능을 모르는 판은 `due` 를 모르는 필드로 그대로 보존한다(v1.0.11 이하도 마찬가지).
+ */
+data class TodoDue(
+    val date: LocalDate,
+    /** 마감 시각. null 이면 하루 종일. */
+    val time: LocalTime? = null,
+    val repeat: TodoRepeat = TodoRepeat.NONE,
+    val remind: TodoRemind? = null,
+) {
+
+    val allDay: Boolean get() = time == null
+
+    /** 마감 기준 시각 — 하루 종일이면 그날 [DEFAULT_HOUR]:00. */
+    fun at(): LocalDateTime = LocalDateTime.of(date, time ?: DEFAULT_TIME)
+
+    fun instant(zone: ZoneId = ZoneId.systemDefault()): Instant = at().atZone(zone).toInstant()
+
+    /** 저장 문서 원소. */
+    fun toJson(): JsonValue.Obj {
+        val out = JsonValue.Obj.of("date" to JsonValue.Str(date.toString()))
+        time?.let { out.put("time", JsonValue.Str(DueFormat.clock(it))) }
+        if (repeat.repeats) out.put("repeat", JsonValue.Str(repeat.wire))
+        remind?.let { out.put("remind", it.toJson()) }
+        return out
+    }
+
+    /**
+     * `rememberSaveable` 에 담을 짧은 문자열(`2026-12-20|14:30|weekly|b60`).
+     * 화면을 돌려도 고르던 마감이 그대로 남게 한다.
+     */
+    fun wire(): String = buildString {
+        append(date.toString())
+        append('|')
+        time?.let { append(DueFormat.clock(it)) }
+        append('|')
+        if (repeat.repeats) append(repeat.wire)
+        append('|')
+        when (val r = remind) {
+            is TodoRemind.Before -> append('b').append(r.minutes)
+            is TodoRemind.At -> append('a').append(DueFormat.clock(r.time))
+            null -> Unit
+        }
+    }
+
+    companion object {
+        /** 하루 종일 마감의 기준 시각(그날 09:00) — 정렬·알림·`D-day` 판단에 쓴다. */
+        val DEFAULT_TIME: LocalTime = LocalTime.of(9, 0)
+
+        /** 저장값 → 마감. 모양이 다르면 null. */
+        fun fromJson(raw: JsonValue?): TodoDue? {
+            when (raw) {
+                // 다른 판이 글자 하나로 적어 둔 경우도 읽는다(`2026-12-20` · `2026-12-20T14:30`).
+                is JsonValue.Str -> return parse(raw.value)
+                is JsonValue.Obj -> {
+                    val date = parseDate(raw.string("date")) ?: return null
+                    val time = parseTime(raw.string("time"))
+                    val repeat = TodoRepeat.of(raw.string("repeat"))
+                    val remind = TodoRemind.fromJson(raw["remind"])
+                    return TodoDue(date = date, time = time, repeat = repeat, remind = remind)
+                }
+
+                else -> return null
+            }
+        }
+
+        /** `yyyy-MM-dd` 또는 `yyyy-MM-ddTHH:mm` / `yyyy-MM-dd HH:mm` → 마감. */
+        fun parse(raw: String?): TodoDue? {
+            val s = raw?.trim().orEmpty()
+            if (s.isEmpty()) return null
+            val date = parseDate(s.take(10)) ?: return null
+            val rest = s.drop(10).trim().trimStart('T', 't', ' ')
+            val time = if (rest.isEmpty()) null else parseTime(rest.take(5))
+            return TodoDue(date = date, time = time)
+        }
+
+        fun parseDate(raw: String?): LocalDate? {
+            val s = raw?.trim().orEmpty()
+            if (s.length != 10) return null
+            return runCatching { LocalDate.parse(s, DATE_FORMAT) }.getOrNull()
+        }
+
+        fun parseTime(raw: String?): LocalTime? {
+            val s = raw?.trim().orEmpty()
+            if (s.length != 5 || s[2] != ':') return null
+            return runCatching { LocalTime.parse(s, TIME_FORMAT) }.getOrNull()
+        }
+
+        /** [wire] 문자열 → 마감. 비었거나 깨졌으면 null. */
+        fun ofWire(raw: String?): TodoDue? {
+            val s = raw?.trim().orEmpty()
+            if (s.isEmpty()) return null
+            val parts = s.split('|')
+            val date = parseDate(parts.getOrNull(0)) ?: return null
+            val time = parseTime(parts.getOrNull(1))
+            val repeat = TodoRepeat.of(parts.getOrNull(2))
+            val remind = parts.getOrNull(3)?.trim().orEmpty().let { r ->
+                when {
+                    r.startsWith("b") -> r.drop(1).toLongOrNull()
+                        ?.takeIf { it in 0..TodoRemind.MAX_BEFORE_MINUTES }
+                        ?.let { TodoRemind.Before(it.toInt()) }
+
+                    r.startsWith("a") -> parseTime(r.drop(1))?.let { TodoRemind.At(it) }
+                    else -> null
+                }
+            }
+            return TodoDue(date = date, time = time, repeat = repeat, remind = remind)
+        }
+
+        private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US)
+        private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+    }
+}
+
+/** 화면·위젯이 함께 쓰는 마감 표기. */
+object DueFormat {
+
+    fun clock(time: LocalTime): String = String.format(Locale.US, "%02d:%02d", time.hour, time.minute)
+
+    /** `12.20` */
+    fun short(date: LocalDate): String = String.format(Locale.US, "%02d.%02d", date.monthValue, date.dayOfMonth)
+
+    /** `2026.12.20 (일)` */
+    fun full(date: LocalDate): String = String.format(
+        Locale.US,
+        "%04d.%02d.%02d (%s)",
+        date.year,
+        date.monthValue,
+        date.dayOfMonth,
+        weekday(date),
+    )
+
+    fun weekday(date: LocalDate): String = WEEKDAYS[date.dayOfWeek.value % 7]
+
+    /** 오늘에서 마감일까지 남은 날(지났으면 음수). */
+    fun daysLeft(due: TodoDue, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Long {
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        return ChronoUnit.DAYS.between(today, due.date)
+    }
+
+    /**
+     * 기한이 지났는가 — 하루 종일 마감은 **날짜가 지나야** 지난 것으로 본다
+     * (오늘 하루 종일 마감은 오후에도 아직 오늘이다).
+     */
+    fun isOverdue(due: TodoDue, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean {
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        if (due.allDay) return due.date.isBefore(today)
+        return due.instant(zone).toEpochMilli() < nowMillis
+    }
+
+    fun tone(due: TodoDue, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): DueTone {
+        if (isOverdue(due, nowMillis, zone)) return DueTone.OVERDUE
+        val days = daysLeft(due, nowMillis, zone)
+        return when {
+            days <= 0 -> DueTone.TODAY
+            days == 1L -> DueTone.TOMORROW
+            days <= 3 -> DueTone.SOON
+            else -> DueTone.LATER
+        }
+    }
+
+    /**
+     * 목록·위젯 배지 — `기한 지남` · `오늘 14:30` · `내일` · `D-2` · `12.28` · `2027.1.5`.
+     * 마감이 없으면 빈 문자열.
+     */
+    fun badge(due: TodoDue?, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+        if (due == null) return ""
+        val days = daysLeft(due, nowMillis, zone)
+        val tone = tone(due, nowMillis, zone)
+        return when {
+            tone == DueTone.OVERDUE -> "기한 지남"
+            days == 0L -> if (due.allDay) "오늘" else "오늘 " + clock(due.time!!)
+            days == 1L -> "내일"
+            days in 2..7 -> "D-$days"
+            due.date.year == Instant.ofEpochMilli(nowMillis).atZone(zone).year -> short(due.date)
+            else -> String.format(Locale.US, "%d.%d.%d", due.date.year, due.date.monthValue, due.date.dayOfMonth)
+        }
+    }
+
+    /** 수정 시트의 한 줄 설명 — `2026.12.20 (일) 14:30 · 매주 · 1시간 전`. */
+    fun summary(due: TodoDue): String {
+        val sb = StringBuilder(full(due.date))
+        if (!due.allDay) sb.append(' ').append(clock(due.time!!))
+        else sb.append(" 하루 종일")
+        if (due.repeat.repeats) sb.append(" · ").append(due.repeat.label())
+        val remind = due.remind
+        if (remind != null) sb.append(" · ").append(remind.label())
+        return sb.toString()
+    }
+
+    private val WEEKDAYS = arrayOf("일", "월", "화", "수", "목", "금", "토")
+}
+
+/** 마감 배지의 성격 — 화면이 색을 고르는 기준. */
+enum class DueTone {
+    /** 기한 지남 — 빨강. */
+    OVERDUE,
+
+    /** 오늘 — 강조색. */
+    TODAY,
+
+    /** 내일. */
+    TOMORROW,
+
+    /** 3일 안. */
+    SOON,
+
+    /** 그 뒤. */
+    LATER,
+}

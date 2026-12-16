@@ -83,12 +83,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.todomanager.todo.R
 import com.todomanager.todo.core.Categories
+import com.todomanager.todo.core.DueFormat
+import com.todomanager.todo.core.DueTone
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
 import com.todomanager.todo.core.TodoCounts
+import com.todomanager.todo.core.TodoDue
 import com.todomanager.todo.core.TodoFilter
+import com.todomanager.todo.core.TodoRepeat
 import com.todomanager.todo.core.TodoSections
 import com.todomanager.todo.core.TodoSearch
+import com.todomanager.todo.core.TodoSort
 import com.todomanager.todo.core.Todos
 import com.todomanager.todo.data.SyncState
 import com.todomanager.todo.data.SyncStatus
@@ -169,8 +174,13 @@ private fun TodoScreen(
     val rawFilter by viewModel.filter.collectAsStateWithLifecycle()
     val addKindState by viewModel.addKind.collectAsStateWithLifecycle()
     val addPinned by viewModel.addPinned.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
 
     var input by rememberSaveable { mutableStateOf("") }
+    // 새 할 일에 붙일 마감 — 화면을 돌려도 남도록 짧은 문자열로 기억한다(빈 문자열 = 마감 없음).
+    var quickDueWire by rememberSaveable { mutableStateOf("") }
+    var quickDueOpen by rememberSaveable { mutableStateOf(false) }
+    val quickDue = remember(quickDueWire) { TodoDue.ofWire(quickDueWire) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
@@ -202,8 +212,18 @@ private fun TodoScreen(
         ?: Categories.WORK
 
     val counts = remember(todos) { Todos.counts(todos) }
-    val sections = remember(todos, filter, categories) { TodoSections.of(todos, filter, categories) }
-    val visible = remember(todos, filter) { Todos.filter(todos, filter) }
+    val sections = remember(todos, filter, categories, sort) {
+        TodoSections.of(todos, filter, categories, sort)
+    }
+    val visible = remember(todos, filter, sort) { Todos.filter(todos, filter, sort) }
+    // 배지·기한 계산의 기준 시각 — 1분마다 새로 잡아 `오늘`·`기한 지남`이 밤을 넘겨도 맞는다.
+    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(60_000)
+        }
+    }
     val doneList = remember(visible) { visible.filter { it.done } }
     val remainingCount = remember(sections) { sections.sumOf { it.todos.size } }
     val categoryById = remember(categories) { categories.associateBy { it.id } }
@@ -216,8 +236,9 @@ private fun TodoScreen(
     }
 
     fun submit() {
-        if (viewModel.add(input) != null) {
+        if (viewModel.add(input, quickDue) != null) {
             input = ""
+            quickDueWire = ""
             keyboard?.hide()
         } else {
             scope.launch { snackbarHostState.showSnackbar("할 일 내용을 적어 주세요") }
@@ -295,7 +316,11 @@ private fun TodoScreen(
                     filter = filter,
                     categories = categories,
                     counts = counts,
+                    sort = sort,
                     onSelect = viewModel::setFilter,
+                    onToggleSort = {
+                        viewModel.setSort(if (sort == TodoSort.DUE) TodoSort.RECENT else TodoSort.DUE)
+                    },
                     onManage = { showCategories = true },
                 )
                 QuickAdd(
@@ -306,6 +331,9 @@ private fun TodoScreen(
                     onKindChange = viewModel::setAddKind,
                     pinned = addPinned,
                     onPinnedChange = viewModel::setAddPinned,
+                    due = quickDue,
+                    nowMillis = nowMillis,
+                    onPickDue = { quickDueOpen = true },
                     onSubmit = ::submit,
                 )
             }
@@ -315,6 +343,7 @@ private fun TodoScreen(
                     query = query,
                     hits = searchHits,
                     includeDone = includeDone,
+                    nowMillis = nowMillis,
                     onIncludeDoneChange = { includeDone = it },
                     onToggle = { toggleDone(it) },
                     onEdit = { editingId = it.id },
@@ -438,9 +467,10 @@ private fun TodoScreen(
             EditTodoSheet(
                 todo = editing,
                 categories = categories,
+                nowMillis = nowMillis,
                 onDismiss = { editingId = null },
-                onSave = { text, kind, pinned ->
-                    if (viewModel.update(editing.id, text, kind, pinned)) editingId = null
+                onSave = { text, kind, pinned, due ->
+                    if (viewModel.update(editing.id, text, kind, pinned, due)) editingId = null
                 },
                 onDelete = {
                     editingId = null
@@ -482,6 +512,19 @@ private fun TodoScreen(
                     }
                 },
                 onDismiss = { showCategories = false },
+            )
+        }
+
+        // 빠른 입력의 마감 고르기 — 새 할 일에 날짜·시간·반복·알림을 붙인다.
+        if (quickDueOpen) {
+            DuePickerDialog(
+                initial = quickDue,
+                nowMillis = nowMillis,
+                onDismiss = { quickDueOpen = false },
+                onConfirm = { picked ->
+                    quickDueWire = picked?.wire() ?: ""
+                    quickDueOpen = false
+                },
             )
         }
     }
@@ -710,6 +753,7 @@ private fun SearchResults(
     query: String,
     hits: List<TodoSearch.Hit>,
     includeDone: Boolean,
+    nowMillis: Long = System.currentTimeMillis(),
     onIncludeDoneChange: (Boolean) -> Unit,
     onToggle: (Todo) -> Unit,
     onEdit: (Todo) -> Unit,
@@ -789,6 +833,7 @@ private fun SearchResults(
                         todo = hit.todo,
                         category = hit.category,
                         showDivider = hit.todo.id != lastId,
+                        nowMillis = nowMillis,
                         hint = when (hit.field) {
                             TodoSearch.Field.TEXT -> null
                             TodoSearch.Field.MEMO -> "메모에서 찾음"
@@ -813,14 +858,20 @@ private fun CategoryTabs(
     filter: TodoFilter,
     categories: List<TodoCategory>,
     counts: TodoCounts,
+    sort: TodoSort,
     onSelect: (TodoFilter) -> Unit,
+    onToggleSort: () -> Unit,
     onManage: () -> Unit,
 ) {
-    LazyRow(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp, bottom = 2.dp),
-        contentPadding = PaddingValues(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+    LazyRow(
+        modifier = Modifier.weight(1f),
+        contentPadding = PaddingValues(start = 22.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item(key = "tab_all") {
@@ -843,6 +894,49 @@ private fun CategoryTabs(
         }
         item(key = "tab_manage") {
             ManageTabPill(onClick = onManage)
+        }
+    }
+        SortPill(sort = sort, onToggle = onToggleSort)
+    }
+}
+
+/**
+ * 목록 순서 칩 — `최근순` ↔ `마감순`. 탭 줄 오른쪽에 붙어 늘 보인다.
+ * 누를 때마다 바뀌고, 고른 값은 기기에 기억된다.
+ */
+@Composable
+private fun SortPill(sort: TodoSort, onToggle: () -> Unit) {
+    val due = sort == TodoSort.DUE
+    Surface(
+        onClick = onToggle,
+        shape = RoundedCornerShape(999.dp),
+        color = if (due) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (due) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier
+            .padding(start = 8.dp, end = 14.dp)
+            .semantics {
+                contentDescription = if (due) "목록 순서: 마감순, 눌러서 최근순으로" else "목록 순서: 최근순, 눌러서 마감순으로"
+            },
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 10.dp, end = 11.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (due) "🕒" else "🕘",
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = if (due) "마감순" else "최근순",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (due) FontWeight.Bold else FontWeight.Medium,
+                color = if (due) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -924,6 +1018,9 @@ private fun QuickAdd(
     onKindChange: (String) -> Unit,
     pinned: Boolean,
     onPinnedChange: (Boolean) -> Unit,
+    due: TodoDue?,
+    nowMillis: Long,
+    onPickDue: () -> Unit,
     onSubmit: () -> Unit,
 ) {
     Surface(
@@ -972,6 +1069,9 @@ private fun QuickAdd(
                     item(key = "add_pin") {
                         PinFilterChip(pinned) { onPinnedChange(!pinned) }
                     }
+                    item(key = "add_due") {
+                        DueFilterChip(due = due, nowMillis = nowMillis, onClick = onPickDue)
+                    }
                 }
                 Spacer(Modifier.width(6.dp))
                 Button(
@@ -1004,6 +1104,37 @@ private fun PinFilterChip(selected: Boolean, onClick: () -> Unit) {
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
             selectedLabelColor = MaterialTheme.colorScheme.primary,
+            containerColor = Color.Transparent,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    )
+}
+
+/**
+ * 새 할 일의 마감 칩 — 누르면 [DuePickerDialog] 가 열린다.
+ * 마감을 골랐으면 `📅 오늘 14:30` 처럼 바로 보여 주고, 기한이 지난 날짜면 빨갛게 된다.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DueFilterChip(due: TodoDue?, nowMillis: Long, onClick: () -> Unit) {
+    val label = DueFormat.badge(due, nowMillis)
+    val overdue = due != null && DueFormat.tone(due, nowMillis) == DueTone.OVERDUE
+    val chosen = due != null
+    FilterChip(
+        selected = chosen,
+        onClick = onClick,
+        label = {
+            Text(
+                text = if (chosen) "📅 $label" else "📅 마감",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        },
+        shape = RoundedCornerShape(999.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = (if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                .copy(alpha = 0.12f),
+            selectedLabelColor = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             containerColor = Color.Transparent,
             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
@@ -1100,6 +1231,7 @@ private fun TodoRow(
     todo: Todo,
     category: TodoCategory,
     showDivider: Boolean,
+    nowMillis: Long = System.currentTimeMillis(),
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onTogglePin: () -> Unit,
@@ -1110,7 +1242,7 @@ private fun TodoRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onEdit)
-                .padding(start = 10.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(
@@ -1145,6 +1277,15 @@ private fun TodoRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CategoryBadge(category)
+                    if (todo.due != null) {
+                        Spacer(Modifier.width(7.dp))
+                        DueBadge(
+                            due = todo.due,
+                            nowMillis = nowMillis,
+                            done = todo.done,
+                            repeats = todo.repeats,
+                        )
+                    }
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = Todos.shortStamp(todo.createdAt),
@@ -1193,6 +1334,53 @@ private fun TodoRow(
     }
 }
 
+/**
+ * 마감 배지 — `기한 지남`(빨강) · `오늘 14:30`(강조색) · `내일` · `D-2` · `12.28`.
+ * 반복 할 일은 앞에 `↻` 를 붙여 한눈에 구분된다.
+ */
+@Composable
+private fun DueBadge(due: TodoDue, nowMillis: Long, done: Boolean, repeats: Boolean) {
+    val label = DueFormat.badge(due, nowMillis)
+    if (label.isEmpty()) return
+    val tone = DueFormat.tone(due, nowMillis)
+    val color = when {
+        done -> MaterialTheme.colorScheme.outline
+        tone == DueTone.OVERDUE -> MaterialTheme.colorScheme.error
+        tone == DueTone.TODAY -> MaterialTheme.colorScheme.primary
+        tone == DueTone.TOMORROW || tone == DueTone.SOON -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val filled = !done && (tone == DueTone.OVERDUE || tone == DueTone.TODAY)
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = if (filled) color.copy(alpha = 0.12f) else Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                start = if (filled) 7.dp else 0.dp,
+                end = if (filled) 7.dp else 0.dp,
+                top = 1.dp,
+                bottom = 1.dp,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (repeats) {
+                Text(
+                    text = "↻ ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = color.copy(alpha = 0.75f),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
+                color = color,
+            )
+        }
+    }
+}
+
 @Composable
 private fun EmptyState(
     filter: TodoFilter,
@@ -1217,7 +1405,7 @@ private fun EmptyState(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (filter == TodoFilter.All) {
-                    "위에 한 줄 적고 추가를 누르면 목록에 남습니다. 끝낸 일은 체크 한 번이면 됩니다."
+                    "위에 한 줄 적고 추가를 누르면 목록에 남습니다. 마감·반복을 정하면 배지로 보이고, 마감이 가까우면 알림으로 알려 드려요."
                 } else {
                     "「전체」로 바꾸면 다른 분류의 할 일도 볼 수 있어요."
                 },

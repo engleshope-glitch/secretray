@@ -8,7 +8,9 @@ import com.todomanager.todo.core.CategoryColor
 import com.todomanager.todo.core.CategoryEdits
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
+import com.todomanager.todo.core.TodoDue
 import com.todomanager.todo.core.TodoFilter
+import com.todomanager.todo.core.TodoSort
 import com.todomanager.todo.core.TrashedTodo
 import com.todomanager.todo.core.WidgetStyle
 import com.todomanager.todo.data.SyncState
@@ -38,6 +40,10 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
     private val _addPinned = MutableStateFlow(repo.addPinned)
     val addPinned: StateFlow<Boolean> = _addPinned.asStateFlow()
 
+    /** 목록 순서 — `최근순`(기본) / `마감순`. 바꾸면 기기에 기억한다. */
+    private val _sort = MutableStateFlow(repo.sort)
+    val sort: StateFlow<TodoSort> = _sort.asStateFlow()
+
     private val _widgetStyle = MutableStateFlow(repo.widgetStyle)
     val widgetStyle: StateFlow<WidgetStyle.Style> = _widgetStyle.asStateFlow()
 
@@ -59,8 +65,15 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
     }
 
     fun setAddPinned(value: Boolean) {
+        if (_addPinned.value == value) return
         _addPinned.value = value
         repo.addPinned = value
+    }
+
+    fun setSort(value: TodoSort) {
+        if (_sort.value == value) return
+        _sort.value = value
+        repo.sort = value
     }
 
     /** 설정에서 고른 위젯 스타일 — 저장과 위젯 다시 그리기는 저장소가 맡는다. */
@@ -70,10 +83,10 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
         repo.widgetStyle = value
     }
 
-    /** 빈 내용이면 null(추가하지 않음). */
-    fun add(text: String): Todo? {
+    /** 빈 내용이면 null(추가하지 않음). 마감·반복·알림은 [due] 로 함께 넘긴다. */
+    fun add(text: String, due: TodoDue? = null): Todo? {
         val kind = effectiveAddKind()
-        val todo = repo.add(text, kind, _addPinned.value) ?: return null
+        val todo = repo.add(text, kind, _addPinned.value, due) ?: return null
         if (_addPinned.value) setAddPinned(false)
         if (_filter.value != TodoFilter.All && (_filter.value as? TodoFilter.Category)?.id != todo.kind) {
             setFilter(TodoFilter.Category(todo.kind))
@@ -88,8 +101,8 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
         return cats.firstOrNull { it.id == _addKind.value }?.id ?: cats.first().id
     }
 
-    fun update(id: String, text: String, kind: String, pinned: Boolean): Boolean =
-        repo.update(id, text, kind, pinned) != null
+    fun update(id: String, text: String, kind: String, pinned: Boolean, due: TodoDue?): Boolean =
+        repo.update(id, text, kind, pinned, due) != null
 
     fun toggleDone(id: String): Todo? = repo.toggleDone(id)
 

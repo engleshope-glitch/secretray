@@ -4,6 +4,13 @@
     <!-- 클라우드(일정수첩과 같은 Supabase) 동기화에만 씁니다. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 마감 알림(v1.0.12) — 알림 권한(Android 13+), 재부팅 뒤 예약 복구, 정확한 알람.
+         정확한 알람을 허용하지 않은 기기에서는 조금 늦을 수 있는 알람으로 물러난다. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:name=".TodoApplication"
         android:allowBackup="true"
@@ -49,6 +56,23 @@
             android:name=".widget.TodoWidgetService"
             android:exported="true"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- 마감 알람이 울릴 때 알림을 띄우는 리시버(예약은 TodoReminders 가 한다). -->
+        <receiver
+            android:name=".reminder.TodoReminderReceiver"
+            android:exported="false" />
+
+        <!-- 재부팅·앱 업데이트·시각/시간대 변경 때 마감 알람을 다시 거는 리시버. -->
+        <receiver
+            android:name=".reminder.TodoBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
