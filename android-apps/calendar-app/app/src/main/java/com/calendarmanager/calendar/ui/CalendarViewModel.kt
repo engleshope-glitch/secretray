@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.calendarmanager.calendar.core.AnniversaryDisplay
+import com.calendarmanager.calendar.core.Backup
 import com.calendarmanager.calendar.core.Categories
 import com.calendarmanager.calendar.core.CategoryColor
 import com.calendarmanager.calendar.core.Dates
@@ -403,6 +404,25 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
     fun eventById(id: String): Event? = repo.eventById(id)
 
     fun editTarget(id: String): Event? = repo.editTarget(id)
+
+    // ------------------------------ JSON 백업 (v1.2.13) ------------------------------
+
+    /** 설정 → 백업 내보내기에 쓸 JSON 글. */
+    fun backupJson(): String = repo.exportBackup()
+
+    /** 설정 → 백업 가져오기 — 없는 일정·분류만 더한다(기존 데이터는 덮어쓰지 않는다). */
+    fun importBackup(text: String) {
+        val result = repo.importBackup(text)
+        _notice.value = when {
+            result == null -> "백업 파일을 읽지 못했어요. 일정관리 백업 JSON인지 확인해 주세요."
+            !result.changed -> "가져올 새 일정·분류가 없어요" +
+                if (result.skippedEvents > 0) " (이미 있는 ${result.skippedEvents}건은 그대로 두었어요)" else ""
+            else -> "백업에서 일정 ${result.addedEvents}건" +
+                (if (result.addedCategories > 0) " · 분류 ${result.addedCategories}개" else "") +
+                "를 가져왔어요" +
+                (if (result.skippedEvents > 0) " (이미 있던 ${result.skippedEvents}건은 유지)" else "")
+        }
+    }
 
     // ------------------------------ 알람 ------------------------------
 

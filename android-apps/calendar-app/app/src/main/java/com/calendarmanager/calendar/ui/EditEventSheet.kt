@@ -1,5 +1,6 @@
 package com.calendarmanager.calendar.ui
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,7 +64,9 @@ import com.calendarmanager.calendar.core.Dates
 import com.calendarmanager.calendar.core.Event
 import com.calendarmanager.calendar.core.EventCategory
 import com.calendarmanager.calendar.core.EventKind
+import com.calendarmanager.calendar.core.EventShare
 import com.calendarmanager.calendar.core.Events
+import com.calendarmanager.calendar.core.QuickAdd
 import com.calendarmanager.calendar.core.Reminders
 import com.calendarmanager.calendar.core.RepeatEnd
 import com.calendarmanager.calendar.core.RepeatMode
@@ -107,6 +110,9 @@ fun EditEventSheet(
     var endDate by remember(key) { mutableStateOf(event?.endDate.orEmpty()) }
     var memo by remember(key) { mutableStateOf(event?.memo.orEmpty()) }
     var important by remember(key) { mutableStateOf(event?.important ?: false) }
+    // v1.2.13 — 새 일정을 적을 때 한 줄 자연어(`내일 오후 3시 치과 10분 전`)로 칸을 채운다.
+    var quickText by remember(key) { mutableStateOf("") }
+    val quickParsed = remember(quickText) { if (quickText.isBlank()) null else QuickAdd.parse(quickText) }
 
     // ---- 알림 ----
     val context = LocalContext.current
@@ -178,6 +184,33 @@ fun EditEventSheet(
         return ""
     }
 
+    fun applyQuick() {
+        val p = quickParsed ?: return
+        if (p.title.isNotEmpty()) title = p.title
+        if (p.hasDate) {
+            date = p.date
+            if (endDate.isNotEmpty() && endDate < date) endDate = ""
+            if ((repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) && weekdays.isEmpty()) {
+                weekdays = setOf(Dates.weekdayIndex(date))
+            }
+        }
+        if (p.hasTime) time = p.time
+        if (p.hasReminder) {
+            val idx = Reminders.PRESETS.indexOfFirst { it.first == p.reminder }
+            if (idx >= 0) {
+                reminderPreset = idx
+                reminderCustom = false
+            } else {
+                reminderCustom = true
+                val m = p.reminder.coerceAtLeast(0)
+                reminderDays = (m / (24 * 60)).toString()
+                reminderHours = ((m % (24 * 60)) / 60).toString()
+                reminderMins = (m % 60).toString()
+            }
+        }
+        error = ""
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -216,6 +249,31 @@ fun EditEventSheet(
             }
 
             Spacer(Modifier.height(10.dp))
+            if (event == null) {
+                OutlinedTextField(
+                    value = quickText,
+                    onValueChange = { if (it.length <= QuickAdd.MAX_INPUT) quickText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("빠른 입력") },
+                    placeholder = { Text("예: 내일 오후 3시 치과 10분 전") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    trailingIcon = {
+                        if (quickText.isNotBlank()) {
+                            TextButton(onClick = { applyQuick() }) { Text("채우기") }
+                        }
+                    },
+                )
+                if (quickParsed != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "이렇게 채워요 · " + QuickAdd.describe(quickParsed),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             OutlinedTextField(
                 value = title,
                 onValueChange = { if (it.length <= Events.MAX_TITLE) title = it },
@@ -581,7 +639,29 @@ fun EditEventSheet(
                     Text(if (event == null) "추가" else "저장", fontWeight = FontWeight.SemiBold)
                 }
                 if (onDelete != null) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(4.dp))
+                    if (event != null) {
+                        TextButton(onClick = {
+                            val current = event.copy(
+                                title = title.trim().ifEmpty { event.title },
+                                date = date,
+                                time = time,
+                                endDate = endDate,
+                                kind = kind,
+                                memo = memo.trim(),
+                                important = important,
+                            )
+                            val label = Categories.labelOf(categories, kind)
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, current.title)
+                                putExtra(Intent.EXTRA_TEXT, EventShare.text(current, label))
+                            }
+                            runCatching { context.startActivity(Intent.createChooser(send, "일정 공유")) }
+                        }) {
+                            Text("공유")
+                        }
+                    }
                     TextButton(
                         onClick = { confirmDelete = true },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),

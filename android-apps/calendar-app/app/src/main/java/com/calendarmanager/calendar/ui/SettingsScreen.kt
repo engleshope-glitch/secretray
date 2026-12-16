@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calendarmanager.calendar.BuildConfig
 import com.calendarmanager.calendar.alarm.AlarmPermissions
 import com.calendarmanager.calendar.core.AnniversaryDisplay
+import com.calendarmanager.calendar.core.Dates
 import com.calendarmanager.calendar.core.DisplayOptions
 import com.calendarmanager.calendar.core.Events
 import com.calendarmanager.calendar.core.Gcal
@@ -133,6 +134,26 @@ fun SettingsScreen(
     val widgetStyle by viewModel.widgetStyle.collectAsStateWithLifecycle()
     val startScreen by viewModel.startScreen.collectAsStateWithLifecycle()
     val display by viewModel.displayOptions.collectAsStateWithLifecycle()
+    val events by viewModel.events.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+
+    // v1.2.13 — JSON 백업 내보내기/가져오기 (시스템 저장 위치 선택 창)
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            appContext.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(viewModel.backupJson().toByteArray(Charsets.UTF_8))
+            } ?: error("출력 통로를 열지 못했어요")
+        }.isSuccess
+        viewModel.notice(if (ok) "백업 파일을 저장했어요" else "백업 파일을 저장하지 못했어요")
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            appContext.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        }.getOrNull()
+        if (text == null) viewModel.notice("백업 파일을 열지 못했어요") else viewModel.importBackup(text)
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -198,6 +219,39 @@ fun SettingsScreen(
             CalendarDisplaySection(display = display, viewModel = viewModel)
 
             CategorySettingsSection(viewModel)
+
+            // v1.2.13 — JSON 백업 · 복원
+            SectionCard(
+                title = "백업 · 복원 (JSON)",
+                subtitle = "일정과 분류를 파일로 내보내고, 새 기기·새 설치에서 불러오기",
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { exportLauncher.launch("calendar-backup-${Dates.todayKey()}.json") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(vertical = 11.dp),
+                    ) {
+                        Text("내보내기", fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedButton(
+                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(vertical = 11.dp),
+                    ) {
+                        Text("가져오기")
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "• 내보내기 — 지금 일정 ${events.size}건과 분류 ${categories.size}개를 JSON 파일 하나로 저장합니다.\n" +
+                        "• 가져오기 — 백업 파일의 일정·분류 중 이 기기에 없는 것만 더합니다. 기존 일정은 덮어쓰지 않아요.\n" +
+                        "• 클라우드 로그인 없이도 백업·이전할 수 있고, 백업한 분류·일정은 로그인하면 클라우드에도 이어집니다.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             SectionCard(
                 title = "계정 · 동기화",

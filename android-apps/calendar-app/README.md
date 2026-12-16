@@ -4,12 +4,23 @@
 할일관리·메모관리와 함께 세 번째로 분리된 앱이며, 이 앱은 `events`(일정)와 `eventCategories`(분류) 영역만 책임집니다.
 
 - 패키지 `com.calendarmanager.calendar` · 라벨 `일정관리`
-- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.12 (versionCode 24)**
-  - 이력용 사본: `app-release-v1.2.12.apk`(같은 파일) · 이전 버전 `app-release-v1.2.11.apk` · `app-release-v1.2.10.apk` · `app-release-v1.2.9.apk` · `app-release-v1.2.8.apk` · `app-release-v1.2.7.apk` · `app-release-v1.2.6.apk` · `app-release-v1.2.5.apk` · `app-release-v1.2.4.apk` · `app-release-v1.2.3.apk` · `app-release-v1.2.2.apk` · `app-release-v1.2.1.apk` · `app-release-v1.2.0.apk` · `app-release-v1.1.9.apk` · `app-release-v1.1.8.apk` · `app-release-v1.1.7.apk` · `app-release-v1.1.6.apk` · `app-release-v1.1.5.apk`
+- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.13 (versionCode 25)**
+  - 이력용 사본: `app-release-v1.2.13.apk`(같은 파일) · 이전 버전 `app-release-v1.2.12.apk` · `app-release-v1.2.10.apk` · `app-release-v1.2.9.apk` · `app-release-v1.2.8.apk` · `app-release-v1.2.7.apk` · `app-release-v1.2.6.apk` · `app-release-v1.2.5.apk` · `app-release-v1.2.4.apk` · `app-release-v1.2.3.apk` · `app-release-v1.2.2.apk` · `app-release-v1.2.1.apk` · `app-release-v1.2.0.apk` · `app-release-v1.1.9.apk` · `app-release-v1.1.8.apk` · `app-release-v1.1.7.apk` · `app-release-v1.1.6.apk` · `app-release-v1.1.5.apk`
 - Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35
 
 ## 기능
 
+- **자연어 빠른 입력 · 일정 공유 · JSON 백업/복원**(v1.2.13): 시중 캘린더가 갖춘 편의 기능 세 가지를 더했다
+  - **빠른 입력** — 새 일정 시트 맨 위의 `빠른 입력` 칸에 `내일 오후 3시 치과 10분 전`처럼 한 줄로 적고 **채우기**를 누르면 제목·날짜·시간·알림 칸이 한 번에 채워진다
+    - 날짜: `오늘`·`내일`·`모레`·`글피`·`어제`·`엊그제`, `이번 주/다음 주/다다음 주 월요일`, `월요일`, `12/25`·`12.25`·`12월 25일`, `2027-03-01`, `3일 후`
+    - 시간: `오후 3시`·`오전 10시 30분`·`3시 반`·`15시`·`15:30`·`정오`·`자정`·`점심`·`저녁` (표시 없는 1~7시는 오후 — `3시`=15:00)
+    - 알림: `10분 전`·`1시간 전`·`1일 전`
+    - 순수 Kotlin `core/QuickAdd.kt` — 단위 테스트 25건
+  - **일정 공유** — 수정 시트의 **공유** 단추로 제목·날짜·시간·분류·메모를 글(`ACTION_SEND`)로 다른 앱·사람에게 보낸다 (`core/EventShare.kt` — 테스트 4건)
+  - **백업 · 복원 (JSON)** — `⚙ 설정 → 백업 · 복원`에서 일정과 분류를 JSON 파일 하나로 내보내고, 다른 기기·새 설치에서 가져오기(합치기)
+    - 가져오기는 이 기기에 **없는 id의 일정·분류만 더한다** — 기존 일정을 덮어쓰지 않고, 이미 있던 건 건너뛴다
+    - 기본 세 분류·지운 분류·같은 이름·최대 개수(분류 20개·일정 3000건)는 거르고, 백업 일정이 쓰는 모르는 분류는 이름을 붙여 함께 더한다 (`core/Backup.kt` — 테스트 10건)
+    - 시스템 파일 선택 창(SAF)을 쓰므로 저장소 권한이 필요 없고, 클라우드 로그인 없이도 백업·이전할 수 있다
 - **분류 색 24색 — 일정수첩 v1.30 · DesktopCalendar v1.0.21 과 색 id 통일**(v1.2.12): 분류 색을 **6색 → 24색**으로 늘렸다
   - 기존 여섯(`blue`·`green`·`rose`·`violet`·`amber`·`teal`) + 새 열여덟(`red`·`coral`·`orange`·`yellow`·`lime`·`mint`·`forest`·`aqua`·`sky`·`indigo`·`navy`·`purple`·`plum`·`magenta`·`pink`·`brown`·`slate`·`gray`)
   - **id 와 대표색이 세 앱에서 같다** — 색은 `eventCategories[].color` 에 id 로 오가므로 어느 앱에서 고르든 같은 색(`core/EventCategory.kt` 의 `CategoryColor.LIGHT`/`DARK`)

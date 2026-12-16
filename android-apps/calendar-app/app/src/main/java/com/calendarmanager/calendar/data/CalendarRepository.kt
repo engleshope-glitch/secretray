@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.calendarmanager.calendar.alarm.AlarmScheduler
 import com.calendarmanager.calendar.core.AlarmSetting
+import com.calendarmanager.calendar.core.Backup
 import com.calendarmanager.calendar.core.Categories
 import com.calendarmanager.calendar.core.CategoryColor
 import com.calendarmanager.calendar.core.CategoryEdits
@@ -348,6 +349,40 @@ class CalendarRepository(
     }
 
     fun eventById(id: String): Event? = synchronized(lock) { Events.fromDocument(docState).firstOrNull { it.id == id } }
+
+    // ------------------------------ JSON 백업 (v1.2.13) ------------------------------
+
+    /** 지금 일정·분류를 백업 JSON 글로 만든다. */
+    fun exportBackup(now: String = Events.nowIso()): String =
+        synchronized(lock) {
+            Backup.export(Events.fromDocument(docState), Categories.live(Categories.stored(docState)), now)
+        }
+
+    /**
+     * 백업 JSON 을 이 기기에 합친다 — 없는 일정·분류만 더하고 기존 데이터는 그대로 둔다.
+     * 형식이 잘못됐으면 null. 바뀐 것이 있으면 저장·동기화·위젯·알람까지 반영한다.
+     */
+    fun importBackup(text: String, now: String = Events.nowIso()): Backup.MergeResult? {
+        val data = Backup.parse(text) ?: return null
+        var result: Backup.MergeResult? = null
+        synchronized(lock) {
+            val currentEvents = Events.fromDocument(docState)
+            val currentCats = Categories.stored(docState)
+            val merged = Backup.merge(currentEvents, currentCats, data)
+            result = merged
+            if (!merged.changed) return result
+            var doc = EventDocument.withEvents(docState, merged.events, now)
+            doc = Categories.withCategories(doc, merged.categories, now)
+            docState = doc
+            prefs.saveDoc(docState)
+            _events.value = Events.sort(Events.fromDocument(docState))
+            _categories.value = Categories.forDocument(docState)
+            dirty = true
+            changeCount++
+        }
+        if (result?.changed == true) afterLocalChange()
+        return result
+    }
 
     // ------------------------------ 분류(카테고리) ------------------------------
 
