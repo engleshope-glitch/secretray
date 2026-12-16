@@ -112,6 +112,7 @@ fun MemoApp(viewModel: MemoViewModel) {
     val widgetStyle by viewModel.widgetStyle.collectAsStateWithLifecycle()
     val trash by viewModel.trash.collectAsStateWithLifecycle()
     val kinds by viewModel.kinds.collectAsStateWithLifecycle()
+    val allMemos by viewModel.memos.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // 화면이 보이는 동안 15초마다 클라우드를 확인한다(웹 일정수첩과 같은 주기).
@@ -143,6 +144,8 @@ fun MemoApp(viewModel: MemoViewModel) {
                 sync = sync,
                 widgetStyle = widgetStyle,
                 trashCount = trash.size,
+                memoCount = allMemos.size,
+                kindCount = kinds.size,
                 onBack = { showSettings = false },
                 onOpenTrash = { showTrash = true },
                 onSignIn = viewModel::signIn,
@@ -151,6 +154,9 @@ fun MemoApp(viewModel: MemoViewModel) {
                 onSyncNow = viewModel::syncNow,
                 onRefreshWidget = viewModel::refreshWidget,
                 onWidgetStyleChange = viewModel::setWidgetStyle,
+                onExportJson = viewModel::backupJson,
+                onExportMarkdown = viewModel::backupMarkdown,
+                onImportBackup = viewModel::importBackup,
             )
         }
 
@@ -513,7 +519,7 @@ private fun SearchBar(
             ) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "메모 검색 — 제목 · 내용 · 분류",
+                        text = "메모 검색 — 제목 · 내용 · 분류 · 초성(ㅇㅈ)",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -584,7 +590,7 @@ private fun SearchResults(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "제목·내용·분류 이름으로 다시 찾아보세요.",
+                    text = "제목·내용·분류 이름으로 다시 찾아보세요. 자음만 넣어도 찾을 수 있어요(ㅇㅈ → 일정).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

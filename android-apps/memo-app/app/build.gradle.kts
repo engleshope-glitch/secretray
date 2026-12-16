@@ -8,15 +8,23 @@ plugins {
 }
 
 // 릴리스 서명 정보는 keystore.properties 에 둡니다(저장소에는 올리지 않음).
-// 파일이 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
+// 파일이 없으면 환경 변수(MEMO_KEYSTORE_FILE · MEMO_KEYSTORE_PASSWORD · MEMO_KEY_ALIAS ·
+// MEMO_KEY_PASSWORD)에서도 받습니다 — 비밀번호를 파일로 남기지 않고 빌드하기 위해서입니다.
+// 둘 다 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null
+val signingStoreFile = keystoreProperties.getProperty("storeFile") ?: System.getenv("MEMO_KEYSTORE_FILE")
+val signingStorePassword = keystoreProperties.getProperty("storePassword") ?: System.getenv("MEMO_KEYSTORE_PASSWORD")
+val signingKeyAlias = keystoreProperties.getProperty("keyAlias") ?: System.getenv("MEMO_KEY_ALIAS")
+val signingKeyPassword = keystoreProperties.getProperty("keyPassword") ?: System.getenv("MEMO_KEY_PASSWORD")
+val hasReleaseSigning = signingStoreFile != null &&
+    signingStorePassword != null &&
+    signingKeyAlias != null &&
+    signingKeyPassword != null
 
 android {
     namespace = "com.memomanager.memo"
@@ -26,8 +34,8 @@ android {
         applicationId = "com.memomanager.memo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.0.12"
+        versionCode = 14
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -36,10 +44,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(signingStoreFile!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
             }
         }
     }

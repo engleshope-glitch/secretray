@@ -2,6 +2,7 @@ package com.memomanager.memo.data
 
 import android.content.Context
 import com.memomanager.memo.core.Memo
+import com.memomanager.memo.core.MemoBackup
 import com.memomanager.memo.core.MemoColor
 import com.memomanager.memo.core.MemoDocument
 import com.memomanager.memo.core.MemoFilter
@@ -268,6 +269,56 @@ class MemoRepository(
 
     fun memoById(id: String): Memo? = synchronized(lock) {
         Memos.fromDocument(docState).firstOrNull { it.id == id }
+    }
+
+    // ------------------------------ 백업 · 복원 (v1.1.0) ------------------------------
+
+    /** 지금 메모·분류·보관함을 JSON 한 장으로(설정 → 백업 · 복원 → 내보내기). */
+    fun backupJson(): String = synchronized(lock) {
+        MemoBackup.export(Memos.fromDocument(docState), kindState, trashState)
+    }
+
+    /** 지금 메모를 사람이 읽는 Markdown 한 장으로(설정 → 텍스트로 내보내기). */
+    fun backupMarkdown(): String = synchronized(lock) {
+        val memos = Memos.fromDocument(docState)
+        MemoBackup.markdown(memos, MemoKinds.visible(kindState, memos))
+    }
+
+    /**
+     * 백업 파일을 읽어 **없는 것만** 더한다(기존 메모는 덮어쓰지 않는다).
+     * 화면에는 돌려준 한국어 문구를 그대로 보여 준다.
+     */
+    fun importBackup(text: String): String {
+        val data = MemoBackup.parse(text) ?: return BACKUP_UNREADABLE
+        var message = ""
+        synchronized(lock) {
+            val result = MemoBackup.merge(Memos.fromDocument(docState), kindState, trashState, data)
+            if (!result.changed) {
+                return if (result.skippedMemos > 0) {
+                    "백업의 메모 ${result.skippedMemos}개는 이미 이 기기에 있어요."
+                } else {
+                    "백업에 새로 더할 메모가 없어요."
+                }
+            }
+            kindState = result.kinds
+            commitTrashLocked(result.memos, result.trash, Memos.nowIso())
+            message = backupMessage(result)
+        }
+        afterChange()
+        return message
+    }
+
+    private fun backupMessage(result: MemoBackup.MergeResult): String {
+        val parts = ArrayList<String>(3)
+        if (result.addedMemos > 0) parts.add("메모 ${result.addedMemos}개")
+        if (result.addedKinds > 0) parts.add("분류 ${result.addedKinds}개")
+        if (result.addedTrash > 0) parts.add("보관함 ${result.addedTrash}개")
+        val head = "백업에서 ${parts.joinToString(" · ")}를 더했어요."
+        return if (result.skippedMemos > 0) {
+            "$head (이미 있던 메모 ${result.skippedMemos}개는 그대로 뒀어요)"
+        } else {
+            head
+        }
     }
 
     private fun commitLocked(list: List<Memo>, stamp: String) {
@@ -810,6 +861,8 @@ class MemoRepository(
         /** 다른 동기화가 이미 돌고 있을 때 `↻` 가 그 결과를 기다리는 한도. */
         private const val WAIT_FOR_RUNNING_SYNC_MS = 3_000L
         private const val EXPIRED_MESSAGE = "로그인이 만료됐어요. 설정에서 다시 로그인해 주세요."
+        private const val BACKUP_UNREADABLE =
+            "백업 파일을 읽지 못했어요. 메모관리에서 내보낸 JSON 파일인지 확인해 주세요."
     }
 }
 

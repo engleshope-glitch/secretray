@@ -84,6 +84,17 @@ class MemoViewModel(private val repo: MemoRepository) : ViewModel() {
 
     fun memoById(id: String): Memo? = repo.memoById(id)
 
+    // ------------------------------ 백업 · 복원 (v1.1.0) ------------------------------
+
+    /** 설정 → 백업 · 복원 → 내보내기 — 지금 메모·분류·보관함을 JSON 한 장으로. */
+    fun backupJson(): String = repo.backupJson()
+
+    /** 설정 → 텍스트로 내보내기 — 사람이 읽는 Markdown 한 장으로. */
+    fun backupMarkdown(): String = repo.backupMarkdown()
+
+    /** 백업 파일 내용을 받아 없는 것만 더하고, 화면에 보여 줄 한국어 결과를 돌려준다. */
+    fun importBackup(text: String): String = repo.importBackup(text)
+
     // ------------------------------ 분류 관리 ------------------------------
 
     fun addKind(name: String, emoji: String, color: MemoColor): KindEditResult {

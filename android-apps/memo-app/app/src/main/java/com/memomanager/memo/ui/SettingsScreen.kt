@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomanager.memo.BuildConfig
 import com.memomanager.memo.R
+import com.memomanager.memo.core.MemoBackup
 import com.memomanager.memo.core.MemoColor
 import com.memomanager.memo.core.MemoPalette
 import com.memomanager.memo.core.Memos
@@ -94,6 +97,8 @@ fun SettingsScreen(
     sync: SyncState,
     widgetStyle: WidgetStyle,
     trashCount: Int,
+    memoCount: Int,
+    kindCount: Int,
     onBack: () -> Unit,
     onOpenTrash: () -> Unit,
     onSignIn: (String, String) -> Unit,
@@ -102,11 +107,58 @@ fun SettingsScreen(
     onSyncNow: () -> Unit,
     onRefreshWidget: () -> Unit,
     onWidgetStyleChange: (WidgetStyle) -> Unit,
+    onExportJson: () -> String,
+    onExportMarkdown: () -> String,
+    onImportBackup: (String) -> String,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+
+    // v1.1.0 — 백업 파일 내보내기·가져오기 (시스템 저장 위치 선택 창). 권한 요청 없이 쓸 수 있다.
+    val exportJsonLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(onExportJson().toByteArray(Charsets.UTF_8))
+            } ?: error("출력 통로를 열지 못했어요")
+        }.isSuccess
+        Toast.makeText(
+            context,
+            if (ok) "백업 파일을 저장했어요" else "백업 파일을 저장하지 못했어요",
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+    val exportMarkdownLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/markdown"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(onExportMarkdown().toByteArray(Charsets.UTF_8))
+            } ?: error("출력 통로를 열지 못했어요")
+        }.isSuccess
+        Toast.makeText(
+            context,
+            if (ok) "메모를 글로 저장했어요" else "파일을 저장하지 못했어요",
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        }.getOrNull()
+        Toast.makeText(
+            context,
+            text?.let(onImportBackup) ?: "백업 파일을 열지 못했어요",
+            Toast.LENGTH_LONG,
+        ).show()
+    }
 
     /** 로그인·가입을 누르면 키보드를 내려 결과 문구가 가리지 않게 한다. */
     fun submitSignIn() {
@@ -321,6 +373,53 @@ fun SettingsScreen(
                 ) {
                     Text(if (trashCount == 0) "보관함 열기" else "보관함 열기 · ${trashCount}개")
                 }
+            }
+
+            // v1.1.0 — 백업 · 복원 · 글(Markdown)로 내보내기
+            SectionCard(
+                title = "백업 · 복원",
+                subtitle = "메모·분류·보관함을 파일로 보관하고 새 기기에서 불러오기",
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { exportJsonLauncher.launch("memo-backup-${MemoBackup.fileStamp()}.json") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(vertical = 11.dp),
+                    ) {
+                        Text("JSON 내보내기", fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            importLauncher.launch(
+                                arrayOf("application/json", "text/plain", "application/octet-stream"),
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(vertical = 11.dp),
+                    ) {
+                        Text("가져오기")
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { exportMarkdownLauncher.launch("memo-backup-${MemoBackup.fileStamp()}.md") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 11.dp),
+                ) {
+                    Text("텍스트(Markdown)로 내보내기")
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "• JSON 내보내기 — 지금 메모 ${memoCount}개 · 분류 ${kindCount}개 · 보관함 항목을 파일 하나로 저장합니다.\n" +
+                        "• 가져오기 — 백업 파일의 메모·분류 중 이 기기에 없는 것만 더합니다. 기존 메모는 덮어쓰거나 지우지 않아요.\n" +
+                        "• 텍스트(Markdown) — 분류별로 정리한 읽기용 파일입니다. PC·다른 앱에서 열어 보거나 인쇄할 때 쓰세요.\n" +
+                        "• 클라우드 로그인 없이도 백업·이전할 수 있고, 가져온 메모는 로그인하면 클라우드에도 이어집니다.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             SectionCard(title = "홈 화면 위젯") {

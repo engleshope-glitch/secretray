@@ -38,6 +38,9 @@ data class SearchHit(
  * - 검색어는 앞뒤 공백을 지우고 공백으로 낱말을 나눈다. 모든 낱말이 (제목·본문·분류 이름)
  *   어딘가에 있어야 결과에 든다. 낱말 하나라도 없으면 뺀다.
  * - 대소문자는 가리지 않는다(영문). 한글은 그대로 부분 일치.
+ * - v1.1.0 — **자음만** 넣은 낱말(`ㅇㅈ`)은 초성으로도 찾는다([Chosung]).
+ *   `일정`·`안전`처럼 첫소리가 같은 낱말이 모두 걸리고, 결과 줄에서는 걸린 글자를 그대로 강조한다.
+ *   글자가 섞인 낱말(`일ㅈ`)은 보통 부분 일치로만 본다(초성 검색은 자음만일 때).
  * - 순서는 **관련도 → 최근에 적은 순**. 고정(📌)은 검색 결과에서는 관련도를 이기지 않는다
  *   (찾는 메모가 고정 때문에 아래로 밀리면 불편하다).
  */
@@ -91,11 +94,9 @@ object MemoSearch {
             val bodyRanges = rangesOf(body, terms)
             val kindRanges = rangesOf(kindLabel, terms)
 
-            // 모든 낱말이 세 곳 중 어딘가에 있어야 결과로 본다.
+            // 모든 낱말이 세 곳 중 어딘가에 있어야 결과로 본다(자음 낱말은 초성으로도).
             val allFound = terms.all { term ->
-                containsIgnoreCase(title, term) ||
-                    containsIgnoreCase(body, term) ||
-                    containsIgnoreCase(kindLabel, term)
+                matches(title, term) || matches(body, term) || matches(kindLabel, term)
             }
             if (!allFound) continue
 
@@ -128,11 +129,15 @@ object MemoSearch {
 
     /** 관련도 — 작을수록 위. 제목 > 분류 > 본문 순으로 본다. */
     private fun rankOf(title: String, body: String, kind: String, terms: List<String>): Int {
-        if (terms.all { containsIgnoreCase(title, it) }) return 0
-        if (terms.all { containsIgnoreCase(title, it) || containsIgnoreCase(kind, it) }) return 1
-        if (terms.all { containsIgnoreCase(title, it) || containsIgnoreCase(body, it) }) return 2
+        if (terms.all { matches(title, it) }) return 0
+        if (terms.all { matches(title, it) || matches(kind, it) }) return 1
+        if (terms.all { matches(title, it) || matches(body, it) }) return 2
         return 3
     }
+
+    /** 보통 부분 일치 또는(자음 낱말이면) 초성 일치. */
+    private fun matches(text: String, term: String): Boolean =
+        containsIgnoreCase(text, term) || Chosung.contains(text, term)
 
     /**
      * 대소문자를 가리지 않고 [term] 이 [text] 에 있는지.
@@ -149,16 +154,7 @@ object MemoSearch {
     fun rangesOf(text: String, terms: List<String>): List<IntRange> {
         if (text.isEmpty() || terms.isEmpty()) return emptyList()
         val found = ArrayList<IntRange>()
-        for (term in terms) {
-            if (term.isEmpty()) continue
-            var from = 0
-            while (true) {
-                val at = indexOfIgnoreCase(text, term, from)
-                if (at < 0) break
-                found.add(at until at + term.length)
-                from = at + term.length
-            }
-        }
+        for (term in terms) found.addAll(occurrences(text, term))
         if (found.isEmpty()) return emptyList()
         found.sortBy { it.first }
         val merged = ArrayList<IntRange>(found.size)
@@ -206,17 +202,35 @@ object MemoSearch {
         return Snippet(prefix + core + suffix, ranges)
     }
 
+    /**
+     * 한 낱말이 [text] 에서 나오는 자리들 — 보통 부분 일치에, 자음 낱말이면 초성 일치까지.
+     * 두 방식이 같은 글자에서 겹치면 [rangesOf] 가 하나로 합친다.
+     */
+    private fun occurrences(text: String, term: String): List<IntRange> {
+        if (term.isEmpty() || text.isEmpty()) return emptyList()
+        val out = ArrayList<IntRange>()
+        var from = 0
+        while (true) {
+            val at = indexOfIgnoreCase(text, term, from)
+            if (at < 0) break
+            out.add(at until at + term.length)
+            from = at + term.length
+        }
+        if (Chosung.isJamo(term)) out.addAll(Chosung.ranges(text, term))
+        return out
+    }
+
     /** 검색어 중 가장 앞에 나오는 것의 (위치, 길이). 없으면 null. */
     private fun firstMatch(text: String, terms: List<String>): Pair<Int, Int>? {
-        var best: Pair<Int, Int>? = null
+        var best: IntRange? = null
         for (term in terms) {
-            if (term.isEmpty()) continue
-            val at = indexOfIgnoreCase(text, term, 0)
-            if (at < 0) continue
-            val current = best
-            if (current == null || at < current.first) best = at to term.length
+            for (range in occurrences(text, term)) {
+                val current = best
+                if (current == null || range.first < current.first) best = range
+            }
         }
-        return best
+        val found = best ?: return null
+        return found.first to (found.last - found.first + 1)
     }
 
     /** 앞에서 [max] 자까지 자르고 잘렸으면 `…`. */
