@@ -2531,7 +2531,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
           <h3>부수입 데이터 (side-income.json)</h3>
           <p class="muted" id="side-status">${esc(sideStatusText())}</p>
           <div class="row"><button type="button" class="btn sm" id="btn-reload-side">부수입 데이터 다시 불러오기</button></div>
-          <p class="hint">부수입 루틴 파일(side-income.json)을 읽기 전용으로 불러와요. 자동 적립 3개 파이프라인 외에 외부 운영·신규 채널도 같은 파일의 channels 키로 등록돼요. 루틴이 돌면 side-income.json 만 갱신되고 화면은 열 때마다 새로 읽어요.</p>
+          <p class="hint">부수입 루틴 파일(side-income.json)을 읽기 전용으로 불러와요. 자동 적립 3개 파이프라인 외에 외부 운영·신규 채널도 같은 파일의 channels 키로 등록돼요. 루틴이 돌면 side-income.json 만 갱신되고 화면은 열 때마다 새로 읽어요. 유튜브 3채널 조회수는 youtube-views.json 을 따로 읽어요(매일 오전 스냅샷 · 앞 파일과 분리돼 커밋이 부딪히지 않아요).</p>
         </div>
         <div class="set-block">
           <h3>데이터 백업</h3>
@@ -3209,8 +3209,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       name: String(c.name || c.handle || '유튜브 채널'),
       handle: String(c.handle || ''),
       url: String(c.url || ''),
-      views: Number.isFinite(Number(c.views)) ? Math.round(Number(c.views)) : null,
-      videos: Number.isFinite(Number(c.videos)) ? Math.round(Number(c.videos)) : null,
+      views: (c.views == null || !Number.isFinite(Number(c.views))) ? null : Math.round(Number(c.views)),
+      videos: (c.videos == null || !Number.isFinite(Number(c.videos))) ? null : Math.round(Number(c.videos)),
       delta_views: (c.delta_views == null || !Number.isFinite(Number(c.delta_views))) ? null : Math.round(Number(c.delta_views)),
       first_record: !!c.first_record
     }));
