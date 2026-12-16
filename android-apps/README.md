@@ -6,7 +6,7 @@
 - 앱별 폴더에 Android 프로젝트가 그대로 들어 있습니다: `app/src`(main·test), `app/build.gradle.kts`,
   `app/proguard-rules.pro`, `build.gradle.kts`, `settings.gradle.kts`, `gradle/wrapper`, `gradlew`,
   `gradle.properties`, `README.md`, `docs/`
-- 빌드 환경: JDK **17**, compileSdk/targetSdk **35**, minSdk **26**, AGP 8.7.x · Kotlin 2.0.x (앱마다 조금 다름)
+- 빌드 환경(11종 공통): JDK **17**, AGP **8.7.3**, Kotlin **2.0.21**, Gradle wrapper **8.9**, compileSdk/targetSdk **35**, minSdk **26**
 - 각 앱 README·`docs/` 에 화면·데이터 형식·변경 이력이 있습니다.
 
 ## 빠진 것 (일부러 뺐습니다)
