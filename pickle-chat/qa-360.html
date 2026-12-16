@@ -21,27 +21,29 @@ iframe{border:1px solid #555;background:#fff;display:block}
    DB에는 아무것도 쓰지 않습니다(브라우저 메모리에만 존재). */
 (function () {
   if (location.search.indexOf('fakeimg=1') < 0) return;
-  ['f360', 'f320'].forEach(function (id) {
-    var f = document.getElementById(id);
-    f.addEventListener('load', function () {
-      var w = f.contentWindow, d = f.contentDocument;
-      var tries = 0;
-      var timer = setInterval(function () {
-        if (++tries > 100) { clearInterval(timer); return; }
-        if (!w.__pickleChat) return;
-        clearInterval(timer);
-        var st = w.__pickleChat.state;
-        st.msgs.push({
-          id: 900001, member_id: 'sub_pickle', sender_name: '서브피클',
-          content: '사진 렌더 QA — 탭하면 크게 보입니다',
-          reply_to: null, meta: { image: { w: 512, h: 512, bytes: 1200, mime: 'image/png' } },
-          image_url: './icons/icon-512.png', created_at: new Date().toISOString()
-        });
-        st.ids[900001] = 1;
-        w.__pickleChat.rerender();
-      }, 100);
+  var frames = ['f360', 'f320'].map(function (id) { return document.getElementById(id); });
+  var started = Date.now();
+  var timer = setInterval(function () {
+    var done = 0;
+    frames.forEach(function (f) {
+      var w, d;
+      try { w = f.contentWindow; d = f.contentDocument; } catch (e) { return; }
+      if (!w || !w.__pickleChat || !d) return;
+      if (w.__qaInjected) { done++; return; }
+      var st = w.__pickleChat.state;
+      st.msgs.push({
+        id: 900001, member_id: 'sub_pickle', sender_name: '서브피클',
+        content: '사진 렌더 QA — 탭하면 크게 보입니다',
+        reply_to: null, meta: { image: { w: 512, h: 512, bytes: 1200, mime: 'image/png' } },
+        image_url: './icons/icon-512.png', created_at: new Date().toISOString()
+      });
+      st.ids[900001] = 1;
+      w.__qaInjected = true;
+      w.__pickleChat.rerender();
+      done++;
     });
-  });
+    if (done === frames.length || Date.now() - started > 60000) clearInterval(timer);
+  }, 300);
 })();
 </script>
 </body>
