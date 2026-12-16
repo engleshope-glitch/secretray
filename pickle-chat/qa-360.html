@@ -13,37 +13,116 @@ iframe{border:1px solid #555;background:#fff;display:block}
 </style>
 </head>
 <body>
-<div class="col"><div class="lbl">360 × 780</div><iframe id="f360" data-testid="f360" src="./" width="360" height="780"></iframe></div>
-<div class="col"><div class="lbl">320 × 640</div><iframe id="f320" data-testid="f320" src="./" width="320" height="640"></iframe></div>
+<div class="col"><div class="lbl">360 × 780</div><iframe id="f360" data-testid="f360" src="./?qa=1" width="360" height="780"></iframe></div>
+<div class="col"><div class="lbl">320 × 640</div><iframe id="f320" data-testid="f320" src="./?qa=1" width="320" height="640"></iframe></div>
 <script>
-/* QA 전용 보조 스크립트 — 같은 출처의 iframe 안 앱 상태에 "사진 메시지" 한 건을 넣어
-   말풍선 사진 렌더 + 확대 보기(라이트박스)를 실제 화면에서 확인합니다.
-   DB에는 아무것도 쓰지 않습니다(브라우저 메모리에만 존재). */
+/* QA 하네스 — 같은 출처 iframe 안 앱 화면을 실제 DOM 이벤트로 눌러 결과를 측정합니다.
+   DB에는 아무것도 쓰지 않습니다(사진 미리보기·답장 바·라이트박스만 확인하고 전송은 누르지 않음).
+   결과는 iframe 요소의 data-qa 속성(JSON)에 담깁니다. */
 (function () {
-  if (location.search.indexOf('fakeimg=1') < 0) return;
-  var frames = ['f360', 'f320'].map(function (id) { return document.getElementById(id); });
-  var started = Date.now();
-  var timer = setInterval(function () {
-    var done = 0;
-    frames.forEach(function (f) {
-      var w, d;
-      try { w = f.contentWindow; d = f.contentDocument; } catch (e) { return; }
-      if (!w || !w.__pickleChat || !d) return;
-      if (w.__qaInjected) { done++; return; }
-      var st = w.__pickleChat.state;
-      st.msgs.push({
-        id: 900001, member_id: 'sub_pickle', sender_name: '서브피클',
-        content: '사진 렌더 QA — 탭하면 크게 보입니다',
-        reply_to: null, meta: { image: { w: 512, h: 512, bytes: 1200, mime: 'image/png' } },
-        image_url: './icons/icon-512.png', created_at: new Date().toISOString()
-      });
+  if (location.search.indexOf('qa=run') < 0) return;
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var R = function (e) { var r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.width), Math.round(r.height)]; };
+  var longest = function (msgs) { return msgs.slice().sort(function (a, b) { return (b.content || '').length - (a.content || '').length; })[0]; };
+
+  async function run(id) {
+    var f = document.getElementById(id), w, d, out = {};
+    for (var i = 0; i < 100; i++) {
+      w = f.contentWindow; d = f.contentDocument;
+      if (w && w.__pickleChat && d && d.getElementById('feed')) break;
+      await sleep(100);
+    }
+    await sleep(1200);
+    var feed = d.getElementById('feed');
+    feed.style.scrollBehavior = 'auto';
+
+    /* --- 1) 답장 바: 가장 긴 글에 ↩ → 취소 버튼 위치 --- */
+    var top = longest(w.__pickleChat.messages());
+    d.querySelector('[data-id="' + top.id + '"] [data-reply]').click();
+    await sleep(60);
+    var bar = d.getElementById('reply-bar'), x = d.getElementById('btn-reply-cancel');
+    var xr = x.getBoundingClientRect();
+    out.longId = top.id; out.longLen = (top.content || '').length;
+    out.vw = w.innerWidth;
+    out.barShown = !bar.hidden;
+    out.cancel = R(x);
+    out.cancelInside = xr.left >= 0 && xr.right <= w.innerWidth && xr.top >= 0 && xr.bottom <= w.innerHeight && xr.width > 0;
+    out.cancelLabel = x.textContent.trim();
+    out.previewW = Math.round(d.getElementById('reply-to-text').getBoundingClientRect().width);
+    /* 입력 한 줄 확인 (보내는 사람·📷·입력칸·보내기 바닥선 동일 + 좌→우 순서) */
+    var sr = d.getElementById('btn-sender').getBoundingClientRect(), ar = d.getElementById('btn-img').getBoundingClientRect(),
+        ir = d.getElementById('input').getBoundingClientRect(), nr = d.getElementById('btn-send').getBoundingClientRect();
+    out.row = { sender: R(d.getElementById('btn-sender')), attach: R(d.getElementById('btn-img')), input: R(d.getElementById('input')), send: R(d.getElementById('btn-send')) };
+    out.rowOneLine = Math.abs(ar.bottom - ir.bottom) < 1.5 && Math.abs(ir.bottom - nr.bottom) < 1.5 && Math.abs(nr.bottom - sr.bottom) < 1.5 &&
+      sr.right <= ar.left + 0.6 && ar.right <= ir.left + 0.6 && ir.right <= nr.left + 0.6;
+    out.sendInside = nr.right <= w.innerWidth;
+    out.noOverflowX = d.documentElement.scrollWidth <= w.innerWidth;
+    out.composerH = Math.round(d.querySelector('.composer').getBoundingClientRect().height);
+    out.placeholder = d.getElementById('input').placeholder;
+    out.inputH = Math.round(ir.height);
+
+    /* --- 2) ✕ 취소로 답장 바 닫기 --- */
+    x.click();
+    await sleep(60);
+    out.barClosed = d.getElementById('reply-bar').hidden && !w.__pickleChat.state.replyTo;
+
+    /* --- 3) 사진 선택: 2000×1500 → 축소·미리보기 --- */
+    try {
+      var cv = d.createElement('canvas'); cv.width = 2000; cv.height = 1500;
+      var cx = cv.getContext('2d'); cx.fillStyle = '#2f6feb'; cx.fillRect(0, 0, 2000, 1500);
+      var blob = await new Promise(function (res) { cv.toBlob(res, 'image/png'); });
+      var file = new w.File([blob], 'qa-big.png', { type: 'image/png' });
+      var pick = d.getElementById('img-pick');
+      var dt = new w.DataTransfer(); dt.items.add(file); pick.files = dt.files;
+      pick.dispatchEvent(new w.Event('change', { bubbles: true }));
+      await sleep(900);
+      var img2 = w.__pickleChat.image();
+      out.photo = img2;
+      out.photoShrunk = !!(img2 && img2.w === 1280 && img2.h === 960 && img2.mime === 'image/jpeg' && img2.bytes < file.size * 2);
+      out.stripShown = !d.getElementById('img-strip').hidden;
+      out.previewIsBlob = /^blob:/.test(d.getElementById('img-prev').getAttribute('src') || '');
+      out.stripMeta = d.getElementById('img-meta').textContent;
+      out.attachOn = d.getElementById('btn-img').getAttribute('data-on');
+      var ar2 = d.getElementById('btn-img').getBoundingClientRect(), ir2 = d.getElementById('input').getBoundingClientRect(), nr2 = d.getElementById('btn-send').getBoundingClientRect();
+      out.rowOneLineWithStrip = Math.abs(ar2.bottom - ir2.bottom) < 1.5 && Math.abs(ir2.bottom - nr2.bottom) < 1.5 && Math.abs(nr2.right - d.getElementById('btn-send').getBoundingClientRect().right) < 0.6;
+      out.composerHWithStrip = Math.round(d.querySelector('.composer').getBoundingClientRect().height);
+      /* --- 4) 미리보기 ✕ 로 지우기 (전송은 누르지 않음) --- */
+      d.getElementById('btn-img-cancel').click();
+      await sleep(60);
+      out.stripCleared = d.getElementById('img-strip').hidden && w.__pickleChat.image() === null;
+    } catch (e) { out.photoError = String(e && e.message || e); }
+
+    /* --- 5) 사진 말풍선 + 탭 확대 (메모리에만 넣고 바로 측정) --- */
+    var st = w.__pickleChat.state;
+    if (!d.querySelector('[data-id="900001"]')) {
+      st.msgs.push({ id: 900001, member_id: 'sub_pickle', sender_name: '서브피클',
+        content: '사진 QA — 탭하면 크게', reply_to: null, image_url: './icons/icon-512.png',
+        meta: { image: { w: 512, h: 512, bytes: 1000, mime: 'image/png' } }, created_at: new Date().toISOString() });
       st.ids[900001] = 1;
-      w.__qaInjected = true;
       w.__pickleChat.rerender();
-      done++;
-    });
-    if (done === frames.length || Date.now() - started > 60000) clearInterval(timer);
-  }, 300);
+    }
+    var card = d.querySelector('[data-id="900001"]'), bimg = card && card.querySelector('img.bimg');
+    if (bimg) {
+      feed.scrollTop = feed.scrollHeight;
+      out.bubbleImg = R(bimg);
+      bimg.click();
+      var z = d.getElementById('zoom');
+      out.zoomOpen = !z.hidden && (d.getElementById('zoom-img').getAttribute('src') || '').indexOf('icon-512') >= 0;
+      d.getElementById('zoom-x').click();
+      out.zoomClosed = z.hidden;
+    }
+    out.realMsgCount = w.__pickleChat.messages().filter(function (m) { return m.id !== 900001; }).length;
+    return out;
+  }
+
+  (async function () {
+    for (var i = 0; i < 2; i++) {
+      var id = i === 0 ? 'f360' : 'f320';
+      try { document.getElementById(id).dataset.qa = JSON.stringify(await run(id)); }
+      catch (e) { document.getElementById(id).dataset.qa = JSON.stringify({ error: String(e && e.message || e) }); }
+    }
+    document.documentElement.dataset.qaDone = '1';
+  })();
 })();
 </script>
 </body>
