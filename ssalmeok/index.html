@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.0</title>
+<title>쌀먹 대시보드 v1.3.1</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -483,6 +483,19 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 .ch-rows li span{color:var(--muted);white-space:nowrap;flex:0 0 auto}
 .ch-rows li b{font-variant-numeric:tabular-nums;font-weight:800;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ch-foot{margin-top:auto;padding-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+/* v1.3.1 · 유튜브 3채널 조회수 카드 */
+.yt-card{margin-bottom:12px}
+.yt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.yt-ch{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 11px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.yt-ch .nm{font-size:11.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3;word-break:keep-all}
+.yt-ch .hd{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-ch .vw{display:flex;align-items:baseline;gap:3px;margin-top:1px}
+.yt-ch .vw b{font-size:19px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.15}
+.yt-ch .vw span{font-size:10.5px;color:var(--muted);font-weight:600}
+.yt-ch .mt{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:1px}
+.yt-ch .vc{font-size:10.5px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.yt-empty{grid-column:1/-1;font-size:11.5px;color:var(--muted);margin:0;padding:10px 2px}
+@media (max-width:520px){.yt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .schart{display:flex;align-items:stretch;gap:4px;height:164px;padding-top:20px;margin-top:6px}
 .schart[data-n="30"]{gap:2px}
@@ -816,6 +829,17 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       <button class="btn" id="btn-side-reload" type="button">↻ 새로고침</button>
     </div>
     <div class="stats" id="side-stats"></div>
+    <article class="card yt-card" id="yt-views-card" aria-labelledby="yt-views-title">
+      <div class="card-head">
+        <div>
+          <h2 id="yt-views-title">유튜브 3채널 조회수</h2>
+          <p class="muted" id="yt-views-sub">불러오는 중…</p>
+        </div>
+        <button class="btn sm" type="button" id="btn-yt-reload" aria-label="유튜브 조회수 새로 읽기">↻</button>
+      </div>
+      <div class="yt-grid" id="yt-views-grid"></div>
+      <p class="chart-tip" id="yt-views-tip">채널별 공개 영상 조회수 합계예요. 매일 오전에 자동 갱신되고, 유튜브 집계는 몇 시간 늦을 수 있어요.</p>
+    </article>
     <div class="ch-grid" id="side-channels"></div>
     <article class="card chart-card">
       <div class="card-head">
@@ -933,7 +957,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.3.1';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -944,6 +968,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   const CHART_RANGES = [7,14,30];
   const DATA_URL = './data.json';
   const SIDE_URL = './side-income.json';
+  /* v1.3.1 · 유튜브 3채널 조회수 스냅샷 — 방울의 side-income.json 과 분리된 읽기 전용 파일. */
+  const YT_URL = './youtube-views.json';
   /* v1.2.0 · 월간 목표 기본값 — side-income.json 의 monthlyGoal 이 있으면 그 값이 우선한다. */
   const DEFAULT_MONTHLY_GOAL = 50000;
   const DEFAULT_STALE_DAYS = 3;
@@ -2829,6 +2855,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       return '';
     }
     if(key === 'youtube'){
+      if(ytViews) return `조회수 ${fmtNum(ytViews.totals.views)}회 · 영상 ${fmtNum(ytViews.totals.videos)}편`;
       if(ch.videos != null) return `영상 ${fmtNum(ch.videos)}편`;
       return '';
     }
@@ -2916,7 +2943,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(ch.ovey != null) rows.push(['오베이', fmtWon(ch.ovey)]);
       if(ch.surveylink != null) rows.push(['서베이링크', fmtWon(ch.surveylink)]);
     }else if(key === 'youtube'){
-      if(ch.videos != null) rows.push(['공개 영상', `${fmtNum(ch.videos)}편`]);
+      if(ytViews){
+        rows.push(['3채널 조회수', `${fmtNum(ytViews.totals.views)}회`]);
+        rows.push(['공개 영상', `총 ${fmtNum(ytViews.totals.videos)}편`]);
+      }else if(ch.videos != null){
+        rows.push(['공개 영상', `${fmtNum(ch.videos)}편`]);
+      }
       if(ch.estimated != null) rows.push(['예상 수익', fmtWon(ch.estimated)]);
       if(ch.actual != null) rows.push(['실제 수익', fmtWon(ch.actual)]);
     }
@@ -3116,6 +3148,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   function renderSide(){
     renderSideQuick();
     renderSideStats();
+    renderYtViews();
     renderSideChannels();
     renderSideChart();
     renderSideTimeline();
@@ -3153,6 +3186,103 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(manual) toast('부수입 데이터를 불러오지 못했어요', 'error');
     }
     renderSide();
+  }
+
+  /* ============================================================
+     9c. 유튜브 3채널 조회수 (youtube-views.json)
+     ------------------------------------------------------------
+     · scripts/yt_views.py 가 매일 채널 공개 페이지에서 조회수를 읽어
+       날짜별 history 와 함께 이 파일을 갱신한다(읽기 전용).
+     · 방울이 쓰는 side-income.json 과 파일을 나눠 커밋이 부딪히지 않는다.
+     ============================================================ */
+  let ytViews = null;                          // 정규화된 유튜브 조회수
+  let ytSync = { at:'', status:'idle' };       // idle | loading | ok | fail
+
+  function normalizeYtViews(raw){
+    const out = { updatedAt:'', date:'', channels:[], totals:{ views:0, videos:0 }, history:{} };
+    if(!raw || typeof raw !== 'object') return out;
+    out.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
+    out.date = raw.date ? String(raw.date) : '';
+    const list = Array.isArray(raw.channels) ? raw.channels : [];
+    out.channels = list.filter(c => c && typeof c === 'object').map(c => ({
+      key: String(c.key || ''),
+      name: String(c.name || c.handle || '유튜브 채널'),
+      handle: String(c.handle || ''),
+      url: String(c.url || ''),
+      views: Number.isFinite(Number(c.views)) ? Math.round(Number(c.views)) : null,
+      videos: Number.isFinite(Number(c.videos)) ? Math.round(Number(c.videos)) : null,
+      delta_views: (c.delta_views == null || !Number.isFinite(Number(c.delta_views))) ? null : Math.round(Number(c.delta_views)),
+      first_record: !!c.first_record
+    }));
+    const t = raw.totals && typeof raw.totals === 'object' ? raw.totals : {};
+    const sumViews = out.channels.reduce((a, c) => a + (c.views || 0), 0);
+    const sumVideos = out.channels.reduce((a, c) => a + (c.videos || 0), 0);
+    out.totals = {
+      views: Number.isFinite(Number(t.views)) ? Math.round(Number(t.views)) : sumViews,
+      videos: Number.isFinite(Number(t.videos)) ? Math.round(Number(t.videos)) : sumVideos
+    };
+    out.history = raw.history && typeof raw.history === 'object' ? raw.history : {};
+    return out;
+  }
+
+  function ytDeltaHTML(ch){
+    if(ch.first_record || ch.delta_views == null) return '<span class="badge info">첫 기록</span>';
+    const d = ch.delta_views;
+    if(d > 0) return `<span class="badge ok">+${fmtNum(d)}</span>`;
+    if(d < 0) return `<span class="badge red">${fmtNum(d)}</span>`;
+    return '<span class="badge gray">0</span>';
+  }
+
+  function renderYtViews(){
+    const grid = $('#yt-views-grid');
+    if(!grid) return;
+    const sub = $('#yt-views-sub');
+    if(!ytViews){
+      if(sub) sub.textContent = ytSync.status === 'fail' ? '조회수 파일을 읽지 못했어요' : '불러오는 중…';
+      grid.innerHTML = `<p class="yt-empty">${ytSync.status === 'fail'
+        ? 'youtube-views.json 을 읽을 수 없어요. 잠시 뒤 새로고침을 눌러 주세요.'
+        : '유튜브 조회수를 불러오고 있어요.'}</p>`;
+      return;
+    }
+    const t = ytViews.totals;
+    if(sub) sub.textContent = `총 ${fmtNum(t.views)}회 · 영상 ${fmtNum(t.videos)}편${ytViews.updatedAt ? ' · ' + ytViews.updatedAt + ' 기준' : ''}`;
+    if(!ytViews.channels.length){
+      grid.innerHTML = `<p class="yt-empty">채널 기록이 아직 없어요.</p>`;
+      return;
+    }
+    grid.innerHTML = ytViews.channels.map(ch => `
+      <div class="yt-ch">
+        <span class="nm">${esc(ch.name)}</span>
+        ${ch.handle ? `<span class="hd">${esc(ch.handle)}</span>` : ''}
+        <span class="vw"><b>${ch.views == null ? '–' : fmtNum(ch.views)}</b><span>회</span></span>
+        <span class="mt">${ytDeltaHTML(ch)}<span class="vc">영상 ${ch.videos == null ? '–' : fmtNum(ch.videos)}편</span></span>
+      </div>`).join('');
+    /* 홈 요약 카드·유튜브 채널 카드도 같은 숫자를 쓴다. */
+    if(side){ renderSideQuick(); renderSideChannels(); }
+  }
+
+  async function loadYtViews(opts){
+    const manual = !!(opts && opts.manual);
+    if(location.protocol === 'file:'){
+      ytSync = { at:'', status:'fail' };
+      renderYtViews();
+      if(manual) toast('file:// 에서는 youtube-views.json 을 읽을 수 없어요. 웹에 올리면 자동으로 불러와요.', 'error');
+      return;
+    }
+    if(!ytViews) ytSync = { at:'', status:'loading' };
+    try{
+      const res = await fetch(YT_URL, { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      ytViews = normalizeYtViews(json);
+      const d = new Date();
+      ytSync = { at:`${pad(d.getHours())}:${pad(d.getMinutes())}`, status:'ok' };
+      if(manual) toast(`유튜브 조회수를 새로 읽었어요 (총 ${fmtNum(ytViews.totals.views)}회)`, 'ok');
+    }catch(err){
+      ytSync = { at:'', status:'fail' };
+      if(manual) toast('유튜브 조회수를 불러오지 못했어요', 'error');
+    }
+    renderYtViews();
   }
 
   /* ============================================================
@@ -3360,7 +3490,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const sqGrid = $('#sq-grid');
     if(sqGrid) sqGrid.addEventListener('click', e => { const b = e.target.closest('[data-side]'); if(b) goSide(); });
     const sideReload = $('#btn-side-reload');
-    if(sideReload) sideReload.addEventListener('click', () => loadSideIncome({ manual:true }));
+    if(sideReload) sideReload.addEventListener('click', () => { loadSideIncome({ manual:true }); loadYtViews({ manual:true }); });
+    const ytReload = $('#btn-yt-reload');
+    if(ytReload) ytReload.addEventListener('click', () => loadYtViews({ manual:true }));
     const sideRange = $('#side-range');
     if(sideRange) sideRange.addEventListener('click', e => {
       const b = e.target.closest('[data-srange]');
@@ -3563,6 +3695,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     appReady = true;
     syncDataJson({});
     loadSideIncome({});
+    loadYtViews({});
   }
 
   // 개발/테스트용 읽기 전용 훅

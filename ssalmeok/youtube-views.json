@@ -1,0 +1,73 @@
+{
+ "app": "ssalmeok-youtube-views",
+ "kind": "youtube-views",
+ "schema": 1,
+ "unit": "views",
+ "updatedAt": "2026-12-17 07:28",
+ "date": "2026-12-17",
+ "channels": [
+  {
+   "key": "misic_lofi",
+   "name": "misic lofi",
+   "handle": "@misiclofi-u8e",
+   "channelId": "UCWruqrW_SV5v_0NdKufPHcA",
+   "url": "https://www.youtube.com/channel/UCWruqrW_SV5v_0NdKufPHcA",
+   "views": 27,
+   "videos": 2,
+   "counted": 2,
+   "missing": [],
+   "delta_views": null,
+   "first_record": true
+  },
+  {
+   "key": "deep_rain_sleep",
+   "name": "빗소리 수면 Deep Rain Sleep",
+   "handle": "@deeprainsleepasmr-s7z",
+   "channelId": "UCvN9O6GxeEnAOueC7BHctbg",
+   "url": "https://www.youtube.com/channel/UCvN9O6GxeEnAOueC7BHctbg",
+   "views": 1,
+   "videos": 1,
+   "counted": 1,
+   "missing": [],
+   "delta_views": null,
+   "first_record": true
+  },
+  {
+   "key": "calm_moment",
+   "name": "잠깐 힐링 Calm Moment",
+   "handle": "@calmmoment-y4g",
+   "channelId": "UCn4TmIuvgdy7iubRwVfo98Q",
+   "url": "https://www.youtube.com/channel/UCn4TmIuvgdy7iubRwVfo98Q",
+   "views": 44,
+   "videos": 1,
+   "counted": 1,
+   "missing": [],
+   "delta_views": null,
+   "first_record": true
+  }
+ ],
+ "totals": {
+  "views": 72,
+  "videos": 4
+ },
+ "history": {
+  "2026-12-17": {
+   "updatedAt": "2026-12-17 07:28",
+   "channels": {
+    "misic_lofi": {
+     "views": 27,
+     "videos": 2
+    },
+    "deep_rain_sleep": {
+     "views": 1,
+     "videos": 1
+    },
+    "calm_moment": {
+     "views": 44,
+     "videos": 1
+    }
+   },
+   "totalViews": 72
+  }
+ }
+}
