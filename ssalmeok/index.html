@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.4</title>
+<title>쌀먹 대시보드 v1.3.5</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -682,6 +682,49 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   background:color-mix(in srgb,var(--danger) 14%, transparent);
 }
 
+/* ---------- v1.3.5 · 화면 타일 배치(순서·숨김) ----------
+   홈 요약과 탭 패널을 세로 flex로 두어 order 로 카드 순서를 바꾼다.
+   .tile-col[hidden] 은 탭 전환 시 패널을 확실히 감춘다(display:flex 가 [hidden] 을 덮지 않게). */
+.tile-col{display:flex;flex-direction:column;gap:12px}
+.tile-col[hidden]{display:none}
+.tile-col > *{margin-top:0;margin-bottom:0}
+.tile-col > .panel-head{order:-10}
+.tile-col > .side-note{order:10000}
+.tile-hidden{display:none!important}
+.ch-empty{grid-column:1/-1;margin:0;padding:10px 2px;font-size:11.5px;color:var(--muted);line-height:1.5}
+/* 설정 모달 · 타일 목록 */
+.tile-groups{display:flex;flex-direction:column;gap:13px}
+.tile-group{display:flex;flex-direction:column;gap:4px}
+.tile-group h4{font-size:11px;font-weight:800;letter-spacing:-.01em;color:var(--text-2);margin:0}
+.tile-row{display:flex;align-items:center;gap:8px;padding-top:5px;border-top:1px dashed var(--border)}
+.tile-row:first-of-type{border-top:0;padding-top:0}
+.tile-sw{
+  flex:0 0 auto;width:46px;height:36px;padding:7px 0;border:0;background:transparent;
+  display:grid;place-items:center;cursor:pointer;
+}
+.tile-sw i{
+  position:relative;display:block;width:40px;height:22px;border-radius:999px;
+  background:var(--surface-3);border:1px solid var(--border-strong);transition:background .15s,border-color .15s;
+}
+.tile-sw i::after{
+  content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:var(--surface);box-shadow:var(--shadow-sm);transition:transform .15s;
+}
+.tile-sw[aria-checked="true"] i{background:var(--accent);border-color:var(--accent)}
+.tile-sw[aria-checked="true"] i::after{transform:translateX(18px);background:#fff}
+.tile-name{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:12.5px;font-weight:700;color:var(--text);word-break:keep-all}
+.tile-row.off .tile-name{color:var(--muted)}
+.tile-hint{font-size:10.5px;font-weight:600;color:var(--muted)}
+.tile-mv-group{flex:0 0 auto;display:flex;gap:4px}
+.tile-mv{
+  width:36px;height:36px;display:grid;place-items:center;
+  border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  color:var(--text-2);font:inherit;font-size:11px;cursor:pointer;
+}
+.tile-mv:not(:disabled):hover{background:var(--surface-2);color:var(--text)}
+.tile-mv:not(:disabled):active{transform:scale(.95)}
+.tile-mv:disabled{opacity:.32;cursor:default}
+
 /* ---------- 반응형 ---------- */
 @media (max-width:900px){
   .cards{grid-template-columns:repeat(2,1fr)}
@@ -742,7 +785,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.4</span>
+      <span class="ver">v1.3.5</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -758,8 +801,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 
 <main class="wrap">
   <div class="pwa-bar" id="pwaBar" hidden></div>
-  <section aria-label="수익 요약">
-    <div class="cards">
+  <section aria-label="수익 요약" id="home-tiles" class="tile-col">
+    <div class="cards" id="home-cards">
       <article class="card sum">
         <p class="sum-label">총 누적 적립액</p>
         <p class="sum-value" id="sum-total">0원</p>
@@ -802,7 +845,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       <p class="goal-basis" id="goal-basis"></p>
     </article>
 
-    <article class="card chart-card">
+    <article class="card chart-card" id="home-chart-card">
       <div class="card-head">
         <div>
           <h2>최근 일별 수익</h2>
@@ -839,7 +882,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   </div>
 
   <!-- ① 수익 내역 -->
-  <section class="tab-panel" id="tab-income" role="tabpanel" aria-labelledby="tabbtn-income">
+  <section class="tab-panel tile-col" id="tab-income" role="tabpanel" aria-labelledby="tabbtn-income">
     <div class="panel-head">
       <div>
         <h2 class="panel-title">일별 수익·내역</h2>
@@ -847,6 +890,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       </div>
       <button class="btn primary" id="btn-add-income" type="button">＋ 수익 기록</button>
     </div>
+    <div id="income-block">
     <div class="filters">
       <select id="f-period" aria-label="기간 필터">
         <option value="all">전체 기간</option>
@@ -872,10 +916,11 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     </div>
     <p class="list-meta" id="income-meta"></p>
     <div id="income-list"></div>
+    </div>
   </section>
 
   <!-- ② 부수입 파이프라인 -->
-  <section class="tab-panel" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side" hidden>
+  <section class="tab-panel tile-col" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side" hidden>
     <div class="panel-head">
       <div>
         <h2 class="panel-title">부수입 파이프라인</h2>
@@ -896,7 +941,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       <p class="chart-tip" id="yt-views-tip">채널별 공개 영상 조회수 합계예요. 매일 오전에 자동 갱신되고, 유튜브 집계는 몇 시간 늦을 수 있어요.</p>
     </article>
     <div class="ch-grid" id="side-channels"></div>
-    <article class="card chart-card">
+    <article class="card chart-card" id="side-chart-card">
       <div class="card-head">
         <div>
           <h2>부수입 일별 추이</h2>
@@ -912,11 +957,13 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       <div class="legend" id="side-legend"></div>
       <p class="chart-tip" id="side-tip">막대에 마우스를 올리거나 눌러 채널별 금액을 볼 수 있어요</p>
     </article>
-    <div class="side-sub-head">
-      <h2>루틴별 실행 내역</h2>
-      <p class="muted" id="side-meta"></p>
+    <div id="side-timeline-block">
+      <div class="side-sub-head">
+        <h2>루틴별 실행 내역</h2>
+        <p class="muted" id="side-meta"></p>
+      </div>
+      <div id="side-timeline"></div>
     </div>
-    <div id="side-timeline"></div>
     <p class="side-note" id="side-note"></p>
   </section>
 
@@ -993,7 +1040,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.4';
+  const APP_VERSION = '1.3.5';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1124,6 +1171,146 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   }
   function hostOf(u){
     try{ return new URL(normalizeUrl(u)).host.replace(/^www\./,''); }catch(e){ return '링크'; }
+  }
+
+  /* ============================================================
+     1.5 화면 타일 배치 (v1.3.5)
+     카드(타일) 순서·숨김을 이 기기(localStorage)에 저장한다.
+     box : 같은 묶음 안에서 order 를 공유하는 컨테이너
+     el  : 실제 DOM 선택자. ch-* 타일은 render 때 순서를 반영하므로 el 이 없다.
+     ============================================================ */
+  const LAYOUT_KEY = 'ssalmeok_layout_v1';
+  const TILE_BOXES = [
+    { id:'home-tiles',    label:'홈 · 수익 요약' },
+    { id:'tab-income',    label:'수익 내역 탭' },
+    { id:'tab-side',      label:'부수입 탭 · 카드/섹션' },
+    { id:'side-channels', label:'부수입 탭 · 채널 카드', note:'이 묶음 안 카드의 순서예요.' }
+  ];
+  const TILES = [
+    { id:'home-kpi',      box:'home-tiles', el:'#home-cards',       label:'수익 요약 카드', hint:'총 누적·오늘·이번 달·추천인 4장' },
+    { id:'home-goal',     box:'home-tiles', el:'#goal-card',        label:'이번 달 수익 목표' },
+    { id:'home-chart',    box:'home-tiles', el:'#home-chart-card',  label:'최근 일별 수익 차트' },
+    { id:'home-side',     box:'home-tiles', el:'#side-quick',       label:'부수입 파이프라인 요약' },
+    { id:'income-block',  box:'tab-income', el:'#income-block',     label:'일별 수익·내역', hint:'필터·검색·목록' },
+    { id:'side-stats',    box:'tab-side', el:'#side-stats',         label:'부수입 요약 칩' },
+    { id:'side-yt',       box:'tab-side', el:'#yt-views-card',      label:'유튜브 3채널 조회수' },
+    { id:'side-cards',    box:'tab-side', el:'#side-channels',      label:'부수입 채널 카드 묶음', hint:'카드별 순서는 아래 채널 카드에서' },
+    { id:'side-chart',    box:'tab-side', el:'#side-chart-card',    label:'부수입 일별 추이 차트' },
+    { id:'side-timeline', box:'tab-side', el:'#side-timeline-block', label:'루틴별 실행 내역' }
+  ].concat(SIDE_CHANNELS.map(c => ({
+    id:'ch-' + c.key, box:'side-channels', ch:c.key,
+    label:(c.label || c.full) + ' 카드',
+    hint:(c.group === 'income' ? '수익 파이프라인' : '운영·유입 채널')
+  })));
+  const TILE_BY_ID = {};
+  TILES.forEach(t => { TILE_BY_ID[t.id] = t; });
+  let layout = null;
+
+  function defaultOrder(boxId){
+    return TILES.filter(t => t.box === boxId).map(t => t.id);
+  }
+  function defaultLayout(){
+    const order = {};
+    TILE_BOXES.forEach(b => { order[b.id] = defaultOrder(b.id); });
+    return { order, hidden:{} };
+  }
+  function readLayout(){
+    const def = defaultLayout();
+    let raw = null;
+    try{ raw = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); }catch(e){ raw = null; }
+    if(!raw || typeof raw !== 'object') return def;
+    const ro = (raw.order && typeof raw.order === 'object') ? raw.order : {};
+    for(const b of TILE_BOXES){
+      const src = Array.isArray(ro[b.id]) ? ro[b.id] : [];
+      const seen = {};
+      const list = [];
+      for(const id of src){
+        const t = TILE_BY_ID[id];
+        if(!t || t.box !== b.id || seen[id]) continue;
+        seen[id] = true; list.push(id);
+      }
+      for(const id of def.order[b.id]) if(!seen[id]) list.push(id);
+      def.order[b.id] = list;
+    }
+    const rh = raw.hidden;
+    const hid = Array.isArray(rh) ? rh : (rh && typeof rh === 'object' ? Object.keys(rh).filter(k => rh[k]) : []);
+    for(const id of hid) if(TILE_BY_ID[id]) def.hidden[id] = true;
+    return def;
+  }
+  function writeLayout(){
+    if(!layout) return;
+    try{
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ v:1, order:layout.order, hidden:Object.keys(layout.hidden) }));
+    }catch(e){}
+  }
+  function isTileHidden(id){ return !!(layout && layout.hidden[id]); }
+  function tileOrderList(boxId){ return (layout && layout.order[boxId]) || defaultOrder(boxId); }
+  function moveTile(id, dir){
+    const t = TILE_BY_ID[id];
+    if(!t || !layout) return false;
+    const list = tileOrderList(t.box).slice();
+    const i = list.indexOf(id);
+    if(i < 0) return false;
+    const j = dir === 'up' ? i - 1 : i + 1;
+    if(j < 0 || j >= list.length) return false;
+    list[i] = list[j]; list[j] = id;
+    layout.order[t.box] = list;
+    writeLayout();
+    return true;
+  }
+  function setTileHidden(id, on){
+    if(!TILE_BY_ID[id] || !layout) return;
+    if(on) layout.hidden[id] = true; else delete layout.hidden[id];
+    writeLayout();
+  }
+  function resetLayout(){
+    layout = defaultLayout();
+    writeLayout();
+  }
+  /* 순서를 CSS order 로 반영(정적 타일) — ch-* 카드는 renderSideChannels 가 직접 정렬한다. */
+  function applyLayout(){
+    if(!layout) return;
+    for(const b of TILE_BOXES){
+      tileOrderList(b.id).forEach((id, i) => {
+        const t = TILE_BY_ID[id];
+        if(!t || !t.el) return;
+        const el = $(t.el);
+        if(!el) return;
+        el.style.order = String((i + 1) * 10);
+        el.classList.toggle('tile-hidden', isTileHidden(id));
+      });
+    }
+  }
+  /* 설정 모달의 타일 목록 */
+  function tileRowsHTML(){
+    return TILE_BOXES.map(b => {
+      const list = tileOrderList(b.id);
+      const rows = list.map((id, i) => {
+        const t = TILE_BY_ID[id];
+        const hidden = isTileHidden(id);
+        const label = esc(t.label);
+        const hint = t.hint ? `<span class="tile-hint">${esc(t.hint)}</span>` : '';
+        return `<div class="tile-row${hidden ? ' off' : ''}" data-row="${id}">
+          <button type="button" class="tile-sw" role="switch" aria-checked="${hidden ? 'false' : 'true'}" aria-label="${label} 표시" data-tile-id="${id}" data-act="sw"><i aria-hidden="true"></i></button>
+          <span class="tile-name">${label}${hint}</span>
+          <span class="tile-mv-group">
+            <button type="button" class="tile-mv" data-tile-id="${id}" data-act="up" aria-label="${label} 위로 이동" title="위로"${i === 0 ? ' disabled' : ''}>▲</button>
+            <button type="button" class="tile-mv" data-tile-id="${id}" data-act="down" aria-label="${label} 아래로 이동" title="아래로"${i === list.length - 1 ? ' disabled' : ''}>▼</button>
+          </span>
+        </div>`;
+      }).join('');
+      const note = b.note ? `<p class="hint">${esc(b.note)}</p>` : '';
+      return `<div class="tile-group"><h4>${esc(b.label)}</h4>${note}${rows}</div>`;
+    }).join('');
+  }
+  function refreshTileRows(body, focusId, focusAct){
+    const wrap = $('#tile-groups', body);
+    if(!wrap) return;
+    wrap.innerHTML = tileRowsHTML();
+    if(focusId){
+      const el = wrap.querySelector(`[data-tile-id="${focusId}"][data-act="${focusAct}"]`);
+      if(el && !el.disabled) el.focus();
+    }
   }
 
   /* ============================================================
@@ -2410,6 +2597,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
             <button type="button" data-mode="dark" class="${mode === 'dark' ? 'on' : ''}">다크</button>
           </div>
         </div>
+        <div class="set-block" id="tile-block">
+          <h3>🧩 화면 타일 배치</h3>
+          <p class="hint">자주 보는 타일을 위로 올리고, 필요 없는 타일은 숨겨요. 바꾼 배치는 이 기기 브라우저에만 저장되고, 언제든 기본 배치로 되돌릴 수 있어요.</p>
+          <div class="tile-groups" id="tile-groups">${tileRowsHTML()}</div>
+          <div class="row"><button type="button" class="btn sm" id="btn-layout-reset">기본 배치로 초기화</button></div>
+        </div>
         <div class="set-block">
           <h3>차트 기간</h3>
           <div class="seg" id="range-choice" role="group" aria-label="차트 기간">
@@ -2473,6 +2666,24 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
           state.settings.chartRange = Number(b.dataset.range);
           $$('#range-choice button').forEach(x => x.classList.toggle('on', x === b));
           save(); renderChart();
+        });
+        body.querySelector('#tile-groups').addEventListener('click', e => {
+          const b = e.target.closest('[data-tile-id]');
+          if(!b) return;
+          const id = b.dataset.tileId, act = b.dataset.act;
+          if(act === 'sw') setTileHidden(id, !isTileHidden(id));
+          else if(act === 'up' || act === 'down'){ if(!moveTile(id, act)) return; }
+          else return;
+          applyLayout();
+          if(TILE_BY_ID[id] && TILE_BY_ID[id].box === 'side-channels') renderSideChannels();
+          refreshTileRows(body, id, act);
+        });
+        body.querySelector('#btn-layout-reset').addEventListener('click', () => {
+          resetLayout();
+          applyLayout();
+          renderSideChannels();
+          refreshTileRows(body, null, null);
+          toast('화면 타일 배치를 기본값으로 되돌렸어요', 'ok');
         });
         body.querySelector('#btn-export').addEventListener('click', exportJSON);
         body.querySelector('#btn-import').addEventListener('click', () => $('#import-input').click());
@@ -2876,7 +3087,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const hText = health.ok
       ? ((health.kind === 'auto' && health.note ? `${health.note} · ` : '') + (health.reason || '기록 없음'))
       : '점검 필요 · ' + (health.reason || '기록 없음');
-    return `<article class="ch-card ${c.cls}${health.ok ? '' : ' stale'}${c.group === 'income' ? '' : ' managed'}">
+    return `<article class="ch-card ${c.cls}${health.ok ? '' : ' stale'}${c.group === 'income' ? '' : ' managed'}" data-ch="${esc(c.key)}">
       <div class="ch-top"><span class="ch-ico" aria-hidden="true">${c.icon}</span><span class="ch-name">${esc(ch.label || c.full)}</span></div>
       <p class="ch-sched">${esc(ch.schedule || '일정 미정')}</p>
       <p class="ch-earn"><b>${fmtWon(ch.earned || 0)}</b><span>누적</span></p>
@@ -2901,12 +3112,32 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       </div>`;
       return;
     }
-    el.innerHTML = SIDE_GROUPS.map(g => {
-      const list = SIDE_CHANNELS.filter(c => c.group === g.key);
-      if(!list.length) return '';
-      const head = `<div class="ch-group-head"><h3>${esc(g.label)}</h3><span>${esc(g.sub)} · ${list.length}개</span></div>`;
-      return head + list.map(channelCardHTML).join('');
-    }).join('');
+    /* v1.3.5 · 사용자가 정한 카드 순서(localStorage)를 먼저 적용하고 숨긴 카드는 빼고 그린다.
+       묶음 머리는 그 묶음의 첫 카드 앞에 한 번만 붙는다. */
+    const order = tileOrderList('side-channels');
+    const list = SIDE_CHANNELS
+      .filter(c => !isTileHidden('ch-' + c.key))
+      .slice()
+      .sort((a, b) => {
+        const ia = order.indexOf('ch-' + a.key), ib = order.indexOf('ch-' + b.key);
+        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+      });
+    if(!list.length){
+      el.innerHTML = `<p class="ch-empty">부수입 채널 카드를 모두 숨겼어요. 설정 ⚙ › 화면 타일 배치에서 다시 켤 수 있어요.</p>`;
+      return;
+    }
+    const seen = {};
+    const parts = [];
+    for(const c of list){
+      if(!seen[c.group]){
+        seen[c.group] = true;
+        const g = SIDE_GROUPS.find(x => x.key === c.group) || { label:'채널', sub:'' };
+        const n = list.filter(x => x.group === c.group).length;
+        parts.push(`<div class="ch-group-head"><h3>${esc(g.label)}</h3><span>${esc(g.sub)} · ${n}개</span></div>`);
+      }
+      parts.push(channelCardHTML(c));
+    }
+    el.innerHTML = parts.join('');
   }
 
   /* ---- 일별 추이(채널 누적 막대) ---- */
@@ -3573,9 +3804,11 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 
   function init(){
     loadLocal();
+    layout = readLayout();
     applyTheme();
     bindEvents();
     renderAll();
+    applyLayout();
     switchTab('income', { skipScroll: true });
     registerSW();
     renderPwaBar();
@@ -3597,6 +3830,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     getPipeline: () => pipelineStatus(),
     renderSide: () => renderSide(),
     todayKey: () => todayKey(),
+    getLayout: () => JSON.parse(JSON.stringify(layout)),
+    getTiles: () => TILES.map(t => ({ id:t.id, box:t.box, label:t.label })),
+    moveTile: (id, dir) => { const ok = moveTile(id, dir); applyLayout(); if(ok && TILE_BY_ID[id].box === 'side-channels') renderSideChannels(); return ok; },
+    setTileHidden: (id, on) => { setTileHidden(id, on); applyLayout(); if(TILE_BY_ID[id].box === 'side-channels') renderSideChannels(); },
+    resetLayout: () => { resetLayout(); applyLayout(); renderSideChannels(); },
+    openSettings: () => openSettings(),
     mergeStates: (a, b) => mergeStates(normalize(a), normalize(b)),
     dday: d => ddayInfo({ announceDate: d })
   };
