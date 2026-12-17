@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-16T02:20:00.000Z",
+  "exportedAt": "2026-12-17T02:40:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-16T02:20:00.000Z",
+    "updatedAt": "2026-12-17T02:40:00.000Z",
     "incomes": [
       {
         "id": "inc-20261214-ovay-signup",
@@ -717,6 +717,62 @@
         "incomeId": "",
         "createdAt": "2026-12-16T02:20:00.000Z",
         "updatedAt": "2026-12-16T02:20:00.000Z"
+      },
+      {
+        "id": "gw-20261217-nps",
+        "event": "국민연금 '온에어' 새 단장 기념 초성 퀴즈",
+        "prize": "다이소 모바일 금액권 5,000원 (60명)",
+        "value": 5000,
+        "deadline": "2026-12-17",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/Gnh9pnSDruM",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 정답 '온에어'(npsonair.kr), 네이버 폼, 개인정보 제3자 제공 동의(경품 발송)",
+        "incomeId": "",
+        "createdAt": "2026-12-17T02:40:00.000Z",
+        "updatedAt": "2026-12-17T02:40:00.000Z"
+      },
+      {
+        "id": "gw-20261217-seoulnews",
+        "event": "2026 서울시 10대 뉴스 시민투표",
+        "prize": "BBQ 황금올리브치킨+콜라 (50명)·투썸 아메리카노 R (300명)",
+        "value": 20000,
+        "deadline": "2026-12-18",
+        "announceDate": "2026-12-24",
+        "link": "https://campaign.daum-kg.net/2026seoulnews/",
+        "status": "응모완료",
+        "memo": "참여 완료(\"이벤트 참여 완료되었습니다!\"). 남성·30대, 뉴스 3개 선택(31년 31만호 신속 착공·저출생 대응 서울 아이 동행·한강 드론라이트쇼). 12/24 11시 페이지 발표",
+        "incomeId": "",
+        "createdAt": "2026-12-17T02:40:00.000Z",
+        "updatedAt": "2026-12-17T02:40:00.000Z"
+      },
+      {
+        "id": "gw-20261217-ggagri",
+        "event": "2026년 경기도농수산진흥원 10대 사업 선정 및 2027년 사업 수요조사",
+        "prize": "메가MGC커피 아메리카노 (50명)",
+        "value": 4500,
+        "deadline": "2026-12-21",
+        "announceDate": "2026-12-23",
+        "link": "https://docs.google.com/forms/d/e/1FAIpQLSf9y29lrsF2QpPkBiu3j5f0kwpPaRRD6vOjMYAcI4tF80yqEg/viewform",
+        "status": "응모완료",
+        "memo": "제출 완료(\"설문에 참여해 주셔서 감사합니다!\"). 구글 폼, 로그인 불필요. 사업 5개·이유 3개·필요사업 3개 선택 + 자유의견",
+        "incomeId": "",
+        "createdAt": "2026-12-17T02:40:00.000Z",
+        "updatedAt": "2026-12-17T02:40:00.000Z"
+      },
+      {
+        "id": "gw-20261217-gangnamcf",
+        "event": "2026년 12월 강남문화재단 <홍보 이벤트 만족도 조사>",
+        "prize": "모바일 기프티콘 (인원 미공지·개별 연락)",
+        "value": 5000,
+        "deadline": "2026-12-27",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/JWE3vkc5d1B",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 네이버 폼 4단계, 채널 만족도 10문항 '이용경험없음', 경품 동의 [선택] 동의함",
+        "incomeId": "",
+        "createdAt": "2026-12-17T02:40:00.000Z",
+        "updatedAt": "2026-12-17T02:40:00.000Z"
       }
     ],
     "panels": [],
@@ -769,6 +825,9 @@
         "rt-daily-giveaway"
       ],
       "2026-12-16": [
+        "rt-daily-giveaway"
+      ],
+      "2026-12-17": [
         "rt-daily-giveaway"
       ]
     },
