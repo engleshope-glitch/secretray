@@ -2191,6 +2191,8 @@ LRESULT CALLBACK TodoProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                         g_todo->extrasTouched = true;
                         UpdateTodoExtraButton();
                     }
+                    /* 반복·알림 창이 덮었던 부분을 다시 그린다(입력칸 판도 PutUi 가 되돌렸다) */
+                    InvalidateRect(g_todo->hwnd, nullptr, TRUE);
                 }
             } else if (id == ID_TODO_DUE_CAL) {
                 if (g_todo) {
