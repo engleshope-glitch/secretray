@@ -6409,7 +6409,7 @@ function sTodoPeriodBadgeHtml(t){
   var late = !!(due && !t.done && due < sDateKey(new Date()));
   var title = (start ? '시작 ' + start : '') + (start && due ? ' · ' : '') + (due ? '종료 ' + due : '');
   return '<span class="todo-dates' + (late ? ' is-late' : '') + '" title="' + sEsc(title) + '">' +
-    (start ? '\uD83D\uDDD3 ' : '\uD83D\uDD13 ') + sEsc(label) + '</span>';
+    (start ? '\uD83D\uDDD3 ' : '\uD83C\uDFC1 ') + sEsc(label) + '</span>';
 }
 
 function sTodoRow(t, data){
