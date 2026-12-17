@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-17 14:52",
+  "updatedAt": "2026-12-17 15:10",
   "totalEarned": 2300,
   "channels": {
     "naverPay": {
@@ -70,8 +70,8 @@
       "url": "https://www.pinterest.com/misiclofi/",
       "schedule": "화·목·토 15:00 핀 업로드",
       "earned": 0,
-      "pins": 1,
-      "status": "첫 핀 게시 완료",
+      "pins": 3,
+      "status": "03호 핀 게시 완료 (심야 도쿄 골목)",
       "healthCheck": "growth",
       "short": "화·목·토 15:00",
       "rows": [
@@ -85,7 +85,7 @@
         ],
         [
           "게시 핀",
-          "1개"
+          "3개"
         ],
         [
           "연계",
