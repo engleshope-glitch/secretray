@@ -1,0 +1,260 @@
+/* ==========================================================================
+   DesktopCalendar v1.0.6 — 초경량 달력 위젯 화면
+   · v1.0.4 부터 투명도는 '배경만' 조절한다(선택 사항 — 기본은 불투명 창).
+     창 전체 알파(SetLayeredWindowAttributes)를 쓰지 않고, 호스트가
+       - 표면 없는 창(WS_EX_NOREDIRECTIONBITMAP)
+       - WebView2 기본 배경 알파 0
+     으로 띄운 뒤, 이 파일의 배경 rgba 알파(--glass)만 0~100% 로 바꾼다.
+     그래서 배경이 완전히 투명해도 날짜·일정 글씨는 100% 불투명으로 남는다.
+   · --glass 가 낮을 때는 html.glass-low 가 붙어 글자 후광·얇은 칩이 더해진다
+     (어떤 바탕화면 위에서도 읽히도록).
+   ========================================================================== */
+
+*{box-sizing:border-box}
+
+:root{
+  /* 색은 "r g b" 세 숫자로 두고 알파를 따로 곱한다(배경 투명도가 여기에 곱해진다) */
+  --glass:1;                        /* JS 가 인라인으로 덮어쓴다 (0 ~ 1) */
+  --bg1:17 23 38; --bg2:11 15 25; --halo:11 15 25;
+  --glowRGB:96 132 255; --glowA:.20;
+  --lineA:calc(.18 + (1 - var(--glass)) * .14);
+  --line:rgb(148 163 184 / var(--lineA));
+  --text:#e9edf7; --muted:#94a0ba;
+  --accent:#7c9bff; --accentTx:#c9d6ff; --accentSoft:rgba(124,155,255,.18); --accentBd:rgba(124,155,255,.45);
+  --panel:rgba(255,255,255,.035); --hover:rgba(255,255,255,.06);
+  --sheet:#151b2b; --sheetHead:#1a2133; --inputBg:rgba(255,255,255,.05);
+  --sun:#ff9a9a; --sat:#8fb8ff; --term:#8fd0b4;
+  --workRGB:90 140 255; --workTx:#bcd3ff; --workBd:rgba(120,165,255,.5);
+  --personalRGB:48 190 140; --personalTx:#b6efd5; --personalBd:rgba(90,215,170,.45);
+  --annivRGB:235 110 165; --annivTx:#ffc7de; --annivBd:rgba(245,140,190,.45);
+  --customRGB:140 120 255; --customTx:#d8d2ff; --customBd:rgba(160,140,255,.45);
+  --g1RGB:48 190 140; --g1Tx:#b6efd5; --g1Bd:rgba(90,215,170,.45);
+  --g2RGB:90 140 255; --g2Tx:#bcd3ff; --g2Bd:rgba(120,165,255,.5);
+  --g3RGB:140 120 255; --g3Tx:#d8d2ff; --g3Bd:rgba(160,140,255,.5);
+  --g4RGB:230 160 60; --g4Tx:#ffdfae; --g4Bd:rgba(240,190,110,.45);
+  --g5RGB:235 110 165; --g5Tx:#ffc7de; --g5Bd:rgba(245,140,190,.45);
+  --g6RGB:40 180 175; --g6Tx:#aee7e4; --g6Bd:rgba(90,205,200,.45);
+  --shadow:0 18px 46px rgba(0,0,0,.5);
+}
+
+html[data-theme="light"]{
+  --bg1:253 253 255; --bg2:238 241 248; --halo:253 253 255;
+  --glowRGB:120 150 255; --glowA:.16;
+  --lineA:calc(.16 + (1 - var(--glass)) * .2);
+  --line:rgb(60 80 120 / var(--lineA));
+  --text:#1b2233; --muted:#66738c;
+  --accent:#3f66e0; --accentTx:#2b4bb0; --accentSoft:rgba(63,102,224,.12); --accentBd:rgba(63,102,224,.35);
+  --panel:rgba(255,255,255,.55); --hover:rgba(40,60,100,.06);
+  --sheet:#ffffff; --sheetHead:#f7f9ff; --inputBg:#f2f5fb;
+  --sun:#d8443f; --sat:#2f6bd8; --term:#1f8a6b;
+  --workRGB:70 120 235; --workTx:#1f4bb8; --workBd:rgba(70,120,235,.34);
+  --personalRGB:24 170 120; --personalTx:#0d7a56; --personalBd:rgba(24,170,120,.34);
+  --annivRGB:225 90 150; --annivTx:#b02f6a; --annivBd:rgba(225,90,150,.34);
+  --customRGB:120 100 235; --customTx:#5b45c8; --customBd:rgba(120,100,235,.32);
+  --g1RGB:24 170 120; --g1Tx:#0d7a56; --g1Bd:rgba(24,170,120,.34);
+  --g2RGB:70 120 235; --g2Tx:#1f4bb8; --g2Bd:rgba(70,120,235,.34);
+  --g3RGB:120 100 235; --g3Tx:#5b45c8; --g3Bd:rgba(120,100,235,.32);
+  --g4RGB:220 150 40; --g4Tx:#96601a; --g4Bd:rgba(220,150,40,.34);
+  --g5RGB:225 90 150; --g5Tx:#b02f6a; --g5Bd:rgba(225,90,150,.34);
+  --g6RGB:30 165 160; --g6Tx:#0d7270; --g6Bd:rgba(30,165,160,.32);
+  --shadow:0 18px 46px rgba(30,45,90,.18);
+}
+
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  font-size:13px;color:var(--text);background:transparent;
+  -webkit-user-select:none;user-select:none;
+  -webkit-font-smoothing:antialiased;
+}
+/* 배경 레이어 — 이 알파만 투명도로 바뀐다. 글씨는 여기 얹히지 않는다. */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;border-radius:12px;
+  background:
+    radial-gradient(130% 90% at 8% -20%, rgb(var(--glowRGB) / calc(var(--glowA) * var(--glass))) 0%, transparent 62%),
+    linear-gradient(168deg, rgb(var(--bg1) / var(--glass)) 0%, rgb(var(--bg2) / var(--glass)) 100%);
+}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+button{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+#app{display:flex;flex-direction:column;height:100%}
+
+/* ── 머리말 ───────────────────────────────────────── */
+#head{flex:0 0 auto;padding:6px 8px 0}
+.hrow{display:flex;align-items:center;gap:3px;height:28px}
+.nav{width:22px;height:24px;border:0;background:transparent;color:var(--muted);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;padding:0}
+.nav:hover{background:var(--hover);color:var(--text)}
+.mtitle{display:flex;align-items:baseline;gap:5px;margin-left:2px;flex:0 1 auto;min-width:0}
+.mtitle b{font-size:16px;font-weight:800;letter-spacing:-.4px;white-space:nowrap}
+.mtitle span{font-size:10.5px;font-weight:600;color:var(--muted)}
+.mtitle.grow{flex:1 1 auto}
+.sp{flex:1 1 auto;min-width:2px}
+.tiny{margin-left:3px;font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--line);background:transparent;border-radius:999px;padding:2px 8px;cursor:pointer;white-space:nowrap}
+.tiny:hover{background:var(--hover);color:var(--text)}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pill:hover{background:var(--hover);color:var(--text)}
+.pill b{font-weight:700;color:var(--text);font-size:10px}
+.sdot{width:24px;height:22px;border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.sdot i{width:7px;height:7px;border-radius:999px;background:var(--muted);display:block}
+.sdot.synced i{background:#3fce8f}
+.sdot.syncing i{background:#f0b64a;animation:pulse 1s infinite}
+.sdot.error i{background:#ef6b6b}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.gear{width:26px;height:22px;border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;font-size:12px;line-height:1;padding:0;color:var(--muted);position:relative;z-index:80}
+html[data-theme="light"] .gear.on{background:var(--accentSoft)}
+.gear:hover,.gear.on{background:var(--accentSoft);border-color:var(--accentBd);color:var(--accentTx)}
+
+.wdays{display:grid;grid-template-columns:repeat(7,1fr);padding:5px 0 3px;font-size:9.5px;font-weight:700;color:var(--muted);text-align:center}
+.wdays .sun{color:var(--sun)}
+.wdays .sat{color:var(--sat)}
+
+/* ── 달력 ─────────────────────────────────────────── */
+#cal{flex:1 1 auto;min-height:0;max-height:72%;display:flex;flex-direction:column}
+#grid{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);overflow:hidden}
+.week{display:flex;position:relative;border-bottom:1px solid var(--line);min-height:0;overflow:hidden}
+.week:last-child{border-bottom:0}
+.cell{flex:1 1 0;min-width:0;position:relative;border:0;border-right:1px solid var(--line);background:transparent;padding:2px 2px 0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;cursor:pointer;color:inherit;font:inherit;overflow:hidden}
+.cell:last-child{border-right:0}
+.cell:hover{background:var(--hover)}
+.cell.out{opacity:.4}
+.cell.sel{background:var(--accentSoft);box-shadow:inset 0 0 0 1px var(--accentBd)}
+.cell .dnum{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;font-size:10.5px;font-weight:700;line-height:1;border-radius:999px}
+.cell.sun .dnum{color:var(--sun)}
+.cell.sat .dnum{color:var(--sat)}
+.cell.today .dnum{background:var(--accent);color:#fff}
+.cell .mark{display:block;font-size:8.5px;line-height:10px;margin-top:1px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cell .mark.hol{color:var(--sun);font-weight:700}
+.cell .mark.hol.sub{opacity:.8}
+.cell .mark.term{color:var(--term)}
+.cell .wk{position:absolute;right:2px;top:2px;font-size:7.5px;color:var(--muted);opacity:.75}
+
+/* ── 일정 막대 ─────────────────────────────────────────
+   v1.0.5: 일정관리 APK v1.2.0 · 일정수첩 웹앱 v1.18 과 **같은** 규칙.
+     ① 2일 이상(다일)·1일 종일(시간 없음) → 둥근 색 막대(Pill), 흰 글씨 가운데
+     ② 1일 정확한 시간 지정 → 배경 없이 앞 세로 막대(|) + 제목
+   색은 분류의 eventCategories[].color 에서 오고(widget.js sCategoryCss),
+   라이트/다크 값을 인라인 CSS 변수(--bar / --barfill)로 받아 쓴다. */
+.bar{position:absolute;height:13px;line-height:11px;padding:0 4px;border-radius:4px;border:1px solid transparent;font-size:9.5px;font-weight:600;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;max-width:none;gap:3px;box-sizing:border-box}
+.bar.cl{border-top-left-radius:0;border-bottom-left-radius:0}
+.bar.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.bar:hover{filter:brightness(1.12)}
+.bar.done{opacity:.42;text-decoration:line-through}
+.bar.is-pill{background:var(--barfill,#2E4BD8);color:#FFFFFF;border-color:transparent;justify-content:center;text-align:center;box-shadow:none}
+html[data-theme="dark"] .bar.is-pill{background:var(--barfill-d,#22347A);color:#FFFFFF}
+.bar.is-stripe{background:transparent;color:var(--text);border-color:transparent;justify-content:flex-start;text-align:left;padding:0 2px;box-shadow:none}
+html.glass-low .bar.is-stripe{text-shadow:0 1px 2px rgb(var(--halo) / .9),0 0 6px rgb(var(--halo) / .7)}
+.bar .cs{flex:none;display:block;width:2px;height:10px;border-radius:1px;background:var(--bar,#2E4BD8)}
+html[data-theme="dark"] .bar .cs{background:var(--bar-d,#22347A)}
+.bar .cn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
+.bar.is-pill .cn{text-align:center}
+.bar.is-stripe .cn{text-align:left;font-weight:700}
+.more{position:absolute;right:2px;font-size:8.5px;font-weight:700;color:var(--muted);pointer-events:none;background:var(--panel);border-radius:4px;padding:0 2px}
+
+/* ── 고른 날 패널 ─────────────────────────────────── */
+#day{flex:0 0 auto;max-height:46%;display:flex;flex-direction:column;min-height:96px;border-top:1px solid var(--line);background:var(--panel)}
+.dhead{display:flex;align-items:center;gap:6px;padding:6px 8px 2px;flex:0 0 auto}
+.dtitle{font-size:12.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtitle i{font-style:normal;font-weight:600;font-size:10.5px;color:var(--muted);margin-left:5px}
+.dtitle .dd{font-style:normal;font-weight:700;font-size:10px;color:var(--accentTx);margin-left:5px}
+.add{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:800;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:4px 9px;cursor:pointer}
+.add:hover{filter:brightness(1.08)}
+.filters{display:flex;gap:4px;padding:2px 8px 5px;overflow-x:auto;overflow-y:hidden;flex:0 0 auto;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);white-space:nowrap;cursor:pointer}
+.fchip.on{background:var(--accentSoft);border-color:var(--accentBd);color:var(--accentTx)}
+.dlist{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 6px 6px}
+.ev{display:flex;align-items:flex-start;gap:6px;padding:4px 4px;border-radius:8px;cursor:pointer}
+.ev:hover{background:var(--hover)}
+.ev .chk{width:15px;height:15px;flex:0 0 auto;margin-top:2px;border-radius:5px;border:1.5px solid var(--line);background:transparent;color:transparent;font-size:9px;line-height:11px;padding:0;cursor:pointer}
+.ev .chk.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ev .main{flex:1 1 auto;min-width:0}
+.ev .evtitle{font-size:11.5px;font-weight:700;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.done .evtitle{text-decoration:line-through;color:var(--muted);font-weight:600}
+.ev .evmeta{font-size:9.5px;color:var(--muted);line-height:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .kdot{width:3px;align-self:stretch;border-radius:999px;flex:0 0 auto;margin:1px 0;opacity:.9}
+.ev .st{margin-left:2px;font-size:9px;color:var(--muted)}
+.empty{padding:12px 6px 14px;text-align:center;color:var(--muted);font-size:10.5px}
+
+/* ── 팝오버 · 시트 ────────────────────────────────── */
+.pop{position:fixed;z-index:70;background:var(--sheet);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:9px;width:238px}
+.pop .ptitle{font-size:10px;font-weight:800;color:var(--muted);margin:0 0 6px 1px;letter-spacing:.02em}
+.opgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.opgrid button{padding:6px 0;font-size:10.5px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.opgrid button.on{background:var(--accentSoft);border-color:var(--accentBd);color:var(--accentTx)}
+.slider{margin-top:8px;display:flex;align-items:center;gap:7px}
+.slider input[type=range]{flex:1 1 auto;accent-color:var(--accent);height:16px;background:transparent;border:0;padding:0}
+.slider span{font-size:10px;font-weight:700;color:var(--muted);min-width:30px;text-align:right}
+.popnote{font-size:9.5px;line-height:1.35;color:var(--muted);margin:6px 1px 0}
+
+.lock{position:fixed;inset:0;z-index:60;display:flex;padding:6px;background:rgba(4,7,14,.45)}
+html[data-theme="light"] .lock{background:rgba(30,40,70,.22)}
+.panel{width:min(340px,100%);max-height:100%;margin:auto;display:flex;flex-direction:column;min-height:0;background:var(--sheet);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.phead{flex:0 0 auto;position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--sheetHead);border-bottom:1px solid var(--line)}
+.phead b{font-size:12.5px;font-weight:800}
+.phead .x{margin-left:auto;width:26px;height:26px;flex:0 0 auto;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:11px;line-height:1;cursor:pointer;padding:0}
+.phead .x:hover{background:var(--hover)}
+.pbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:9px 10px 12px;display:flex;flex-direction:column;gap:11px}
+
+.sec{display:flex;flex-direction:column;gap:5px}
+.sec h4{margin:0;font-size:9.5px;font-weight:800;letter-spacing:.04em;color:var(--muted)}
+.sec p.note{margin:0;font-size:9.5px;line-height:1.4;color:var(--muted)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:46px;padding:5px 2px;font-size:10.5px;font-weight:700;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--accentSoft);border-color:var(--accentBd);color:var(--accentTx)}
+.tog{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;padding:2px 0}
+.sw{width:33px;height:18px;border-radius:999px;background:rgba(140,155,185,.35);border:0;position:relative;cursor:pointer;flex:0 0 auto;padding:0;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:999px;background:#fff;transition:left .15s}
+.sw.on{background:var(--accent)}
+.sw.on::after{left:17px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:10px;font-weight:700;color:var(--muted)}
+input[type=text],input[type=date],input[type=time],input[type=email],input[type=password],select,textarea{
+  width:100%;font:inherit;font-size:11.5px;color:var(--text);background:var(--inputBg);
+  border:1px solid var(--line);border-radius:8px;padding:6px 8px;outline:none;min-width:0
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accentBd);box-shadow:0 0 0 2px var(--accentSoft)}
+textarea{resize:vertical;min-height:44px;line-height:1.35}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.row3{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px}
+.formfoot{display:flex;gap:6px;margin-top:2px}
+.btn{flex:1 1 0;padding:7px 0;font-size:11.5px;font-weight:800;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:#ef7b7b;border-color:rgba(239,123,123,.45)}
+.btn.warn{background:rgba(239,123,123,.16);border-color:rgba(239,123,123,.5);color:#ef8c8c}
+.hint{font-size:9.5px;line-height:1.4;color:var(--muted);margin:0}
+.cloud{display:flex;flex-direction:column;gap:6px}
+.cloudbox{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.cloudbox b{font-size:11px;color:var(--text);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloudbox .sp{flex:1}
+
+.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,8px);z-index:90;max-width:calc(100% - 20px);
+  background:rgba(16,22,36,.95);color:#fff;font-size:10.5px;font-weight:600;padding:6px 12px;border-radius:999px;
+  opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;text-align:center}
+html[data-theme="light"] .toast{background:rgba(30,40,64,.92)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+#grip{position:fixed;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;z-index:75}
+#grip::after{content:"";position:absolute;right:3px;bottom:3px;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);opacity:.55;border-radius:1px}
+
+/* 아주 작은 창: 날짜 숫자와 일정 막대만 남긴다 */
+#grid.compact .cell .mark{display:none}
+#grid.compact .cell .wk{display:none}
+#grid.compact .cell .dnum{font-size:9.5px;height:14px;min-width:14px}
+
+/* ── 배경이 거의 투명할 때(glass-low): 어떤 바탕화면에서도 읽히게 ──
+   배경 알파가 낮으면 글씨 뒤에 얇은 후광과 칩을 더한다. 글씨 자체는 100% 불투명 그대로다. */
+html.glass-low body{text-shadow:0 0 2px rgb(var(--halo) / .92), 0 1px 3px rgb(var(--halo) / .78)}
+html.glass-low .pill,html.glass-low .tiny,html.glass-low .sdot,html.glass-low .gear{background:rgb(var(--bg1) / .5)}
+html.glass-low #day{background:rgb(var(--bg1) / .5)}
+html.glass-low .cell:not(.today) .dnum{background:rgb(var(--bg1) / .5);padding:0 3px}
+html.glass-low .cell.sel{background:rgb(124 155 255 / .4)}
+html.glass-low .cell:hover{background:rgb(var(--bg1) / .28)}
+html.glass-low .cell.out{opacity:.68}
+html.glass-low .more{background:rgb(var(--bg1) / .62)}
+html.glass-low .wdays{text-shadow:0 0 2px rgb(var(--halo) / .95), 0 1px 3px rgb(var(--halo) / .8)}
+
+/* 창이 좁아 위젯의 ⚙ 와 겹칠 때만 제목줄 오른쪽을 비운다 */
+@media (max-width:380px){.phead{padding-right:38px}}

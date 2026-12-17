@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바탕화면 달력</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="head">
+    <div class="hrow">
+      <button id="prevBtn" class="nav" title="이전 달" aria-label="이전 달">‹</button>
+      <div class="mtitle"><b id="mMonth">12월</b><span id="mYear">2026</span></div>
+      <button id="nextBtn" class="nav" title="다음 달" aria-label="다음 달">›</button>
+      <button id="todayBtn" class="tiny" title="이번 달 · 오늘로">오늘</button>
+      <span class="sp"></span>
+      <button id="opBtn" class="pill" title="투명도 조절">◐ <b id="opNow">100%</b></button>
+      <button id="syncBtn" class="sdot local" title="클라우드 동기화"><i></i></button>
+      <button id="gearBtn" class="gear" title="설정 (Esc 로 닫기)" aria-label="설정">⚙</button>
+    </div>
+    <div class="wdays">
+      <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+    </div>
+  </header>
+
+  <main id="cal"><div id="grid"></div></main>
+
+  <section id="day">
+    <div class="dhead">
+      <div class="dtitle"><span id="dName">12월 3일 (목)</span><i id="dCount"></i></div>
+      <button id="addBtn" class="add">+ 일정</button>
+    </div>
+    <div id="filters" class="filters"></div>
+    <div id="dayList" class="dlist"></div>
+  </section>
+</div>
+
+<!-- 배경 투명도 바로 조절 -->
+<div id="opPop" class="pop hidden">
+  <div class="ptitle">배경 투명도 — 배경이 비치는 정도</div>
+  <div class="opgrid" id="opSegPop"></div>
+  <div class="slider"><input id="opRangePop" type="range" min="0" max="100" step="5" aria-label="배경 투명도"><span id="opValPop">100%</span></div>
+  <p class="popnote">숫자를 낮출수록 배경만 투명해집니다. 날짜·일정 글씨는 늘 선명합니다.</p>
+</div>
+
+<!-- 설정 -->
+<div id="setWrap" class="lock hidden">
+  <div id="setPanel" class="panel" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="phead"><b>설정</b><button id="setClose" class="x" title="닫기 (Esc)" aria-label="설정 닫기">✕</button></div>
+    <div class="pbody">
+      <div class="sec">
+        <h4>배경 투명도 · 배경이 비치는 정도</h4>
+        <div class="seg" id="opSegSettings"></div>
+        <div class="slider"><input id="opRange" type="range" min="0" max="100" step="5" aria-label="배경 투명도"><span id="opVal">100%</span></div>
+        <p class="note">낮출수록 배경만 투명해지고, 날짜·일정 글씨는 100% 선명하게 남습니다.</p>
+      </div>
+      <div class="sec">
+        <h4>창 배치 · 바탕화면에 어떻게 둘까</h4>
+        <div class="seg" id="placeSeg"></div>
+        <p class="note" id="placeNote"></p>
+        <p class="note" id="clickNote"></p>
+      </div>
+      <div class="sec">
+        <h4>달력에 표시</h4>
+        <div class="tog">공휴일 · 대체공휴일<button class="sw" id="swHoliday" aria-label="공휴일 표시"></button></div>
+        <div class="tog">24절기<button class="sw" id="swTerms" aria-label="24절기 표시"></button></div>
+        <div class="tog">주차 (1주차 · 49주차)<button class="sw" id="swWeek" aria-label="주차 표시"></button></div>
+      </div>
+      <div class="sec">
+        <h4>기념일 표시</h4>
+        <div class="seg" id="annivSeg"></div>
+      </div>
+      <div class="sec">
+        <h4>글자 크기</h4>
+        <div class="seg" id="zoomSeg"></div>
+      </div>
+      <div class="sec">
+        <h4>테마</h4>
+        <div class="seg" id="themeSeg"></div>
+      </div>
+      <div class="sec">
+        <h4>클라우드 · 일정수첩과 같은 계정</h4>
+        <div id="cloudOut" class="cloud hidden"></div>
+        <div id="cloudIn" class="cloud">
+          <label class="f">이메일<input id="signEmail" type="email" autocomplete="username" placeholder="you@example.com"></label>
+          <label class="f">비밀번호<input id="signPass" type="password" autocomplete="current-password"></label>
+          <button class="btn primary" id="signBtn" type="button">로그인</button>
+          <p class="hint">일정수첩 웹·일정관리 앱과 같은 계정입니다. 로그인하면 일정이 자동으로 맞춰지고, 할 일·메모·바로가기 같은 다른 영역은 그대로 둡니다.</p>
+        </div>
+      </div>
+      <p class="hint" id="verLine">바탕화면 달력 v1.0.10 · 색·막대 규칙은 일정관리 앱·일정수첩과 같습니다</p>
+    </div>
+  </div>
+</div>
+
+<!-- 일정 추가 · 수정 -->
+<div id="evWrap" class="lock hidden">
+  <div id="evPanel" class="panel" role="dialog" aria-modal="true" aria-label="일정">
+    <div class="phead"><b id="evHead">일정 추가</b><button id="evClose" class="x" title="닫기 (Esc)" aria-label="일정 닫기">✕</button></div>
+    <div class="pbody">
+      <form id="evForm" class="sec" autocomplete="off">
+        <label class="f">제목<input id="evTitle" type="text" maxlength="120" required placeholder="무엇을 하나요?"></label>
+        <div class="row3">
+          <label class="f">날짜<input id="evDate" type="date" required></label>
+          <label class="f">시간<input id="evTime" type="time"></label>
+          <label class="f">종료일<input id="evEnd" type="date"></label>
+        </div>
+        <label class="f">분류<select id="evKind"></select></label>
+        <div class="tog">중요 표시<button type="button" class="sw" id="swImportant" aria-label="중요 표시"></button></div>
+        <div class="tog" id="doneRow">완료<button type="button" class="sw" id="swDone" aria-label="완료"></button></div>
+        <label class="f">메모<textarea id="evMemo" maxlength="300" placeholder="필요하면 적어 두세요"></textarea></label>
+        <p class="hint" id="evHint"></p>
+        <div class="formfoot">
+          <button type="submit" class="btn primary" id="evSave">저장</button>
+          <button type="button" class="btn danger hidden" id="evDel">삭제</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="grip" class="grip" title="크기 조절"></div>
+
+<script>
+{{CORE}}
+</script>
+<script>
+{{JS}}
+</script>
+</body>
+</html>
