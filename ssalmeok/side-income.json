@@ -38,29 +38,6 @@
       "actual": 0,
       "status": "EP.02 공개됨"
     },
-    "rakuten": {
-      "label": "라쿠텐 인사이트",
-      "schedule": "매일 18:30 설문 메일",
-      "earned": 0,
-      "points": 0,
-      "status": "가입 완료 · 본인 응답 완료",
-      "healthCheck": "external",
-      "url": "https://member.insight.rakuten.kr",
-      "short": "18:30 메일",
-      "rows": [
-        [
-          "출금 기준",
-          "현금 3,000P · Npay 5,000P"
-        ],
-        [
-          "응답",
-          "본인 응답 완료"
-        ]
-      ],
-      "tasks": [
-        "18:30 설문 메일 확인"
-      ]
-    },
     "threads": {
       "label": "스레드",
       "handle": "@lolofifimusic2026",
