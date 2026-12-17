@@ -4,8 +4,8 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-17 15:10",
-  "totalEarned": 2300,
+  "updatedAt": "2026-12-17 19:12",
+  "totalEarned": 2400,
   "channels": {
     "naverPay": {
       "label": "네이버페이 앱테크",
@@ -22,12 +22,12 @@
     "surveys": {
       "label": "설문 패널 3종",
       "schedule": "매일 18:30",
-      "earned": 1910,
+      "earned": 2010,
       "embrain": 200,
-      "ovey": 1710,
+      "ovey": 1810,
       "surveylink": 0,
       "status": "엠브레인·오베이 가동",
-      "pending": "엠브레인 조사 0건 · 참여가능 좌담회 2건(생명보험 설계사·파파존스, 모두 대상 아님) · 신규 좌담회 1건(영업사원 대상 온라인 인터뷰 10만원, 서울/경기/인천·자동차 영업사원 — 대상 아님) · 오베이 설문 0건 · 서베이링크 회원가입 시스템 점검중"
+      "pending": "엠브레인 조사 0건 · 참여가능 좌담회 2건(생명보험 설계사·파파존스, 모두 대상 아님) · 좌담회 전체 26건(+2, 서울/경기/인천 대상) · 오베이 설문 0건(SNS 이용 경험 100원 완료) · 제휴 설문 3건(surveyon 프로필 요구로 미진행) · 서베이링크 회원가입 시스템 점검중"
     },
     "youtube": {
       "label": "유튜브 misic lofi",
@@ -169,7 +169,7 @@
     {
       "date": "2026-12-17",
       "naverPay": 56,
-      "surveys": 0,
+      "surveys": 100,
       "youtube": 0
     }
   ],
@@ -389,6 +389,14 @@
       "title": "빗소리 수면 EP.02 30분 풀영상 공개 (산속 오두막 빗소리 & 장작 타는 소리)",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=Qf4KkJLW9_Y · 공개(Public) 확인 · 22.2MB · 썸네일·태그 20개·AI 사용 고지 적용 · 수익화 전"
+    },
+    {
+      "date": "2026-12-17",
+      "channel": "surveys",
+      "source": "오베이",
+      "title": "SNS 이용 경험 설문 완료 — SNS(소셜미디어) 이용 경험이 궁금해요!",
+      "amount": 100,
+      "note": "일반 설문 1분 · 객관식/순위형 9문항 대리 응답 · 오베이머니 1,710 → 1,810원"
     }
   ]
 }
