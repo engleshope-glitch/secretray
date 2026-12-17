@@ -147,33 +147,6 @@
       ],
       "videos": 2
     },
-    "telegram": {
-      "label": "텔레그램 뉴스 브리핑",
-      "handle": "@kr_daily_brief_2026",
-      "url": "https://t.me/kr_daily_brief_2026",
-      "schedule": "매일 08:00 뉴스 요약",
-      "earned": 0,
-      "status": "자동 발송 중",
-      "healthCheck": "growth",
-      "short": "매일 08:00",
-      "rows": [
-        [
-          "채널",
-          "@kr_daily_brief_2026"
-        ],
-        [
-          "봇",
-          "@parwen_news_brief_bot"
-        ],
-        [
-          "발행",
-          "매일 08:00 핵심 뉴스 요약"
-        ]
-      ],
-      "tasks": [
-        "08:00 IT·경제·사회 뉴스 4~5건 요약 발송"
-      ]
-    },
     "coupang": {
       "label": "쿠팡 파트너스",
       "partnerId": "AF3119591",
