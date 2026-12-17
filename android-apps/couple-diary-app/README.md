@@ -1,12 +1,12 @@
-# 💑 우리 둘 · Android 앱 (v1.1.15)
+# 💑 우리 둘 · Android 앱 (v1.1.17)
 
-커플 다이어리 웹앱 **우리 둘 v1.1.12** 을 안드로이드 앱으로 감싸고, 홈 화면 위젯 **두 가지**(월간 달력 · D-day)와 **상대방 업데이트 실시간 푸시(FCM)** 를 더했습니다.
+커플 다이어리 웹앱 **우리 둘 v1.1.14** 을 안드로이드 앱으로 감싸고, 홈 화면 위젯 **두 가지**(월간 달력 · D-day)와 **상대방 업데이트 실시간 푸시(FCM)** 를 더했습니다.
 웹앱 파일을 **한 글자도 고치지 않고** `assets/www` 에 그대로 넣고, 앱에서만 필요한 동작을 다리(`bridge.js`)로 더합니다.
 
-- 배포 파일: **`app-release.apk`** (서명 완료 · v2) · 같은 파일 `app-release-v1.1.15.apk`
-- 패키지: `com.couplediary.ourtwo` · **versionCode 16 · versionName 1.1.15** · minSdk 26 · targetSdk 35
-- 서명: v1.0.0 ~ v1.1.14 와 **같은 키** (SHA-256 `41:A4:34:51:…:5C:F0:68`) → 기존 앱 위에 덮어 설치(데이터 유지)
-- 문서: [`docs/사용안내.md`](docs/사용안내.md) · [`docs/테스트-결과-v1.1.15.md`](docs/테스트-결과-v1.1.15.md) · [`docs/변경사항-v1.1.15.md`](docs/변경사항-v1.1.15.md) · [`docs/빌드-및-설치.md`](docs/빌드-및-설치.md) · [`docs/변경사항-v1.1.14.md`](docs/변경사항-v1.1.14.md) · [`docs/변경사항-v1.1.13.md`](docs/변경사항-v1.1.13.md) · [`docs/변경사항-v1.1.12.md`](docs/변경사항-v1.1.12.md) · [`docs/변경사항-v1.1.11.md`](docs/변경사항-v1.1.11.md) · [`docs/변경사항-v1.1.10.md`](docs/변경사항-v1.1.10.md) · [`docs/변경사항-v1.1.9.md`](docs/변경사항-v1.1.9.md) · [`docs/변경사항-v1.1.8.md`](docs/변경사항-v1.1.8.md) · [`docs/변경사항-v1.1.7.md`](docs/변경사항-v1.1.7.md) · [`docs/변경사항-v1.1.6.md`](docs/변경사항-v1.1.6.md) · [`docs/변경사항-v1.1.4.md`](docs/변경사항-v1.1.4.md) · [`docs/변경사항-v1.1.3.md`](docs/변경사항-v1.1.3.md)
+- 배포 파일: **`app-release.apk`** (서명 완료 · v2) · 같은 파일 `app-release-v1.1.17.apk`
+- 패키지: `com.couplediary.ourtwo` · **versionCode 18 · versionName 1.1.17** · minSdk 26 · targetSdk 35
+- 서명: v1.0.0 ~ v1.1.16 과 **같은 키** (SHA-256 `41:A4:34:51:…:5C:F0:68`) → 기존 앱 위에 덮어 설치(데이터 유지)
+- 문서: [`docs/사용안내.md`](docs/사용안내.md) · [`docs/테스트-결과-v1.1.17.md`](docs/테스트-결과-v1.1.17.md) · [`docs/변경사항-v1.1.17.md`](docs/변경사항-v1.1.17.md) · [`docs/빌드-및-설치.md`](docs/빌드-및-설치.md) · [`docs/변경사항-v1.1.16.md`](docs/변경사항-v1.1.16.md) · [`docs/변경사항-v1.1.15.md`](docs/변경사항-v1.1.15.md) · [`docs/변경사항-v1.1.14.md`](docs/변경사항-v1.1.14.md) · [`docs/변경사항-v1.1.13.md`](docs/변경사항-v1.1.13.md) · [`docs/변경사항-v1.1.12.md`](docs/변경사항-v1.1.12.md) · [`docs/변경사항-v1.1.11.md`](docs/변경사항-v1.1.11.md) · [`docs/변경사항-v1.1.10.md`](docs/변경사항-v1.1.10.md) · [`docs/변경사항-v1.1.9.md`](docs/변경사항-v1.1.9.md) · [`docs/변경사항-v1.1.8.md`](docs/변경사항-v1.1.8.md) · [`docs/변경사항-v1.1.7.md`](docs/변경사항-v1.1.7.md) · [`docs/변경사항-v1.1.6.md`](docs/변경사항-v1.1.6.md) · [`docs/변경사항-v1.1.4.md`](docs/변경사항-v1.1.4.md) · [`docs/변경사항-v1.1.3.md`](docs/변경사항-v1.1.3.md)
 
 ## 웹앱과 100% 같은 화면
 
@@ -64,6 +64,13 @@ Supabase `couple_state` 를 **읽어** 오고(토큰 만료 시 자동 갱신), 
 Google 로그인은 **버튼을 눌렀을 때만** 시작합니다(앱 실행 시 자동 팝업 없음).
 WebView 안에서는 구글이 `403 disallowed_useragent` 로 막기 때문에 승인 화면은 항상 외부 브라우저에서 엽니다.
 자세한 준비(콘솔에 `http://127.0.0.1:8765/oauth2redirect` 등록)는 `docs/사용안내.md` 4장을 보세요.
+
+## v1.1.17 에서 바뀐 것 (내장 웹앱 v1.1.14 · 백업·검색·내보내기·오프라인 안내)
+
+- 내장 웹앱 **v1.1.14** (바이트 동일): JSON 백업·복원 **미리보기**(건수 비교) · 복원 방식(되돌리기/합치기) · 복원·비우기 전 **자동 사본**과 **되돌리기**, **미백업 권유 띠**, **초성·월별 검색**, **텍스트·사진 목록 CSV 내보내기**, **오프라인/동기화 오류 띠와 자동 재시도**, 보조 글자 대비·터치 영역 확대. 상세는 `../../couple-diary/변경사항-v1.1.14.md`.
+- `Saving.kt`: 내보내기 확장자 `csv` → `text/csv`, `md` → `text/markdown`(둘 다 `Download/우리 둘`).
+- `app/build.gradle.kts`: 서명 정보를 환경변수(`KEYSTORE_PASSWORD_COUPLE_DIARY`, `COUPLE_DIARY_STORE_FILE`, `COUPLE_DIARY_KEY_ALIAS`)에서도 읽음. `google-services.json` 은 `.gitignore` 로 차단.
+- 브리지 첫 줄 버전 표기 `app v1.1.17`. 위젯·FCM·OAuth·뒤로가기 코드는 그대로입니다.
 
 ## v1.1.14 에서 바뀐 것 (내장 웹앱 v1.1.11 · 다중 선택 보강)
 

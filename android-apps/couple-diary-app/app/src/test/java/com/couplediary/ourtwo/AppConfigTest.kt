@@ -56,7 +56,7 @@ class AppConfigTest {
     @Test
     fun `브리지는 웹앱 설정 카드에 붙는다`() {
         val js = File(src(), "assets/android/bridge.js").readText()
-        assertTrue("앱 버전 표기", js.contains("app v1.1.16"))
+        assertTrue("앱 버전 표기", js.contains("app v1.1.17"))
         // 웹앱 설정 시트의 '홈 화면에 추가' 카드를 웹 버전·앱 정보 카드로 바꾼다.
         assertTrue("설정 카드 위치", js.contains("홈 화면에 추가"))
         assertTrue("설정 본문 id", js.contains("settingsBody"))
@@ -97,19 +97,29 @@ class AppConfigTest {
     }
 
     @Test
-    fun `앱 버전은 v1_1_16 versionCode 17`() {
+    fun `앱 버전은 v1_1_17 versionCode 18`() {
         val candidates = listOf(File("build.gradle.kts"), File("../build.gradle.kts"), File("app/build.gradle.kts"))
         val gradleFile = candidates.firstOrNull { it.isFile }
             ?: throw AssertionError("build.gradle.kts 를 찾지 못했어요: " + File(".").absolutePath)
         val gradle = gradleFile.readText()
-        assertTrue("versionCode 17", gradle.contains("versionCode = 17"))
-        assertTrue("versionName 1.1.16", gradle.contains("versionName = \"1.1.16\""))
+        assertTrue("versionCode 18", gradle.contains("versionCode = 18"))
+        assertTrue("versionName 1.1.17", gradle.contains("versionName = \"1.1.17\""))
         assertTrue("패키지", gradle.contains("applicationId = \"com.couplediary.ourtwo\""))
         assertTrue("minSdk 26", gradle.contains("minSdk = 26"))
         assertTrue("targetSdk 35", gradle.contains("targetSdk = 35"))
     }
 
     /** v1.1.14 — 사진·영상 다중 선택이 기기 파일 선택기마다 확실히 동작하도록 보강했는지. */
+    @Test
+    fun `서명 비밀번호를 환경변수로도 받는다(파일에 남기지 않음)`() {
+        val candidates = listOf(File("build.gradle.kts"), File("../build.gradle.kts"), File("app/build.gradle.kts"))
+        val gradle = candidates.firstOrNull { it.isFile }!!.readText()
+        assertTrue("금고 비밀번호 환경변수", gradle.contains("KEYSTORE_PASSWORD_COUPLE_DIARY"))
+        assertTrue("키스토어 경로 환경변수", gradle.contains("COUPLE_DIARY_STORE_FILE"))
+        assertTrue("키 별칭 환경변수", gradle.contains("COUPLE_DIARY_KEY_ALIAS"))
+        assertTrue("keystore.properties 폴백", gradle.contains("keystoreProperties.getProperty(property)"))
+    }
+
     @Test
     fun `다중 선택이 기기 선택기마다 동작하도록 보강됐다`() {
         val code = mainActivity()

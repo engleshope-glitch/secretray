@@ -29,6 +29,8 @@ object Saving {
         "mp4" -> "video/mp4"
         "json" -> "application/json"
         "txt" -> "text/plain"
+        "csv" -> "text/csv"
+        "md" -> "text/markdown"
         "pdf" -> "application/pdf"
         else -> "application/octet-stream"
     }

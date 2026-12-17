@@ -23,6 +23,8 @@ class SavingTest {
         assertEquals("image/jpeg", Saving.mimeByName("a.JPG"))
         assertEquals("image/png", Saving.mimeByName("b.png"))
         assertEquals("application/json", Saving.mimeByName("우리둘-백업-2026-12-06.json"))
+        assertEquals("text/csv", Saving.mimeByName("우리둘-사진목록-2026-12-17.CSV"))
+        assertEquals("text/markdown", Saving.mimeByName("기록.md"))
         assertEquals("application/octet-stream", Saving.mimeByName("noext"))
         assertEquals("application/octet-stream", Saving.mimeByName(null))
     }

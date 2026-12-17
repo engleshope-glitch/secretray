@@ -209,11 +209,11 @@ class WidgetAssetsTest {
     }
 
     @Test
-    fun `버전은 1_1_16 versionCode 17 이다`() {
+    fun `버전은 1_1_17 versionCode 18 이다`() {
         val gradle = listOf(File("build.gradle.kts"), File("../build.gradle.kts"), File("app/build.gradle.kts"))
             .firstOrNull { it.isFile }!!.readText()
-        assertTrue(gradle.contains("versionCode = 17"))
-        assertTrue(gradle.contains("versionName = \"1.1.16\""))
+        assertTrue(gradle.contains("versionCode = 18"))
+        assertTrue(gradle.contains("versionName = \"1.1.17\""))
         assertEquals("com.couplediary.ourtwo", Regex("applicationId = \"([^\"]+)\"").find(gradle)!!.groupValues[1])
     }
 }

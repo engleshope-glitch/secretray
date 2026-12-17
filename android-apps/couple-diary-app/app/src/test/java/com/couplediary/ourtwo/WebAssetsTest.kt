@@ -29,7 +29,9 @@ class WebAssetsTest {
             File("../../couple-diary"),
             File("../couple-diary"),
             File("../../../couple-diary"),
+            File("../../../../couple-diary"),
             File("/workspace/deliverables/couple-diary"),
+            File("/workspace/repos/couple-diary"),
         )
         return candidates.firstOrNull { File(it, "index.html").isFile }
     }
@@ -57,20 +59,20 @@ class WebAssetsTest {
     }
 
     /**
-     * 앱은 웹앱 **v1.1.13** 을 그대로 담는다 — 뒤로가기 한 겹씩(라이트박스 → 창 → 월별 폴더).
+     * 앱은 웹앱 **v1.1.14** 을 그대로 담는다 — 뒤로가기 한 겹씩(라이트박스 → 창 → 월별 폴더).
      *
      * 기준본(`deliverables/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
-     * 기준본이 아직 v1.1.13 를 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
-     * 내장본은 **고정된 v1.1.13 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     * 기준본이 아직 v1.1.14 를 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.14 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
      */
     @Test
-    fun `index_html 은 v1_1_13 기준본과 같은 파일이다`() {
+    fun `index_html 은 v1_1_14 기준본과 같은 파일이다`() {
         val mine = File(root(), "www/index.html")
         val hash = sha256(mine)
         val baseline = webAppDir()
         val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
         val baselineIsSame = baselineHtml != null &&
-            baselineHtml.readText().contains("var APP_VERSION = '1.1.13'")
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.14'")
         if (baselineIsSame) {
             assertEquals(
                 "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
@@ -79,8 +81,8 @@ class WebAssetsTest {
             )
         } else {
             assertEquals(
-                "내장 웹앱은 v1.1.13 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
-                "30591ff19552d7d77e7713759f0fe4672afea7951d31bde7fbb63403f45bd249",
+                "내장 웹앱은 v1.1.14 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "b326fc8e63cbf330798673b2eb16df28d23b73af76a94b415400fb25222741f4",
                 hash,
             )
         }
@@ -88,11 +90,11 @@ class WebAssetsTest {
 
     /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
     @Test
-    fun `sw_js 는 v1_1_13 캐시본이다`() {
+    fun `sw_js 는 v1_1_14 캐시본이다`() {
         val mine = File(root(), "www/sw.js")
         val js = mine.readText()
-        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.13'"))
-        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.12'"))
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.14'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.13'"))
         val baseline = webAppDir()
         val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
         if (baselineSw != null) {
@@ -117,12 +119,12 @@ class WebAssetsTest {
     }
 
     @Test
-    fun `웹앱은 v1_1_13 뒤로가기까지 담은 기준본이다`() {
+    fun `웹앱은 v1_1_14 백업·검색·내보내기까지 담은 기준본이다`() {
         val html = File(root(), "www/index.html").readText()
         assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
         assertTrue("couple_state 테이블", html.contains("couple_state"))
         assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
-        assertTrue("버전 표시", html.contains("우리 둘 v1.1.13"))
+        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.14'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
         assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
         assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
         assertTrue("변경 요약 이름", html.contains("changeSummary"))
@@ -182,7 +184,7 @@ class WebAssetsTest {
         assertTrue("월 단위 필터", html.contains("function photoMonthItems"))
         assertTrue("라이트박스 날짜 출처", html.contains("function photoDateLabel"))
         assertFalse("월별 폴더 보기가 기본 아님", html.contains("photoView: 'day'"))
-        // v1.1.13 — 뒤로가기 한 겹씩: 라이트박스 → 창 → 사진 탭의 열린 달 폴더
+        // v1.1.14 — 뒤로가기 한 겹씩: 라이트박스 → 창 → 사진 탭의 열린 달 폴더
         assertTrue("뒤로가기 한 겹 함수", html.contains("function backStep"))
         assertTrue("달 폴더를 닫는 분기", html.contains("ui.photoMonth = '';"))
         assertTrue("앱 진입점", html.contains("window.__coupleBackStep"))
@@ -190,6 +192,24 @@ class WebAssetsTest {
         assertTrue("브라우저 history 표시", html.contains("history.pushState({ coupleBack: 1 }"))
         assertTrue("popstate 처리", html.contains("addEventListener('popstate'"))
         assertTrue("닫을 것 확인", html.contains("function backCanStep"))
+        // v1.1.14 — 백업·복원 미리보기/자동 사본/되돌리기 · 초성·월별 검색 · 텍스트·CSV · 오프라인 띠 · 시인성
+        assertTrue("초성 검색", html.contains("function choseong"))
+        assertTrue("초성 낱말 맞춤", html.contains("choFlat.indexOf(t) >= 0"))
+        assertTrue("검색 월 목록", html.contains("function searchMonths"))
+        assertTrue("검색 월 필터", html.contains("function itemInMonth") && html.contains("id=\"searchMonth\""))
+        assertTrue("불러오기 미리보기", html.contains("function openImportPreview") && html.contains("class=\"imp-table\""))
+        assertTrue("복원 방식 선택", html.contains("name=\"impMode\"") && html.contains("data-act=\"import-apply\""))
+        assertTrue("복원 전 자동 사본", html.contains("function takeSnapshot") && html.contains("function undoRestore") && html.contains("data-act=\"undo-restore\""))
+        assertTrue("비우기 전 자동 사본", html.contains("takeSnapshot('전부 비우기 전')"))
+        assertTrue("백업 권유 띠", html.contains("id=\"backupNudge\"") && html.contains("data-act=\"backup-snooze\""))
+        assertTrue("백업 시각 기록", html.contains("jinhyun.couple.backup.v1") && html.contains("function recordBackupDone"))
+        assertTrue("텍스트 내보내기", html.contains("function exportText") && html.contains("data-act=\"export-text\""))
+        assertTrue("사진 목록 CSV", html.contains("function exportPhotoCsv") && html.contains("data-act=\"export-csv\""))
+        assertTrue("CSV 따옴표 처리", html.contains("function csvCell"))
+        assertTrue("오프라인 안내 띠", html.contains("id=\"syncBanner\"") && html.contains("function renderSyncBanner") && html.contains("data-act=\"sync-retry\""))
+        assertTrue("오프라인 재시도 예약", html.contains("retryPushTimer = setTimeout(function () { push(); }, 8000)"))
+        assertTrue("보조 글자색 대비 상향", html.contains("--muted:#76666d"))
+        assertTrue("터치 영역 확대", html.contains("@media(pointer:coarse)"))
     }
 
     @Test

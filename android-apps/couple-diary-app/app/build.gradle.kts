@@ -17,15 +17,24 @@ if (googleServicesJson.exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-// 릴리스 서명 정보는 keystore.properties 에 둡니다(저장소에는 올리지 않음).
+// 릴리스 서명 정보는 두 곳에서 읽습니다.
+//  ① 환경변수 — KEYSTORE_PASSWORD_COUPLE_DIARY, COUPLE_DIARY_STORE_FILE, COUPLE_DIARY_KEY_ALIAS (비밀번호를 파일에 남기지 않는다)
+//  ② keystore.properties — 저장소에는 올리지 않는 로컬 파일
+// 둘 다 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null
+fun signingValue(property: String, env: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: keystoreProperties.getProperty(property)?.takeIf { it.isNotBlank() }
+
+val storeFilePath = signingValue("storeFile", "COUPLE_DIARY_STORE_FILE")
+val storePasswordValue = signingValue("storePassword", "KEYSTORE_PASSWORD_COUPLE_DIARY")
+val keyAliasValue = signingValue("keyAlias", "COUPLE_DIARY_KEY_ALIAS")
+val keyPasswordValue = signingValue("keyPassword", "KEYSTORE_PASSWORD_COUPLE_DIARY")
+val hasReleaseSigning = !storeFilePath.isNullOrBlank() && !storePasswordValue.isNullOrBlank()
 
 android {
     namespace = "com.couplediary.ourtwo"
@@ -35,8 +44,8 @@ android {
         applicationId = "com.couplediary.ourtwo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.1.16"
+        versionCode = 18
+        versionName = "1.1.17"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -45,10 +54,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(storeFilePath!!)
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue ?: "couplediary"
+                keyPassword = keyPasswordValue ?: storePasswordValue
             }
         }
     }

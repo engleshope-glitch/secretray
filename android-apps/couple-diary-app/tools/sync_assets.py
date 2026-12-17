@@ -14,7 +14,12 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent                      # deliverables/couple-diary-app
-WEB = ROOT.parent / 'couple-diary'       # deliverables/couple-diary
+# 기준본은 같은 폴더 옆(deliverables) 또는 저장소들 옆(repos/couple-diary)에 있을 수 있다.
+_WEB_CANDIDATES = [
+    ROOT.parent / 'couple-diary',
+    ROOT.parents[2] / 'couple-diary',
+]
+WEB = next((p for p in _WEB_CANDIDATES if (p / 'index.html').is_file()), _WEB_CANDIDATES[0])
 ASSETS = ROOT / 'app' / 'src' / 'main' / 'assets' / 'www'
 
 FILES = ['index.html', 'manifest.webmanifest', 'sw.js']
