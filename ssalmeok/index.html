@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.5</title>
+<title>쌀먹 대시보드 v1.3.6</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -785,7 +785,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.5</span>
+      <span class="ver">v1.3.6</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1040,7 +1040,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.5';
+  const APP_VERSION = '1.3.6';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1792,11 +1792,23 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     }
     if(txt) txt.textContent = text;
   }
-  function closePipePop(){
+  /* v1.3.6 · 팝오버·모달을 열면 히스토리 엔트리 1개를 쌓고, 안드로이드 뒤로가기(popstate)에는
+     앱을 나가지 않고 열린 것만 닫는다. 화면의 닫기 버튼으로 닫을 때는 우리가 쌓은 엔트리를 history.back()으로 정리. */
+  function openPipePop(){
     const el = $('#pipe-alert');
     const chip = $('#pipe-chip');
+    if(!el || !el.hidden) return;
+    el.hidden = false;
+    if(chip) chip.setAttribute('aria-expanded', 'true');
+    overlayHistoryPush('pipe-alert');
+  }
+  function closePipePop(opts){
+    const el = $('#pipe-alert');
+    const chip = $('#pipe-chip');
+    const wasOpen = !!(el && !el.hidden);
     if(el) el.hidden = true;
     if(chip) chip.setAttribute('aria-expanded', 'false');
+    if(wasOpen && !(opts && (opts.fromPop || opts.keepHistory))) overlayHistoryBack();
   }
   function renderPipeline(){
     const el = $('#pipe-alert');
@@ -1817,7 +1829,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       setPipeChip('gray', '확인 중', '부수입 데이터를 불러오는 중이에요');
       el.className = 'pipe-alert pipe-pop gray';
       el.innerHTML = '';
-      el.hidden = true;
+      closePipePop();
       return;
     }
     const limit = staleDaysSetting();
@@ -2114,6 +2126,41 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   let modalDeleteHandler = null;
   let pendingConfirm = null;
 
+  /* v1.3.6 · 뒤로가기 히스토리 관리 — 모달·팝오버가 열려 있는 동안 엔트리 1개만 유지한다. */
+  let overlayHistActive = false;
+  let overlayHistSelfBack = false;
+
+  function overlayHistoryPush(name){
+    if(overlayHistActive) return;
+    try{
+      history.pushState({ ssalmeokOverlay: name || 'overlay' }, '');
+      overlayHistActive = true;
+    }catch(e){}
+  }
+  function overlayHistoryBack(){
+    if(!overlayHistActive) return;
+    overlayHistActive = false;
+    overlayHistSelfBack = true;
+    try{ history.back(); }catch(e){ overlayHistSelfBack = false; }
+  }
+  function closeOverlaysFromPop(){
+    if(!modalEl.hidden) closeModal({ fromPop: true });
+    const pp = document.getElementById('pipe-alert');
+    if(pp && !pp.hidden) closePipePop({ fromPop: true });
+  }
+  window.addEventListener('popstate', e => {
+    if(overlayHistSelfBack){ overlayHistSelfBack = false; return; }
+    if(overlayHistActive){
+      overlayHistActive = false;
+      closeOverlaysFromPop();
+      return;
+    }
+    // 뒤로 갔다가 다시 앞으로(forward) 온 빈 오버레이 엔트리는 표시만 지운다.
+    if(e.state && e.state.ssalmeokOverlay){
+      try{ history.replaceState(null, ''); }catch(err){}
+    }
+  });
+
   function openModal(opts){
     modalTitle.textContent = opts.title || '';
     modalBody.innerHTML = opts.body || '';
@@ -2124,8 +2171,12 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     modalDeleteEl.textContent = opts.deleteLabel || '삭제';
     modalSubmit = opts.onSubmit || null;
     modalDeleteHandler = opts.onDelete || null;
+    // 팝오버가 열려 있으면 히스토리 엔트리를 그대로 물려받아 모달로 바꾼다.
+    const pp = document.getElementById('pipe-alert');
+    if(pp && !pp.hidden) closePipePop({ keepHistory: true });
     modalEl.hidden = false;
     document.body.classList.add('modal-open');
+    overlayHistoryPush(opts.title || 'modal');
     if(typeof opts.afterOpen === 'function'){
       try{ opts.afterOpen(modalBody); }catch(e){}
     }
@@ -2133,12 +2184,14 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     setTimeout(() => { try{ (first || modalBody.querySelector('input,button'))?.focus(); }catch(e){} }, 40);
   }
 
-  function closeModal(){
+  function closeModal(opts){
+    const wasOpen = !modalEl.hidden;
     modalEl.hidden = true;
     document.body.classList.remove('modal-open');
     modalSubmit = null;
     modalDeleteHandler = null;
     if(pendingConfirm){ const r = pendingConfirm; pendingConfirm = null; r(false); }
+    if(wasOpen && !(opts && (opts.fromPop || opts.keepHistory))) overlayHistoryBack();
   }
 
   function confirmModal(opts){
@@ -2192,7 +2245,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       submitLabel: editing ? '저장' : '기록 추가',
       onDelete: editing ? () => {
         const target = editing;
-        closeModal();
+        closeModal({ keepHistory: true });
         confirmModal({
           title:'수익 기록 삭제',
           message:`<b>${fmtWon(target.amount)}</b> ${esc(target.category)} 기록을 지울까요?`,
@@ -2273,7 +2326,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       submitLabel: editing ? '저장' : '추가',
       onDelete: editing ? () => {
         const target = editing;
-        closeModal();
+        closeModal({ keepHistory: true });
         confirmModal({ title:'응모 삭제', message:`“${esc(target.event)}” 응모를 지울까요?`, okLabel:'삭제' })
           .then(ok => { if(ok) doDeleteGiveaway(target.id); });
       } : null,
@@ -2364,7 +2417,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       submitLabel: editing ? '저장' : '추가',
       onDelete: editing ? () => {
         const target = editing;
-        closeModal();
+        closeModal({ keepHistory: true });
         confirmModal({ title:'루틴 삭제', message:`“${esc(target.title)}” 루틴과 체크 기록을 지울까요?`, okLabel:'삭제' })
           .then(ok => { if(ok) deleteRoutine(target.id); });
       } : null,
@@ -2699,7 +2752,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
           loadSideIncome({ manual:true });
         });
         body.querySelector('#btn-seed').addEventListener('click', () => {
-          closeModal();
+          closeModal({ keepHistory: true });
           confirmModal({
             title:'예시 데이터 넣기',
             message:'최근 2주 수익·경품·루틴 예시를 추가할게요. 실제 기록과 섞이니 확인 후 지워 주세요.',
@@ -2707,7 +2760,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
           }).then(ok => { if(ok) seedDemo(); });
         });
         body.querySelector('#btn-reset').addEventListener('click', () => {
-          closeModal();
+          closeModal({ keepHistory: true });
           confirmModal({
             title:'모든 기록 지우기',
             message:'수익·경품·패널·루틴 기록이 모두 사라져요. 되돌릴 수 없으니 먼저 JSON으로 백업해 주세요.',
@@ -3488,7 +3541,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
           toast(`백업을 병합했어요${merged.changed ? ` (${merged.changed}건 반영)` : ''}`, 'ok');
         });
         body.querySelector('#imp-overwrite').addEventListener('click', () => {
-          closeModal();
+          closeModal({ keepHistory: true });
           confirmModal({
             title:'덮어쓰기 확인',
             message:'지금 기기의 기록을 모두 지우고 백업 파일로 바꿀게요. 계속할까요?',
@@ -3621,9 +3674,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       e.stopPropagation();
       const el = $('#pipe-alert');
       if(!el) return;
-      const open = el.hidden;
-      el.hidden = !open;
-      pipeChip.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(el.hidden) openPipePop(); else closePipePop();
     });
     document.addEventListener('click', e => {
       if(e.target.closest('[data-go-side]')){ closePipePop(); goSide(); return; }
@@ -3803,6 +3854,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   }
 
   function init(){
+    // 새로고침으로 남은 빈 오버레이 히스토리 표시를 정리한다.
+    try{ if(history.state && history.state.ssalmeokOverlay) history.replaceState(null, ''); }catch(e){}
     loadLocal();
     layout = readLayout();
     applyTheme();
