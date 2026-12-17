@@ -45,6 +45,23 @@ data class DdayItem(
 enum class DdayLayout { TINY, SMALL, NORMAL }
 
 /**
+ * D-day 위젯을 홈 화면에 놓을 때(또는 길게 눌러 설정할 때) 무엇을 물을지 (v1.1.19).
+ *
+ *  - [NONE]   D-day 가 없거나 아직 사본이 없다 — 묻지 않고 바로 위젯을 놓는다(앱을 열면 보여요 안내).
+ *  - [SINGLE] D-day 가 1개뿐 — 묻지 않고 그 D-day 로 바로 그린다.
+ *  - [MULTI]  D-day 가 여러 개 — 어떤 D-day 를 띄울지 간단한 목록으로 고른다.
+ */
+enum class DdayPickPrompt { NONE, SINGLE, MULTI }
+
+/** 선택 창에 필요한 것 한 벌 — 고를 수 있는 D-day(정렬됨)와 물어볼 방식. */
+data class DdayPickPlan(
+    val prompt: DdayPickPrompt,
+    val choices: List<DdayItem>,
+    /** [DdayPickPrompt.SINGLE] 일 때 그 D-day 의 id. */
+    val singleId: String = "",
+)
+
+/**
  * 초소형(`1×1`) 한 칸의 제목·이모지 배치 — 제목 글자 크기(sp), 이모지 크기(sp), 이모지를 넣을지.
  *
  * v1.1.6 까지는 폭이 90dp 미만이면 이모지를 **무조건** 숨겨서 `🩷 사귄 날` 의 하트가 사라졌다.
@@ -357,6 +374,33 @@ object WidgetDdayPlan {
             i += Character.charCount(cp)
         }
         return em
+    }
+
+    /**
+     * v1.1.19 — 홈 화면에 D-day 위젯을 놓을 때 무엇을 물을지 정한다.
+     *
+     * v1.1.18 까지는 새 위젯을 놓으면 곧바로 앱의 전체 설정 화면(꾸미기 카드)이 열렸다.
+     * 이제는 D-day 가 1개면 묻지 않고 바로, 여러 개면 이 목록만 띄워 고르게 한다.
+     */
+    fun pickPlan(snapshot: WidgetSnapshot?, today: String): DdayPickPlan {
+        val all = snapshot?.ddays?.mapNotNull { item(it, today) }.orEmpty()
+        return when (all.size) {
+            0 -> DdayPickPlan(prompt = DdayPickPrompt.NONE, choices = emptyList())
+            1 -> DdayPickPlan(prompt = DdayPickPrompt.SINGLE, choices = all, singleId = all[0].id)
+            else -> DdayPickPlan(prompt = DdayPickPrompt.MULTI, choices = sorted(all))
+        }
+    }
+
+    /**
+     * 선택 목록의 한 줄 — `🩷 사귄 날 · D+100 · 2026.08.30`, 지금 이 위젯이 보여 주는 D-day 면 앞에 `✓ `.
+     * 목록에서 고르면 그 id 를 그 위젯의 `표시할 D-day` 로 저장한다.
+     */
+    fun pickerLine(item: DdayItem, selected: Boolean = false): String = buildString {
+        if (selected) append("✓ ")
+        append(item.emoji).append(' ').append(item.label)
+        append(" · ").append(item.count)
+        append(" · ").append(item.dateText)
+        if (item.note.isNotEmpty()) append(" · ").append(item.note)
     }
 
     /** `2026-12-29` → `2026.12.29`. */

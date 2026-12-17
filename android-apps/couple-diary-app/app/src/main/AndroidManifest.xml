@@ -59,7 +59,7 @@
 
         <!-- 위젯 `설정` — 홈 화면에서 위젯을 **길게 눌러 `설정`** 을 누르면(v1.1.5) 이 화면이 뜨고,
              곧바로 앱 ⚙ 설정 의 그 위젯 카드로 데려간다. 위젯을 처음 추가할 때도 같은 화면이 열린다.
-             화면을 그리지 않는 투명 액티비티라 깜빡임 없이 앱이 열린다. -->
+             화면을 그리지 않는 투명 액티비티라 깜빡임 없이 앱이 열린다. (v1.1.19 — 월간 위젯만 이 길을 쓴다.) -->
         <activity
             android:name=".widget.MonthWidgetConfigureActivity"
             android:excludeFromRecents="true"
@@ -71,24 +71,25 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+        <!-- v1.1.19 · D-day 위젯 `설정` — 홈 화면에 놓을 때(길게 눌러 `설정`) 앱 전체 설정으로 들어가지 않고
+             `어떤 D-day를 띄울까요?` 선택 목록만 띄운다. D-day 가 1개면 목록 없이 바로 놓는다.
+             (꾸미기 설정은 앱 ⚙ 설정의 `🎯 홈 화면 D-day 위젯` 카드에서 한다.) -->
         <activity
             android:name=".widget.DdayWidgetConfigureActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/widget_dday_label"
-            android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
-        <!-- v1.1.18 · 1×1 전용 D-day 위젯의 `설정` — 같은 D-day 위젯 카드로 간다. -->
+        <!-- v1.1.18 · 1×1 전용 D-day 위젯의 `설정` — 같은 선택 목록을 쓴다(v1.1.19). -->
         <activity
             android:name=".widget.DdayTinyWidgetConfigureActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/widget_dday_tiny_label"
-            android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

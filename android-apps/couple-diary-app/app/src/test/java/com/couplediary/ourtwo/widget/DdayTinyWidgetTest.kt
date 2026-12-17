@@ -147,7 +147,8 @@ class DdayTinyWidgetTest {
         assertTrue("탭 → 앱", kt.contains("R.id.tiny_root, openDday(context, appWidgetId)"))
         assertTrue("날짜 바뀌면 다시 그리기", kt.contains("Intent.ACTION_DATE_CHANGED"))
         assertTrue("새로고침 액션", kt.contains("WidgetRefresh.ACTION_REFRESH"))
-        assertTrue("표시할 D-day 를 따른다", kt.contains("pick = style.pick"))
+        // v1.1.19 — 이 위젯을 놓을 때 고른 D-day 가 우선이고, 없으면 앱 설정의 표시할 D-day 를 따른다.
+        assertTrue("위젯별로 고른 D-day 를 따른다", kt.contains("pick = prefs.ddayPick(appWidgetId) ?: style.pick"))
         assertTrue("같은 사본", kt.contains("prefs.snapshot()"))
         assertTrue("같은 모양 설정", kt.contains("prefs.ddayStyle()"))
         assertTrue("빈 상태 안내", kt.contains("R.string.widget_dday_tiny_empty"))
@@ -156,9 +157,10 @@ class DdayTinyWidgetTest {
         // 새 위젯도 앱에서 저장하면 함께 다시 그려진다.
         val refresh = text("java/com/couplediary/ourtwo/widget/WidgetRefresh.kt")
         assertTrue(refresh.contains("DdayTinyWidgetProvider.updateAll"))
-        // 설정 화면에서도 함께 그린다.
+        // 선택 창에서도 함께 그린다.
         val configure = text("java/com/couplediary/ourtwo/widget/WidgetConfigureActivity.kt")
         assertTrue(configure.contains("DdayTinyWidgetProvider.updateAll(applicationContext)"))
+        assertTrue(configure.contains("DdayTinyWidgetProvider.updateAll(app)"))
         assertTrue(configure.contains("class DdayTinyWidgetConfigureActivity"))
     }
 

@@ -104,8 +104,39 @@ class CouplePrefs(context: Context) {
         prefs.edit()
             .remove("month_$appWidgetId")
             .remove("filter_$appWidgetId")
+            .remove(ddayPickKey(appWidgetId))
             .apply()
     }
+
+    /* ------------------------------------------- 위젯마다 고른 D-day (v1.1.19) */
+
+    /**
+     * 그 D-day 위젯이 보여 줄 D-day id — 위젯마다 따로 기억한다.
+     * 아직 고른 적이 없으면 null 이고, 그때는 앱 ⚙ 설정의 `표시할 D-day`([DdayStyle.pick])를 따른다.
+     *
+     * v1.1.18 까지는 모든 D-day 위젯이 앱 설정의 [DdayStyle.pick] 하나를 같이 썼다.
+     * v1.1.19 부터는 홈 화면에 D-day 위젯을 놓을 때 고른 값(또는 길게 눌러 설정에서 바꾼 값)을
+     * 위젯 id 별로 저장해, 1×1 위젯과 4×2 위젯이 서로 다른 D-day 를 보여 줄 수 있다.
+     */
+    fun ddayPick(appWidgetId: Int): String? {
+        val key = ddayPickKey(appWidgetId)
+        if (!prefs.contains(key)) return null
+        return prefs.getString(key, "").orEmpty()
+    }
+
+    /** 그 위젯이 고른 D-day id 를 저장한다(빈 문자열이면 `핀 고정·가까운 순` 자동). */
+    @SuppressLint("ApplySharedPref")
+    fun setDdayPick(appWidgetId: Int, id: String) {
+        // 저장하자마자 위젯을 다시 그리므로 commit() 으로 확정한다.
+        prefs.edit().putString(ddayPickKey(appWidgetId), id.trim().take(40)).commit()
+    }
+
+    /** 위젯이 홈 화면에서 지워졌을 때 그 위젯의 D-day 기억을 함께 지운다. */
+    fun removeDdayPick(appWidgetId: Int) {
+        prefs.edit().remove(ddayPickKey(appWidgetId)).apply()
+    }
+
+    private fun ddayPickKey(appWidgetId: Int): String = "dday_pick_$appWidgetId"
 
     /* ------------------------------------------- `↻` 서버 동기화용 세션 */
 
@@ -203,6 +234,7 @@ class CouplePrefs(context: Context) {
         private const val KEY_SNAPSHOT = "snapshot"
         private const val KEY_STYLE = "style"
         private const val KEY_DDAY_STYLE = "dday_style"
+        /* dday_pick_<위젯 id> — 위젯마다 고른 D-day id (v1.1.19) */
         private const val KEY_SESSION = "session"
         private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_DEVICE_NAME = "device_name"

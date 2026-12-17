@@ -204,15 +204,54 @@ class WidgetDdayAssetsTest {
     }
 
     @Test
-    fun `버전은 1_1_18 versionCode 19 이다`() {
+    fun `버전은 1_1_19 versionCode 20 이다`() {
         val gradle = listOf(File("build.gradle.kts"), File("../build.gradle.kts"), File("app/build.gradle.kts"))
             .firstOrNull { it.isFile }!!.readText()
-        assertTrue(gradle.contains("versionCode = 19"))
-        assertTrue(gradle.contains("versionName = \"1.1.18\""))
+        assertTrue(gradle.contains("versionCode = 20"))
+        assertTrue(gradle.contains("versionName = \"1.1.19\""))
         assertTrue(gradle.contains("minSdk = 26"))
         assertTrue(gradle.contains("targetSdk = 35"))
         assertEquals("com.couplediary.ourtwo", Regex("applicationId = \"([^\"]+)\"").find(gradle)!!.groupValues[1])
         // 웹앱 v1.1.6 를 그대로 내장하고 앱 버전만 올린다.
         assertFalse(gradle.contains("versionCode = 5"))
+    }
+
+    @Test
+    fun `v1_1_19 D-day 위젯은 놓을 때 전체 설정 대신 간단한 선택 목록만 띄운다`() {
+        val configure = text("java/com/couplediary/ourtwo/widget/WidgetConfigureActivity.kt")
+        // 새 위젯을 놓을 때와 길게 눌러 설정할 때 고르는 창은 DdayPickerConfigureActivity 가 그린다.
+        assertTrue("선택 창 기반", configure.contains("abstract class DdayPickerConfigureActivity"))
+        assertTrue("4×2 위젯", configure.contains("class DdayWidgetConfigureActivity : DdayPickerConfigureActivity()"))
+        assertTrue("1×1 위젯", configure.contains("class DdayTinyWidgetConfigureActivity : DdayPickerConfigureActivity()"))
+        assertTrue("물어볼지 정하기", configure.contains("WidgetDdayPlan.pickPlan("))
+        assertTrue("간단한 목록", configure.contains(".setItems(labels)"))
+        assertTrue("목록 제목 문자열", configure.contains("R.string.widget_dday_picker_title"))
+        assertTrue("고른 D-day 를 위젯 기억에 저장", configure.contains("setDdayPick(appWidgetId"))
+        assertTrue("고르면 바로 RESULT_OK", configure.contains("setResult(RESULT_OK"))
+        assertTrue("위젯 바로 그리기", configure.contains("DdayWidgetProvider.updateAll(app)"))
+        assertTrue("1×1 도 바로 그리기", configure.contains("DdayTinyWidgetProvider.updateAll(app)"))
+        // D-day 선택 창은 앱 설정 화면으로 보내지 않는다(월간 위젯만 종전처럼 설정 카드로).
+        val picker = configure.substringAfter("abstract class DdayPickerConfigureActivity")
+        assertFalse("D-day 는 설정 화면으로 안 간다", picker.contains("EXTRA_WIDGET_SETTINGS"))
+        assertTrue("취소하면 RESULT_CANCELED", picker.contains("setResult(RESULT_CANCELED)"))
+
+        // 위젯마다 고른 D-day 를 따로 기억한다.
+        for (name in listOf("DdayWidgetProvider.kt", "DdayTinyWidgetProvider.kt")) {
+            val kt = text("java/com/couplediary/ourtwo/widget/$name")
+            assertTrue("$name 위젯별 선택 우선", kt.contains("pick = prefs.ddayPick(appWidgetId) ?: style.pick"))
+            assertTrue("$name 지우면 기억도 지움", kt.contains("removeDdayPick"))
+        }
+        val prefs = text("java/com/couplediary/ourtwo/widget/CouplePrefs.kt")
+        assertTrue("위젯별 저장 키", prefs.contains("\"dday_pick_\$appWidgetId\""))
+        assertTrue("읽기", prefs.contains("fun ddayPick(appWidgetId: Int)"))
+        assertTrue("쓰기", prefs.contains("fun setDdayPick(appWidgetId: Int, id: String)"))
+
+        // 매니페스트: D-day 선택 창은 대화상자를 띄우므로 noHistory 를 빼 둔다.
+        val manifest = text("AndroidManifest.xml")
+        val ddayActivity = manifest.substringAfter("android:name=\".widget.DdayWidgetConfigureActivity\"")
+            .substringBefore("/>")
+        assertFalse("D-day 선택 창 noHistory 없음", ddayActivity.contains("noHistory"))
+        val strings = text("res/values/strings.xml")
+        assertTrue("선택 목록 제목", strings.contains("name=\"widget_dday_picker_title\""))
     }
 }

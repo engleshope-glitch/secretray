@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 우리 둘 **1×1 전용** D-day 위젯 정보 (v1.1.18).
+<!-- 우리 둘 **1×1 전용** D-day 위젯 정보 (v1.1.18 · v1.1.19 선택 창).
      · 기존 D-day 위젯(4×2 기본, 1×1 까지 줄이기)과 **별개로** 런처 위젯 목록에 한 칸짜리로 따로 나온다.
      · 처음부터 1×1 한 칸 — 늘이거나 줄이지 않는다(resizeMode 없음). 한 칸에 제목 + 숫자만.
-     · `configure` + `widgetFeatures="reconfigurable"` — 위젯을 **길게 눌러 `설정`** 을 누르면
-       앱 ⚙ 설정 의 `🎯 홈 화면 D-day 위젯` 카드가 열린다(모양·표시할 D-day 를 기존 위젯과 같이 맞춘다).
+     · `configure` + `widgetFeatures="reconfigurable"` — v1.1.19 부터 새 위젯을 놓거나
+       위젯을 **길게 눌러 `설정`** 을 누르면 **간단한 D-day 선택 목록**만 띄운다
+       (D-day 가 1개면 목록 없이 바로, 여러 개면 고른 뒤 바로 홈 화면으로).
+       고른 D-day 는 그 위젯(id)에만 기억되어 4×2 위젯과 다른 D-day 를 보여 줄 수 있다.
+       꾸미기(파스텔·투명도·글자 크기·테마·글자색)는 앱 ⚙ 설정 의 `🎯 홈 화면 D-day 위젯` 카드에서 한다.
      · updatePeriodMillis 30분 — 앱이 닫혀 있어도 가끔 다시 그려 날짜(D-22 → D-21)를 맞춘다.
        1×1 은 `↻` 버튼을 둘 자리가 없어 앱이 열려 있을 때 브리지가 밀어 주는 갱신과 날짜 변경으로 맞춘다. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"

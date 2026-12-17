@@ -1,5 +1,5 @@
 /*
- * 우리 둘 Android 브리지 (app v1.1.18)
+ * 우리 둘 Android 브리지 (app v1.1.19)
  *
  * 웹앱(index.html)은 손대지 않고 앱에서만 필요한 동작을 덧붙인다.
  * MainActivity 가 페이지 로드가 끝날 때마다 아래 파일을 그대로 실행한다.
@@ -857,7 +857,8 @@
       '<p class="settings-note" style="margin:10px 0 4px"><b>글자색</b></p>' +
       widgetStyleChoices('textColor', COLORS, ddayStyle.textColor, 'dday-style') +
       '<p class="settings-note" style="margin-top:10px">위젯 추가 — 홈 화면을 길게 누르기 → <b>위젯</b> → <b>우리 둘 D-day</b>(또는 <b>우리 둘 D-day 1×1</b>). ' +
-      '위젯을 <b>길게 눌러 설정</b>을 누르면 이 화면이 바로 열립니다. ' +
+      '놓을 때 D-day가 여러 개면 <b>어떤 D-day를 띄울지</b> 간단히 고르고 바로 홈 화면으로 돌아갑니다(v1.1.19 · 1개면 묻지 않고 바로). ' +
+      '위젯을 <b>길게 눌러 설정</b>을 누르면 그 위젯이 보여 줄 D-day를 바꿀 수 있고, 모양은 이 카드에서 맞춥니다. ' +
       '누르면 앱 위 <b>우리의 D-DAY</b> 로, <b>↻</b> 는 서버 최신 내용과 맞춥니다. ' +
       '<b>그날부터</b> 세는 D-day 는 시작일을 1일째로 세요 — 시작일 당일 <b>D+1</b>, 100일은 시작일+99일입니다.</p>';
     // 월간 위젯 카드 **바로 아래**에 붙인다(설정 탭 맨 위 = 위젯 설정 두 장).

@@ -47,4 +47,6 @@
 없음</string>
     <string name="widget_dday_open">우리 둘 D-day 열기</string>
     <string name="widget_dday_pin">📌</string>
+    <!-- v1.1.19 · D-day 위젯을 놓을 때(여러 개면) 띄우는 선택 목록 제목 -->
+    <string name="widget_dday_picker_title">어떤 D-day를 띄울까요?</string>
 </resources>

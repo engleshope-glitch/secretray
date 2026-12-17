@@ -40,6 +40,13 @@ class DdayTinyWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        // v1.1.19 — 홈 화면에서 지운 위젯의 `고른 D-day` 기억을 함께 지운다.
+        val prefs = CouplePrefs(context.applicationContext)
+        for (id in appWidgetIds) prefs.removeDdayPick(id)
+    }
+
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -161,7 +168,8 @@ class DdayTinyWidgetProvider : AppWidgetProvider() {
             val plan = WidgetDdayPlan.items(
                 snapshot = prefs.snapshot(),
                 today = WidgetDates.today(),
-                pick = style.pick,
+                // v1.1.19 — 이 위젯을 놓을 때 고른 D-day → 없으면 앱 설정의 `표시할 D-day` → 자동.
+                pick = prefs.ddayPick(appWidgetId) ?: style.pick,
                 max = 1,
             )
             val item = plan.items.firstOrNull()

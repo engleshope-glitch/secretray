@@ -351,4 +351,54 @@ class WidgetDdayPlanTest {
         // 8자 이하는 그대로 — 글자를 없애지 않는다.
         assertEquals("우리의첫만남기", WidgetDdayPlan.tinyLabel("우리의첫만남기", 120f))
     }
+
+    /* ------------------------------------------- 위젯 놓을 때 선택 창 (v1.1.19) */
+
+    @Test
+    fun `D-day 가 없으면 묻지 않고 바로 놓는다`() {
+        assertEquals(DdayPickPrompt.NONE, WidgetDdayPlan.pickPlan(null, today).prompt)
+        assertEquals(DdayPickPrompt.NONE, WidgetDdayPlan.pickPlan(snapshot(emptyList()), today).prompt)
+        // 날짜가 잘못된 D-day 뿐이어도 고를 것이 없다.
+        val broken = snapshot(listOf(dday("x", "날짜아님")))
+        assertEquals(DdayPickPrompt.NONE, WidgetDdayPlan.pickPlan(broken, today).prompt)
+        assertTrue(WidgetDdayPlan.pickPlan(broken, today).choices.isEmpty())
+    }
+
+    @Test
+    fun `D-day 가 하나면 화면 없이 그 D-day 로 바로 보여 준다`() {
+        val only = snapshot(listOf(dday("only", "2026-12-30", label = "여행")))
+        val plan = WidgetDdayPlan.pickPlan(only, today)
+        assertEquals(DdayPickPrompt.SINGLE, plan.prompt)
+        assertEquals("only", plan.singleId)
+        assertEquals(listOf("only"), plan.choices.map { it.id })
+    }
+
+    @Test
+    fun `D-day 가 여러 개면 고를 수 있는 목록을 정렬해 보여 준다`() {
+        val snap = snapshot(
+            listOf(
+                dday("b", "2026-12-30", label = "사귄 날", pinned = true),
+                dday("a", "2026-12-10", label = "겨울 여행"),
+                dday("c", "2026-12-07", label = "오늘", emoji = "🎂"),
+            ),
+        )
+        val plan = WidgetDdayPlan.pickPlan(snap, today)
+        assertEquals(DdayPickPrompt.MULTI, plan.prompt)
+        // 핀 고정 먼저, 그 다음 가까운 날(오늘 D-DAY → D-3) — 위젯 목록 순서와 같다.
+        assertEquals(listOf("b", "c", "a"), plan.choices.map { it.id })
+        assertEquals("💗 사귄 날 · D-23 · 2026.12.30", WidgetDdayPlan.pickerLine(plan.choices[0]))
+        assertEquals("✓ 🎂 오늘 · D-DAY · 2026.12.07", WidgetDdayPlan.pickerLine(plan.choices[1], selected = true))
+    }
+
+    @Test
+    fun `선택 목록의 매년 반복 줄에는 매년이 붙는다`() {
+        val snap = snapshot(
+            listOf(
+                dday("y", "2020-03-14", repeat = "yearly", label = "만난 날", emoji = "🩷"),
+                dday("z", "2026-12-30", label = "여행"),
+            ),
+        )
+        val yearly = WidgetDdayPlan.pickPlan(snap, today).choices.first { it.id == "y" }
+        assertEquals("🩷 만난 날 · D-97 · 2027.03.14 · 매년", WidgetDdayPlan.pickerLine(yearly))
+    }
 }
