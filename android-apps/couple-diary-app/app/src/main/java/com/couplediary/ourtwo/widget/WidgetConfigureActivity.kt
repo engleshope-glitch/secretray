@@ -45,6 +45,7 @@ abstract class WidgetConfigureActivity : Activity() {
         runCatching {
             if (section == MainActivity.WIDGET_SETTINGS_DDAY) {
                 DdayWidgetProvider.updateAll(applicationContext)
+                DdayTinyWidgetProvider.updateAll(applicationContext)
             } else {
                 MonthWidgetProvider.updateAll(applicationContext)
             }
@@ -80,5 +81,10 @@ class MonthWidgetConfigureActivity : WidgetConfigureActivity() {
 
 /** D-day 위젯의 `설정`. */
 class DdayWidgetConfigureActivity : WidgetConfigureActivity() {
+    override val section: String get() = MainActivity.WIDGET_SETTINGS_DDAY
+}
+
+/** 1×1 전용 D-day 위젯의 `설정` — 같은 `🎯 홈 화면 D-day 위젯` 카드로 간다(모양·표시할 D-day 를 함께 쓴다). */
+class DdayTinyWidgetConfigureActivity : WidgetConfigureActivity() {
     override val section: String get() = MainActivity.WIDGET_SETTINGS_DDAY
 }

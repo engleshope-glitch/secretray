@@ -339,17 +339,17 @@ class DdayWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.dday_hero_emoji, hero.emoji)
                 // 좁은 1×1 은 이모지를 **제목 글자 안**에 넣어(`🩷 사귄 날`) 별도 뷰를 숨긴다 —
                 // 예전에는 90dp 미만이면 이모지를 통째로 숨겨 하트가 사라졌다(v1.1.7).
+                // v1.1.18 — 제목 안에 넣었을 때 옆 이모지 뷰를 숨기지 않아 아이콘이 두 번 나오던 것을 고쳤다.
                 views.setViewVisibility(
                     R.id.dday_hero_emoji,
-                    if (tiny && !type.showEmoji) View.GONE else View.VISIBLE,
+                    if (tiny && !WidgetDdayPlan.tinyEmojiViewShown(type.showEmoji, type.inlineEmoji)) View.GONE else View.VISIBLE,
                 )
                 // 제목은 AT_MOST 로 재어지므로 길면 말줄임으로 잘린다(레이아웃의 ellipsize=end).
                 // 초소형에서는 폭에 맞춰 글자 수를 미리 줄여 `D-22` 와 겹치지 않게 한다.
-                val tinyLabel = WidgetDdayPlan.tinyLabel(hero.label, widthDp)
-                val title = when {
-                    !tiny -> hero.label
-                    type.inlineEmoji -> (hero.emoji + " " + tinyLabel).trim()
-                    else -> tinyLabel
+                val title = if (tiny) {
+                    WidgetDdayPlan.tinyTitle(hero.emoji, hero.label, widthDp, type.inlineEmoji)
+                } else {
+                    hero.label
                 }
                 views.setTextViewText(R.id.dday_hero_title, title)
                 sp(views, R.id.dday_hero_emoji, type.heroEmoji)

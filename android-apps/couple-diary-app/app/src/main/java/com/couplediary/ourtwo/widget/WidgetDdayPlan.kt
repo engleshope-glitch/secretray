@@ -118,6 +118,10 @@ object WidgetDdayPlan {
     /**
      * 한 D-day 의 남은(또는 지난) 날과 표기.
      * [date] 가 `2026-12-29` 형식이 아니면 null.
+     *
+     * v1.1.18 · `since`(그날부터)는 **시작일을 1일째로 포함**해 센다 — 시작일 당일 `D+1`,
+     * 100일은 시작일 + 99일(`D+100`). `until`(그날까지)은 그대로 `D-n`/`D-DAY`/`D+N`.
+     * (웹앱 `sinceCount()` · `planDday()` 와 같은 규칙이다.)
      */
     fun info(date: String, mode: String, repeat: String, today: String): DdayCount? {
         val base = WidgetDates.parseDate(date) ?: return null
@@ -126,21 +130,24 @@ object WidgetDdayPlan {
         val since = mode == "since"
         // 매년 반복(until)이면 오늘 이후 처음 돌아오는 그날을 센다(웹앱 yearlyTarget 과 같다).
         val target = if (yearly && !since) yearlyOn(base, now) else base
-        // diff 는 `기준일 - 오늘` 의 방향에 따라 다르다: since 는 기준일부터 지난 날, until 은 남은 날.
-        val diff = if (since) {
+        // gap 은 `기준일 - 오늘` 의 방향에 따라 다르다: since 는 기준일부터 지난 날, until 은 남은 날.
+        val gap = if (since) {
             ChronoUnit.DAYS.between(base, now)
         } else {
             ChronoUnit.DAYS.between(now, target)
         }
         // 화면·정렬용 [days] 는 `남은 날` 기준(미래가 양수) — since 는 지난 날이 음수가 된다(웹앱과 같다).
-        val days = if (since) -diff else diff
+        val days = if (since) -gap else gap
+        // since 의 셈 — 시작일(0)을 1일째로 친다. 시작일이 아직 미래면 아직 세지 않는다(D-1).
+        val counted = if (since && gap >= 0L) gap + 1L else gap
         val label = when {
-            diff == 0L -> "D-DAY"
-            since -> if (diff > 0L) "D+" + diff else "D-" + (-diff)
-            else -> if (diff > 0L) "D-" + diff else "D+" + (-diff)
+            since -> if (counted >= 0L) "D+" + counted else "D-" + (-counted)
+            gap == 0L -> "D-DAY"
+            gap > 0L -> "D-" + gap
+            else -> "D+" + (-gap)
         }
         val tone = when {
-            diff == 0L -> DdayTone.TODAY
+            gap == 0L -> DdayTone.TODAY
             days > 0L -> if (days <= 7L) DdayTone.SOON else DdayTone.FAR
             else -> DdayTone.PAST
         }
@@ -240,6 +247,41 @@ object WidgetDdayPlan {
 
     /** 초소형(1×1) 배치인가 — 머리·날짜·목록을 숨기고 제목+숫자만 그린다. */
     fun isTiny(widthDp: Float, heightDp: Float): Boolean = layout(widthDp, heightDp) == DdayLayout.TINY
+
+    /**
+     * 1×1 전용 위젯([DdayTinyWidgetProvider])의 글자 크기 — 제목(sp)과 숫자(sp).
+     *
+     * 한 칸(폭 ≈56dp)에 `D+2459` 같은 긴 숫자도 잘리지 않도록 **숫자 글자 수**로 폭을 나누고,
+     * 높이도 함께 본다. 제목은 숫자보다 작게(0.55배) 잡아 두 줄이 한 칸에 들어간다.
+     */
+    data class TinySizes(val titleSp: Float, val countSp: Float)
+
+    fun tinyOnlySizes(widthDp: Float, heightDp: Float, countChars: Int, scale: Float = 1f): TinySizes {
+        val cap = minOf(scale, 1.15f)
+        val room = (widthDp - 10f).coerceAtLeast(20f)
+        val countByWidth = room / (countChars.coerceIn(4, 7) * 0.58f)
+        val countByHeight = (heightDp - 16f) * 0.62f
+        val count = minOf(19f * cap, countByWidth.coerceAtLeast(9f), countByHeight.coerceAtLeast(8f))
+        val title = minOf(9.5f * cap, count * 0.55f).coerceAtLeast(TINY_MIN_TITLE_SP)
+        return TinySizes(titleSp = title, countSp = count)
+    }
+
+    /**
+     * 초소형(1×1)에서 옆에 따로 그리는 이모지 뷰를 보일지.
+     *
+     * v1.1.17 까지는 이모지를 제목 글자 안에 넣는 좁은 칸(`inlineEmoji`)에서도 옆 이모지 뷰를
+     * 그대로 두어 `🩷 🩷 사귄 날` 처럼 **같은 아이콘이 두 번** 나왔다(v1.1.18 수정).
+     */
+    fun tinyEmojiViewShown(showEmoji: Boolean, inlineEmoji: Boolean): Boolean = showEmoji && !inlineEmoji
+
+    /**
+     * 초소형(1×1)의 제목 한 줄 — 이모지를 글자 안에 넣는 칸이면 `🩷 사귄 날`, 아니면 제목만.
+     * 이모지를 넣었으면 [tinyEmojiViewShown] 이 false 라 화면에서 한 번만 보인다.
+     */
+    fun tinyTitle(emoji: String, label: String, widthDp: Float, inlineEmoji: Boolean): String {
+        val text = tinyLabel(label, widthDp)
+        return if (inlineEmoji) (emoji.trim() + " " + text).trim() else text
+    }
 
     /**
      * 초소형 칸에 들어가는 짧은 제목 — 폭에 따라 글자 수를 줄이고 말줄임(`…`)을 붙인다.

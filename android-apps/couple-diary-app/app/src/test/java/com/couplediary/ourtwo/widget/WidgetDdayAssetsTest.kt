@@ -114,7 +114,9 @@ class WidgetDdayAssetsTest {
         assertTrue("초소형 배치", kt.contains("DdayLayout.TINY"))
         assertTrue("머리 숨기기", kt.contains("R.id.dday_header"))
         assertTrue("날짜 숨기기", kt.contains("R.id.dday_hero_date"))
-        assertTrue("초소형 제목 줄이기", kt.contains("WidgetDdayPlan.tinyLabel(hero.label, widthDp)"))
+        assertTrue("초소형 제목 줄이기", kt.contains("WidgetDdayPlan.tinyTitle("))
+        // v1.1.18 — 제목 안에 이모지를 넣었으면 옆 이모지 뷰를 숨긴다(아이콘이 두 번 나오던 버그).
+        assertTrue("이모지 한 번만", kt.contains("WidgetDdayPlan.tinyEmojiViewShown(type.showEmoji, type.inlineEmoji)"))
         assertTrue("초소형은 1개만", kt.contains("if (tiny) 1 else WidgetDdayPlan.maxItems"))
         assertTrue("여백을 칸에 맞춤", kt.contains("setViewPadding"))
         assertTrue("초소형 안내", kt.contains("R.string.widget_dday_hint_tiny"))
@@ -133,6 +135,7 @@ class WidgetDdayAssetsTest {
         val refresh = text("java/com/couplediary/ourtwo/widget/WidgetRefresh.kt")
         assertTrue(refresh.contains("MonthWidgetProvider.updateAll"))
         assertTrue(refresh.contains("DdayWidgetProvider.updateAll"))
+        assertTrue(refresh.contains("DdayTinyWidgetProvider.updateAll"))
         assertTrue(refresh.contains("WidgetSync.pull"))
 
         // 앱에서 저장하면 브리지가 두 위젯을 함께 다시 그린다.
@@ -201,11 +204,11 @@ class WidgetDdayAssetsTest {
     }
 
     @Test
-    fun `버전은 1_1_17 versionCode 18 이다`() {
+    fun `버전은 1_1_18 versionCode 19 이다`() {
         val gradle = listOf(File("build.gradle.kts"), File("../build.gradle.kts"), File("app/build.gradle.kts"))
             .firstOrNull { it.isFile }!!.readText()
-        assertTrue(gradle.contains("versionCode = 18"))
-        assertTrue(gradle.contains("versionName = \"1.1.17\""))
+        assertTrue(gradle.contains("versionCode = 19"))
+        assertTrue(gradle.contains("versionName = \"1.1.18\""))
         assertTrue(gradle.contains("minSdk = 26"))
         assertTrue(gradle.contains("targetSdk = 35"))
         assertEquals("com.couplediary.ourtwo", Regex("applicationId = \"([^\"]+)\"").find(gradle)!!.groupValues[1])

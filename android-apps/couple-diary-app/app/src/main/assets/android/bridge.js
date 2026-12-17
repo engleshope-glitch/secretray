@@ -1,5 +1,5 @@
 /*
- * 우리 둘 Android 브리지 (app v1.1.17)
+ * 우리 둘 Android 브리지 (app v1.1.18)
  *
  * 웹앱(index.html)은 손대지 않고 앱에서만 필요한 동작을 덧붙인다.
  * MainActivity 가 페이지 로드가 끝날 때마다 아래 파일을 그대로 실행한다.
@@ -841,7 +841,7 @@
     card.id = 'coupleDdayCard';
     card.innerHTML =
       '<h3>🎯 홈 화면 D-day 위젯</h3>' +
-      '<p class="sheet-sub">우리의 D-day 를 홈 화면에 크게 띄워요. 4×2 가 기본이고 키우면 2~3개까지 목록으로, <b>1×1</b> 까지 줄이면 제목과 숫자만 보여요. 누르면 <b>바로</b> 반영됩니다.</p>' +
+      '<p class="sheet-sub">우리의 D-day 를 홈 화면에 크게 띄워요. 4×2 가 기본이고 키우면 2~3개까지 목록으로, <b>1×1</b> 까지 줄이면 제목과 숫자만 보여요. 위젯 목록에서 <b>우리 둘 D-day 1×1</b> 을 고르면 처음부터 한 칸짜리로 놓을 수도 있어요(v1.1.18). 누르면 <b>바로</b> 반영됩니다.</p>' +
       ddayPreview() +
       wallpaperNote(ddayStyle) +
       '<p class="settings-note" style="margin:2px 0 4px"><b>표시할 D-day</b>' + (hasDday ? '' : ' · 아직 D-day가 없어요') + '</p>' +
@@ -856,9 +856,10 @@
       widgetStyleChoices('theme', THEMES, ddayStyle.theme, 'dday-style') +
       '<p class="settings-note" style="margin:10px 0 4px"><b>글자색</b></p>' +
       widgetStyleChoices('textColor', COLORS, ddayStyle.textColor, 'dday-style') +
-      '<p class="settings-note" style="margin-top:10px">위젯 추가 — 홈 화면을 길게 누르기 → <b>위젯</b> → <b>우리 둘 D-day</b>. ' +
+      '<p class="settings-note" style="margin-top:10px">위젯 추가 — 홈 화면을 길게 누르기 → <b>위젯</b> → <b>우리 둘 D-day</b>(또는 <b>우리 둘 D-day 1×1</b>). ' +
       '위젯을 <b>길게 눌러 설정</b>을 누르면 이 화면이 바로 열립니다. ' +
-      '누르면 앱 위 <b>우리의 D-DAY</b> 로, <b>↻</b> 는 서버 최신 내용과 맞춥니다.</p>';
+      '누르면 앱 위 <b>우리의 D-DAY</b> 로, <b>↻</b> 는 서버 최신 내용과 맞춥니다. ' +
+      '<b>그날부터</b> 세는 D-day 는 시작일을 1일째로 세요 — 시작일 당일 <b>D+1</b>, 100일은 시작일+99일입니다.</p>';
     // 월간 위젯 카드 **바로 아래**에 붙인다(설정 탭 맨 위 = 위젯 설정 두 장).
     var month = document.getElementById('coupleWidgetCard');
     if (month && month.parentNode === box) box.insertBefore(card, month.nextSibling);

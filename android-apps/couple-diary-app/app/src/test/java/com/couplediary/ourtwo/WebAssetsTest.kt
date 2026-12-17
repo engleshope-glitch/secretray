@@ -59,20 +59,20 @@ class WebAssetsTest {
     }
 
     /**
-     * 앱은 웹앱 **v1.1.14** 을 그대로 담는다 — 뒤로가기 한 겹씩(라이트박스 → 창 → 월별 폴더).
+     * 앱은 웹앱 **v1.1.15** 을 그대로 담는다 — D-day 시작일 포함(1일째 = D+1).
      *
      * 기준본(`deliverables/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
-     * 기준본이 아직 v1.1.14 를 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
-     * 내장본은 **고정된 v1.1.14 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     * 기준본이 아직 v1.1.15 를 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.15 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
      */
     @Test
-    fun `index_html 은 v1_1_14 기준본과 같은 파일이다`() {
+    fun `index_html 은 v1_1_15 기준본과 같은 파일이다`() {
         val mine = File(root(), "www/index.html")
         val hash = sha256(mine)
         val baseline = webAppDir()
         val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
         val baselineIsSame = baselineHtml != null &&
-            baselineHtml.readText().contains("var APP_VERSION = '1.1.14'")
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.15'")
         if (baselineIsSame) {
             assertEquals(
                 "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
@@ -81,8 +81,8 @@ class WebAssetsTest {
             )
         } else {
             assertEquals(
-                "내장 웹앱은 v1.1.14 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
-                "b326fc8e63cbf330798673b2eb16df28d23b73af76a94b415400fb25222741f4",
+                "내장 웹앱은 v1.1.15 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "74a4b1ee7c101f4067cc60c7e1f97e800cf34a7302b07569aa1fde63f2419bbb",
                 hash,
             )
         }
@@ -90,11 +90,11 @@ class WebAssetsTest {
 
     /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
     @Test
-    fun `sw_js 는 v1_1_14 캐시본이다`() {
+    fun `sw_js 는 v1_1_15 캐시본이다`() {
         val mine = File(root(), "www/sw.js")
         val js = mine.readText()
-        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.14'"))
-        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.13'"))
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.15'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.14'"))
         val baseline = webAppDir()
         val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
         if (baselineSw != null) {
@@ -119,12 +119,12 @@ class WebAssetsTest {
     }
 
     @Test
-    fun `웹앱은 v1_1_14 백업·검색·내보내기까지 담은 기준본이다`() {
+    fun `웹앱은 v1_1_15 D-day 시작일 포함까지 담은 기준본이다`() {
         val html = File(root(), "www/index.html").readText()
         assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
         assertTrue("couple_state 테이블", html.contains("couple_state"))
         assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
-        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.14'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
+        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.15'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
         assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
         assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
         assertTrue("변경 요약 이름", html.contains("changeSummary"))
@@ -210,6 +210,14 @@ class WebAssetsTest {
         assertTrue("오프라인 재시도 예약", html.contains("retryPushTimer = setTimeout(function () { push(); }, 8000)"))
         assertTrue("보조 글자색 대비 상향", html.contains("--muted:#76666d"))
         assertTrue("터치 영역 확대", html.contains("@media(pointer:coarse)"))
+        // v1.1.15 — D-day 시작일 포함: 시작일 당일 D+1(1일째), 100일 = 시작일 + 99일 · 그날 당일 D-DAY(D-0 제거)
+        assertTrue("시작일 포함 셈 함수", html.contains("function sinceCount"))
+        assertTrue("시작일을 1일째로", html.contains("시작일을 1일째"))
+        assertTrue("그날부터 선택지", html.contains("그날부터 (1일째부터)"))
+        assertTrue("그날 당일은 D-DAY", html.contains("info.days > 0 ? 'D-' : (info.days < 0 ? 'D+' : '')"))
+        assertTrue("sinceCount 를 코어에 내보냄", html.contains("sinceCount: sinceCount"))
+        // v1.1.15 — 윤년 2월 29일 매년 반복은 그해 마지막 날(위젯과 같은 규칙)
+        assertTrue("윤년 2월 29일 보정", html.contains("Math.min(d.getDate(), last)"))
     }
 
     @Test

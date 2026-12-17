@@ -82,6 +82,18 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+        <!-- v1.1.18 · 1×1 전용 D-day 위젯의 `설정` — 같은 D-day 위젯 카드로 간다. -->
+        <activity
+            android:name=".widget.DdayTinyWidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_dday_tiny_label"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <!-- 홈 화면 월간 달력 위젯 — 앱이 닫혀 있어도 앱 저장소의 자료 사본으로 그린다.
              날짜가 바뀌면(자정·시간대 변경) 앱을 열지 않아도 다시 그려 [오늘] 을 맞춘다.
@@ -118,6 +130,23 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/dday_widget_info" />
+        </receiver>
+        <!-- v1.1.18 · 홈 화면 **1×1 전용** D-day 위젯 — 런처 위젯 목록에 한 칸짜리로 따로 나온다.
+             한 칸에 제목 + 숫자만 그리므로 `↻` 버튼은 없고, 날이 바뀌거나 앱이 자료를 밀면 다시 그린다. -->
+        <receiver
+            android:name=".widget.DdayTinyWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_dday_tiny_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dday_tiny_widget_info" />
         </receiver>
     </application>
 

@@ -53,12 +53,17 @@ class WidgetDdayPlanTest {
     }
 
     @Test
-    fun `since 는 지난 날을 D+ 로 센다`() {
+    fun `since 는 시작일을 1일째로 세어 D+ 로 센다`() {
+        // v1.1.18 — 시작일이 1일째다. 2020-03-14 ~ 2026-12-07 은 2459일 지났으므로 2460일째.
         val info = WidgetDdayPlan.info("2020-03-14", "since", "none", today)!!
-        assertEquals("D+2459", info.label)
+        assertEquals("D+2460", info.label)
         // 웹앱과 같이 지난 날은 음수(정렬에서 뒤로).
         assertEquals(-2459L, info.days)
         assertEquals(DdayTone.PAST, info.tone)
+        // 시작일 당일 = D+1, 100일 = 시작일 + 99일.
+        assertEquals("D+1", WidgetDdayPlan.info("2026-12-07", "since", "none", today)!!.label)
+        assertEquals("D+100", WidgetDdayPlan.info("2026-08-30", "since", "none", today)!!.label)
+        assertEquals(DdayTone.TODAY, WidgetDdayPlan.info("2026-12-07", "since", "none", today)!!.tone)
     }
 
     @Test
@@ -88,7 +93,7 @@ class WidgetDdayPlanTest {
     fun `매년 반복인 since 는 그날 자체를 센다`() {
         val info = WidgetDdayPlan.info("2020-03-14", "since", "yearly", today)!!
         assertEquals("2020-03-14", info.target)
-        assertEquals("D+2459", info.label)
+        assertEquals("D+2460", info.label)
     }
 
     @Test

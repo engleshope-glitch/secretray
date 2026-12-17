@@ -32,6 +32,11 @@
     <!-- 홈 화면 D-day 위젯 -->
     <string name="widget_dday_label">우리 둘 D-day</string>
     <string name="widget_dday_description">우리가 함께 세는 D-day 를 홈 화면에서 봐요. 핀 고정한 D-day 부터 보여 주고, 키우면 2~3개가 목록으로 붙어요. 한 칸(1×1)까지 줄이면 제목과 숫자만 크게 보여요.</string>
+    <!-- v1.1.18 · 1×1 전용 D-day 위젯(런처 위젯 목록에 따로 나오는 한 칸짜리) -->
+    <string name="widget_dday_tiny_label">우리 둘 D-day 1×1</string>
+    <string name="widget_dday_tiny_description">한 칸(1×1)에 D-day 하나만 — 이름과 D-22 숫자를 크게 봐요. 누르면 앱의 우리의 D-DAY 로 갑니다.</string>
+    <string name="widget_dday_tiny_hint">앱을 열면 보여요</string>
+    <string name="widget_dday_tiny_empty">D-day 없음</string>
     <string name="widget_dday_header">우리의 D-DAY</string>
     <string name="widget_dday_empty">D-day를 추가해 보세요 💗</string>
     <string name="widget_dday_hint">앱을 열면 우리의 D-day가 여기 보여요</string>
