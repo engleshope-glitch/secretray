@@ -1,10 +1,10 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.0.0",
-  "exportedAt": "2026-12-17T02:40:00.000Z",
+  "exportedAt": "2026-12-17T02:45:00.000Z",
   "state": {
     "version": "1.0.0",
-    "updatedAt": "2026-12-17T02:40:00.000Z",
+    "updatedAt": "2026-12-17T02:45:00.000Z",
     "incomes": [
       {
         "id": "inc-20261214-ovay-signup",
@@ -773,6 +773,20 @@
         "incomeId": "",
         "createdAt": "2026-12-17T02:40:00.000Z",
         "updatedAt": "2026-12-17T02:40:00.000Z"
+      },
+      {
+        "id": "gw-20261217-sh",
+        "event": "SH 청렴일보 도전! 시민 팩트체커 퀴즈",
+        "prize": "메가커피 카페라떼 기프티콘 (100명)",
+        "value": 4500,
+        "deadline": "2026-12-24",
+        "announceDate": "",
+        "link": "https://form.naver.com/response/IMG7wP92VsG",
+        "status": "응모완료",
+        "memo": "제출 완료(\"답변이 제출되었습니다\"). 3문항 정답 제출(통합인증·모바일 청렴 클린콜·퇴직자 윤리적 행동지침), 네이버 폼, 로그인 불필요",
+        "incomeId": "",
+        "createdAt": "2026-12-17T02:45:00.000Z",
+        "updatedAt": "2026-12-17T02:45:00.000Z"
       }
     ],
     "panels": [],
