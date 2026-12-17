@@ -74,4 +74,35 @@ class ArrivalFormatTest {
         assertTrue(!ArrivalFormat.isImmediate("당착 후 연락"))
         assertTrue(!ArrivalFormat.isImmediate("12/08(화) 오전 7시 30분"))
     }
+
+    @Test
+    fun `빠른 날짜는 오늘 내일 모레 셋이다`() {
+        val today = LocalDate.of(2026, 12, 17)
+        val quick = ArrivalFormat.quickDates(today)
+        assertEquals(listOf("오늘", "내일", "모레"), quick.map { it.label })
+        assertEquals(
+            listOf(
+                LocalDate.of(2026, 12, 17),
+                LocalDate.of(2026, 12, 18),
+                LocalDate.of(2026, 12, 19),
+            ),
+            quick.map { it.date },
+        )
+    }
+
+    @Test
+    fun `빠른 날짜 칩에는 요일이 붙는다`() {
+        val quick = ArrivalFormat.quickDates(LocalDate.of(2026, 12, 17))
+        assertEquals("오늘(목)", ArrivalFormat.quickDateLabel(quick[0]))
+        assertEquals("내일(금)", ArrivalFormat.quickDateLabel(quick[1]))
+        assertEquals("모레(토)", ArrivalFormat.quickDateLabel(quick[2]))
+    }
+
+    @Test
+    fun `빠른 날짜는 달과 해를 넘어간다`() {
+        val quick = ArrivalFormat.quickDates(LocalDate.of(2026, 12, 31))
+        assertEquals(LocalDate.of(2027, 1, 1), quick[1].date)
+        assertEquals(LocalDate.of(2027, 1, 2), quick[2].date)
+        assertEquals("01/01(금)", ArrivalFormat.formatDateLabel(quick[1].date))
+    }
 }

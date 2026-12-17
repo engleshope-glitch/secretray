@@ -3,6 +3,7 @@ package com.daedong.dispatchsms.ui
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.daedong.dispatchsms.BuildConfig
+import com.daedong.dispatchsms.core.BackupReminder
 import com.daedong.dispatchsms.core.ImportResult
 import com.daedong.dispatchsms.core.Placeholders
 import com.daedong.dispatchsms.core.Template
@@ -203,6 +205,53 @@ fun ManageScreen(vm: DispatchViewModel, onMessage: (String) -> Unit) {
                     if (last > 0L) "마지막 내보내기: ${backupTime(last)}" else "아직 내보낸 적이 없습니다.",
                 )
                 HintText("불러오면 지금 데이터가 모두 바뀝니다. 필요하면 먼저 내보내 두세요.")
+
+                val reminder = BackupReminder.message(last, data.history.size)
+                if (reminder != null) {
+                    Text(
+                        text = reminder,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .background(
+                                MaterialTheme.colorScheme.tertiaryContainer,
+                                RoundedCornerShape(10.dp),
+                            )
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
+                }
+
+                // 불러오기 직전 데이터를 남겨 둔 경우, 한 번은 되돌릴 수 있게 합니다.
+                val snapshotAt = vm.importSnapshotAt
+                if (snapshotAt > 0L) {
+                    HintText("불러오기 전 데이터를 남겨 두었습니다: ${backupTime(snapshotAt)}")
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = { vm.discardImportSnapshot(); onMessage("되돌릴 사본을 지웠습니다.") }) {
+                            Text("사본 지우기")
+                        }
+                        TextButton(
+                            onClick = {
+                                confirmRequest = ConfirmRequest(
+                                    title = "불러오기 되돌리기",
+                                    text = "지금 데이터를 ${backupTime(snapshotAt)} 상태로 되돌립니다. 불러온 내용은 사라집니다.",
+                                    confirmLabel = "되돌리기",
+                                ) {
+                                    if (vm.undoImport()) {
+                                        onMessage("불러오기 전 데이터로 되돌렸습니다.")
+                                    } else {
+                                        onMessage("되돌릴 사본이 없습니다.")
+                                    }
+                                }
+                            },
+                        ) { Text("되돌리기") }
+                    }
+                }
             }
         }
 
@@ -251,25 +300,65 @@ fun ManageScreen(vm: DispatchViewModel, onMessage: (String) -> Unit) {
     }
 
     pendingImport?.let { text ->
-        AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text("백업 불러오기") },
-            text = { Text("지금 데이터(연락처·템플릿·양식·내역)를 파일 내용으로 모두 바꿉니다. 계속할까요?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingImport = null
-                        when (val result = vm.importJson(text)) {
-                            is ImportResult.Success -> onMessage(
-                                "백업을 불러왔습니다. 연락처 ${result.data.contacts.size}건 · 내역 ${result.data.history.size}건",
+        // 파일을 먼저 읽어 보고, 무엇이 들어 있는지 보여 준 뒤 바꿉니다.
+        val preview = remember(text) { vm.previewImport(text) }
+        when (preview) {
+            is ImportResult.Success -> {
+                val incoming = preview.data
+                AlertDialog(
+                    onDismissRequest = { pendingImport = null },
+                    title = { Text("백업 불러오기") },
+                    text = {
+                        Column {
+                            Text("이 파일: 내역 ${incoming.history.size}건 · 연락처 ${incoming.contacts.size}건 · 양식 ${incoming.templates.size}개")
+                            if (preview.exportedAt > 0L) {
+                                Text(
+                                    text = "내보낸 시각: ${backupTime(preview.exportedAt)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                            Text(
+                                text = "지금 데이터(내역 ${data.history.size}건 · 연락처 ${data.contacts.size}건)가 이 내용으로 바뀝니다. 직전 데이터는 되돌릴 수 있게 남겨 둡니다.",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 8.dp),
                             )
-                            is ImportResult.Failure -> onMessage(result.reason)
                         }
                     },
-                ) { Text("불러오기") }
-            },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("취소") } },
-        )
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingImport = null
+                                when (val result = vm.importJson(text)) {
+                                    is ImportResult.Success -> onMessage(
+                                        "백업을 불러왔습니다. 내역 ${result.data.history.size}건 · 연락처 ${result.data.contacts.size}건",
+                                    )
+                                    is ImportResult.Failure -> onMessage(result.reason)
+                                }
+                            },
+                        ) { Text("불러오기") }
+                    },
+                    dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("취소") } },
+                )
+            }
+            is ImportResult.Failure -> {
+                AlertDialog(
+                    onDismissRequest = { pendingImport = null },
+                    title = { Text("백업 파일을 읽지 못했습니다") },
+                    text = {
+                        Column {
+                            Text(preview.reason)
+                            Text(
+                                text = "지금 데이터는 그대로입니다. 배차문자에서 내보낸 JSON 파일인지 확인해 주세요.",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { pendingImport = null }) { Text("확인") } },
+                )
+            }
+        }
     }
 
     confirmRequest?.let { request ->

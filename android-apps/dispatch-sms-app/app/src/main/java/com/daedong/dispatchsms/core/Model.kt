@@ -198,19 +198,72 @@ object HistoryOps {
         return list.take(MAX_ENTRIES)
     }
 
-    /** 주소·차량·담당자 이름·전화번호·본문에서 검색합니다. */
+    /**
+     * 주소·차량·물건·담당자 이름·전화번호·본문에서 검색합니다.
+     * 검색어를 자음으로만 적으면 초성으로도 찾습니다(`ㅇㅅ` → `안산`).
+     */
     fun search(history: List<HistoryEntry>, query: String): List<HistoryEntry> {
         val q = query.trim()
         if (q.isEmpty()) return history
         val digits = q.filter { it.isDigit() }
         return history.filter { entry ->
-            entry.address.contains(q, ignoreCase = true) ||
-                entry.vehicle.contains(q, ignoreCase = true) ||
-                entry.cargo.contains(q, ignoreCase = true) ||
-                entry.contactName.contains(q, ignoreCase = true) ||
+            Hangul.matches(entry.address, q) ||
+                Hangul.matches(entry.vehicle, q) ||
+                Hangul.matches(entry.cargo, q) ||
+                Hangul.matches(entry.contactName, q) ||
                 (digits.isNotEmpty() && entry.contactPhone.filter { it.isDigit() }.contains(digits)) ||
-                entry.message.contains(q, ignoreCase = true)
+                Hangul.matches(entry.message, q)
         }
+    }
+
+    /**
+     * 검색어와 월(月)을 함께 걸러 냅니다.
+     * [monthKey] 가 빈 글자면 모든 달을 봅니다.
+     */
+    fun filter(
+        history: List<HistoryEntry>,
+        query: String,
+        monthKey: String,
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): List<HistoryEntry> {
+        val byMonth = if (monthKey.isBlank()) {
+            history
+        } else {
+            history.filter { monthOf(it.createdAt, zone) == monthKey }
+        }
+        return search(byMonth, query)
+    }
+
+    /** 내역 한 건이 만들어진 달을 `2026-12` 모양으로. */
+    fun monthOf(createdAt: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+        if (createdAt <= 0L) return ""
+        val date = java.time.Instant.ofEpochMilli(createdAt).atZone(zone).toLocalDate()
+        return String.format(java.util.Locale.KOREA, "%04d-%02d", date.year, date.monthValue)
+    }
+
+    /** 내역에 있는 달 목록(최신 달부터)과 그 달의 건수. */
+    fun months(
+        history: List<HistoryEntry>,
+        today: java.time.LocalDate = java.time.LocalDate.now(),
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): List<MonthBucket> {
+        val counts = LinkedHashMap<String, Int>()
+        for (entry in history) {
+            val key = monthOf(entry.createdAt, zone)
+            if (key.isEmpty()) continue
+            counts[key] = (counts[key] ?: 0) + 1
+        }
+        return counts.entries
+            .sortedByDescending { it.key }
+            .map { (key, count) -> MonthBucket(key, monthLabel(key, today), count) }
+    }
+
+    /** `2026-12` → 올해면 `12월`, 다른 해면 `2025년 12월`. */
+    fun monthLabel(key: String, today: java.time.LocalDate = java.time.LocalDate.now()): String {
+        val parts = key.split('-', limit = 2)
+        val year = parts.getOrNull(0)?.toIntOrNull() ?: return key
+        val month = parts.getOrNull(1)?.toIntOrNull() ?: return key
+        return if (year == today.year) "${month}월" else "${year}년 ${month}월"
     }
 
     fun formOf(entry: HistoryEntry): DispatchForm = DispatchForm(
@@ -239,6 +292,9 @@ object HistoryOps {
         return out.toList()
     }
 }
+
+/** 내역 한 달 묶음. [key] 는 `2026-12`, [label] 은 화면에 보이는 이름. */
+data class MonthBucket(val key: String, val label: String, val count: Int)
 
 /** 자주 쓰는 값 템플릿 묶음(작성 화면 각 입력칸의 `선택` 목록). */
 enum class ChipKind(val title: String) {

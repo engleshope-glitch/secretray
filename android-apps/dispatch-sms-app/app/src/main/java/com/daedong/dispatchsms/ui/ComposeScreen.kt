@@ -2,8 +2,6 @@ package com.daedong.dispatchsms.ui
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -302,7 +300,7 @@ fun ComposeScreen(vm: DispatchViewModel, onMessage: (String) -> Unit) {
         ActionBar(
             onCopy = {
                 val message = vm.recordEntry()
-                copyToClipboard(context, message)
+                copyDispatchToClipboard(context, message)
                 onMessage("문자를 복사했습니다. 내역에도 남겼습니다.")
             },
             onSave = {
@@ -377,8 +375,33 @@ private fun ArrivalSection(
     val afternoon = form.arrivalHour >= 12
     val picked = ArrivalFormat.format(date, form.arrivalHour, form.arrivalMinute)
     val immediate = ArrivalFormat.isImmediate(form.arrivalText)
+    val quickDates = ArrivalFormat.quickDates()
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // 대부분 내일 배차라, 달력을 열지 않고 오늘·내일·모레를 바로 고를 수 있게 합니다.
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for (item in quickDates) {
+            FilterChip(
+                selected = form.arrivalDate == item.date.toString(),
+                onClick = {
+                    onEdit { it.copy(arrivalDate = item.date.toString(), arrivalText = "") }
+                },
+                label = { Text(ArrivalFormat.quickDateLabel(item), maxLines = 1) },
+                shape = RoundedCornerShape(10.dp),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            )
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         OutlinedButton(onClick = onPickDate, shape = RoundedCornerShape(12.dp)) {
             Icon(
                 Icons.Filled.DateRange,
@@ -517,19 +540,19 @@ private fun ActionBar(onCopy: () -> Unit, onSave: () -> Unit, onSend: () -> Unit
         ) {
             OutlinedButton(
                 onClick = onCopy,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(horizontal = 6.dp),
             ) { Text("복사") }
             OutlinedButton(
                 onClick = onSave,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(horizontal = 6.dp),
             ) { Text("저장") }
             Button(
                 onClick = onSend,
-                modifier = Modifier.weight(1.7f),
+                modifier = Modifier.weight(1.7f).height(48.dp),
                 shape = RoundedCornerShape(12.dp),
             ) {
                 Icon(
@@ -568,11 +591,6 @@ fun DatePickerModal(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDat
     ) {
         DatePicker(state = state, showModeToggle = false)
     }
-}
-
-private fun copyToClipboard(context: Context, text: String) {
-    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("배차문자", text))
 }
 
 /** 문자 앱에 본문을 채워 엽니다. 보내기는 사용자가 문자 앱에서 직접 누릅니다. */

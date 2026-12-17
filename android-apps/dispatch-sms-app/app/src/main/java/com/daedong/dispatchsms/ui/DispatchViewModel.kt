@@ -2,6 +2,7 @@ package com.daedong.dispatchsms.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -19,6 +20,7 @@ import com.daedong.dispatchsms.core.HistoryEntry
 import com.daedong.dispatchsms.core.HistoryOps
 import com.daedong.dispatchsms.core.Ids
 import com.daedong.dispatchsms.core.ImportResult
+import com.daedong.dispatchsms.core.MonthBucket
 import com.daedong.dispatchsms.core.Recipient
 import com.daedong.dispatchsms.core.StoreJson
 import com.daedong.dispatchsms.core.Template
@@ -46,6 +48,14 @@ class DispatchViewModel(private val store: DispatchStore) : ViewModel() {
     var query by mutableStateOf("")
         private set
 
+    /** 내역 월 필터(`2026-12`). 빈 글자면 모든 달을 봅니다. */
+    var monthFilter by mutableStateOf("")
+        private set
+
+    /** 불러오기 직전에 남겨 둔 사본의 시각. 0 이면 되돌릴 것이 없습니다. */
+    var importSnapshotAt by mutableLongStateOf(store.preImport()?.second ?: 0L)
+        private set
+
     private var saveSeq = 0L
 
     val activeTemplate: Template?
@@ -55,7 +65,11 @@ class DispatchViewModel(private val store: DispatchStore) : ViewModel() {
         get() = TemplateRenderer.render(activeTemplate, form)
 
     val filteredHistory: List<HistoryEntry>
-        get() = HistoryOps.search(data.history, query)
+        get() = HistoryOps.filter(data.history, query, monthFilter)
+
+    /** 내역에 있는 달 목록(최신 달부터)과 건수. */
+    val historyMonths: List<MonthBucket>
+        get() = HistoryOps.months(data.history)
 
     /** 저장한 주소와 최근 쓴 주소, 연락처의 기본 도착지를 모은 선택 목록. */
     val recentAddresses: List<String>
@@ -181,11 +195,21 @@ class DispatchViewModel(private val store: DispatchStore) : ViewModel() {
         query = text
     }
 
+    fun selectMonth(key: String) {
+        monthFilter = key
+    }
+
     fun deleteHistory(id: String) {
-        commit(data.copy(history = data.history.filterNot { it.id == id }))
+        val remaining = data.history.filterNot { it.id == id }
+        // 그 달의 마지막 건을 지우면 달 칩이 사라지므로 필터도 함께 풉니다.
+        if (monthFilter.isNotBlank() && HistoryOps.months(remaining).none { it.key == monthFilter }) {
+            monthFilter = ""
+        }
+        commit(data.copy(history = remaining))
     }
 
     fun clearHistory() {
+        monthFilter = ""
         commit(data.copy(history = emptyList()))
     }
 
@@ -304,15 +328,44 @@ class DispatchViewModel(private val store: DispatchStore) : ViewModel() {
         commit(data.copy(settings = data.settings.copy(lastBackupAt = System.currentTimeMillis())))
     }
 
+    /** 파일을 읽어 보기만 합니다(불러오기 전 미리보기). 지금 데이터는 바꾸지 않습니다. */
+    fun previewImport(text: String): ImportResult = StoreJson.decode(text)
+
+    /**
+     * 백업 파일로 지금 데이터를 바꿉니다.
+     * 바꾸기 직전 데이터를 사본으로 남겨 두어 [undoImport] 로 되돌릴 수 있습니다.
+     */
     fun importJson(text: String): ImportResult {
         val result = StoreJson.decode(text)
         if (result is ImportResult.Success) {
+            store.savePreImport(data)
             data = result.data
             form = initialForm(result.data)
-            tabIndex = 0
+            monthFilter = ""
+            query = ""
+            importSnapshotAt = store.preImport()?.second ?: System.currentTimeMillis()
             persist()
         }
         return result
+    }
+
+    /** 불러오기 직전 데이터로 되돌립니다. 사본이 없으면 false. */
+    fun undoImport(): Boolean {
+        val snapshot = store.preImport() ?: return false
+        data = snapshot.first
+        form = initialForm(data)
+        monthFilter = ""
+        query = ""
+        importSnapshotAt = 0L
+        persist()
+        store.clearPreImport()
+        return true
+    }
+
+    /** 남겨 둔 사본을 지웁니다(이제 되돌릴 수 없음). */
+    fun discardImportSnapshot() {
+        store.clearPreImport()
+        importSnapshotAt = 0L
     }
 
     private fun initialForm(data: AppData): DispatchForm {

@@ -66,4 +66,20 @@ object ArrivalFormat {
     /** 직접 적은 도착시간이 그 `당착` 인지. */
     fun isImmediate(arrivalText: String): Boolean =
         arrivalText.trim() == Defaults.ARRIVAL_IMMEDIATE
+
+    /** 빠른 날짜 선택 한 칸. [label] 은 `오늘`·`내일`·`모레`. */
+    data class QuickDate(val label: String, val date: LocalDate)
+
+    /**
+     * 도착시간 카드 위에 놓는 빠른 날짜(오늘·내일·모레).
+     * 대부분 내일 배차라, 달력을 열지 않고 한 번에 고를 수 있게 합니다.
+     */
+    fun quickDates(today: LocalDate = LocalDate.now()): List<QuickDate> = listOf(
+        QuickDate("오늘", today),
+        QuickDate("내일", today.plusDays(1)),
+        QuickDate("모레", today.plusDays(2)),
+    )
+
+    /** 빠른 날짜 칩에 보이는 글자: `내일(목)`. */
+    fun quickDateLabel(item: QuickDate): String = "${item.label}(${weekdayKo(item.date)})"
 }

@@ -8,15 +8,24 @@ plugins {
 }
 
 // 릴리스 서명 정보는 keystore.properties 에 둡니다(배포 폴더에만 보관).
-// 파일이 없으면 서명 없이 빌드되어 app-release-unsigned.apk 가 만들어집니다.
+// 비밀번호는 환경변수로 넘길 수도 있습니다(빌드 로그·파일·커밋에 남기지 않기 위해).
+//   DISPATCH_SMS_KEYSTORE   키스토어 파일 경로
+//   DISPATCH_SMS_KEY_ALIAS  키 alias(기본 dispatchsms)
+//   KEYSTORE_PASSWORD_DISPATCH_SMS  store/key 비밀번호
+// 파일이 없고 환경변수도 없으면 서명 없이 빌드되어 app-release-unsigned.apk 가 만들어집니다.
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null
+
+fun secret(envName: String, propertyName: String): String? =
+    System.getenv(envName) ?: keystoreProperties.getProperty(propertyName)
+
+val keystorePath: String? = System.getenv("DISPATCH_SMS_KEYSTORE")
+    ?: keystoreProperties.getProperty("storeFile")
+val hasReleaseSigning = keystorePath != null
 
 android {
     namespace = "com.daedong.dispatchsms"
@@ -26,8 +35,8 @@ android {
         applicationId = "com.daedong.dispatchsms"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -36,10 +45,12 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(keystorePath!!)
+                storePassword = secret("KEYSTORE_PASSWORD_DISPATCH_SMS", "storePassword")
+                keyAlias = System.getenv("DISPATCH_SMS_KEY_ALIAS")
+                    ?: keystoreProperties.getProperty("keyAlias")
+                    ?: "dispatchsms"
+                keyPassword = secret("KEYSTORE_PASSWORD_DISPATCH_SMS", "keyPassword")
                 enableV1Signing = true
                 enableV2Signing = true
             }

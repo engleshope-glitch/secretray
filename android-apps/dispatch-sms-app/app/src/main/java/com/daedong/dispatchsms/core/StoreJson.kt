@@ -7,7 +7,8 @@ import java.time.LocalDate
 
 /** JSON 불러오기 결과. */
 sealed interface ImportResult {
-    data class Success(val data: AppData) : ImportResult
+    /** [exportedAt] 은 파일을 내보낸 시각(없으면 0). 미리보기에 씁니다. */
+    data class Success(val data: AppData, val exportedAt: Long = 0L) : ImportResult
     data class Failure(val reason: String) : ImportResult
 }
 
@@ -39,7 +40,7 @@ object StoreJson {
         val root = try {
             Json.parse(text)
         } catch (e: JsonParseException) {
-            return ImportResult.Failure("JSON 형식이 아닙니다.")
+            return ImportResult.Failure(parseFailure(text, e))
         }
         val obj = root as? JsonValue.Obj ?: return ImportResult.Failure("JSON 최상위가 객체가 아닙니다.")
         val app = obj.string("app")
@@ -48,10 +49,34 @@ object StoreJson {
         val data = try {
             decodeData(dataObj)
         } catch (e: JsonParseException) {
-            return ImportResult.Failure("데이터를 읽지 못했습니다.")
+            return ImportResult.Failure("데이터를 읽지 못했습니다. ${e.message ?: ""}".trim())
         }
-        return ImportResult.Success(normalize(data))
+        return ImportResult.Success(normalize(data), long(obj, "exportedAt"))
     }
+
+    /**
+     * 형식이 깨진 파일을 골랐을 때, 어느 줄이 문제인지 알려 줍니다.
+     * 파서가 알려 주는 글자 위치를 줄·칸으로 바꿔 넣습니다.
+     */
+    private fun parseFailure(text: String, e: JsonParseException): String {
+        val pos = POSITION.find(e.message ?: "")?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: return "JSON 형식이 아닙니다. 배차문자에서 내보낸 파일인지 확인해 주세요."
+        val safe = pos.coerceIn(0, text.length)
+        var line = 1
+        var column = 1
+        for (index in 0 until safe) {
+            if (text[index] == '\n') {
+                line++
+                column = 1
+            } else {
+                column++
+            }
+        }
+        return "JSON 형식이 아닙니다. ${line}번째 줄 ${column}번째 글자 부근이 잘못되었습니다."
+    }
+
+    /** 파서 메시지 끝의 `(12)` 같은 위치 표기. */
+    private val POSITION = Regex("\\((\\d+)\\)")
 
     /** 파일 이름에 쓸 오늘 날짜. */
     fun backupFileName(today: LocalDate = LocalDate.now()): String =

@@ -16,6 +16,9 @@ class DispatchStore(private val context: Context) {
 
     private val file = File(context.filesDir, FILE_NAME)
 
+    /** 불러오기(복원) 직전 데이터를 잠시 남겨 두는 파일. 되돌리기에만 씁니다. */
+    private val preImportFile = File(context.filesDir, PRE_IMPORT_FILE_NAME)
+
     @Volatile
     private var savedSeq = 0L
 
@@ -53,7 +56,39 @@ class DispatchStore(private val context: Context) {
         }
     }
 
+    /**
+     * 지금 데이터를 `불러오기 직전` 사본으로 남깁니다.
+     * 백업 파일을 잘못 골라도 되돌릴 수 있게 하기 위한 것입니다(앱 안에만 보관).
+     */
+    fun savePreImport(data: AppData, at: Long = System.currentTimeMillis()) {
+        try {
+            preImportFile.writeText(StoreJson.encode(data, exportedAt = at))
+        } catch (e: IOException) {
+            // 사본을 못 남겨도 불러오기 자체를 막지는 않습니다.
+        }
+    }
+
+    /** 불러오기 직전 사본과 그 시각. 없으면 null. */
+    fun preImport(): Pair<AppData, Long>? {
+        if (!preImportFile.exists()) return null
+        val text = try {
+            preImportFile.readText()
+        } catch (e: IOException) {
+            return null
+        }
+        return when (val result = StoreJson.decode(text)) {
+            is ImportResult.Success -> result.data to result.exportedAt
+            is ImportResult.Failure -> null
+        }
+    }
+
+    /** 남겨 둔 사본을 지웁니다(되돌리기를 마쳤거나 사용자가 지울 때). */
+    fun clearPreImport() {
+        runCatching { preImportFile.delete() }
+    }
+
     companion object {
         const val FILE_NAME = "dispatch_state.json"
+        const val PRE_IMPORT_FILE_NAME = "dispatch_state.before-import.json"
     }
 }

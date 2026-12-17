@@ -153,6 +153,38 @@ class StoreJsonTest {
     }
 
     @Test
+    fun `내보낸 시각을 함께 돌려준다`() {
+        val result = StoreJson.decode(StoreJson.encode(sampleData(), exportedAt = 987654321L))
+        assertEquals(987654321L, (result as ImportResult.Success).exportedAt)
+    }
+
+    @Test
+    fun `내보낸 시각이 없는 파일은 0 이다`() {
+        val result = StoreJson.decode("""{"app":"dispatch-sms","data":{}}""")
+        assertEquals(0L, (result as ImportResult.Success).exportedAt)
+    }
+
+    @Test
+    fun `형식이 깨지면 어느 줄이 문제인지 알려 준다`() {
+        val text = "{\n  \"data\": {\n    \"vehicles\": [1, x]\n  }\n}"
+        val failure = StoreJson.decode(text) as ImportResult.Failure
+        assertTrue(failure.reason.contains("3번째 줄"))
+        assertTrue(failure.reason.contains("JSON 형식이 아닙니다"))
+    }
+
+    @Test
+    fun `위치를 모르면 일반 안내를 한다`() {
+        val failure = StoreJson.decode("{\"a\":") as ImportResult.Failure
+        assertTrue(failure.reason.contains("JSON 형식이 아닙니다"))
+    }
+
+    @Test
+    fun `다른 앱 백업은 이유를 알려 준다`() {
+        val failure = StoreJson.decode("""{"app":"memo-manager","data":{}}""") as ImportResult.Failure
+        assertTrue(failure.reason.contains("배차문자 백업 파일이 아닙니다"))
+    }
+
+    @Test
     fun `줄바꿈과 따옴표가 있는 본문도 그대로 보존된다`() {
         val message = "안녕하십니까\n\"따옴표\" · 역슬래시 \\ · 탭\t끝"
         val data = sampleData().copy(

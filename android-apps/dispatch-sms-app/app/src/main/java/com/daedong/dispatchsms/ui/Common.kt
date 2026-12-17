@@ -1,5 +1,10 @@
 package com.daedong.dispatchsms.ui
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -269,7 +274,7 @@ fun HintText(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** 작은 아이콘 버튼(수정·삭제). */
+/** 작은 아이콘 버튼(수정·삭제). 현장에서 장갑 낀 손으로도 눌리도록 터치 영역을 44dp 로 둡니다. */
 @Composable
 fun SmallIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -278,7 +283,26 @@ fun SmallIconButton(
     modifier: Modifier = Modifier,
     tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    androidx.compose.material3.IconButton(onClick = onClick, modifier = modifier.width(36.dp)) {
+    androidx.compose.material3.IconButton(onClick = onClick, modifier = modifier.width(44.dp)) {
         Icon(icon, contentDescription = contentDescription, tint = tint)
+    }
+}
+
+/** 완성된 문자를 클립보드에 넣습니다. */
+fun copyDispatchToClipboard(context: Context, text: String) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText("배차문자", text))
+}
+
+/** 완성된 문자를 다른 앱(카카오톡·메모 등)으로 넘깁니다. */
+fun shareDispatchText(context: Context, text: String, onMessage: (String) -> Unit) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    try {
+        context.startActivity(Intent.createChooser(intent, "문자 공유"))
+    } catch (e: ActivityNotFoundException) {
+        onMessage("공유할 앱을 찾지 못했습니다. '복사'를 눌러 붙여넣어 주세요.")
     }
 }
