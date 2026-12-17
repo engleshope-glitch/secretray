@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -84,6 +86,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.todomanager.todo.R
 import com.todomanager.todo.core.Categories
 import com.todomanager.todo.core.DueFormat
+import com.todomanager.todo.core.PeriodPick
 import com.todomanager.todo.core.TodoPeriod
 import com.todomanager.todo.core.DueTone
 import com.todomanager.todo.core.Todo
@@ -98,6 +101,9 @@ import com.todomanager.todo.core.TodoSort
 import com.todomanager.todo.core.Todos
 import com.todomanager.todo.data.SyncState
 import com.todomanager.todo.data.SyncStatus
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -178,11 +184,13 @@ private fun TodoScreen(
     val sort by viewModel.sort.collectAsStateWithLifecycle()
 
     var input by rememberSaveable { mutableStateOf("") }
-    // 새 할 일에 붙일 마감 — 화면을 돌려도 남도록 짧은 문자열로 기억한다(빈 문자열 = 마감 없음).
+    // 새 할 일의 기간 — 화면을 돌려도 남도록 짧은 문자열로 기억한다(빈 문자열 = 없음).
     var quickDueWire by rememberSaveable { mutableStateOf("") }
     var quickDueOpen by rememberSaveable { mutableStateOf(false) }
+    /* v1.0.14: 종료일의 시간·반복·알림 고르기 — 날짜와 따로 연다 */
+    var quickDueExtraOpen by rememberSaveable { mutableStateOf(false) }
     val quickDue = remember(quickDueWire) { TodoDue.ofWire(quickDueWire) }
-    /* v1.0.13: 새 할 일의 시작일 — 빈 문자열이면 시작일 없음(기본) */
+    /* v1.0.14: 새 할 일의 시작일 — 빈 문자열이면 시작일 없음(기본) */
     var quickStartWire by rememberSaveable { mutableStateOf("") }
     var quickStartOpen by rememberSaveable { mutableStateOf(false) }
     val quickStart = remember(quickStartWire) { TodoPeriod.parseStart(quickStartWire) }
@@ -228,6 +236,10 @@ private fun TodoScreen(
             nowMillis = System.currentTimeMillis()
             delay(60_000)
         }
+    }
+    /* 체크박스로 시작일·종료일을 켜면 '오늘'이 된다 — 그 오늘도 nowMillis 와 함께 움직인다 */
+    val today = remember(nowMillis) {
+        Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
     }
     val doneList = remember(visible) { visible.filter { it.done } }
     val remainingCount = remember(sections) { sections.sumOf { it.todos.size } }
@@ -339,9 +351,24 @@ private fun TodoScreen(
                     onPinnedChange = viewModel::setAddPinned,
                     due = quickDue,
                     startDate = quickStart,
-                    nowMillis = nowMillis,
-                    onPickDue = { quickDueOpen = true },
-                    onPickStart = { quickStartOpen = true },
+                    today = today,
+                    /* 체크 = 오늘로 정하기, 해제 = 그 날짜 지우기 (규칙은 core.PeriodPick) */
+                    onToggleStart = { on ->
+                        quickStartWire = PeriodPick.startOnToggle(on, quickStart, today)?.toString() ?: ""
+                    },
+                    onPickStart = {
+                        if (quickStart == null) quickStartWire = today.toString()
+                        quickStartOpen = true
+                    },
+                    onToggleDue = { on ->
+                        val next = PeriodPick.dueOnToggle(on, quickDue, today)
+                        quickDueWire = next?.wire() ?: ""
+                    },
+                    onPickDue = {
+                        quickDueWire = PeriodPick.dueOnPick(quickDue, quickDue?.date ?: today).wire()
+                        quickDueOpen = true
+                    },
+                    onEditDueExtra = { quickDueExtraOpen = true },
                     onSubmit = ::submit,
                 )
             }
@@ -523,31 +550,48 @@ private fun TodoScreen(
             )
         }
 
-        // 빠른 입력의 마감 고르기 — 새 할 일에 날짜·시간·반복·알림을 붙인다.
+        // 빠른 입력의 기간 — 날짜는 시작일·종료일이 **같은 달력**에서 고르고,
+        // 종료일의 시간·반복·알림만 따로 연다.
         if (quickDueOpen) {
-            DuePickerDialog(
-                initial = quickDue,
-                nowMillis = nowMillis,
+            TodoDateDialog(
+                title = "종료일",
+                initial = quickDue?.date ?: today,
+                today = today,
                 onDismiss = { quickDueOpen = false },
                 onConfirm = { picked ->
-                    quickDueWire = picked?.wire() ?: ""
+                    quickDueWire = PeriodPick.dueOnPick(quickDue, picked).wire()
                     quickDueOpen = false
                 },
             )
         }
 
-        // v1.0.13: 빠른 입력의 시작일 고르기 — 날짜 하나만 고른다.
         if (quickStartOpen) {
-            PickDateDialog(
-                initial = quickStart,
+            TodoDateDialog(
                 title = "시작일",
+                initial = quickStart ?: today,
+                today = today,
                 onDismiss = { quickStartOpen = false },
                 onConfirm = { picked ->
                     quickStartWire = picked.toString()
                     quickStartOpen = false
                 },
-                onClear = { quickStartWire = "" },
             )
+        }
+
+        if (quickDueExtraOpen) {
+            val current = quickDue
+            if (current != null) {
+                DueExtraDialog(
+                    date = current.date,
+                    initial = current,
+                    nowMillis = nowMillis,
+                    onDismiss = { quickDueExtraOpen = false },
+                    onConfirm = { picked ->
+                        quickDueWire = picked.wire()
+                        quickDueExtraOpen = false
+                    },
+                )
+            }
         }
     }
 }
@@ -1030,7 +1074,7 @@ private fun ManageTabPill(onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun QuickAdd(
     text: String,
@@ -1041,10 +1085,13 @@ private fun QuickAdd(
     pinned: Boolean,
     onPinnedChange: (Boolean) -> Unit,
     due: TodoDue?,
-    startDate: java.time.LocalDate?,
-    nowMillis: Long,
-    onPickDue: () -> Unit,
+    startDate: LocalDate?,
+    today: LocalDate,
+    onToggleStart: (Boolean) -> Unit,
     onPickStart: () -> Unit,
+    onToggleDue: (Boolean) -> Unit,
+    onPickDue: () -> Unit,
+    onEditDueExtra: () -> Unit,
     onSubmit: () -> Unit,
 ) {
     Surface(
@@ -1093,12 +1140,6 @@ private fun QuickAdd(
                     item(key = "add_pin") {
                         PinFilterChip(pinned) { onPinnedChange(!pinned) }
                     }
-                    item(key = "add_start") {
-                        PeriodFilterChip(start = startDate, onClick = onPickStart)
-                    }
-                    item(key = "add_due") {
-                        DueFilterChip(due = due, nowMillis = nowMillis, onClick = onPickDue)
-                    }
                 }
                 Spacer(Modifier.width(6.dp))
                 Button(
@@ -1112,6 +1153,33 @@ private fun QuickAdd(
                     ),
                 ) {
                     Text("추가", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            /* v1.0.14: 기간은 **체크박스**로 적는다 — `☐ 시작일` · `☐ 종료일` (기본 둘 다 해제).
+               체크하면 오늘로 정해지고 날짜가 옆에 붙으며, 체크를 끄면 그 날짜가 지워진다. */
+            Spacer(Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                PeriodCheckChip(
+                    label = "시작일",
+                    checked = startDate != null,
+                    chosen = startDate,
+                    today = today,
+                    onToggle = onToggleStart,
+                    onPick = onPickStart,
+                )
+                PeriodCheckChip(
+                    label = "종료일",
+                    checked = due != null,
+                    chosen = due?.date,
+                    today = today,
+                    onToggle = onToggleDue,
+                    onPick = onPickDue,
+                )
+                if (due != null) {
+                    ExtraFilterChip(due = due, onClick = onEditDueExtra)
                 }
             }
         }
@@ -1138,58 +1206,88 @@ private fun PinFilterChip(selected: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * 새 할 일의 **시작일** 칩(v1.0.13) — 누르면 [PickDateDialog] 가 열린다.
- * 고른 날이 있으면 `🗓️ 12.18~` 처럼 보이고, 다시 눌러 바꾸거나 `지우기` 로 뺀다.
+ * 기간 체크 칩(v1.0.14) — `☐ 시작일` · `☐ 종료일`.
+ *
+ * - 체크박스를 누르면 켜고 끈다. 켜면 **오늘**로 정해지고 옆에 `12.17` 이 붙는다.
+ * - 칩의 글자를 누르면 [TodoDateDialog](시작일·종료일이 **같은 달력**)가 열린다.
+ * - 체크를 끄면 그 날짜가 지워진다(저장할 때도 빠진다).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PeriodFilterChip(start: java.time.LocalDate?, onClick: () -> Unit) {
-    val chosen = start != null
-    FilterChip(
-        selected = chosen,
-        onClick = onClick,
-        label = {
-            Text(
-                text = if (chosen) "🗓️ " + TodoPeriod.label(start, null) else "🗓️ 시작일",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
-            )
-        },
+private fun PeriodCheckChip(
+    label: String,
+    checked: Boolean,
+    chosen: LocalDate?,
+    today: LocalDate,
+    onToggle: (Boolean) -> Unit,
+    onPick: () -> Unit,
+) {
+    Surface(
         shape = RoundedCornerShape(999.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-            selectedLabelColor = MaterialTheme.colorScheme.primary,
-            containerColor = Color.Transparent,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            if (checked) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
         ),
-    )
+    ) {
+        Row(
+            modifier = Modifier.clickable(onClick = onPick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = onToggle,
+                modifier = Modifier.size(30.dp),
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.primary,
+                    uncheckedColor = MaterialTheme.colorScheme.outline,
+                ),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (checked && chosen != null) {
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = DueFormat.short(chosen),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (chosen == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+        }
+    }
 }
 
 /**
- * 새 할 일의 마감 칩 — 누르면 [DuePickerDialog] 가 열린다.
- * 마감을 골랐으면 `📅 오늘 14:30` 처럼 바로 보여 주고, 기한이 지난 날짜면 빨갛게 된다.
+ * 종료일의 **시간·반복·알림** 칩(v1.0.14) — 종료일을 체크했을 때만 보인다.
+ *
+ * 날짜는 앞의 `☐ 종료일` 칩에서 고르므로, 이 칩은 `하루 종일·14:30` 같은 시간과 반복·알림만 연다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DueFilterChip(due: TodoDue?, nowMillis: Long, onClick: () -> Unit) {
-    val label = DueFormat.badge(due, nowMillis)
-    val overdue = due != null && DueFormat.tone(due, nowMillis) == DueTone.OVERDUE
-    val chosen = due != null
+private fun ExtraFilterChip(due: TodoDue, onClick: () -> Unit) {
+    val parts = mutableListOf(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
+    if (due.repeat.repeats) parts.add(due.repeat.label())
+    due.remind?.let { parts.add(it.label()) }
     FilterChip(
-        selected = chosen,
+        selected = false,
         onClick = onClick,
         label = {
             Text(
-                text = if (chosen) "📅 $label" else "📅 마감",
+                text = "⏰ " + parts.joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
             )
         },
         shape = RoundedCornerShape(999.dp),
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = (if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                .copy(alpha = 0.12f),
-            selectedLabelColor = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             containerColor = Color.Transparent,
             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),

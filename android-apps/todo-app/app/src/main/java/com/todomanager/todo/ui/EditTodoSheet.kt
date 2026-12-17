@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.todomanager.todo.core.DueFormat
 import com.todomanager.todo.core.DueTone
+import com.todomanager.todo.core.PeriodPick
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
 import com.todomanager.todo.core.TodoDue
@@ -50,10 +51,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * 할 일을 눌렀을 때 올라오는 수정 시트 — 내용·분류·**마감(반복·알림)**·고정·삭제.
+ * 할 일을 눌렀을 때 올라오는 수정 시트 — 내용·분류·**기간(시작일·종료일)**·고정·삭제.
  *
- * 마감 줄을 누르면 [DuePickerDialog] 가 올라와 날짜·시간·반복·알림을 한 번에 고른다.
- * 저장하면 마감까지 함께 저장되고, 목록 배지·알림 예약이 바로 따라온다.
+ * v1.0.14 — 기간은 **`☐ 시작일` · `☐ 종료일` 체크박스 두 줄**입니다(기본 둘 다 꺼짐).
+ * 체크하면 오늘로 정해지고 옆에 날짜가 보이며, 체크를 끄면 그 값이 빠집니다.
+ * 날짜는 **시작일·종료일 모두 [TodoDateDialog] 같은 달력**에서 고릅니다.
+ * 종료일의 시간·반복·알림은 날짜와 떼어 `⏰ 시간·반복` 줄에서 [DueExtraDialog] 로 고릅니다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +77,8 @@ fun EditTodoSheet(
     var startDate by remember(todo.id) { mutableStateOf(todo.startDate) }
     var pickStart by remember(todo.id) { mutableStateOf(false) }
     var pickDue by remember(todo.id) { mutableStateOf(false) }
+    /* v1.0.14: 종료일의 시간·반복·알림은 날짜와 따로 고른다 */
+    var editDueExtra by remember(todo.id) { mutableStateOf(false) }
     val zone = remember { ZoneId.systemDefault() }
     val today = remember(nowMillis) { java.time.Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate() }
     /* 시작일이 종료일보다 뒤면 저장하지 않는다(어느 쪽을 고칠지 우리가 정할 수 없으므로) */
@@ -144,23 +149,20 @@ fun EditTodoSheet(
             SectionLabel("기간 (시작일 · 종료일)")
             Spacer(Modifier.height(6.dp))
             PeriodRow(
-                label = "🗓️ 시작일",
-                checked = startOn,
-                text = when {
-                    !startOn || startDate == null -> "누르면 시작일을 고릅니다"
-                    else -> DueFormat.full(startDate!!)
+                label = "시작일",
+                checked = startOn && startDate != null,
+                text = if (startOn && startDate != null) {
+                    DueFormat.full(startDate!!)
+                } else {
+                    "체크하면 오늘 · 누르면 날짜 고르기"
                 },
                 tone = if (startOn) TodoPeriod.tone(startDate, null, nowMillis, zone) else null,
+                /* 체크하면 오늘로 정해지고, 끄면 시작일이 사라진다(core.PeriodPick) */
                 onChecked = { on ->
                     startOn = on
-                    if (on) {
-                        if (startDate == null) startDate = today
-                        /* 체크하는 순간 바로 날짜를 고르게 한다 */
-                        pickStart = true
-                    } else {
-                        startDate = null
-                    }
+                    startDate = PeriodPick.startOnToggle(on, startDate, today)
                 },
+                /* 글자를 누르면 같은 달력이 열린다(체크가 꺼져 있었으면 오늘부터) */
                 onClick = {
                     startOn = true
                     if (startDate == null) startDate = today
@@ -169,23 +171,31 @@ fun EditTodoSheet(
             )
             Spacer(Modifier.height(6.dp))
             PeriodRow(
-                label = "🏁 종료일",
+                label = "종료일",
                 checked = due != null,
-                text = due?.let { DueFormat.summary(it) } ?: "누르면 종료일(마감)을 고릅니다",
+                text = due?.let { DueFormat.full(it.date) } ?: "체크하면 오늘 · 누르면 날짜 고르기",
                 tone = due?.let { DueFormat.tone(it, nowMillis, zone) },
                 onChecked = { on ->
-                    if (on) {
-                        if (due == null) due = TodoDue(date = today)
-                        pickDue = true
-                    } else {
-                        due = null
-                    }
+                    due = PeriodPick.dueOnToggle(on, due, today)
                 },
                 onClick = {
                     if (due == null) due = TodoDue(date = today)
                     pickDue = true
                 },
-            )
+            )            /* 종료일의 시간·반복·알림 — 날짜와 분리된 보조 줄(날짜 UI 는 시작일과 완전히 같다) */
+            if (due != null) {
+                Spacer(Modifier.height(4.dp))
+                TextButton(
+                    onClick = { editDueExtra = true },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "⏰ " + extrasText(due!!),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
             if (periodInvalid) {
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -218,7 +228,7 @@ fun EditTodoSheet(
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
-                    onClick = { onSave(text, kind, pinned, due, if (startOn) startDate else null) },
+                    onClick = { onSave(text, kind, pinned, due, PeriodPick.savedStart(startOn, startDate)) },
                     enabled = text.isNotBlank() && !periodInvalid,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
@@ -240,10 +250,12 @@ fun EditTodoSheet(
         }
     }
 
+    /* 시작일·종료일이 **같은 달력 창**을 쓴다 */
     if (pickStart) {
-        PickDateDialog(
-            initial = startDate ?: today,
+        TodoDateDialog(
             title = "시작일",
+            initial = startDate ?: today,
+            today = today,
             onDismiss = { pickStart = false },
             onConfirm = { picked ->
                 startDate = picked
@@ -254,23 +266,49 @@ fun EditTodoSheet(
     }
 
     if (pickDue) {
-        DuePickerDialog(
-            initial = due,
-            nowMillis = nowMillis,
+        TodoDateDialog(
+            title = "종료일",
+            initial = due?.date ?: today,
+            today = today,
             onDismiss = { pickDue = false },
             onConfirm = { picked ->
-                due = picked
+                due = PeriodPick.dueOnPick(due, picked)
                 pickDue = false
             },
         )
     }
+
+    if (editDueExtra) {
+        val current = due
+        if (current != null) {
+            DueExtraDialog(
+                date = current.date,
+                initial = current,
+                nowMillis = nowMillis,
+                onDismiss = { editDueExtra = false },
+                onConfirm = { picked ->
+                    due = picked
+                    editDueExtra = false
+                },
+            )
+        }
+    }
+}
+
+/** 종료일 줄 아래에 보이는 시간·반복·알림 한 줄 — `하루 종일` · `14:30 · 매주 · 1시간 전`. */
+private fun extrasText(due: TodoDue): String {
+    val parts = mutableListOf(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
+    if (due.repeat.repeats) parts.add(due.repeat.label())
+    due.remind?.let { parts.add(it.label()) }
+    return parts.joinToString(" · ")
 }
 
 /**
- * 기간 한 줄 — 왼쪽 체크박스로 켜고 끄고, 글자를 누르면 날짜를 고른다(v1.0.13).
+ * 기간 한 줄 — 왼쪽 체크박스로 켜고 끄고, 글자를 누르면 달력이 열린다(v1.0.14).
  *
- * 체크를 끄면 저장할 때 그 값이 빠진다(시작일·종료일 모두 기본은 **꺼짐**).
- * 켜면 `2026.12.18 (금)` 처럼 정한 날짜가 바로 보이고, 기한이 지난 종료일은 빨갛게 된다.
+ * 체크를 끄면 저장할 때 그 값이 빠진다(시작일·종료일 모두 기본은 **꺼짐**). 체크하면
+ * 오늘로 정해지고 `2026.12.18 (금)` 처럼 날짜가 바로 보이며, 기한이 지난 종료일은 빨갛게 된다.
+ * 체크박스는 켜고 끄기만 하고, 날짜 고르기는 이 줄의 글자를 눌러 연다(같은 달력 창).
  */
 @Composable
 private fun PeriodRow(

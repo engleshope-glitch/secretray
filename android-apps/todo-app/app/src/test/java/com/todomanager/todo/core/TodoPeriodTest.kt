@@ -125,11 +125,16 @@ class TodoPeriodTest {
 
     // ── 표기 ──────────────────────────────────────────────
     @Test
-    fun `기간 배지는 시작일이 있을 때만 쓴다`() {
+    fun `기간 배지는 시작일·종료일 모양을 그대로 드러낸다`() {
         assertEquals("12.18~12.20", TodoPeriod.label(LocalDate.of(2026, 12, 18), TodoDue(LocalDate.of(2026, 12, 20))))
         assertEquals("12.18~", TodoPeriod.label(LocalDate.of(2026, 12, 18), null))
-        // 종료일만 있으면 마감 배지가 그 몫을 한다
-        assertEquals("", TodoPeriod.label(null, TodoDue(LocalDate.of(2026, 12, 20))))
+        // v1.0.14: 종료일만 있으면 `~12.20`(그날까지) — 예전에는 빈 글자였다
+        assertEquals("~12.20", TodoPeriod.label(null, TodoDue(LocalDate.of(2026, 12, 20))))
+        // 시각이 있는 종료일은 그 시각까지 함께 적는다
+        assertEquals(
+            "~12.20 14:30",
+            TodoPeriod.label(null, TodoDue(LocalDate.of(2026, 12, 20), java.time.LocalTime.of(14, 30))),
+        )
         assertEquals("", TodoPeriod.label(null, null))
     }
 
@@ -143,11 +148,13 @@ class TodoPeriodTest {
     }
 
     @Test
-    fun `한 칸 배지는 기간이 있으면 기간, 없으면 마감`() {
+    fun `한 칸 배지는 기간이 있으면 기간, 없으면 빈 글자`() {
         val both = todo(LocalDate.of(2026, 12, 18), TodoDue(LocalDate.of(2026, 12, 20)))
         assertEquals("12.18~12.20", TodoPeriod.badge(both, millis(2026, 12, 16)))
+        assertEquals("12.18~", TodoPeriod.badge(todo(LocalDate.of(2026, 12, 18)), millis(2026, 12, 16)))
+        // v1.0.14: 종료일만 있어도 기간 모양(`~12.16`)으로 적는다
         val onlyDue = todo(due = TodoDue(LocalDate.of(2026, 12, 16)))
-        assertEquals("오늘", TodoPeriod.badge(onlyDue, millis(2026, 12, 16)))
+        assertEquals("~12.16", TodoPeriod.badge(onlyDue, millis(2026, 12, 16)))
         assertEquals("", TodoPeriod.badge(todo(), millis(2026, 12, 16)))
     }
 
