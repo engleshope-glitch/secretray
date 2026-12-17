@@ -358,6 +358,182 @@ int main() {
               "기본 분류 순서는 못 바꾼다");
     }
 
+    // ── 12) 시작일·종료일(기간) — v1.0.34 ──────────────
+    {
+        /* 문서: 시작일+종료일(due 안에 시간·반복이 함께) · 시작일만 · 옛 dueDate 만 · 기간 없음 */
+        bool ok = false;
+        dc::Json doc = dc::Json::Parse(
+            "{\"meta\":{\"updatedAt\":\"2026-12-07T00:00:00.000Z\"},"
+            "\"todos\":["
+            " {\"id\":\"p1\",\"text\":\"둘 다\",\"kind\":\"work\",\"done\":false,"
+            "  \"createdAt\":\"2026-12-01T00:00:00.000Z\",\"startDate\":\"2026-12-18\","
+            "  \"due\":{\"date\":\"2026-12-20\",\"time\":\"14:30\",\"repeat\":\"weekly\"},"
+            "  \"memo\":\"다른 앱이 더한 값\"},"
+            " {\"id\":\"p2\",\"text\":\"시작만\",\"kind\":\"work\",\"done\":false,"
+            "  \"createdAt\":\"2026-12-02T00:00:00.000Z\",\"startDate\":\"2026-12-18\"},"
+            " {\"id\":\"p3\",\"text\":\"옛 dueDate\",\"kind\":\"work\",\"done\":false,"
+            "  \"createdAt\":\"2026-12-03T00:00:00.000Z\",\"dueDate\":\"2026-12-21\"},"
+            " {\"id\":\"p4\",\"text\":\"기간 없음\",\"kind\":\"work\",\"done\":false,"
+            "  \"createdAt\":\"2026-12-04T00:00:00.000Z\"},"
+            " {\"id\":\"p5\",\"text\":\"due 문자열\",\"kind\":\"work\",\"done\":false,"
+            "  \"createdAt\":\"2026-12-05T00:00:00.000Z\",\"due\":\"2026-12-22\"}"
+            "]}",
+            &ok);
+        Check(ok, "기간 문서 읽기");
+
+        const std::vector<dc::TodoItem> items = dc::TodoItemsOf(doc);
+        const dc::TodoItem* p1 = nullptr;
+        const dc::TodoItem* p2 = nullptr;
+        const dc::TodoItem* p3 = nullptr;
+        const dc::TodoItem* p4 = nullptr;
+        const dc::TodoItem* p5 = nullptr;
+        for (const auto& t : items) {
+            if (t.id == "p1") p1 = &t;
+            if (t.id == "p2") p2 = &t;
+            if (t.id == "p3") p3 = &t;
+            if (t.id == "p4") p4 = &t;
+            if (t.id == "p5") p5 = &t;
+        }
+        Check(p1 && p1->startDate == "2026-12-18" && p1->dueDate == "2026-12-20",
+              "startDate·due.date 를 읽는다");
+        Check(p2 && p2->startDate == "2026-12-18" && p2->dueDate.empty(), "시작일만 읽는다");
+        Check(p3 && p3->dueDate == "2026-12-21", "옛 dueDate 를 종료일로 읽는다", p3 ? p3->dueDate : "-");
+        Check(p4 && p4->startDate.empty() && p4->dueDate.empty(), "기간 없음");
+        Check(p5 && p5->dueDate == "2026-12-22", "due 문자열도 종료일로 읽는다");
+
+        // 표기 — 웹 v1.36 과 같은 규칙
+        Check(p1 && dc::TodoPeriodLabel(*p1) == "12.18~12.20", "기간 배지(둘 다)",
+              p1 ? dc::TodoPeriodLabel(*p1) : "-");
+        Check(p2 && dc::TodoPeriodLabel(*p2) == "12.18~", "기간 배지(시작만)");
+        Check(p3 && dc::TodoPeriodLabel(*p3).empty(), "종료일만이면 기간 배지는 비어 있다");
+        Check(p1 && dc::TodoPeriodText(*p1) == "12.18~12.20 · 3일", "기간 설명",
+              p1 ? dc::TodoPeriodText(*p1) : "-");
+        Check(p2 && dc::TodoPeriodText(*p2) == "시작 12.18~", "시작일만 설명");
+        Check(p3 && dc::TodoPeriodText(*p3) == "마감 12.21", "종료일만 설명");
+        Check(p4 && dc::TodoPeriodText(*p4).empty(), "기간 없음 설명");
+
+        // 오늘이 기간 안인가(양끝 포함)
+        Check(dc::TodoCoversDay("2026-12-18", "2026-12-20", "2026-12-17") == false, "기간 전날은 아니다");
+        Check(dc::TodoCoversDay("2026-12-18", "2026-12-20", "2026-12-18"), "시작일은 기간 안");
+        Check(dc::TodoCoversDay("2026-12-18", "2026-12-20", "2026-12-20"), "종료일도 기간 안");
+        Check(dc::TodoCoversDay("2026-12-18", "2026-12-20", "2026-12-21") == false, "다음 날은 아니다");
+        Check(dc::TodoCoversDay("2026-12-18", "", "2026-12-18"), "시작일만 있는 일은 그 하루");
+        Check(dc::TodoCoversDay("", "2026-12-20", "2026-12-20"), "종료일만 있는 일도 그 하루");
+
+        // 저장 — 새로 쓸 때 `due.date` 하나로 모으고 옛 키는 지운다
+        dc::TodoInput edit;
+        edit.text = "옛 dueDate";
+        edit.kind = "work";
+        edit.startDate = "2026-12-19";
+        edit.dueDate = "2026-12-23";
+        std::string error;
+        Check(dc::UpdateTodoInDoc(&doc, "p3", edit, "2026-12-08T00:00:00.000Z", &error), "수정 성공", error);
+        const dc::Json* list = doc.find("todos");
+        const dc::Json* p3json = nullptr;
+        for (const auto& t : list->items()) {
+            if (t["id"].asString() == "p3") p3json = &t;
+        }
+        Check(p3json != nullptr, "p3 가 있다");
+        if (p3json) {
+            Check((*p3json)["startDate"].asString() == "2026-12-19", "startDate 를 쓴다");
+            Check((*p3json)["due"]["date"].asString() == "2026-12-23", "due.date 를 쓴다");
+            Check(!(*p3json).has("dueDate"), "옛 dueDate 키는 지운다");
+            Check(!(*p3json).has("endDate"), "옛 endDate 키도 지운다");
+        }
+
+        // due 안의 다른 값(시간·반복)과 모르는 필드는 그대로 남는다
+        dc::TodoInput keep;
+        keep.text = "둘 다";
+        keep.kind = "work";
+        keep.startDate = "2026-12-18";
+        keep.dueDate = "2026-12-24";
+        keep.memo = "다른 앱이 더한 값";
+        Check(dc::UpdateTodoInDoc(&doc, "p1", keep, "2026-12-08T00:10:00.000Z", &error), "p1 수정");
+        for (const auto& t : list->items()) {
+            if (t["id"].asString() != "p1") continue;
+            Check(t["due"]["date"].asString() == "2026-12-24", "종료일만 바뀐다");
+            Check(t["due"]["time"].asString() == "14:30", "due 시간은 그대로");
+            Check(t["due"]["repeat"].asString() == "weekly", "due 반복은 그대로");
+            Check(t["memo"].asString() == "다른 앱이 더한 값", "모르는 필드 그대로");
+        }
+
+        // 시작일을 지우면 startDate 키가 사라지고 종료일은 남는다
+        dc::TodoInput clearStart;
+        clearStart.text = "둘 다";
+        clearStart.kind = "work";
+        clearStart.startDate = "";
+        clearStart.dueDate = "2026-12-24";
+        Check(dc::UpdateTodoInDoc(&doc, "p1", clearStart, "2026-12-08T00:20:00.000Z", &error), "시작일 지우기");
+        for (const auto& t : list->items()) {
+            if (t["id"].asString() != "p1") continue;
+            Check(!t.has("startDate"), "startDate 키가 사라진다");
+            Check(t["due"]["date"].asString() == "2026-12-24", "종료일은 남는다");
+        }
+
+        // 종료일을 지우면 due 키가 통째로 사라진다(남은 값이 없을 때)
+        dc::TodoInput clearDue;
+        clearDue.text = "시작만";
+        clearDue.kind = "work";
+        clearDue.startDate = "2026-12-18";
+        clearDue.dueDate = "";
+        Check(dc::UpdateTodoInDoc(&doc, "p2", clearDue, "2026-12-08T00:30:00.000Z", &error), "종료일 지우기");
+        for (const auto& t : list->items()) {
+            if (t["id"].asString() != "p2") continue;
+            Check(!t.has("due"), "due 키가 사라진다");
+            Check(t["startDate"].asString() == "2026-12-18", "시작일은 남는다");
+        }
+
+        // 추가 — 시작일만·종료일만·둘 다·둘 다 없음
+        dc::TodoInput onlyStart;
+        onlyStart.text = "추가 시작만";
+        onlyStart.startDate = "2026-12-26";
+        Check(dc::AddTodoToDoc(&doc, onlyStart, "2026-12-08T01:00:00.000Z", &error), "추가(시작일만)");
+        dc::TodoInput onlyDue;
+        onlyDue.text = "추가 종료만";
+        onlyDue.dueDate = "2026-12-27";
+        Check(dc::AddTodoToDoc(&doc, onlyDue, "2026-12-08T01:10:00.000Z", &error), "추가(종료일만)");
+        dc::TodoInput both;
+        both.text = "추가 둘 다";
+        both.startDate = "2026-12-28";
+        both.dueDate = "2026-12-30";
+        Check(dc::AddTodoToDoc(&doc, both, "2026-12-08T01:20:00.000Z", &error), "추가(둘 다)");
+        dc::TodoInput none;
+        none.text = "추가 기간 없음";
+        Check(dc::AddTodoToDoc(&doc, none, "2026-12-08T01:30:00.000Z", &error), "추가(기간 없음)");
+
+        const std::vector<dc::TodoItem> after = dc::TodoItemsOf(doc);
+        const dc::TodoItem* addStart = nullptr;
+        const dc::TodoItem* addDue = nullptr;
+        const dc::TodoItem* addBoth = nullptr;
+        const dc::TodoItem* addNone = nullptr;
+        for (const auto& t : after) {
+            if (t.text == "추가 시작만") addStart = &t;
+            if (t.text == "추가 종료만") addDue = &t;
+            if (t.text == "추가 둘 다") addBoth = &t;
+            if (t.text == "추가 기간 없음") addNone = &t;
+        }
+        Check(addStart && addStart->startDate == "2026-12-26" && addStart->dueDate.empty(), "시작일만 저장");
+        Check(addDue && addDue->startDate.empty() && addDue->dueDate == "2026-12-27", "종료일만 저장");
+        Check(addBoth && addBoth->startDate == "2026-12-28" && addBoth->dueDate == "2026-12-30", "둘 다 저장");
+        Check(addNone && addNone->startDate.empty() && addNone->dueDate.empty(), "둘 다 없으면 키를 만들지 않는다");
+        for (const auto& t : list->items()) {
+            if (t["text"].asString() != "추가 기간 없음") continue;
+            Check(!t.has("startDate") && !t.has("due"), "기간 없는 새 할 일에 기간 키가 없다");
+        }
+
+        // 잘못된 날짜는 쓰지 않는다
+        dc::TodoInput badDate;
+        badDate.text = "날짜 이상";
+        badDate.startDate = "12/26";
+        badDate.dueDate = "2026-13-40";
+        Check(dc::AddTodoToDoc(&doc, badDate, "2026-12-08T01:40:00.000Z", &error), "추가(날짜 이상)");
+        for (const auto& t : dc::TodoItemsOf(doc)) {
+            if (t.text == "날짜 이상") {
+                Check(t.startDate.empty() && t.dueDate.empty(), "잘못된 날짜는 저장하지 않는다");
+            }
+        }
+    }
+
     std::printf("\n할 일 테스트: %d 통과 · %d 실패\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

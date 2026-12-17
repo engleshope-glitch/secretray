@@ -42,11 +42,16 @@ object TodoKinds {
  *
  * v1.0.12 부터 이 앱은 **마감(`due`)·반복·알림**을 위해 키 두 개를 더 쓴다.
  * - `due`   : `{ "date": "2026-12-20", "time": "14:30", "repeat": "weekly", "remind": { "before": 60 } }`
- *   ([TodoDue]) — 없으면 마감이 없는 할 일이라 키를 쓰지 않는다.
+ *   ([TodoDue]) — 없으면 마감이 없는 할 일이라 키를 쓰지 않는다. 이 `due.date` 가 곧 **종료일**이다.
  * - `series`: 반복 회차를 이어 주는 id — 반복이 아니면 키를 쓰지 않는다.
  *
- * `dueDate`·`doneAt`·`updatedAt` 은 v1.12 에 없다. 다만 나중에 다른 기기·다른 버전이 덧붙인
+ * v1.0.13 부터 **시작일**을 쓸 수 있다(김진현님 요청, 2026-12-17 — 일정수첩 웹 v1.36 · 바탕화면 달력 v1.0.34 와 같은 키).
+ * - `startDate`: `"2026-12-18"` — 없으면 시작일 없는 할 일이라 키를 쓰지 않는다.
+ * - 시작일만 · 종료일만 · 둘 다 · 둘 다 없음 네 가지가 모두 되고, 기본은 **둘 다 없음**이다.
+ *
+ * `dueDate`·`doneAt`·`updatedAt` 은 이 앱에 없다. 다만 나중에 다른 기기·다른 버전이 덧붙인
  * 필드를 지우지 않도록, 읽을 때 모르는 키는 [extras] 에 그대로 담아 다시 쓸 때 뒤에 붙인다.
+ * (바탕화면 달력 v1.0.33 이하가 적은 `dueDate` 는 읽을 때 `due` 의 종료일로 보고, 고칠 때는 `due.date` 하나로 모은다.)
  */
 data class Todo(
     val id: String,
@@ -56,14 +61,19 @@ data class Todo(
     val pinned: Boolean = false,
     val done: Boolean = false,
     val createdAt: String,
-    /** 마감·반복·알림(v1.0.12). 없으면 마감 없는 할 일. */
+    /** 마감·반복·알림(v1.0.12). 없으면 마감 없는 할 일. `due.date` 가 종료일이다. */
     val due: TodoDue? = null,
     /** 반복 회차를 이어 주는 id — 자동으로 만들어진 다음 회차에만 채워진다. */
     val series: String = "",
+    /** 시작일(v1.0.13) — 없으면 시작일 없는 할 일. */
+    val startDate: LocalDate? = null,
     /** 이 앱이 모르는 필드(있으면 값·순서 그대로 보존). */
     val extras: Map<String, JsonValue> = emptyMap(),
 ) {
     val repeats: Boolean get() = due?.repeat?.repeats == true
+
+    /** 시작일과 종료일이 모두 있는가(기간 할 일). */
+    val hasPeriod: Boolean get() = startDate != null || due != null
 
     /** 저장 문서에 넣을 정식 모양(키 순서도 웹과 같게). */
     fun toJson(): JsonValue.Obj {
@@ -75,25 +85,29 @@ data class Todo(
             "done" to JsonValue.Bool(done),
             "createdAt" to JsonValue.Str(createdAt),
         )
+        /* v1.0.13: 시작일은 due 앞에 쓴다(웹 v1.36 과 키 순서를 맞춘다) */
+        startDate?.let { out.put(KEY_START, JsonValue.Str(it.toString())) }
         due?.let { out.put(KEY_DUE, it.toJson()) }
         if (series.isNotEmpty()) out.put(KEY_SERIES, JsonValue.Str(series))
         for ((key, value) in extras) {
             // 읽지 못한 `due`·`series` 는 extras 에 남아 있으므로 그때는 그대로 다시 쓴다.
             if (key == KEY_DUE && due != null) continue
             if (key == KEY_SERIES && series.isNotEmpty()) continue
-            if (Todos.CANONICAL_KEYS.contains(key) && key != KEY_DUE && key != KEY_SERIES) continue
+            if (key == KEY_START && startDate != null) continue
+            if (Todos.CANONICAL_KEYS.contains(key) && key != KEY_DUE && key != KEY_SERIES && key != KEY_START) continue
             out.put(key, value.deepCopy())
         }
         return out
     }
 
-    /** 내용·분류·고정·마감을 바꾼다(완료 상태와 적은 시각은 그대로). */
+    /** 내용·분류·고정·기간(시작일·마감)을 바꾼다(완료 상태와 적은 시각은 그대로). */
     fun edited(
         text: String,
         kind: String = this.kind,
         pinned: Boolean = this.pinned,
         due: TodoDue? = this.due,
-    ): Todo = copy(text = text, kind = kind, pinned = pinned, due = due)
+        startDate: LocalDate? = this.startDate,
+    ): Todo = copy(text = text, kind = kind, pinned = pinned, due = due, startDate = startDate)
 
     /** 완료를 켜고 끈다. */
     fun withDone(value: Boolean): Todo = copy(done = value)
@@ -101,6 +115,8 @@ data class Todo(
     companion object {
         const val KEY_DUE = "due"
         const val KEY_SERIES = "series"
+        /** 시작일 키 — 일정수첩 웹 v1.36 · 바탕화면 달력 v1.0.34 와 같은 이름. */
+        const val KEY_START = "startDate"
     }
 }
 
@@ -119,6 +135,10 @@ object Todos {
         "createdAt",
         Todo.KEY_DUE,
         Todo.KEY_SERIES,
+        Todo.KEY_START,
+        /* v1.0.13: 바탕화면 달력 v1.0.33 이하가 적은 종료일 — 읽어서 due 로 옮긴다 */
+        "dueDate",
+        "endDate",
     )
 
     private val ISO_MILLIS: DateTimeFormatter =
@@ -178,11 +198,18 @@ object Todos {
         if (text.isEmpty()) return null
         val id = cleanId(obj.string("id")) ?: newId()
         val created = isoOr(obj.string("createdAt"), nowIso())
-        val due = TodoDue.fromJson(obj[Todo.KEY_DUE])
+        var due = TodoDue.fromJson(obj[Todo.KEY_DUE])
         val series = cleanSeries(obj.string(Todo.KEY_SERIES))
+        /* v1.0.13: 종료일이 `due` 없이 `dueDate`·`endDate` 로만 적혀 있으면(바탕화면 달력 v1.0.33 이하)
+           그것을 due 의 종료일로 읽는다 — 고칠 때 `due.date` 하나로 모인다. */
+        if (due == null) {
+            val legacy = TodoDue.parseDate(obj.string("dueDate")) ?: TodoDue.parseDate(obj.string("endDate"))
+            if (legacy != null) due = TodoDue(date = legacy)
+        }
+        val start = TodoDue.parseDate(obj.string(Todo.KEY_START))
         val extras = LinkedHashMap<String, JsonValue>()
         for ((key, value) in obj.entries) {
-            // 이 앱이 읽지 못한 `due`·`series` 값은 지우지 않고 extras 로 보존한다.
+            // 이 앱이 읽지 못한 `due`·`series`·`startDate` 값은 지우지 않고 extras 로 보존한다.
             if (key == Todo.KEY_DUE && due == null) {
                 extras[key] = value.deepCopy()
                 continue
@@ -191,6 +218,12 @@ object Todos {
                 extras[key] = value.deepCopy()
                 continue
             }
+            if (key == Todo.KEY_START && start == null) {
+                extras[key] = value.deepCopy()
+                continue
+            }
+            // 종료일을 `due` 로 읽었으면 옛 키는 다시 쓰지 않는다(같은 값이 두 곳에 남지 않게).
+            if ((key == "dueDate" || key == "endDate") && due != null) continue
             if (!CANONICAL_KEYS.contains(key)) extras[key] = value.deepCopy()
         }
         return Todo(
@@ -202,6 +235,7 @@ object Todos {
             createdAt = created,
             due = due,
             series = series,
+            startDate = start,
             extras = extras,
         )
     }

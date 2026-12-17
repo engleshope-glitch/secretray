@@ -8,8 +8,15 @@
 //
 //   · 분류 목록이 없으면 화면에서 기본 두 분류(업무·개인)를 쓴다(문서에는 쓰지 않는다 —
 //     일정수첩과 같은 규칙. 예전 저장분에 새 키를 더하지 않는다).
-//   · 우리가 모르는 필드(`dueDate`·`memo`·`doneAt` …)는 **지우지 않고 그대로** 둔다.
+//   · 우리가 모르는 필드(`memo`·`doneAt`·`series` …)는 **지우지 않고 그대로** 둔다.
 //     (할일관리도 모르는 필드를 extras 로 들고 다닌다.)
+//
+//   v1.0.34 — **시작일·종료일(기간)**, 김진현님 요청(2026-12-17).
+//     · 시작일 `startDate` · 종료일 `due.date` — 일정수첩 웹 v1.36 · 할일관리 v1.0.13 과 **같은 키**.
+//     · 넷 다 된다: 시작일만 · 종료일만 · 둘 다 · 둘 다 없음(기본 — 체크박스 둘 다 꺼짐).
+//     · v1.0.33 이하가 종료일을 적던 `dueDate`(그리고 `endDate`)는 **읽어서** `due.date` 로 모은다
+//       — 같은 값이 두 곳에 남지 않게 새로 쓸 때 `dueDate`·`endDate` 키는 지운다.
+//     · 모르는 필드는 그대로 두므로 startDate/due 를 모르는 예전 판과 섞여도 값이 사라지지 않는다.
 //   · 이 파일은 `todos` 영역만 만진다. events·memos·ledger·settings 등은 손대지 않는다.
 //   · 순서는 일정수첩 `sSortTodos` 와 같다 — **미완료 먼저 · 고정(★) 먼저 · 최근 것 위**.
 #pragma once
@@ -522,9 +529,32 @@ struct TodoItem {
     bool pinned = false;
     bool done = false;
     std::string createdAt;
-    std::string dueDate;   // 이 앱이 더한 **선택** 항목(YYYY-MM-DD) — 다른 앱은 모르는 필드
-    std::string memo;      // 위와 같음
+    std::string dueDate;   // 종료일·마감(YYYY-MM-DD) — 문서의 `due.date` (v1.0.34)
+    std::string startDate; // 시작일(YYYY-MM-DD) — 문서의 `startDate` (v1.0.34). 없으면 빈 값
+    std::string memo;      // 이 앱이 더한 선택 항목 — 다른 앱은 모르는 필드
 };
+
+// ── 기간(시작일·종료일) 읽기 ──────────────────────────
+//   종료일은 **`due.date` 하나**로 통일한다(v1.0.34). 예전 판이 적은 `dueDate`·`endDate`,
+//   그리고 다른 앱이 `due` 를 문자열로 적은 경우도 같은 종료일로 읽는다.
+inline std::string TodoEndDateOf(const Json& t) {
+    const Json& due = t["due"];
+    if (due.isObject()) {
+        const std::string d = TrimTodo(due["date"].asString());
+        if (IsTodoDate(d)) return d;
+    } else if (due.isString()) {
+        const std::string d = TrimTodo(due.asString());
+        if (IsTodoDate(d)) return d;
+    }
+    std::string legacy = TrimTodo(t["endDate"].asString());
+    if (!IsTodoDate(legacy)) legacy = TrimTodo(t["dueDate"].asString());
+    return IsTodoDate(legacy) ? legacy : std::string();
+}
+
+inline std::string TodoStartDateOf(const Json& t) {
+    const std::string d = TrimTodo(t["startDate"].asString());
+    return IsTodoDate(d) ? d : std::string();
+}
 
 // 문서의 todos → 정렬된 목록(빈 본문·중복 id 는 뺀다)
 inline std::vector<TodoItem> TodoItemsOf(const Json& doc) {
@@ -547,8 +577,8 @@ inline std::vector<TodoItem> TodoItemsOf(const Json& doc) {
         it.pinned = t["pinned"].asBool();
         it.done = t["done"].asBool();
         it.createdAt = t["createdAt"].asString();
-        const std::string due = t["dueDate"].asString();
-        if (IsTodoDate(due)) it.dueDate = due;
+        it.dueDate = TodoEndDateOf(t);
+        it.startDate = TodoStartDateOf(t);
         it.memo = TrimTodo(t["memo"].asString());
         out.push_back(it);
     }
@@ -577,6 +607,57 @@ inline TodoCounts CountTodos(const std::vector<TodoItem>& items) {
         }
     }
     return c;
+}
+
+// ── 기간 표기 (v1.0.34) ────────────────────────────────
+//   화면·시험·위젯 미리보기가 같은 글자를 쓰도록 한곳에서 만든다.
+//     시작일만   `12.18~`
+//     둘 다      `12.18~12.20`
+//     종료일만   ``            (예전처럼 `12/20 마감` 을 view 가 만든다)
+//     둘 다 없음 ``
+inline std::string TodoShortDay(const std::string& isoDate) {
+    if (isoDate.size() != 10) return isoDate;
+    const int m = std::atoi(isoDate.substr(5, 2).c_str());
+    const int d = std::atoi(isoDate.substr(8, 2).c_str());
+    char buf[16];
+    std::snprintf(buf, sizeof(buf), "%d.%02d", m, d);
+    return buf;
+}
+
+inline std::string TodoPeriodLabel(const TodoItem& t) {
+    if (t.startDate.empty()) return "";
+    std::string out = TodoShortDay(t.startDate) + "~";
+    if (!t.dueDate.empty()) out += TodoShortDay(t.dueDate);
+    return out;
+}
+
+// 사람이 읽는 한 줄 — `12.18~12.20 · 3일` · `시작 12.18~` · `마감 12.20` · ``
+inline std::string TodoPeriodText(const TodoItem& t) {
+    if (!t.startDate.empty() && !t.dueDate.empty()) {
+        bool ok1 = false, ok2 = false;
+        const Date a = ParseIso(t.startDate, &ok1);
+        const Date b = ParseIso(t.dueDate, &ok2);
+        int span = (ok1 && ok2) ? DaysBetween(a, b) + 1 : 0;
+        std::string out = TodoShortDay(t.startDate) + "~" + TodoShortDay(t.dueDate);
+        if (span > 1) out += " · " + std::to_string(span) + "일";
+        return out;
+    }
+    if (!t.startDate.empty()) return "시작 " + TodoShortDay(t.startDate) + "~";
+    if (!t.dueDate.empty()) return "마감 " + TodoShortDay(t.dueDate);
+    return "";
+}
+
+// 오늘(YYYY-MM-DD)이 기간 안인가 — 시작일·종료일 양끝을 포함한다.
+inline bool TodoCoversDay(const std::string& startDate, const std::string& dueDate, const std::string& today) {
+    if (startDate.empty() && dueDate.empty()) return false;
+    bool ok = false;
+    const Date t = ParseIso(today, &ok);
+    if (!ok) return false;
+    bool ok1 = false, ok2 = false;
+    const Date from = ParseIso(startDate.empty() ? dueDate : startDate, &ok1);
+    const Date to = ParseIso(dueDate.empty() ? startDate : dueDate, &ok2);
+    if (!ok1 || !ok2) return false;
+    return t >= from && t <= to;
 }
 
 // ── 영역 시각(누가 더 최근인가) ────────────────────────
@@ -610,9 +691,41 @@ struct TodoInput {
     std::string text;
     std::string kind = "work";
     bool pinned = false;
-    std::string dueDate;   // 빈 값이면 쓰지 않는다
+    std::string dueDate;   // 종료일 — 빈 값이면 쓰지 않는다
+    std::string startDate; // 시작일 — 빈 값이면 쓰지 않는다 (v1.0.34)
     std::string memo;      // 빈 값이면 쓰지 않는다
 };
+
+// 문서의 `due` 를 [due] 로 바꾼다 — due 안의 다른 값(time·repeat·remind·모르는 값)은 그대로 둔다.
+//   [due] 가 비면 `due.date` 만 지우고, 남은 값이 없으면 `due` 키를 통째로 뺀다.
+//   예전 판이 적은 `dueDate`·`endDate` 는 새로 쓰지 않는다(같은 값이 두 곳에 남지 않게).
+inline void WriteTodoDates(Json* item, const std::string& startDate, const std::string& dueDate) {
+    if (!item) return;
+    const std::string start = IsTodoDate(TrimTodo(startDate)) ? TrimTodo(startDate) : std::string();
+    if (start.empty()) {
+        item->remove("startDate");
+    } else {
+        item->set("startDate", Json(start));
+    }
+    const std::string due = IsTodoDate(TrimTodo(dueDate)) ? TrimTodo(dueDate) : std::string();
+    Json* box = item->find("due");
+    if (!due.empty()) {
+        if (box && box->isObject()) {
+            box->set("date", Json(due));
+        } else {
+            Json obj = Json::Object();
+            obj.set("date", Json(due));
+            item->set("due", obj);
+        }
+    } else if (box && box->isObject()) {
+        box->remove("date");
+        if (box->members().empty()) item->remove("due");
+    } else if (box) {
+        item->remove("due");
+    }
+    item->remove("dueDate");
+    item->remove("endDate");
+}
 
 inline std::string NewTodoId() {
     unsigned long long a = static_cast<unsigned long long>(std::time(nullptr));
@@ -633,12 +746,7 @@ inline void ApplyTodoFields(Json* item, const TodoInput& in, const std::string& 
         item->set("done", Json(false));
         item->set("createdAt", Json(nowIso));
     }
-    const std::string due = IsTodoDate(TrimTodo(in.dueDate)) ? TrimTodo(in.dueDate) : std::string();
-    if (due.empty()) {
-        item->remove("dueDate");
-    } else {
-        item->set("dueDate", Json(due));
-    }
+    WriteTodoDates(item, in.startDate, in.dueDate);
     std::string memo;
     for (char c : in.memo) {
         if (c == '\r') continue;
@@ -675,7 +783,13 @@ inline bool AddTodoToDoc(Json* doc, const TodoInput& in, const std::string& nowI
     item.set("done", Json(false));
     item.set("createdAt", Json(nowIso));
     const std::string due = TrimTodo(in.dueDate);
-    if (IsTodoDate(due)) item.set("dueDate", Json(due));
+    if (IsTodoDate(due)) {
+        Json obj = Json::Object();
+        obj.set("date", Json(due));
+        item.set("due", obj);
+    }
+    const std::string start = TrimTodo(in.startDate);
+    if (IsTodoDate(start)) item.set("startDate", Json(start));
     const std::string memo = TrimTodo(in.memo);
     if (!memo.empty()) item.set("memo", Json(memo));
     list.push(item);

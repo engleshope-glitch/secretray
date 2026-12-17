@@ -245,14 +245,14 @@ class TodoSyncTest {
     fun `원격 할 일 원소의 모르는 필드도 왕복한다`() {
         val remote = TestDocs.sample()
         val upload = TodoSync.buildUpload(TestDocs.localDocument(), remote, stamp, stamp)
-        // 이 기기 할 일로 갈아 끼우므로 원격 항목의 dueDate 는 사라지는 것이 맞다.
+        // 이 기기 할 일로 갈아 끼우므로 원격 항목의 모르는 필드는 사라지는 것이 맞다.
         // 대신 이 기기 항목에 있던 필드는 그대로 남는다.
         val local = TestDocs.localTodos().mapIndexed { i, t ->
-            if (i == 0) t.copy(extras = mapOf("dueDate" to JsonValue.Str("2026-12-10"))) else t
+            if (i == 0) t.copy(extras = mapOf("doneAt" to JsonValue.Str("2026-12-10"))) else t
         }
         val withExtras = TodoSync.buildUpload(TodoDocument.withTodos(upload, local, stamp), remote, stamp, stamp)
         val first = TodoSync.adoptRemote(withExtras).arr("todos")!!.items.first() as JsonValue.Obj
-        assertTrue(jsonEquals(JsonValue.Str("2026-12-10"), first["dueDate"]))
+        assertTrue(jsonEquals(JsonValue.Str("2026-12-10"), first["doneAt"]))
     }
 
     @Test

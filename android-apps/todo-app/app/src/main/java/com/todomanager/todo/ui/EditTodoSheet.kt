@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -42,7 +44,10 @@ import com.todomanager.todo.core.DueTone
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
 import com.todomanager.todo.core.TodoDue
+import com.todomanager.todo.core.TodoPeriod
 import com.todomanager.todo.core.Todos
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * 할 일을 눌렀을 때 올라오는 수정 시트 — 내용·분류·**마감(반복·알림)**·고정·삭제.
@@ -57,14 +62,22 @@ fun EditTodoSheet(
     categories: List<TodoCategory>,
     nowMillis: Long = System.currentTimeMillis(),
     onDismiss: () -> Unit,
-    onSave: (String, String, Boolean, TodoDue?) -> Unit,
+    onSave: (String, String, Boolean, TodoDue?, LocalDate?) -> Unit,
     onDelete: () -> Unit,
 ) {
     var text by remember(todo.id) { mutableStateOf(todo.text) }
     var kind by remember(todo.id) { mutableStateOf(todo.kind) }
     var pinned by remember(todo.id) { mutableStateOf(todo.pinned) }
     var due by remember(todo.id) { mutableStateOf(todo.due) }
+    /* v1.0.13: 시작일 — 체크를 끄면 null(기본은 둘 다 꺼져 있다) */
+    var startOn by remember(todo.id) { mutableStateOf(todo.startDate != null) }
+    var startDate by remember(todo.id) { mutableStateOf(todo.startDate) }
+    var pickStart by remember(todo.id) { mutableStateOf(false) }
     var pickDue by remember(todo.id) { mutableStateOf(false) }
+    val zone = remember { ZoneId.systemDefault() }
+    val today = remember(nowMillis) { java.time.Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate() }
+    /* 시작일이 종료일보다 뒤면 저장하지 않는다(어느 쪽을 고칠지 우리가 정할 수 없으므로) */
+    val periodInvalid = startOn && startDate != null && due != null && due!!.date.isBefore(startDate)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val stamp = Todos.fullStamp(todo.createdAt)
 
@@ -128,14 +141,59 @@ fun EditTodoSheet(
             }
 
             Spacer(Modifier.height(14.dp))
-            SectionLabel("마감 · 반복 · 알림")
+            SectionLabel("기간 (시작일 · 종료일)")
             Spacer(Modifier.height(6.dp))
-            DueRow(
-                due = due,
-                nowMillis = nowMillis,
-                onClick = { pickDue = true },
-                onClear = { due = null },
+            PeriodRow(
+                label = "🗓️ 시작일",
+                checked = startOn,
+                text = when {
+                    !startOn || startDate == null -> "누르면 시작일을 고릅니다"
+                    else -> DueFormat.full(startDate!!)
+                },
+                tone = if (startOn) TodoPeriod.tone(startDate, null, nowMillis, zone) else null,
+                onChecked = { on ->
+                    startOn = on
+                    if (on) {
+                        if (startDate == null) startDate = today
+                        /* 체크하는 순간 바로 날짜를 고르게 한다 */
+                        pickStart = true
+                    } else {
+                        startDate = null
+                    }
+                },
+                onClick = {
+                    startOn = true
+                    if (startDate == null) startDate = today
+                    pickStart = true
+                },
             )
+            Spacer(Modifier.height(6.dp))
+            PeriodRow(
+                label = "🏁 종료일",
+                checked = due != null,
+                text = due?.let { DueFormat.summary(it) } ?: "누르면 종료일(마감)을 고릅니다",
+                tone = due?.let { DueFormat.tone(it, nowMillis, zone) },
+                onChecked = { on ->
+                    if (on) {
+                        if (due == null) due = TodoDue(date = today)
+                        pickDue = true
+                    } else {
+                        due = null
+                    }
+                },
+                onClick = {
+                    if (due == null) due = TodoDue(date = today)
+                    pickDue = true
+                },
+            )
+            if (periodInvalid) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "종료일이 시작일보다 앞서요 — 날짜를 다시 골라 주세요",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
 
             Spacer(Modifier.height(10.dp))
             Row(
@@ -160,8 +218,8 @@ fun EditTodoSheet(
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
-                    onClick = { onSave(text, kind, pinned, due) },
-                    enabled = text.isNotBlank(),
+                    onClick = { onSave(text, kind, pinned, due, if (startOn) startDate else null) },
+                    enabled = text.isNotBlank() && !periodInvalid,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(vertical = 13.dp),
@@ -182,6 +240,19 @@ fun EditTodoSheet(
         }
     }
 
+    if (pickStart) {
+        PickDateDialog(
+            initial = startDate ?: today,
+            title = "시작일",
+            onDismiss = { pickStart = false },
+            onConfirm = { picked ->
+                startDate = picked
+                startOn = true
+                pickStart = false
+            },
+        )
+    }
+
     if (pickDue) {
         DuePickerDialog(
             initial = due,
@@ -196,58 +267,61 @@ fun EditTodoSheet(
 }
 
 /**
- * 마감 한 줄 — 누르면 선택 시트가 열린다.
- * 마감이 있으면 `12.20 (일) 14:30 · 매주 · 1시간 전` 처럼 **정한 것이 한눈에** 보이고,
- * 기한이 지났으면 빨간색으로 바뀐다. 오른쪽 `✕` 로 마감만 지운다.
+ * 기간 한 줄 — 왼쪽 체크박스로 켜고 끄고, 글자를 누르면 날짜를 고른다(v1.0.13).
+ *
+ * 체크를 끄면 저장할 때 그 값이 빠진다(시작일·종료일 모두 기본은 **꺼짐**).
+ * 켜면 `2026.12.18 (금)` 처럼 정한 날짜가 바로 보이고, 기한이 지난 종료일은 빨갛게 된다.
  */
 @Composable
-private fun DueRow(
-    due: TodoDue?,
-    nowMillis: Long,
+private fun PeriodRow(
+    label: String,
+    checked: Boolean,
+    text: String,
+    tone: DueTone?,
+    onChecked: (Boolean) -> Unit,
     onClick: () -> Unit,
-    onClear: () -> Unit,
 ) {
-    val tone = due?.let { DueFormat.tone(it, nowMillis) }
     val accent = when (tone) {
         DueTone.OVERDUE -> MaterialTheme.colorScheme.error
         DueTone.TODAY, DueTone.TOMORROW, DueTone.SOON -> MaterialTheme.colorScheme.primary
-        else -> if (due != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+        else -> if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "마감 고르기", onClick = onClick),
+            .clickable(onClickLabel = label, onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = when (tone) {
-            DueTone.OVERDUE -> MaterialTheme.colorScheme.error.copy(alpha = 0.07f)
-            null -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
-        },
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+        color = if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        border = BorderStroke(1.dp, (if (checked) accent else MaterialTheme.colorScheme.outline).copy(alpha = 0.3f)),
     ) {
         Row(
-            modifier = Modifier.padding(start = 13.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
+            modifier = Modifier.padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "📅",
-                style = MaterialTheme.typography.bodyMedium,
+            Checkbox(
+                checked = checked,
+                onCheckedChange = onChecked,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.primary,
+                    uncheckedColor = MaterialTheme.colorScheme.outline,
+                ),
             )
-            Spacer(Modifier.width(9.dp))
             Text(
-                text = if (due == null) "마감 없음 — 눌러서 날짜·알림 정하기" else DueFormat.summary(due),
+                text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (due == null) FontWeight.Normal else FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold,
+                color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
                 color = accent,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (due != null) {
-                TextButton(onClick = onClear, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text("지우기", style = MaterialTheme.typography.labelSmall)
-                }
-            }
         }
     }
 }

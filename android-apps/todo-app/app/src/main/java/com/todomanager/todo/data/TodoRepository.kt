@@ -17,6 +17,7 @@ import com.todomanager.todo.core.TodoSessionSeed
 import com.todomanager.todo.core.TodoSync
 import com.todomanager.todo.core.TodoTrash
 import com.todomanager.todo.core.Todos
+import java.time.LocalDate
 import com.todomanager.todo.core.TrashedTodo
 import com.todomanager.todo.core.WidgetStyle
 import com.todomanager.todo.core.json.JsonValue
@@ -135,7 +136,13 @@ class TodoRepository(
 
     // ------------------------------ 할 일 고치기 ------------------------------
 
-    fun add(text: String, kind: String, pinned: Boolean = false, due: TodoDue? = null): Todo? {
+    fun add(
+        text: String,
+        kind: String,
+        pinned: Boolean = false,
+        due: TodoDue? = null,
+        startDate: LocalDate? = null,
+    ): Todo? {
         val cleaned = Todos.cleanText(text)
         if (cleaned.isEmpty()) return null
         val now = Todos.nowIso()
@@ -147,6 +154,7 @@ class TodoRepository(
             done = false,
             createdAt = now,
             due = due,
+            startDate = startDate,
         )
         synchronized(lock) {
             val current = Todos.fromDocument(docState)
@@ -157,7 +165,14 @@ class TodoRepository(
         return todo
     }
 
-    fun update(id: String, text: String, kind: String, pinned: Boolean, due: TodoDue?): Todo? {
+    fun update(
+        id: String,
+        text: String,
+        kind: String,
+        pinned: Boolean,
+        due: TodoDue?,
+        startDate: LocalDate? = null,
+    ): Todo? {
         val cleaned = Todos.cleanText(text)
         if (cleaned.isEmpty()) return null
         val now = Todos.nowIso()
@@ -166,7 +181,7 @@ class TodoRepository(
             val current = Todos.fromDocument(docState)
             val index = current.indexOfFirst { it.id == id }
             if (index < 0) return null
-            val todo = current[index].edited(text = cleaned, kind = kind, pinned = pinned, due = due)
+            val todo = current[index].edited(text = cleaned, kind = kind, pinned = pinned, due = due, startDate = startDate)
             updated = todo
             commitLocked(current.toMutableList().apply { this[index] = todo }, now)
         }

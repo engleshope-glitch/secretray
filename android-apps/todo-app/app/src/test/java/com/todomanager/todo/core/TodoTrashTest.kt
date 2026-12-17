@@ -84,12 +84,12 @@ class TodoTrashTest {
         val withExtras = Todo(
             id = "td_a",
             text = "장보기",
-            extras = mapOf("dueDate" to JsonValue.Str("2026-12-20")),
+            extras = mapOf("doneAt" to JsonValue.Str("2026-12-20")),
             createdAt = "2026-12-01T00:00:00.000Z",
         )
         val doc = TodoTrash.put(TestDocs.empty(), listOf(TrashedTodo(withExtras, "2026-12-10T00:00:00.000Z")))
         val read = TodoTrash.fromDocument(doc).first()
-        assertEquals("2026-12-20", read.todo.extras["dueDate"]?.let { (it as JsonValue.Str).value })
+        assertEquals("2026-12-20", read.todo.extras["doneAt"]?.let { (it as JsonValue.Str).value })
     }
 
     @Test

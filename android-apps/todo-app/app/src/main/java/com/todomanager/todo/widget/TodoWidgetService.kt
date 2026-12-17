@@ -9,6 +9,7 @@ import android.widget.RemoteViewsService
 import com.todomanager.todo.R
 import com.todomanager.todo.core.Categories
 import com.todomanager.todo.core.DueFormat
+import com.todomanager.todo.core.TodoPeriod
 import com.todomanager.todo.core.DueTone
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
@@ -110,11 +111,18 @@ class TodoWidgetFactory(
             look.sizes.kind,
         )
 
-        // 마감 배지 — `오늘 14:30` · `내일` · `D-2` · `기한 지남`(빨강). 반복은 `↻` 를 앞에 붙인다.
+        // 마감·기간 배지 — 기간이 있으면 `12.18~`·`12.18~12.20`, 없으면 `오늘 14:30`·`D-2`·`기한 지남`(빨강).
+        // 반복은 `↻` 를 앞에 붙인다.
         val due = todo.due
-        if (due != null) {
-            val now = System.currentTimeMillis()
-            val label = DueFormat.badge(due, now)
+        val now = System.currentTimeMillis()
+        val periodLabel = TodoPeriod.label(todo.startDate, due)
+        if (due != null || periodLabel.isNotEmpty()) {
+            val label = if (periodLabel.isNotEmpty()) periodLabel else DueFormat.badge(due, now)
+            val tone = if (periodLabel.isNotEmpty()) {
+                TodoPeriod.tone(todo.startDate, due, now)
+            } else {
+                DueFormat.tone(due!!, now)
+            }
             views.setViewVisibility(R.id.widget_row_due, View.VISIBLE)
             views.setTextViewText(
                 R.id.widget_row_due,
@@ -122,7 +130,7 @@ class TodoWidgetFactory(
             )
             views.setTextColor(
                 R.id.widget_row_due,
-                when (DueFormat.tone(due, now)) {
+                when (tone) {
                     DueTone.OVERDUE -> if (look.colors.dark) OVERDUE_DARK else OVERDUE_LIGHT
                     DueTone.TODAY -> look.colors.accent
                     else -> look.colors.sub

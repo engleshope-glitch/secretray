@@ -93,7 +93,8 @@ class WidgetRowsTest {
     fun `위젯 완료는 모르는 필드를 지우지 않는다`() {
         val result = TodoQuickAction.complete(TestDocs.sample(), "td_remote1", now)!!
         val first = result.doc.arr("todos")!!.items.first() as JsonValue.Obj
-        assertEquals("2026-12-04", first.string("dueDate"))
+        // v1.0.13: 바탕화면 달력이 적은 dueDate 는 종료일(due.date)로 모인다.
+        assertEquals("2026-12-04", first.obj("due")?.string("date"))
         assertEquals("2026-11-28T00:00:00.000Z", first.string("updatedAt"))
         assertTrue(first["doneAt"] is JsonValue.Null)
         assertTrue(first["done"] is JsonValue.Bool && (first["done"] as JsonValue.Bool).value)

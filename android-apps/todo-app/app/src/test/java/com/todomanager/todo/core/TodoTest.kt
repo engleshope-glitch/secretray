@@ -60,13 +60,13 @@ class TodoTest {
     fun `모르는 필드는 지우지 않고 뒤에 붙인다`() {
         val obj = Json.parse(
             """{"id":"td_1","text":"a","kind":"work","pinned":false,"done":false,""" +
-                """"createdAt":"2026-12-02T09:00:00.000Z","dueDate":"2026-12-04","x":{"n":1.50}}""",
+                """"createdAt":"2026-12-02T09:00:00.000Z","doneAt":"2026-12-04T01:00:00.000Z","x":{"n":1.50}}""",
         ) as JsonValue.Obj
         val todo = Todos.fromJson(obj)!!
-        assertEquals("2026-12-04", todo.extras["dueDate"]?.let { (it as JsonValue.Str).value })
+        assertEquals("2026-12-04T01:00:00.000Z", todo.extras["doneAt"]?.let { (it as JsonValue.Str).value })
         assertEquals(
             """{"id":"td_1","text":"a","kind":"work","pinned":false,"done":false,""" +
-                """"createdAt":"2026-12-02T09:00:00.000Z","dueDate":"2026-12-04","x":{"n":1.50}}""",
+                """"createdAt":"2026-12-02T09:00:00.000Z","doneAt":"2026-12-04T01:00:00.000Z","x":{"n":1.50}}""",
             Json.encode(todo.toJson()),
         )
     }

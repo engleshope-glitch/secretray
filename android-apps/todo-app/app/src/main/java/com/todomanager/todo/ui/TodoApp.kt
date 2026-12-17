@@ -84,6 +84,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.todomanager.todo.R
 import com.todomanager.todo.core.Categories
 import com.todomanager.todo.core.DueFormat
+import com.todomanager.todo.core.TodoPeriod
 import com.todomanager.todo.core.DueTone
 import com.todomanager.todo.core.Todo
 import com.todomanager.todo.core.TodoCategory
@@ -181,6 +182,10 @@ private fun TodoScreen(
     var quickDueWire by rememberSaveable { mutableStateOf("") }
     var quickDueOpen by rememberSaveable { mutableStateOf(false) }
     val quickDue = remember(quickDueWire) { TodoDue.ofWire(quickDueWire) }
+    /* v1.0.13: 새 할 일의 시작일 — 빈 문자열이면 시작일 없음(기본) */
+    var quickStartWire by rememberSaveable { mutableStateOf("") }
+    var quickStartOpen by rememberSaveable { mutableStateOf(false) }
+    val quickStart = remember(quickStartWire) { TodoPeriod.parseStart(quickStartWire) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var showDone by rememberSaveable { mutableStateOf(false) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
@@ -236,9 +241,10 @@ private fun TodoScreen(
     }
 
     fun submit() {
-        if (viewModel.add(input, quickDue) != null) {
+        if (viewModel.add(input, quickDue, quickStart) != null) {
             input = ""
             quickDueWire = ""
+            quickStartWire = ""
             keyboard?.hide()
         } else {
             scope.launch { snackbarHostState.showSnackbar("할 일 내용을 적어 주세요") }
@@ -332,8 +338,10 @@ private fun TodoScreen(
                     pinned = addPinned,
                     onPinnedChange = viewModel::setAddPinned,
                     due = quickDue,
+                    startDate = quickStart,
                     nowMillis = nowMillis,
                     onPickDue = { quickDueOpen = true },
+                    onPickStart = { quickStartOpen = true },
                     onSubmit = ::submit,
                 )
             }
@@ -469,8 +477,8 @@ private fun TodoScreen(
                 categories = categories,
                 nowMillis = nowMillis,
                 onDismiss = { editingId = null },
-                onSave = { text, kind, pinned, due ->
-                    if (viewModel.update(editing.id, text, kind, pinned, due)) editingId = null
+                onSave = { text, kind, pinned, due, startDate ->
+                    if (viewModel.update(editing.id, text, kind, pinned, due, startDate)) editingId = null
                 },
                 onDelete = {
                     editingId = null
@@ -525,6 +533,20 @@ private fun TodoScreen(
                     quickDueWire = picked?.wire() ?: ""
                     quickDueOpen = false
                 },
+            )
+        }
+
+        // v1.0.13: 빠른 입력의 시작일 고르기 — 날짜 하나만 고른다.
+        if (quickStartOpen) {
+            PickDateDialog(
+                initial = quickStart,
+                title = "시작일",
+                onDismiss = { quickStartOpen = false },
+                onConfirm = { picked ->
+                    quickStartWire = picked.toString()
+                    quickStartOpen = false
+                },
+                onClear = { quickStartWire = "" },
             )
         }
     }
@@ -1019,8 +1041,10 @@ private fun QuickAdd(
     pinned: Boolean,
     onPinnedChange: (Boolean) -> Unit,
     due: TodoDue?,
+    startDate: java.time.LocalDate?,
     nowMillis: Long,
     onPickDue: () -> Unit,
+    onPickStart: () -> Unit,
     onSubmit: () -> Unit,
 ) {
     Surface(
@@ -1069,6 +1093,9 @@ private fun QuickAdd(
                     item(key = "add_pin") {
                         PinFilterChip(pinned) { onPinnedChange(!pinned) }
                     }
+                    item(key = "add_start") {
+                        PeriodFilterChip(start = startDate, onClick = onPickStart)
+                    }
                     item(key = "add_due") {
                         DueFilterChip(due = due, nowMillis = nowMillis, onClick = onPickDue)
                     }
@@ -1099,6 +1126,34 @@ private fun PinFilterChip(selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         label = {
             Text("📌 고정", style = MaterialTheme.typography.labelMedium)
+        },
+        shape = RoundedCornerShape(999.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+            selectedLabelColor = MaterialTheme.colorScheme.primary,
+            containerColor = Color.Transparent,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    )
+}
+
+/**
+ * 새 할 일의 **시작일** 칩(v1.0.13) — 누르면 [PickDateDialog] 가 열린다.
+ * 고른 날이 있으면 `🗓️ 12.18~` 처럼 보이고, 다시 눌러 바꾸거나 `지우기` 로 뺀다.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodFilterChip(start: java.time.LocalDate?, onClick: () -> Unit) {
+    val chosen = start != null
+    FilterChip(
+        selected = chosen,
+        onClick = onClick,
+        label = {
+            Text(
+                text = if (chosen) "🗓️ " + TodoPeriod.label(start, null) else "🗓️ 시작일",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+            )
         },
         shape = RoundedCornerShape(999.dp),
         colors = FilterChipDefaults.filterChipColors(
@@ -1277,7 +1332,18 @@ private fun TodoRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CategoryBadge(category)
-                    if (todo.due != null) {
+                    /* v1.0.13: 시작일이 있으면 기간 배지(`12.18~`·`12.18~12.20`)가 먼저 보인다.
+                       종료일만 있거나 기간이 없으면 예전처럼 마감 배지(`오늘 14:30`·`D-2`)를 쓴다. */
+                    val periodLabel = TodoPeriod.label(todo.startDate, todo.due)
+                    val dueTone = todo.due?.let { DueFormat.tone(it, nowMillis) }
+                    val urgent = !todo.done && (dueTone == DueTone.OVERDUE || dueTone == DueTone.TODAY)
+                    if (periodLabel.isNotEmpty()) {
+                        Spacer(Modifier.width(7.dp))
+                        PeriodBadge(todo = todo, nowMillis = nowMillis)
+                    }
+                    /* 기간 배지가 이미 날짜를 말하므로 마감 배지는 기간이 없거나 오늘·기한 지남일 때만 */
+                    val showDue = todo.due != null && (periodLabel.isEmpty() || urgent)
+                    if (showDue) {
                         Spacer(Modifier.width(7.dp))
                         DueBadge(
                             due = todo.due,
@@ -1329,6 +1395,52 @@ private fun TodoRow(
                 modifier = Modifier.padding(start = 54.dp),
                 thickness = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
+            )
+        }
+    }
+}
+
+/**
+ * 기간 배지(v1.0.13) — `12.18~`(시작일만) · `12.18~12.20`(둘 다). 반복이면 앞에 `↻`.
+ * 오늘 기간 안이면 강조색, 종료일이 지났으면 빨간색이다.
+ */
+@Composable
+private fun PeriodBadge(todo: Todo, nowMillis: Long) {
+    val label = TodoPeriod.label(todo.startDate, todo.due)
+    if (label.isEmpty()) return
+    val tone = TodoPeriod.tone(todo.startDate, todo.due, nowMillis)
+    val color = when {
+        todo.done -> MaterialTheme.colorScheme.outline
+        tone == DueTone.OVERDUE -> MaterialTheme.colorScheme.error
+        tone == DueTone.TODAY -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val filled = !todo.done && (tone == DueTone.OVERDUE || tone == DueTone.TODAY)
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = if (filled) color.copy(alpha = 0.12f) else Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                start = if (filled) 7.dp else 0.dp,
+                end = if (filled) 7.dp else 0.dp,
+                top = 1.dp,
+                bottom = 1.dp,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (todo.repeats) {
+                Text(
+                    text = "↻ ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = color.copy(alpha = 0.75f),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
+                color = color,
             )
         }
     }

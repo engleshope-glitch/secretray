@@ -1674,6 +1674,10 @@ enum TodoId {
     ID_TODO_DUE,
     ID_TODO_DUE_CAL,
     ID_TODO_DUE_ON,
+    /* v1.0.34: 시작일 — 체크박스 + 날짜 + 달력 */
+    ID_TODO_START,
+    ID_TODO_START_CAL,
+    ID_TODO_START_ON,
     ID_TODO_IMPORTANT,
     ID_TODO_MEMO,
     ID_TODO_OK,
@@ -1685,6 +1689,7 @@ enum TodoId {
 struct TodoState {
     HWND hwnd = nullptr;
     HWND text = nullptr, due = nullptr, dueCal = nullptr, dueOn = nullptr, important = nullptr;
+    HWND start = nullptr, startCal = nullptr, startOn = nullptr;
     HWND memo = nullptr;
     std::vector<HWND> chips;
     std::vector<std::string> chipIds;
@@ -1714,15 +1719,32 @@ void TodoCommit() {
     in.kind = g_todo->chipKind.empty() ? "work" : WideToUtf8(g_todo->chipKind);
     in.pinned = Checked(g_todo->important);
     in.memo = WideToUtf8(TextOf(g_todo->memo));
+    if (Checked(g_todo->startOn)) {
+        dc::Date d;
+        if (!ParseDateText(TextOf(g_todo->start), &d)) {
+            MessageBoxW(g_todo->hwnd, L"시작일을 2026-12-11 처럼 적어 주세요.", L"할 일",
+                        MB_OK | MB_ICONINFORMATION);
+            SetFocus(g_todo->start);
+            return;
+        }
+        in.startDate = dc::FormatIso(d);
+    }
     if (Checked(g_todo->dueOn)) {
         dc::Date d;
         if (!ParseDateText(TextOf(g_todo->due), &d)) {
-            MessageBoxW(g_todo->hwnd, L"마감일을 2026-12-11 처럼 적어 주세요.", L"할 일",
+            MessageBoxW(g_todo->hwnd, L"종료일을 2026-12-11 처럼 적어 주세요.", L"할 일",
                         MB_OK | MB_ICONINFORMATION);
             SetFocus(g_todo->due);
             return;
         }
         in.dueDate = dc::FormatIso(d);
+    }
+    /* v1.0.34: 종료일이 시작일보다 앞서면 저장하지 않는다(어느 쪽을 고칠지 함부로 정하지 않는다) */
+    if (!in.startDate.empty() && !in.dueDate.empty() && in.dueDate < in.startDate) {
+        MessageBoxW(g_todo->hwnd, L"종료일이 시작일보다 앞서요 — 날짜를 다시 골라 주세요.", L"할 일",
+                    MB_OK | MB_ICONINFORMATION);
+        SetFocus(g_todo->due);
+        return;
     }
     std::string error;
     const std::string now = dc::NowIso();
@@ -1768,6 +1790,20 @@ LRESULT CALLBACK TodoProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                         g_todo->saved = true;
                         g_todo->done = true;
                         DestroyWindow(hwnd);
+                    }
+                }
+            } else if (id == ID_TODO_START_ON && HIWORD(wParam) == BN_CLICKED) {
+                if (g_todo) {
+                    const bool on = Checked(g_todo->startOn);
+                    EnableWindow(g_todo->start, on ? TRUE : FALSE);
+                    EnableWindow(g_todo->startCal, on ? TRUE : FALSE);
+                }
+            } else if (id == ID_TODO_START_CAL) {
+                if (g_todo) {
+                    dc::Date d;
+                    if (!ParseDateText(TextOf(g_todo->start), &d)) d = TodayDate();
+                    if (DialogPickDate(hwnd, &d)) {
+                        SetWindowTextW(g_todo->start, FormatDateText(d).c_str());
                     }
                 }
             } else if (id == ID_TODO_DUE_ON && HIWORD(wParam) == BN_CLICKED) {
@@ -1843,7 +1879,7 @@ bool DialogTodoEdit(HWND owner, const std::string& todoId) {
     const int W = Dp(480);
     const int pad = Dp(18);
     HFONT font = UiFont(false);
-    int labelW = TextPx(L"마감일", font) + Dp(14);
+    int labelW = TextPx(L"시작일", font) + Dp(14);   /* v1.0.34: `시작일`·`종료일` 이 가장 긴 이름 */
     if (labelW < Dp(52)) labelW = Dp(52);
     const int fieldX = pad + labelW;
     const int fieldH = Dp(34);
@@ -1869,6 +1905,9 @@ bool DialogTodoEdit(HWND owner, const std::string& todoId) {
     y += rowH;
     const int yKind = y;
     y += chipH + rowGap;
+    /* v1.0.34: 기간 — 시작일 · 종료일 두 줄 */
+    const int yStart = y;
+    y += rowH;
     const int yDue = y;
     y += rowH;
     const int yImp = y;
@@ -1932,12 +1971,38 @@ bool DialogTodoEdit(HWND owner, const std::string& todoId) {
         TodoSelectChip(pick);
     }
 
-    // ── 마감일 ──────────────────────────────────────
+    // ── 시작일 (v1.0.34) ────────────────────────────
+    {
+        const bool startOn = hasEditing && !editing.startDate.empty();
+        st.startOn = Check(hwnd, ID_TODO_START_ON, L"시작일", fieldX, yStart + Dp(5),
+                           CheckWidth(L"시작일"), Dp(26), startOn);
+        const int x = fieldX + CheckWidth(L"시작일") + Dp(8);
+        const int dateW = Dp(142);
+        dc::Date start;
+        if (hasEditing) {
+            bool ok = false;
+            start = dc::ParseIso(editing.startDate, &ok);
+            if (!ok) start = TodayDate();
+        } else {
+            start = TodayDate();
+        }
+        g_fields.push_back(FieldRect{RECT{x, yStart, x + dateW, yStart + fieldH}, true});
+        st.start = Edit(hwnd, ID_TODO_START, FormatDateText(start).c_str(),
+                        RECT{x, yStart, x + dateW, yStart + fieldH});
+        st.startCal = Button(hwnd, ID_TODO_START_CAL, L"달력",
+                             RECT{x + dateW + Dp(4), yStart + Dp(2), x + dateW + Dp(4) + Dp(44),
+                                  yStart + Dp(2) + Dp(30)},
+                             BtnSecondary);
+        EnableWindow(st.start, startOn ? TRUE : FALSE);
+        EnableWindow(st.startCal, startOn ? TRUE : FALSE);
+    }
+
+    // ── 종료일(마감) ────────────────────────────────
     {
         const bool dueOn = hasEditing && !editing.dueDate.empty();
-        st.dueOn = Check(hwnd, ID_TODO_DUE_ON, L"마감일", fieldX, yDue + Dp(5),
-                         CheckWidth(L"마감일"), Dp(26), dueOn);
-        const int x = fieldX + CheckWidth(L"마감일") + Dp(8);
+        st.dueOn = Check(hwnd, ID_TODO_DUE_ON, L"종료일", fieldX, yDue + Dp(5),
+                         CheckWidth(L"종료일"), Dp(26), dueOn);
+        const int x = fieldX + CheckWidth(L"종료일") + Dp(8);
         const int dateW = Dp(142);
         dc::Date due;
         if (hasEditing) {

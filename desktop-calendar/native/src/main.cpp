@@ -90,6 +90,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR cmdLine, int showCm
     // 중복 실행 — 이미 떠 있으면 그 창만 앞으로 보여 주고 끝난다(설정은 건드리지 않는다).
     //   v1.0.26 — 부팅 때 Run 키와 시작프로그램 바로가기가 **둘 다** 켜면 두 프로세스가 거의 동시에
     //   시작한다. 진 쪽은 이긴 쪽의 창이 아직 없을 수 있어(창을 만들기 전), 잠시 기다렸다 다시 찾는다.
+    // 겹쳐 실행 판별용 이름은 **판이 올라가도 그대로 둔다** — 예전 판이 떠 있는데 새 판을 켜도
+    // "이미 실행 중"으로 알아채야 하기 때문이다(v1.0.34).
     HANDLE once = CreateMutexW(nullptr, FALSE, L"Local\\DesktopCalendar.v1.0.33");
     if (once && GetLastError() == ERROR_ALREADY_EXISTS) {
         HWND existing = nullptr;

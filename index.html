@@ -371,6 +371,11 @@ body.sel-on #toast{bottom:calc(162px + env(safe-area-inset-bottom))}
 .dday.t-far{background:var(--card-2);color:var(--muted)}
 .dday.t-past{background:var(--card-2);color:var(--muted);opacity:.75}
 .dday.t-none{display:none}
+/* v1.36: 할 일 기간 배지 — 분류 배지 옆에 `12.18~12.20` · `12.18~` · `12.20 마감`. 기한이 지나면 빨강 */
+.todo-dates{flex:none;display:inline-flex;align-items:center;gap:2px;height:19px;margin-left:5px;padding:0 6px;
+  border-radius:6px;font-size:10px;font-weight:800;letter-spacing:-.01em;background:var(--accent-soft);
+  color:var(--accent);white-space:nowrap;vertical-align:middle}
+.todo-dates.is-late{background:var(--neg-soft, rgba(220,38,38,.12));color:var(--neg)}
 .star-on{color:#e11d48;font-size:11px;flex:none}
 .pin-on{font-size:10px;margin-right:3px}
 .kind{display:inline-flex;align-items:center;height:17px;padding:0 5px;border-radius:5px;font-size:9.5px;font-weight:800;letter-spacing:-.01em;vertical-align:1px}
@@ -494,6 +499,20 @@ html[data-theme="dark"] .cal-chip.is-stripe .cs{background:var(--bar-d, #22347A)
 .cal-chip.c-r{border-top-right-radius:0;border-bottom-right-radius:0;width:calc(100% / 7 * var(--cn) - 2px)}
 .cal-chip.c-l.c-r{width:calc(100% / 7 * var(--cn))}
 .cal-chip.c-out{opacity:.5}
+/* v1.36: 할 일 막대 — 점선 테두리 + ☐ 글자로 일정 막대와 구분한다(색은 할 일 분류 색) */
+.cal-chip.is-todo{background:var(--cat-soft, #eef0f4);color:var(--cat, #333);
+  border:1px dashed var(--bar, #666);justify-content:flex-start;text-align:left;gap:2px;
+  padding:0 3px;font-weight:700}
+html[data-theme="dark"] .cal-chip.is-todo{background:var(--cat-soft-d, #22262e);color:var(--cat-d, #ddd)}
+.cal-chip.is-todo .ctick{flex:none;display:block;width:6px;height:6px;border:1.2px solid currentColor;
+  border-radius:2px;opacity:.7}
+.cal-chip.is-todo .cn{text-align:left}
+.cal-chip.is-todo.multi .cn{text-align:left}
+/* 달력 아래 `이 날 일정` 의 할 일 줄 — 일정 줄과 같은 모양에 작은 네모 표시(글꼴과 무관하게 같은 모양) */
+.cal-day-list .row.cal-trow .row-title{font-weight:700}
+.cal-day-list .row.cal-trow .todo-tick{display:inline-block;width:7px;height:7px;margin-right:3px;
+  border:1.3px solid currentColor;border-radius:2px;vertical-align:0;opacity:.8}
+.cal-day-list .row.cal-trow .todo-period-text{font-variant-numeric:tabular-nums}
 /* +N — 일정관리 앱처럼 막대 줄 아래 오른쪽에 작게(‘그 날 더 있음’) */
 .cal-cell .cal-more{position:absolute;left:0;right:0;top:calc(var(--hdr) + var(--lanes) * var(--lh) - 2px);height:10px;line-height:10px;text-align:right;padding-right:3px;font-size:8.5px;font-weight:800;color:var(--muted);letter-spacing:0}
 /* v1.15: 고른 날의 공휴일·절기 배지 (달력 아래 「이 날 일정」 옆) */
@@ -669,6 +688,12 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 .add-row .input{flex:1;min-width:0}
 .add-row .btn{flex:none;width:auto;padding:0 18px}
 .add-opts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+/* v1.36: 할 일 기간 줄 — `[ ] 시작일 [날짜] [ ] 종료일 [날짜]` (기본은 넷 다 비어 있음) */
+.add-period{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.add-period .date-in{width:auto;min-width:132px;height:34px;padding:0 8px;font-size:12.5px;flex:0 0 auto}
+/* 체크를 끄면 날짜 칸은 자리도 차지하지 않는다 — 좁은 폰에서 줄이 두 줄로 늘어나지 않게 */
+.add-period .date-in:disabled{display:none}
+.sheet .add-period .date-in:disabled{display:none}
 
 /* seg */
 .seg{display:flex;gap:3px;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:3px;flex:none}
@@ -1291,6 +1316,13 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
           <div class="chips cat-chips" id="todoKindSeg"></div>
           <label class="chkline"><input type="checkbox" id="todoPin"> <span>📌 상단 고정</span></label>
         </div>
+        <!-- v1.36: 기간 — 체크박스로 시작일·종료일을 골라 넣는다. 기본은 둘 다 꺼져 있다. -->
+        <div class="add-period" id="todoPeriodRow">
+          <label class="chkline"><input type="checkbox" id="todoStartOn"> <span>🗓️ 시작일</span></label>
+          <input class="input date-in" type="date" id="todoStartDate" aria-label="시작일" disabled>
+          <label class="chkline"><input type="checkbox" id="todoEndOn"> <span>🏁 종료일</span></label>
+          <input class="input date-in" type="date" id="todoEndDate" aria-label="종료일" disabled>
+        </div>
       </form>
       <section class="card">
         <div id="todoList"></div>
@@ -1329,7 +1361,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.35</span>
+      <span class="page-sub">v1.36</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1398,7 +1430,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.35</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.36</span></div>
       </section>
     </div>
   </section>
@@ -1435,7 +1467,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.35',
+  APP_VERSION: 'v1.36',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -2741,6 +2773,97 @@ function sCleanKindId(raw){
 /* 할 일 분류(기념일은 일정 분류라 할 일에는 없다) */
 function sNormalizeTodoKind(k){ return sCleanKindId(k) || 'work'; }
 
+/* ------------------------------ v1.36: 할 일 기간(시작일·종료일) ------------------------------
+   김진현님 요청(2026-12-17) — 할 일에 **시작일·종료일**을 넣을 수 있게 한다.
+   넷 다 된다: 시작일만 · 종료일만 · 둘 다 · 둘 다 없음(기본).
+
+   문서 모양(일정수첩 웹 · 할일관리 v1.0.12 · 바탕화면 달력 v1.0.16+ 가 **같은 키**를 쓴다):
+
+     todos: [ { "id":"td_…", "text":"…", "kind":"work", "pinned":false, "done":false,
+                "createdAt":"…",
+                "startDate":"2026-12-18",                       ← 시작일(없으면 키 없음)
+                "due": { "date":"2026-12-20", "time":"14:30",   ← 종료일(마감). due.date
+                         "repeat":"weekly", "remind":{"before":60} } } ]
+
+   · 종료일은 할일관리가 이미 쓰던 `due.date` 하나로 통일한다(그 안의 time·repeat·remind 는 그대로).
+   · 예전 판이 적어 둔 `dueDate`·`endDate`(바탕화면 달력 v1.0.33 이하)와 `due` 문자열도 **읽는다**.
+     새로 쓸 때는 `due.date` 하나만 쓰고, 옛 키는 지운다(같은 값이 두 곳에 남지 않게).
+   · 모르는 필드(`memo`·`series`·`doneAt` …)는 **지우지 않고** 그대로 다시 쓴다.
+     v1.35 까지는 할 일을 정규화할 때 아는 키만 새로 만들어 **다른 앱이 더한 필드가 사라졌다**(v1.36 수정). */
+function sNormalizeTodoDate(v){
+  if (typeof v !== 'string') return '';
+  var s = v.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  return sParseDateKey(s) ? s : '';
+}
+
+/* 할 일의 시작일 — 없으면 '' */
+function sTodoStartDate(t){
+  if (!t || typeof t !== 'object') return '';
+  return sNormalizeTodoDate(t.startDate);
+}
+
+/* 할 일의 종료일(마감) — due.date → due(문자열) → endDate → dueDate 순으로 읽는다 */
+function sTodoDueDate(t){
+  if (!t || typeof t !== 'object') return '';
+  var due = t.due;
+  if (due && typeof due === 'object' && !Array.isArray(due)){
+    var d = sNormalizeTodoDate(due.date);
+    if (d) return d;
+  } else if (typeof due === 'string'){
+    var ds = sNormalizeTodoDate(due);
+    if (ds) return ds;
+  }
+  return sNormalizeTodoDate(t.endDate) || sNormalizeTodoDate(t.dueDate);
+}
+
+/* 저장 문서의 due 를 정규화한다 — 날짜가 없으면 null(키를 쓰지 않는다).
+   due 안의 다른 키(time·repeat·remind·모르는 값)는 **그대로** 살린다. */
+function sNormalizeTodoDue(raw){
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)){
+    var date = sNormalizeTodoDate(raw.date);
+    if (!date) return null;
+    var out = sCloneDomainValue(raw);
+    if (!out || typeof out !== 'object' || Array.isArray(out)) out = {};
+    out.date = date;
+    if (out.time !== undefined && !sIsTime(out.time)) delete out.time;
+    return out;
+  }
+  if (typeof raw === 'string'){
+    var only = sNormalizeTodoDate(raw);
+    return only ? { date: only } : null;
+  }
+  return null;
+}
+
+/* 할 일의 기간을 저장 문서 모양으로 — `{ startDate, due }`(없는 키는 넣지 않는다) */
+function sTodoPeriodFields(t){
+  var out = {};
+  var start = sTodoStartDate(t);
+  if (start) out.startDate = start;
+  var due = sNormalizeTodoDue(t && t.due);
+  if (!due){
+    var only = sTodoDueDate(t);
+    if (only) due = { date: only };
+  }
+  if (due) out.due = due;
+  return out;
+}
+
+/* `12.18` — 기간 표기에 쓰는 짧은 날짜 */
+function sTodoShortDay(dateKey){
+  var d = sParseDateKey(dateKey);
+  if (!d) return '';
+  return (d.getMonth() + 1) + '.' + sPad2(d.getDate());
+}
+
+/* 기간 한 줄 — `12.18~12.20`(둘 다) · `12.18~`(시작만) · ''(종료일만/없음).
+   종료일만 있을 때는 마감 배지(`12.20 마감`)를 따로 보여 준다. */
+function sTodoPeriodLabel(t){
+  var start = sTodoStartDate(t), due = sTodoDueDate(t);
+  if (!start) return '';
+  return sTodoShortDay(start) + '~' + (due ? sTodoShortDay(due) : '');
+}
 /* ------------------------------ v1.14: 할 일 분류(todoCategories) ------------------------------
    할일관리 v1.0.5 와 **같은 문서 키·모양**을 쓴다. 기본 두 분류도 목록에 함께 적는다.
 
@@ -3770,9 +3893,36 @@ function sNormalizeTodoEntry(t, takeId, trashed){
     done: t.done === true,
     createdAt: sIsoOr(t.createdAt, sNowIso())
   };
+  /* v1.36: 기간(시작일·종료일) — 시작일만·종료일만·둘 다·둘 다 없음 모두 그대로 살린다 */
+  var period = sTodoPeriodFields(t);
+  if (period.startDate) todoOut.startDate = period.startDate;
+  if (period.due) todoOut.due = period.due;
   if (trashed) todoOut.deletedAt = sIsoOr(t.deletedAt, todoOut.createdAt);
+  /* v1.36: 이 앱이 모르는 필드(`memo`·`series`·`doneAt` 과 다른 앱이 더한 값)는
+     이름·값·순서 그대로 다시 쓴다 — 정규화하다 지워지지 않게. */
+  for (var k in t){
+    if (!Object.prototype.hasOwnProperty.call(t, k)) continue;
+    if (TODO_CANONICAL_KEYS.indexOf(k) >= 0) continue;
+    var cloned = sCloneTodoExtra(t[k]);
+    if (cloned !== undefined) todoOut[k] = cloned;
+  }
   return todoOut;
 }
+
+/* 할 일의 모르는 필드 하나를 깊은 복사한다(문자열·숫자·불리언은 그대로, 객체·배열은 복사) */
+function sCloneTodoExtra(v){
+  if (v === undefined || typeof v === 'function') return undefined;
+  if (v === null || typeof v !== 'object') return v;
+  try {
+    var text = JSON.stringify(v);
+    if (!text || text.length > 200000) return undefined;
+    return JSON.parse(text);
+  } catch (e) { return undefined; }
+}
+
+/* 할 일 원소에서 이 앱이 직접 읽고 쓰는 키 — 이 밖의 키는 그대로 보존한다. */
+var TODO_CANONICAL_KEYS = ['id', 'text', 'kind', 'pinned', 'done', 'createdAt',
+  'startDate', 'due', 'endDate', 'dueDate', 'deletedAt'];
 
 function sNormalizeData(raw){
   var out = sEmptyData();
@@ -4418,10 +4568,38 @@ function sAddTodo(data, fields){
     done: false,
     createdAt: sNowIso()
   };
+  /* v1.36: 시작일·종료일 — 넘긴 것만 넣는다(둘 다 없으면 키를 쓰지 않는다) */
+  applyTodoPeriod(item, f);
   sList(data, 'todos').push(item);
   sTouch(data);
   sTouchDomain(data, 'todos');
   return item;
+}
+
+/* v1.36: `fields` 의 기간값을 할 일에 반영한다.
+   - startDate 를 넘겼을 때만 시작일을 바꾼다(빈 값이면 지운다).
+   - due/endDate 를 넘겼을 때만 종료일을 바꾼다(빈 값이면 지운다). due 안의 time·repeat 는 살린다. */
+function applyTodoPeriod(item, f){
+  if (!item || !f) return;
+  if (Object.prototype.hasOwnProperty.call(f, 'startDate')){
+    var start = sNormalizeTodoDate(f.startDate);
+    if (start) item.startDate = start; else delete item.startDate;
+  }
+  var hasDue = Object.prototype.hasOwnProperty.call(f, 'due');
+  var hasEnd = Object.prototype.hasOwnProperty.call(f, 'endDate');
+  if (hasDue || hasEnd){
+    var rawDue = hasDue ? f.due : f.endDate;
+    var next = sNormalizeTodoDue(rawDue);
+    /* endDate 만 넘어왔고 due 안의 다른 값(시간·반복·알림)이 있으면 그것들을 살린다 */
+    if (next && !hasDue && item.due && typeof item.due === 'object' && !Array.isArray(item.due)){
+      var merged = sCloneDomainValue(item.due) || {};
+      merged.date = next.date;
+      next = merged;
+    }
+    if (next) item.due = next; else delete item.due;
+    delete item.dueDate;
+    delete item.endDate;
+  }
 }
 
 function sUpdateTodo(data, id, fields){
@@ -4434,6 +4612,7 @@ function sUpdateTodo(data, id, fields){
   if (f.kind !== undefined) t.kind = sNormalizeTodoKind(f.kind);
   if (f.pinned !== undefined) t.pinned = f.pinned === true;
   if (f.done !== undefined) t.done = f.done === true;
+  applyTodoPeriod(t, f);
   sTouch(data);
   sTouchDomain(data, 'todos');
   return t;
@@ -6218,13 +6397,28 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts, data){
   '</li>';
 }
 
+/* v1.36: 할 일 한 줄의 기간 표기 — `12.18~12.20`(기간) · `12.18~`(시작만) · `12.20 마감`(종료일만).
+   기한이 지난 종료일은 빨간색(.is-late)으로 보인다. 기간이 없으면 빈 문자열. */
+function sTodoPeriodBadgeHtml(t){
+  var start = sTodoStartDate(t), due = sTodoDueDate(t);
+  if (!start && !due) return '';
+  var label;
+  if (start && due) label = sTodoShortDay(start) + '~' + sTodoShortDay(due);
+  else if (start) label = sTodoShortDay(start) + '~';
+  else label = sTodoShortDay(due) + ' 마감';
+  var late = !!(due && !t.done && due < sDateKey(new Date()));
+  var title = (start ? '시작 ' + start : '') + (start && due ? ' · ' : '') + (due ? '종료 ' + due : '');
+  return '<span class="todo-dates' + (late ? ' is-late' : '') + '" title="' + sEsc(title) + '">' +
+    (start ? '\uD83D\uDDD3 ' : '\uD83D\uDD13 ') + sEsc(label) + '</span>';
+}
+
 function sTodoRow(t, data){
   /* v1.14: 분류 배지는 목록(todoCategories)의 이모지·이름·색을 그대로 쓴다 */
   return '<li class="row trow' + (t.done ? ' is-done' : '') + (t.pinned ? ' is-pin' : '') + '" data-id="' + sEsc(t.id) + '">' +
     '<button type="button" class="ck' + (t.done ? ' on' : '') + '" data-action="todo-toggle" data-id="' + sEsc(t.id) + '" aria-label="완료 표시">✓</button>' +
     '<div class="row-main" data-action="todo-edit" data-id="' + sEsc(t.id) + '">' +
       '<div class="row-title">' + (t.pinned ? '<span class="pin-on">📌</span>' : '') + sEsc(t.text) + '</div>' +
-      '<div class="row-sub">' + sTodoKindBadge(data, t.kind) + '</div>' +
+      '<div class="row-sub">' + sTodoKindBadge(data, t.kind) + sTodoPeriodBadgeHtml(t) + '</div>' +
     '</div>' +
     '<button type="button" class="ibtn' + (t.pinned ? ' on' : '') + '" data-action="todo-pin" data-id="' + sEsc(t.id) + '" aria-label="상단 고정">📌</button>' +
     '<button type="button" class="ibtn del" data-action="todo-del" data-id="' + sEsc(t.id) + '" aria-label="삭제">✕</button>' +
@@ -6870,10 +7064,59 @@ function sRenderSearchResults(data, query, type, opts){
 }
 
 /* ---------- 달력 ---------- */
+/* v1.36: 달력에 그릴 할 일 — 기간(시작일·종료일 중 하나라도)이 있고 아직 끝나지 않은 것.
+   달력의 분류 필터가 업무·개인이면 할 일도 같은 분류만, 그 밖(기념일·맞춤 분류)이면 전체를 보여 준다
+   (달력 아래 할 일 목록 sRenderCalendarTodos 와 같은 규칙). */
+function sCalendarTodos(data, filter){
+  var f = sNormalizeEventFilter(filter);
+  var tf = (f === 'work' || f === 'personal') ? f : 'all';
+  return sFilterTodos(data, tf).filter(function(t){
+    if (!t || t.done) return false;
+    return !!(sTodoStartDate(t) || sTodoDueDate(t));
+  });
+}
+
+/* 할 일이 차지하는 날짜 범위 — 시작일만 있으면 그날, 종료일만 있으면 그날, 둘 다면 그 사이. */
+function sTodoRange(t){
+  var start = sTodoStartDate(t), due = sTodoDueDate(t);
+  if (!start && !due) return { start: '', end: '', startOnly: false, dueOnly: false };
+  if (start && due){
+    return (due < start)
+      ? { start: due, end: start, startOnly: false, dueOnly: false }
+      : { start: start, end: due, startOnly: false, dueOnly: false };
+  }
+  return start
+    ? { start: start, end: start, startOnly: true, dueOnly: false }
+    : { start: due, end: due, startOnly: false, dueOnly: true };
+}
+
+/* 달력 막대가 읽는 모양으로 할 일을 바꿔 준다(일정 칩과 같은 배치·줄 계산을 그대로 쓰기 위해). */
+function sTodoAsBarEvent(t){
+  var rg = sTodoRange(t);
+  return {
+    id: t.id, title: t.text, kind: t.kind, time: '', done: t.done === true,
+    date: rg.start, endDate: rg.end, important: false, _todo: true
+  };
+}
+
+/* 할 일 분류 색 — 일정 분류와 같은 24색 표(EVENT_CATEGORY_TONES)를 쓴다 */
+function sTodoCategoryCss(kind, data){
+  var cat = sTodoCategoryOf(sTodoCategories(data), sNormalizeTodoKind(kind));
+  var name = sNormalizeTodoColor(cat && cat.color) || 'green';
+  var l = EVENT_CATEGORY_TONES.light[name] || EVENT_CATEGORY_TONES.light.green;
+  var d = EVENT_CATEGORY_TONES.dark[name] || EVENT_CATEGORY_TONES.dark.green;
+  return '--cat:' + l.fg + ';--cat-soft:' + l.soft + ';--cat-d:' + d.fg + ';--cat-soft-d:' + d.soft +
+    ';--bar:' + l.bar + ';--bar-d:' + d.bar +
+    ';--barfill:' + sPillFill(l.bar) + ';--barfill-d:' + sPillFill(d.bar);
+}
+
 /* ---- 달력 한 주 배치 ----
    여러 날 일정은 날짜 칸들을 가로지르는 하나의 막대(bar)로 놓고, 주 경계에서 잘라 다음 주로 잇는다.
    같은 주 안에서 줄(lane)이 겹치지 않도록 위에서부터 빈 줄을 찾아 넣는다. */
 function sCalendarItemOrder(a, b){
+  /* v1.36: 할 일 막대는 일정 막대 **아래**에 모아 놓는다(같은 날 일정이 먼저) */
+  var at0 = !!(a.ev && a.ev._todo), bt0 = !!(b.ev && b.ev._todo);
+  if (at0 !== bt0) return at0 ? 1 : -1;
   if (a.multi !== b.multi) return a.multi ? -1 : 1;               /* 여러 날 막대를 위쪽에 */
   if (a.multi && a.contL !== b.contL) return a.contL ? -1 : 1;    /* 지난주에서 이어온 막대 먼저 */
   if (a.ev.date !== b.ev.date) return a.ev.date < b.ev.date ? -1 : 1;
@@ -6893,6 +7136,8 @@ function sCalendarLayout(data, monthKey, filter, opts){
   if (!cells.length) return weeks;
   var maxLanes = (opts && opts.maxLanes > 0) ? Math.floor(opts.maxLanes) : 3;
   var list = sFilterEvents(data, filter);
+  /* v1.36: 기간이 있는 할 일도 달력 칸에 그린다 — 시작일~종료일은 막대로, 한쪽만 있으면 그날 하루로. */
+  var todos = sCalendarTodos(data, filter);
   for (var w = 0; w + 6 < cells.length; w += 7){
     var weekCells = cells.slice(w, w + 7);
     var wStart = weekCells[0].key, wEnd = weekCells[6].key;
@@ -6914,6 +7159,26 @@ function sCalendarLayout(data, monthKey, filter, opts){
         span: (sDayDiff(rg.start, rg.end) || 0) + 1,
         allDay: !sIsTime(e.time),
         multi: !!(rg.end && rg.end !== rg.start)
+      });
+    }
+    /* 할 일 막대 — 일정과 같은 줄 배치 규칙을 따른다 */
+    for (var ti = 0; ti < todos.length; ti++){
+      var td = todos[ti];
+      var trg = sTodoRange(td);
+      if (!trg.start || trg.start > wEnd || trg.end < wStart) continue;
+      var t0 = (trg.start <= wStart) ? 0 : sDayDiff(wStart, trg.start);
+      var t1 = (trg.end >= wEnd) ? 6 : sDayDiff(wStart, trg.end);
+      if (t0 === null || t1 === null) continue;
+      if (t0 < 0) t0 = 0;
+      if (t1 > 6) t1 = 6;
+      if (t1 < t0) continue;
+      for (var td2 = t0; td2 <= t1; td2++) counts[td2] += 1;
+      items.push({
+        ev: sTodoAsBarEvent(td), c0: t0, c1: t1,
+        contL: trg.start < wStart, contR: trg.end > wEnd,
+        span: (sDayDiff(trg.start, trg.end) || 0) + 1,
+        allDay: true,
+        multi: trg.end !== trg.start
       });
     }
     items.sort(sCalendarItemOrder);
@@ -6963,6 +7228,20 @@ function sCalendarLayout(data, monthKey, filter, opts){
    색은 분류의 `eventCategories[].color` 에서 오고, 라이트/다크 값을 CSS 변수로 함께 넘긴다. */
 function sCalendarChipHtml(bar, data){
   var ev = bar.ev;
+  /* v1.36: 할 일 막대 — 점선 테두리 + ☐ 로 일정 막대와 구분한다(색은 할 일 분류 색) */
+  if (ev && ev._todo){
+    var tcls = 'cal-chip is-todo' +
+      (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '') +
+      (bar.multi ? ' multi' : '');
+    var tstyle = '--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) + ';--lane:' + bar.lane + ';' + sTodoCategoryCss(ev.kind, data);
+    var tperiod = sTodoPeriodLabel({ startDate: ev.date, due: { date: ev.endDate } });
+    var ttitle = (tperiod ? tperiod + ' · ' : '') + ev.title;
+    return '<div class="' + tcls + '" style="' + tstyle + '" title="' + sEsc(ttitle) + '"' +
+      ' data-todo-id="' + sEsc(ev.id) + '">' +
+      '<span class="ctick" aria-hidden="true"></span>' +
+      '<span class="cn">' + sEsc(ev.title) + '</span>' +
+    '</div>';
+  }
   var pill = sIsPillEvent(ev, bar.multi ? 2 : 1);
   var cls = 'cal-chip ' + (pill ? 'is-pill' : 'is-stripe') +
     (bar.contL ? ' c-l' : '') + (bar.contR ? ' c-r' : '') + (bar.outside ? ' c-out' : '') +
@@ -7085,14 +7364,52 @@ function sCalendarLegendHtml(data){
    색 세로바 · 시각(없으면 종일) · 제목 · 분류 배지 · 완료 체크. 줄을 누르면 고치기(별·삭제는 고치기 시트에 있다). */
 function sRenderCalDayEvents(data, dateKey, todayKey, filter){
   var list = sEventsOnDate(data, dateKey, filter);
-  if (!list.length){
+  /* v1.36: 기간이 이 날에 걸린 할 일도 함께 보여 준다(일정 다음에 `☐` 줄) */
+  var todos = sCalendarTodos(data, filter).filter(function(t){
+    var rg = sTodoRange(t);
+    return !!rg.start && dateKey >= rg.start && dateKey <= rg.end;
+  });
+  if (!list.length && !todos.length){
     return '<div class="cal-empty">이 날은 일정이 없어요. ‘＋ 이 날 일정’으로 적어 보세요.</div>';
   }
   var idx = sSeriesIndex(data);
   var html = '<ul class="rows cal-day-list">';
   for (var i = 0; i < list.length; i++) html += sCalDayRow(list[i], todayKey, idx, data);
+  for (var j = 0; j < todos.length; j++) html += sCalTodoDayRow(todos[j], dateKey, data);
   html += '</ul>';
   return html;
+}
+
+/* v1.36: 달력 `이 날 일정` 의 할 일 한 줄 — ☐ + 제목 + 분류 배지, 아래에 기간(`12.18~12.20 · 3일`). */
+function sTodoPeriodText(t, dateKey){
+  var start = sTodoStartDate(t), due = sTodoDueDate(t);
+  if (start && due){
+    var span = (sDayDiff(start, due) || 0) + 1;
+    return sTodoShortDay(start) + '~' + sTodoShortDay(due) + (span > 1 ? ' · ' + span + '일' : '');
+  }
+  if (start) return '시작 ' + sTodoShortDay(start) + '~';
+  return '마감 ' + sTodoShortDay(due);
+}
+
+function sCalTodoDayRow(t, dateKey, data){
+  var dueKey = sTodoDueDate(t);
+  var late = !!(dueKey && dueKey < sDateKey(new Date()) && !t.done);
+  var period = sTodoPeriodText(t, dateKey);
+  return '<li class="row cal-ev cal-trow' + (t.done ? ' is-done' : '') + '" data-id="' + sEsc(t.id) + '" style="' + sTodoCategoryCss(t.kind, data) + '">' +
+    '<i class="cal-ev-bar" aria-hidden="true"></i>' +
+    '<div class="row-main cal-ev-main" data-action="todo-edit" data-id="' + sEsc(t.id) + '">' +
+      '<div class="cal-ev-top">' +
+        '<span class="cal-ev-time"><i class="todo-tick" aria-hidden="true"></i> 할 일</span>' +
+        '<span class="row-title">' + (t.pinned ? '<span class="pin-on">📌</span>' : '') + sEsc(t.text) + '</span>' +
+        sTodoKindBadge(data, t.kind) +
+      '</div>' +
+      '<div class="cal-ev-sub"' + (late ? ' style="color:var(--neg)"' : '') + '>' +
+        '<span class="todo-period-text">' + sEsc(period) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<button type="button" class="ck' + (t.done ? ' on' : '') + '" data-action="todo-toggle" data-id="' + sEsc(t.id) +
+      '" aria-pressed="' + (t.done ? 'true' : 'false') + '" aria-label="완료 표시">✓</button>' +
+  '</li>';
 }
 
 function sCalDayRow(e, todayKey, seriesIndex, data){
@@ -7251,6 +7568,16 @@ var SecretaryCore = {
   eventKindClass: sEventKindClass,
   isBuiltInEventKind: sIsBuiltInEventKind,
   normalizeTodoKind: sNormalizeTodoKind,
+  /* v1.36: 할 일 기간(시작일·종료일) */
+  normalizeTodoDate: sNormalizeTodoDate,
+  todoStartDate: sTodoStartDate,
+  todoDueDate: sTodoDueDate,
+  normalizeTodoDue: sNormalizeTodoDue,
+  todoPeriodFields: sTodoPeriodFields,
+  todoPeriodLabel: sTodoPeriodLabel,
+  todoPeriodText: sTodoPeriodText,
+  todoRange: sTodoRange,
+  todoShortDay: sTodoShortDay,
   normalizeTodoFilter: sNormalizeTodoFilter,
   monthKey: sMonthKey,
   todoCounts: sTodoCounts,
@@ -7442,6 +7769,8 @@ var SecretaryCore = {
   renderDayEvents: sRenderDayEvents,
   renderCalDayEvents: sRenderCalDayEvents,
   renderCalendarTodos: sRenderCalendarTodos,
+  /* v1.36: 달력에 그릴 기간 있는 할 일 */
+  calendarTodos: sCalendarTodos,
   renderHomeTodos: sRenderHomeTodos,
   renderHomeMemos: sRenderHomeMemos,
   renderMemos: sRenderMemos,
@@ -9981,6 +10310,20 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       renderSearchResults();
       return;
     }
+    /* v1.36: 할 일 기간 체크박스 — 날짜 칸을 켜고 끔다(수정 시트도 같은 규칙) */
+    if (t.id === 'todoStartOn' || t.id === 'todoEndOn'){
+      syncTodoPeriodRow();
+      return;
+    }
+    if (t.id === 'todoEditStartOn' || t.id === 'todoEditEndOn'){
+      var startOn = (t.id === 'todoEditStartOn');
+      var dateBox = byId(startOn ? 'todoEditStartDate' : 'todoEditEndDate');
+      if (dateBox){
+        dateBox.disabled = !t.checked;
+        if (t.checked && !dateBox.value) dateBox.value = C.dateKey(new Date());
+      }
+      return;
+    }
     if (t.id === 'evRepeat'){
       readRepeatDom();
       evRepeatState.mode = t.value;
@@ -11280,13 +11623,18 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     setHTML('calLegend', C.calendarLegend(state.data));
     var d = C.parseDateKey(state.calSelected);
     var n = C.eventsOnDate(state.data, state.calSelected, state.eventFilter).length;
+    /* v1.36: 이 날에 걸린 할 일도 건수에 넣는다(달력 아래 목록에 함께 보인다) */
+    var nTodo = C.calendarTodos(state.data, state.eventFilter).filter(function(t){
+      var rg = C.todoRange(t);
+      return !!rg.start && state.calSelected >= rg.start && state.calSelected <= rg.end;
+    }).length;
     var mark = C.dayMark(state.calSelected, device.holidays, device.terms);
     /* v1.22: 일정관리 v1.2.4 처럼 `12월 5일 (토) · 오늘` + 건수, 오늘이 아니면 D-day 를 작게 */
     var label = d ? ((d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + ')') : state.calSelected;
     if (state.calSelected === today) label += ' · 오늘';
     var dday = (state.calSelected === today || !d) ? '' : ((C.dday(state.calSelected, today) || {}).label || '');
     setHTML('calDayTitle', '<span class="cd-main">' + C.esc(label) + '</span>' +
-      '<small>' + n + '건</small>' +
+      '<small>' + n + '건' + (nTodo ? ' · 할 일 ' + nTodo : '') + '</small>' +
       (mark ? ' <span class="hd-badge' + (mark.kind === 'holiday' ? ' is-hol' : '') + '">' +
         (mark.kind === 'holiday' ? '🎉 ' : '🌱 ') + C.esc(mark.name) + '</span>' : '') +
       (dday ? '<span class="cal-day-sub">' + C.esc(dday) + '</span>' : ''));
@@ -12313,12 +12661,58 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   }
 
   /* =============================== 할 일 =============================== */
+  /* v1.36: 기간 체크박스에 맞춰 날짜 입력을 켜고 끈다(기본은 둘 다 꺼짐).
+     체크하는 순간 날짜가 비어 있으면 오늘로 채워 준다 — 바로 저장해도 "오늘부터"가 된다. */
+  function syncTodoPeriodRow(){
+    var sOn = byId('todoStartOn'), sIn = byId('todoStartDate');
+    var eOn = byId('todoEndOn'), eIn = byId('todoEndDate');
+    var today = C.dateKey(new Date());
+    if (sOn && sIn){
+      sIn.disabled = !sOn.checked;
+      if (sOn.checked && !sIn.value) sIn.value = today;
+    }
+    if (eOn && eIn){
+      eIn.disabled = !eOn.checked;
+      if (eOn.checked && !eIn.value) eIn.value = today;
+    }
+  }
+
+  /* 입력줄의 기간 값을 읽는다 — 체크된 것만 넘긴다(둘 다 꺼져 있으면 빈 객체) */
+  function todoPeriodFromForm(){
+    var sOn = byId('todoStartOn'), sIn = byId('todoStartDate');
+    var eOn = byId('todoEndOn'), eIn = byId('todoEndDate');
+    var out = {};
+    if (sOn && sOn.checked && sIn && sIn.value) out.startDate = sIn.value;
+    if (eOn && eOn.checked && eIn && eIn.value) out.endDate = eIn.value;
+    if (out.startDate && out.endDate && out.endDate < out.startDate){
+      toast('종료일이 시작일보다 앞서요');
+      return null;
+    }
+    return out;
+  }
+
+  /* 추가·저장 뒤 입력줄을 처음 모습(둘 다 꺼짐)으로 되돌린다 */
+  function resetTodoPeriodRow(){
+    var sOn = byId('todoStartOn'), sIn = byId('todoStartDate');
+    var eOn = byId('todoEndOn'), eIn = byId('todoEndDate');
+    if (sOn) sOn.checked = false;
+    if (eOn) eOn.checked = false;
+    if (sIn){ sIn.value = ''; sIn.disabled = true; }
+    if (eIn){ eIn.value = ''; eIn.disabled = true; }
+  }
+
   function addTodoQuick(){
     var input = byId('todoInput'), pin = byId('todoPin');
-    var item = C.addTodo(state.data, { text: input ? input.value : '', kind: state.todoKind, pinned: !!(pin && pin.checked) });
+    var period = todoPeriodFromForm();
+    if (!period) return;
+    var fields = { text: input ? input.value : '', kind: state.todoKind, pinned: !!(pin && pin.checked) };
+    if (period.startDate !== undefined) fields.startDate = period.startDate;
+    if (period.endDate !== undefined) fields.endDate = period.endDate;
+    var item = C.addTodo(state.data, fields);
     if (!item){ toast('할 일 내용을 적어 주세요'); if (input) input.focus(); return; }
     if (input) input.value = '';
     if (pin) pin.checked = false;
+    resetTodoPeriodRow();
     if (state.todoFilter !== 'all' && state.todoFilter !== item.kind) state.todoFilter = item.kind;
     var cat = C.todoCategoryOf(C.todoCategories(state.data), item.kind);
     persist();
@@ -12350,6 +12744,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!t) return;
     state.editing = { kind: 'todo', id: id };
     var kind = C.normalizeTodoKind(t.kind);
+    var start = C.todoStartDate(t), due = C.todoDueDate(t);
     openSheet(
       '<div class="sheet-head"><h2>할 일 수정</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<form id="todoEditForm" autocomplete="off">' +
@@ -12359,6 +12754,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<div class="field"><div class="lbl">분류</div><div class="chips cat-chips">' +
           C.todoKindChipsHtml(state.data, kind, 'data-kid') +
         '</div></div>' +
+        /* v1.36: 기간 — 시작일·종료일을 체크박스로 골라 넣는다(기본은 둘 다 꺼짐) */
+        '<div class="field"><div class="lbl">기간</div>' +
+          '<div class="add-period">' +
+            '<label class="chkline"><input type="checkbox" id="todoEditStartOn"' + (start ? ' checked' : '') + '> <span>🗓️ 시작일</span></label>' +
+            '<input class="input date-in" type="date" id="todoEditStartDate" aria-label="시작일" value="' + C.esc(start) + '"' + (start ? '' : ' disabled') + '>' +
+            '<label class="chkline"><input type="checkbox" id="todoEditEndOn"' + (due ? ' checked' : '') + '> <span>🏁 종료일</span></label>' +
+            '<input class="input date-in" type="date" id="todoEditEndDate" aria-label="종료일" value="' + C.esc(due) + '"' + (due ? '' : ' disabled') + '>' +
+          '</div></div>' +
         '<label class="chkline" style="margin-top:12px"><input type="checkbox" id="todoEditPin"' + (t.pinned ? ' checked' : '') + '> <span>📌 상단 고정</span></label>' +
         '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
           '<button class="btn btn-danger-ghost" type="button" data-action="todo-del" data-id="' + C.esc(t.id) + '">삭제</button></div>' +
@@ -12405,13 +12808,23 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function saveTodoForm(){
     var textEl = byId('todoEditText'), kindEl = byId('todoEditKind'), pinEl = byId('todoEditPin');
+    var sOn = byId('todoEditStartOn'), sIn = byId('todoEditStartDate');
+    var eOn = byId('todoEditEndOn'), eIn = byId('todoEditEndDate');
     var id = state.editing && state.editing.id;
     if (!id) return;
-    var item = C.updateTodo(state.data, id, {
+    var fields = {
       text: textEl ? textEl.value : '',
       kind: kindEl ? kindEl.value : 'work',
-      pinned: !!(pinEl && pinEl.checked)
-    });
+      pinned: !!(pinEl && pinEl.checked),
+      /* 체크가 꺼져 있으면 빈 값 → 시작일·종료일을 지운다 */
+      startDate: (sOn && sOn.checked && sIn && sIn.value) ? sIn.value : '',
+      endDate: (eOn && eOn.checked && eIn && eIn.value) ? eIn.value : ''
+    };
+    if (fields.startDate && fields.endDate && fields.endDate < fields.startDate){
+      toast('종료일이 시작일보다 앞서요');
+      return;
+    }
+    var item = C.updateTodo(state.data, id, fields);
     if (!item){ toast('내용을 적어 주세요'); return; }
     closeSheet();
     persist();

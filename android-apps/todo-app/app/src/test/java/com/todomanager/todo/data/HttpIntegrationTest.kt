@@ -155,8 +155,8 @@ class HttpIntegrationTest {
         assertEquals(listOf("td_1", "td_2"), sentTodos.map { it.id })
         assertTrue(sentTodos.first { it.id == "td_1" }.done)
         assertEquals(false, sentTodos.first { it.id == "td_2" }.done)
-        // 모르는 필드(dueDate)도 함께 올라간다.
-        assertEquals("2026-12-04", sentTodos.first { it.id == "td_1" }.extras["dueDate"]?.let { (it as JsonValue.Str).value })
+        // 바탕화면 달력이 적은 dueDate 는 종료일(due.date)로 읽혀 함께 올라간다(v1.0.13).
+        assertEquals("2026-12-04", sentTodos.first { it.id == "td_1" }.due?.date?.toString())
 
         val domains = sentData.obj("meta")!!.obj("domains")!!
         assertEquals(stamp, domains.string("todos"))

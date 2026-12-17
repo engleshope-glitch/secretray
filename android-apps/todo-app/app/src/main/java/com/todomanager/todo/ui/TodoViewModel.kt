@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
 
@@ -83,10 +84,10 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
         repo.widgetStyle = value
     }
 
-    /** 빈 내용이면 null(추가하지 않음). 마감·반복·알림은 [due] 로 함께 넘긴다. */
-    fun add(text: String, due: TodoDue? = null): Todo? {
+    /** 빈 내용이면 null(추가하지 않음). 마감·반복·알림은 [due], 시작일은 [startDate] 로 함께 넘긴다. */
+    fun add(text: String, due: TodoDue? = null, startDate: LocalDate? = null): Todo? {
         val kind = effectiveAddKind()
-        val todo = repo.add(text, kind, _addPinned.value, due) ?: return null
+        val todo = repo.add(text, kind, _addPinned.value, due, startDate) ?: return null
         if (_addPinned.value) setAddPinned(false)
         if (_filter.value != TodoFilter.All && (_filter.value as? TodoFilter.Category)?.id != todo.kind) {
             setFilter(TodoFilter.Category(todo.kind))
@@ -101,8 +102,14 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
         return cats.firstOrNull { it.id == _addKind.value }?.id ?: cats.first().id
     }
 
-    fun update(id: String, text: String, kind: String, pinned: Boolean, due: TodoDue?): Boolean =
-        repo.update(id, text, kind, pinned, due) != null
+    fun update(
+        id: String,
+        text: String,
+        kind: String,
+        pinned: Boolean,
+        due: TodoDue?,
+        startDate: LocalDate? = null,
+    ): Boolean = repo.update(id, text, kind, pinned, due, startDate) != null
 
     fun toggleDone(id: String): Todo? = repo.toggleDone(id)
 

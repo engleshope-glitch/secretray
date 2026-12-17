@@ -217,17 +217,30 @@ class TodoDueTest {
     fun `마감 없는 예전 할 일은 새 키를 만들지 않는다`() {
         val raw = Json.parse(
             """{"id":"td_old","text":"예전 일","kind":"work","pinned":false,"done":false,""" +
-                """"createdAt":"2026-11-01T00:00:00.000Z","dueDate":"2026-12-04"}""",
+                """"createdAt":"2026-11-01T00:00:00.000Z"}""",
         ) as JsonValue.Obj
         val todo = Todos.fromJson(raw)!!
         assertNull(todo.due)
         assertEquals("", todo.series)
-        // 모르는 필드(dueDate)는 그대로 남는다.
-        assertEquals("2026-12-04", (todo.extras["dueDate"] as JsonValue.Str).value)
+        assertNull(todo.startDate)
         val out = todo.toJson()
         assertFalse(out.contains("due"))
         assertFalse(out.contains("series"))
-        assertEquals("2026-12-04", out.string("dueDate"))
+        assertFalse(out.contains("startDate"))
+    }
+
+    @Test
+    fun `바탕화면 달력의 dueDate 는 종료일로 읽고 due 하나로 모은다`() {
+        val raw = Json.parse(
+            """{"id":"td_old","text":"예전 일","kind":"work","pinned":false,"done":false,""" +
+                """"createdAt":"2026-11-01T00:00:00.000Z","dueDate":"2026-12-04"}""",
+        ) as JsonValue.Obj
+        val todo = Todos.fromJson(raw)!!
+        assertEquals(LocalDate.of(2026, 12, 4), todo.due?.date)
+        val out = todo.toJson()
+        assertEquals("2026-12-04", out.obj("due")?.string("date"))
+        // 옛 키는 다시 쓰지 않는다(같은 값이 두 곳에 남지 않게)
+        assertNull(out.string("dueDate"))
     }
 
     @Test
