@@ -13088,6 +13088,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
      종료일이 있을 때만 칩이 보이고, 누르면 작은 시트에서 반복(없음·요일별·매월)과
      알림(켜기/끄기 + 시:분 1분 단위)을 고른다. 고른 값은 초안으로 두었다가 저장할 때 `due` 로 넘긴다. */
   var todoEditBaseDue = null;   /* 수정 시트를 연 할 일의 due(마감 시각·모르는 값을 살리려고 둔다) */
+  var todoEditExtraTouched = false;   /* 수정 시트에서 반복·알림 창을 열어 확인을 눌렀는가 */
   var todoExtraOpen = null;     /* 반복·알림 창이 열려 있는 동안의 초안 { src, date, draft } */
 
   /* 저장된 due → 창의 처음 상태. `daily` 는 월~일, `weekly` 는 마감 요일 한 칸으로 옮겨 보인다. */
@@ -13278,7 +13279,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       alertOn: !!draft.alertOn,
       alertAt: C.isTime(draft.alertAt) ? draft.alertAt : C.DEFAULT_ALERT
     };
-    if (d.src === 'edit') state.todoExtraEdit = picked;
+    if (d.src === 'edit'){
+      state.todoExtraEdit = picked;
+      todoEditExtraTouched = true;
+    }
     else state.todoExtraAdd = picked;
     var src = d.src;
     closeTodoExtra();
@@ -13361,6 +13365,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     /* v1.37: 반복·알림 초안과, 마감 시각·모르는 값을 살릴 원본 due */
     todoEditBaseDue = (t.due && typeof t.due === 'object' && !Array.isArray(t.due)) ? C.cloneValue(t.due) : null;
     state.todoExtraEdit = due ? todoExtraDraftOf(t.due, due) : null;
+    todoEditExtraTouched = false;
     var extraLabel = due ? C.todoExtraLabel(t) : '반복 · 알림';
     var extraOn = !!due && C.todoHasExtras(t);
     openSheet(
@@ -13439,10 +13444,18 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       /* 체크가 꺼져 있으면 빈 값 → 시작일·종료일을 지운다 */
       startDate: (sOn && sOn.checked && sIn && sIn.value) ? sIn.value : ''
     };
-    /* v1.37: 종료일이 있으면 반복·알림을 담은 `due` 로 저장하고, 없으면 종료일을 지운다 */
+    /* v1.37: 종료일이 있으면 반복·알림을 담은 `due` 로 저장하고, 없으면 종료일을 지운다.
+       반복·알림 창을 열지 않았으면 저장된 due(마감 시각·daily·weekly·before 알림)를 그대로 둔다. */
     var endKey = (eOn && eOn.checked && eIn && eIn.value) ? eIn.value : '';
-    if (endKey) fields.due = todoDraftDue(endKey, state.todoExtraEdit, todoEditBaseDue);
-    else fields.endDate = '';
+    if (endKey){
+      if (!todoEditExtraTouched && todoEditBaseDue && typeof todoEditBaseDue === 'object'){
+        var keptDue = C.cloneValue(todoEditBaseDue) || {};
+        keptDue.date = endKey;
+        fields.due = keptDue;
+      } else {
+        fields.due = todoDraftDue(endKey, state.todoExtraEdit, todoEditBaseDue);
+      }
+    } else fields.endDate = '';
     var startKey = fields.startDate;
     if (startKey && endKey && endKey < startKey){
       toast('종료일이 시작일보다 앞서요');
@@ -14099,6 +14112,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     /* v1.37: 반복·알림 초안은 시트를 닫으면 함께 버린다(다음에 열 때 저장값에서 다시 시작) */
     todoExtraOpen = null;
     todoEditBaseDue = null;
+    todoEditExtraTouched = false;
     state.todoExtraEdit = null;
   }
 
