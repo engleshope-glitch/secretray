@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import com.todomanager.todo.core.DueFormat
+import com.todomanager.todo.core.RepeatChoices
 import com.todomanager.todo.core.TodoDue
 import com.todomanager.todo.core.TodoRemind
 import com.todomanager.todo.core.TodoReminderPlan
@@ -65,15 +66,21 @@ import java.time.LocalTime
  *   `"세밀조정은 그게 아니고 알람하듯이 분단위 조정으로 가자 시계처럼"`:
  *   **시간(하루 종일·09:00·12:00…) 줄을 없애고**, 알림을 **알람 앱처럼 시:분**으로 고른다.
  *
+ * - **v1.0.17** — 김진현님 지시(2026-12-17, 단톡방 id 594)
+ *   `"이거 반복을 요일별로 할꺼면 매일 격일 매주는 빼자 매월만 넣고 어차피 요일 고르면 매일 격일 매주는 정해지니까"`:
+ *   반복 칩을 **없음 · 요일별 · 매월** 셋만 남겼다. `매일` 은 요일별에서 **월~일 모두**(목록에는 `매일`),
+ *   `매주` 는 **한 칸만**(`월`·`수` …) 고르면 되므로 칩을 따로 두지 않는다(옮기는 규칙은 [RepeatChoices]).
+ *   예전에 저장한 `daily`·`weekly` 할 일은 창을 열 때 요일별로 옮겨 보이고, 요일로 옮길 수 없는
+ *   `격일`(`everyOtherDay`)만 안내와 함께 그대로 둔다.
+ *
  * ```
- * 반복    없음 · 매일 · 격일 · 매주 · 요일별 · 매월      ← 맨 위
- *         (요일별) 월 화 수 목 금 토 일                  ← 여러 개 고를 수 있다
+ * 반복    없음 · 요일별 · 매월                             ← 맨 위(v1.0.17)
+ *         (요일별) 월 화 수 목 금 토 일                      ← 여러 개 고를 수 있다(모두 = 매일)
  * 알림                                        [ 켜짐 ]  ← 스위치
  *         ⏰  09:00                        시각 고르기 ›   ← 누르면 시계 다이얼(1분 단위)
- *         1분 단위로 맞출 수 있어요 — 하루 종일 마감이면 그날 이 시각에 울립니다.
  * ```
  *
- * - **반복**: 없음 / 매일 / 격일(이틀마다) / 매주 / 요일별(월~일 여러 개) / 매월.
+ * - **반복**: 없음 / 요일별(월~일 여러 개) / 매월.
  *   `요일별` 을 고르면 종료일의 요일이 먼저 켜지고, 요일을 눌러 여러 개를 더하거나 뺄 수 있다.
  * - **알림**: 스위치로 켜고 끈다. 켜면 `09:00` 에서 시작하고, 시각 줄을 누르면 **알람 앱과 같은 시계 다이얼**
  *   ([AlarmTimeDialog])이 열려 시(0~23)·분(00~59)을 **1분 단위**로 맞춘다. 마감일 그날 그 시각에 울린다.
@@ -89,14 +96,11 @@ fun DueExtraDialog(
     onDismiss: () -> Unit,
     onConfirm: (TodoDue) -> Unit,
 ) {
-    var repeat by remember(date) { mutableStateOf(initial?.repeat ?: TodoRepeat.NONE) }
+    // v1.0.17 — 처음 상태는 저장된 반복을 요일별·매월·없음으로 옮겨서 연다(매일→월~일, 매주→그 요일).
+    val opened = remember(date) { RepeatChoices.from(initial, date) }
+    var repeat by remember(date) { mutableStateOf(opened.repeat) }
     // 고른 요일 — `요일별` 에서만 쓰지만, 다른 반복을 골랐다 돌아와도 그대로 남게 함께 기억한다.
-    var days by remember(date) {
-        mutableStateOf(
-            initial?.days?.takeIf { it.isNotEmpty() }
-                ?: if (initial?.repeat == TodoRepeat.WEEKDAYS) setOf(date.dayOfWeek.value) else emptySet(),
-        )
-    }
+    var days by remember(date) { mutableStateOf(opened.days) }
 
     /* v1.0.16 알림 — 시계처럼 시:분 하나. 저장된 값이 없으면 `알림 없음` 으로 연다. */
     var alertOn by remember(date) { mutableStateOf(initial?.alertClock() != null) }
@@ -163,8 +167,8 @@ fun DueExtraDialog(
                 Label("반복")
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (option in REPEAT_OPTIONS) {
-                        Chip(normalizedLabel(option), repeat == option) {
+                    for (option in RepeatChoices.OPTIONS) {
+                        Chip(RepeatChoices.label(option), repeat == option) {
                             repeat = option
                             // `요일별` 로 처음 넘어오면 종료일의 요일을 켜 둔다(무엇이 반복되는지 바로 보이게).
                             if (option == TodoRepeat.WEEKDAYS && days.isEmpty()) {
@@ -172,6 +176,16 @@ fun DueExtraDialog(
                             }
                         }
                     }
+                }
+
+                // 예전 저장값 `격일` 은 요일로 나타낼 수 없어 칩이 없다 — 건드리지 않으면 그대로 남는다.
+                if (!RepeatChoices.hasChip(repeat)) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "저장된 반복은 ‘${repeat.label()}’ 이에요 — 그대로 두면 바뀌지 않고, 위에서 요일별·매월을 고르면 바뀝니다.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 // `요일별` — 월~일 일곱 칸을 같은 너비로 두고 여러 개를 켤 수 있다.
@@ -401,10 +415,6 @@ private fun DayToggle(
     }
 }
 
-/** 반복 칩에 보이는 이름 — `없음` 하나만 다르고 나머지는 주기 이름 그대로. */
-private fun normalizedLabel(repeat: TodoRepeat): String =
-    if (repeat == TodoRepeat.NONE) "없음" else repeat.label()
-
 @Composable
 private fun Label(text: String) {
     Text(
@@ -461,13 +471,3 @@ private fun Chip(
         ),
     )
 }
-
-/** 반복 선택지 — 화면에 서는 순서(김진현님 요청 순서: 없음 · 매일 · 격일 · 매주 · 요일별 · 매월). */
-private val REPEAT_OPTIONS = listOf(
-    TodoRepeat.NONE,
-    TodoRepeat.DAILY,
-    TodoRepeat.EVERY_OTHER_DAY,
-    TodoRepeat.WEEKLY,
-    TodoRepeat.WEEKDAYS,
-    TodoRepeat.MONTHLY,
-)
