@@ -5,3 +5,8 @@ app/build/
 local.properties
 tmp/
 hs_err_pid*.log
+# 서명 정보(개인 키) — 저장소(공개)에 올리지 않는다.
+keystore.properties
+keystore/
+*.jks
+*.keystore

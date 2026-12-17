@@ -68,7 +68,7 @@ import java.io.IOException
 import java.util.Locale
 
 /**
- * 차계부 웹앱(v1.0.1)을 앱 안의 WebView 로 띄우는 화면.
+ * 차계부 웹앱(v1.1.0)을 앱 안의 WebView 로 띄우는 화면.
  *
  * - 페이지는 `assets/www/index.html` 에 **웹 버전과 같은 파일**이 들어 있고,
  *   `https://appassets.androidplatform.net/` 로 가로채서 연다. https 출처라서

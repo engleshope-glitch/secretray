@@ -1,5 +1,5 @@
-/* 🚗 차계부 웹앱 v1.0.1 — 오프라인 캐시 서비스 워커 */
-const CACHE = 'car-log-v1.0.1';
+/* 🚗 차계부 웹앱 v1.1.0 — 오프라인 캐시 서비스 워커 */
+const CACHE = 'car-log-v1.1.0';
 const ASSETS = [
   './',
   './index.html',

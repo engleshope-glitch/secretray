@@ -13,7 +13,9 @@
 6. JSON 복원 — 파일 선택기가 열리고, 복원 뒤 데이터가 바뀌는지
 7. 뒤로가기 스크립트가 시트를 닫는지
 8. 알림 탭 스크립트가 소모품 화면으로 이동하는지
-9. 콘솔 오류 0건
+9. 새 기능 — 월별 주행거리·연비 계산, 작년 같은 기간 비교, 전체 기록 CSV,
+   주유 목록 월·찾기 필터, 연비 배지(누적 연비 기준), 백업 권유, 키보드 접근성
+10. 콘솔 오류 0건
 
 실행: python3 tools/qa_webview.py
 """
@@ -74,7 +76,7 @@ window.CarLogAndroid = {
   updateAlerts: function (text) { window.__calls.alerts.push(String(text)); },
   alertSummary: function () { return window.__alertSummary || '켜짐 · 매일 09:00 · 임박 포함 · 7일 / 500km'; },
   openAlertSettings: function () { window.__calls.opened += 1; },
-  version: function () { return '1.0.1'; }
+  version: function () { return '1.1.0'; }
 };
 """
 
@@ -104,6 +106,77 @@ SEED = """
   return v.id;
 })()
 """
+
+# 월별 계산·작년 비교·CSV 를 한 번에 확인할 수 있는 고정 데이터(날짜·주행거리 고정).
+SEED2 = """
+(function () {
+  var core = window.__carCore, app = window.__carlog;
+  function fuel(id, date, odo, liters, price, station){
+    return { id: id, vehicleId: 'v1', date: date, odometer: odo, liters: liters,
+      pricePerL: price, amount: Math.round(liters * price), full: true,
+      station: station, memo: '', createdAt: date + 'T09:00:00.000Z' };
+  }
+  var raw = {
+    vehicles: [{ id: 'v1', name: '테스트차', model: '아반떼', fuelType: '가솔린',
+      plate: '12가3456', odometer: 30000, memo: '', createdAt: '2025-11-01T00:00:00.000Z' }],
+    activeVehicleId: 'v1',
+    fuelLogs: [
+      fuel('f1', '2025-11-20', 19000, 40, 1700, 'SK'),
+      fuel('f2', '2025-12-05', 19500, 30, 1700, 'SK'),
+      fuel('f3', '2026-01-10', 20000, 30, 1700, 'GS칼텍스 역삼'),
+      fuel('f4', '2026-01-25', 20600, 40, 1700, 'SK'),
+      fuel('f5', '2026-02-10', 21100, 25, 1700, 'HD현대오일뱅크'),
+      fuel('f6', '2026-03-02', 21700, 30, 1700, 'SK')
+    ],
+    maintItems: [{ id: 'm1', vehicleId: 'v1', presetKey: 'engine-oil', icon: '🛢️', name: '엔진오일',
+      intervalKm: 10000, intervalMonths: 12, startOdometer: 19000, startDate: '2025-11-20',
+      memo: '', createdAt: '2025-11-20T09:00:00.000Z' }],
+    maintLogs: [{ id: 'ml1', vehicleId: 'v1', itemId: 'm1', date: '2026-01-15', odometer: 20100,
+      cost: 100000, shop: '카센터', memo: '', createdAt: '2026-01-15T09:00:00.000Z' }],
+    otherCosts: [
+      { id: 'o1', vehicleId: 'v1', date: '2025-10-01', category: '보험료', amount: 300000,
+        memo: '', createdAt: '2025-10-01T09:00:00.000Z' },
+      { id: 'o2', vehicleId: 'v1', date: '2025-12-20', category: '자동차세', amount: 150000,
+        memo: '작년 같은 기간 밖', createdAt: '2025-12-20T09:00:00.000Z' },
+      { id: 'o3', vehicleId: 'v1', date: '2026-01-20', category: '보험료', amount: 500000,
+        memo: '', createdAt: '2026-01-20T09:00:00.000Z' }
+    ],
+    eventLinks: [],
+    meta: { updatedAt: '2026-12-17T00:00:00.000Z', lastBackupAt: '2026-11-01' }
+  };
+  app.state.data = core.normalizeDomain(raw);
+  app.state.view = 'summary';
+  app.state.year = '2026';
+  app.state.statsVehicleId = '';
+  app.state.fuelMonth = '';
+  app.state.fuelQuery = '';
+  window.renderAll();
+  return app.state.data.vehicles.length;
+})()
+"""
+
+# 화면을 거치지 않고 계산 코어만 직접 확인한다(값은 SEED2 로 고정).
+CORE2 = """
+(function () {
+  var c = window.__carCore, d = window.__carlog.state.data;
+  var by = {};
+  c.fuelMonthlyDetail(d.fuelLogs).forEach(function(x){ by[x.ym] = x; });
+  return {
+    jan: by['2026-01'], dec25: by['2025-12'], feb: by['2026-02'],
+    yoy: c.yoySummary(d, { today: '2026-12-17' }),
+    spre: [c.samePeriodLastYear('2026-03-01'), c.samePeriodLastYear('2024-02-29'),
+           c.samePeriodLastYear('2027-01-01')],
+    bands: [c.kplBand(15.7, 15.71), c.kplBand(16, 20), c.kplBand(12, 20),
+            c.kplBand(20, 20), c.kplBand(0, 20)],
+    rep: c.monthlyReport(d, { year: '2026' }).map(function(r){
+      return { m: r.month, total: r.cost.total, dist: r.distance, kpl: r.kmPerL };
+    }),
+    csv: c.recordsCsv(d),
+    age: c.backupAgeDays(d, '2026-12-17')
+  };
+})()
+"""
+
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -308,7 +381,151 @@ def main() -> int:
               page.evaluate("window.__carlog.state.view") == 'maint'
               and page.evaluate("document.querySelector('#view-maint').classList.contains('active')"))
 
-        # 9) 콘솔 오류
+        # 9) 새 기능 — 계산 코어 + 화면
+        seeded = page.evaluate(SEED2)
+        check('시험용 데이터가 들어간다(차량 1대·주유 6건·정비 1건·기타 3건)', seeded == 1, seeded)
+
+        core = page.evaluate(CORE2)
+        jan, dec25, feb = core['jan'], core['dec25'], core['feb']
+        check('월별 주행거리는 구간 거리를 그 주유가 있는 달에 넣는다(1월 1,100km)',
+              jan and jan['distance'] == 1100 and dec25['distance'] == 500 and feb['distance'] == 500,
+              {'jan': jan and jan['distance'], 'dec': dec25['distance'], 'feb': feb['distance']})
+        check('월별 평균 연비는 가득 주유 구간으로 계산한다(1월 15.7km/L)',
+              jan and abs(jan['kmPerL'] - 1100 / 70) < 1e-6 and abs(dec25['kmPerL'] - 500 / 30) < 1e-6,
+              {'jan': jan and jan['kmPerL'], 'dec': dec25['kmPerL']})
+        check('월별 유류비 합계(1월 119,000원)', jan and jan['amount'] == 119000, jan and jan['amount'])
+        check('작년 같은 날 — 3/1, 윤년 2/29, 1/1',
+              core['spre'] == ['2025-03-01', '2023-02-28', '2026-01-01'], core['spre'])
+        yoy = core['yoy']
+        check('작년 같은 기간 합계는 같은 날짜까지만 더한다(작년 419,000 · 올해 812,500)',
+              yoy['prev']['total'] == 419000 and yoy['prev']['other'] == 300000 and yoy['cur']['total'] == 812500,
+              {'prev': yoy['prev'], 'cur': yoy['cur']})
+        check('작년 대비 차액·증감률(＋393,500원)',
+              yoy['diff'] == 393500 and yoy['pct'] is not None and abs(yoy['pct'] - 393500 / 419000 * 100) < 1e-6,
+              {'diff': yoy['diff'], 'pct': yoy['pct']})
+        check('연비 배지는 이 차 누적 연비 기준(정상·임박·낮음)',
+              core['bands'] == ['ok', 'soon', 'due', 'ok', 'plain'], core['bands'])
+        rep = {r['m']: r for r in core['rep']}
+        check('monthlyReport — 12달·1월 합계 719,000원',
+              len(core['rep']) == 12 and rep[1]['total'] == 719000 and rep[1]['dist'] == 1100, rep.get(1))
+        csv_lines = core['csv'].lstrip('\ufeff').split('\r\n')
+        check('전체 기록 CSV — 헤더 10칸',
+              csv_lines[0] == '날짜,종류,차량,항목,주행거리(km),주유량(L),단가(원/L),금액(원),구간연비(km/L),메모',
+              csv_lines[0])
+        check('전체 기록 CSV — 10건·모든 줄 10칸·구간연비 숫자',
+              len(csv_lines) == 11 and all(len(ln.split(',')) == 10 for ln in csv_lines[1:])
+              and any(ln.startswith('2026-01-10,주유,테스트차,주유 · 가득,20000,30,1700,51000,16.67')
+                      for ln in csv_lines[1:]),
+              f'{len(csv_lines) - 1}건 / ' + (csv_lines[1] if len(csv_lines) > 1 else ''))
+        check('백업 경과일 — 2026-11-01 은 46일 전', core['age'] == 46, core['age'])
+
+        # 9b) 통계 화면 — 월별 막대·표(주행거리·연비)·작년 같은 기간
+        page.evaluate("window.__carlog.state.view = 'stats'; window.__carlog.state.year = '2026'; window.renderAll();")
+        page.wait_for_selector('#view-stats .chart', timeout=5000)
+        bars = page.locator('#view-stats .chart .cbar')
+        check('통계에 12달 막대가 그려진다', bars.count() == 12, bars.count())
+        tallest = page.evaluate("""
+          (function(){
+            var hs = Array.from(document.querySelectorAll('#view-stats .chart .cstack'))
+              .map(function(e){ return parseFloat(e.style.height); });
+            return { max: Math.max.apply(null, hs), month: hs.indexOf(Math.max.apply(null, hs)) + 1 };
+          })()
+        """)
+        check('막대 높이는 그 해 최대 달(1월)을 100%로 잡는다',
+              tallest['max'] == 100 and tallest['month'] == 1, tallest)
+        jan_row = page.evaluate("""
+          (function(){
+            var tr = Array.from(document.querySelectorAll('#view-stats table tbody tr'))
+              .filter(function(r){ return r.cells[0].innerText.trim() === '1월'; })[0];
+            return tr ? Array.from(tr.cells).map(function(c){ return c.innerText.trim(); }) : null;
+          })()
+        """)
+        check('월별 표에 주행거리·연비 칸이 채워진다(1월 1,100km · 15.7)',
+              bool(jan_row) and jan_row[5] == '1,100km' and jan_row[6] == '15.7', jan_row)
+        yoy_card = page.inner_text('#view-stats')
+        check('통계에 작년 같은 기간 카드(2025 vs 2026)가 있다',
+              '작년 같은 기간' in yoy_card and '2025년' in yoy_card and '393,500' in yoy_card,
+              [ln for ln in yoy_card.split('\n') if '작년' in ln][:2])
+
+        # 9c) 요약 — 작년 같은 달 줄과 백업 권유
+        page.evaluate("window.__carlog.state.view = 'summary'; window.renderAll();")
+        page.wait_for_selector('#view-summary .notice', timeout=5000)
+        summary_txt = page.inner_text('#view-summary')
+        check('요약에 작년 같은 달 비교 줄이 있다', '작년 같은 달 대비' in summary_txt,
+              [ln for ln in summary_txt.split('\n') if '작년' in ln][:1])
+        check('요약에 백업 권유 카드(46일 전)가 뜨고 누르면 백업한다',
+              '마지막 백업이 46일 전' in summary_txt, page.inner_text('#view-summary .notice'))
+        before_saves = page.evaluate('window.__calls.saves.length')
+        page.click('#view-summary .notice [data-act="backup-now"]')
+        page.wait_for_timeout(600)
+        check('백업을 누르면 파일이 넘어가고 권유 카드가 사라진다',
+              page.evaluate('window.__calls.saves.length') == before_saves + 1
+              and page.locator('#view-summary .notice').count() == 0
+              and page.evaluate('window.__carlog.state.data.meta.lastBackupAt')
+              == page.evaluate('todayKey()'),
+              {'saves': page.evaluate('window.__calls.saves.length'), 'notice': page.locator('#view-summary .notice').count()})
+
+        # 9d) 주유 목록 — 달 고르기·찾기·키보드
+        page.evaluate("window.__carlog.state.view = 'fuel'; window.renderAll();")
+        months = page.evaluate("Array.from(document.querySelectorAll('#fuelMonth option')).map(function(o){return o.textContent.trim();})")
+        check('주유 목록에 달 고르기(전체 달 + 기록 있는 달)',
+              months[0] == '전체 달' and '2026년 1월' in months and '2025년 11월' in months, months)
+        page.select_option('#fuelMonth', '2026-01')
+        page.wait_for_timeout(200)
+        rows_jan = page.locator('#view-fuel .row.tap[data-type="fuel"]').count()
+        check('달을 고르면 그 달 주유만 남는다(2026년 1월 2건)', rows_jan == 2, rows_jan)
+        page.select_option('#fuelMonth', '')
+        page.evaluate("""(function(){var i=document.getElementById('fuelSearch'); i.value='GS'; i.dispatchEvent(new Event('input'));})()""")
+        page.wait_for_timeout(250)
+        rows_gs = page.locator('#view-fuel .row.tap[data-type="fuel"]').count()
+        check('찾기로 주유소를 거른다(GS 1건)', rows_gs == 1, rows_gs)
+        check('찾기 결과가 없으면 조건 지우기 버튼이 나온다', page.evaluate("""
+          (function(){
+            var i = document.getElementById('fuelSearch');
+            i.value = '없는가게'; i.dispatchEvent(new Event('input'));
+            return !!document.querySelector('[data-act="clear-fuel-filter"]');
+          })()
+        """))
+        page.click('[data-act="clear-fuel-filter"]')
+        page.wait_for_timeout(200)
+        check('조건 지우면 전체 6건이 다시 보인다',
+              page.locator('#view-fuel .row.tap[data-type="fuel"]').count() == 6)
+        row_attrs = page.evaluate("""
+          (function(){
+            var r = document.querySelector('#view-fuel .row.tap[data-type="fuel"]');
+            return { role: r.getAttribute('role'), tab: r.getAttribute('tabindex') };
+          })()
+        """)
+        check('목록 줄이 키보드 초점을 받는다(role=button·tabindex=0)',
+              row_attrs['role'] == 'button' and row_attrs['tab'] == '0', row_attrs)
+        page.evaluate("document.querySelector('#view-fuel .row.tap[data-type=\"fuel\"]').focus();")
+        page.keyboard.press('Enter')
+        page.wait_for_selector('#sheetTitle', timeout=5000)
+        check('초점을 준 줄에서 Enter 로 기록이 열린다',
+              page.inner_text('#sheetTitle').strip() == '주유 기록 수정', page.inner_text('#sheetTitle'))
+        page.keyboard.press('Escape')
+        check('본문 글자색 대비 — 보조 글자 rgb(99,110,126)',
+              page.evaluate("getComputedStyle(document.querySelector('#view-fuel .stat .k')).color")
+              == 'rgb(99, 110, 126)',
+              page.evaluate("getComputedStyle(document.querySelector('#view-fuel .stat .k')).color"))
+
+        # 9e) 주유 입력 — 최근 주유소 목록·단가 채우기·주행거리 경고
+        page.click('[data-act="add-fuel"]')
+        page.wait_for_selector('#f-station', timeout=5000)
+        dl = page.evaluate("Array.from(document.querySelectorAll('#f-station-list option')).map(function(o){return o.value;})")
+        check('주유소에 지난 주유소 목록이 붙는다', len(dl) == 3 and 'GS칼텍스 역삼' in dl, dl)
+        last_txt = page.inner_text('#f-last')
+        check('최근 주유 안내가 보인다(날짜·단가)', '최근 주유' in last_txt and '1,700원/L' in last_txt, last_txt)
+        page.click('#f-uselast')
+        check('단가 채우기를 누르면 최근 단가가 들어간다', page.input_value('#f-price') == '1700',
+              page.input_value('#f-price'))
+        page.fill('#f-odo', '15000')
+        page.wait_for_timeout(150)
+        calc = page.inner_text('#f-calc')
+        check('기록보다 작은 주행거리는 경고를 띄운다', '보다 작아요' in calc, calc)
+        page.keyboard.press('Escape')
+
+        # 10) 콘솔 오류
         sw_errors = [e for e in console_errors if 'ServiceWorker' in e or 'service worker' in e.lower()]
         real_errors = [e for e in console_errors if e not in sw_errors]
         check('콘솔 오류 0건', not real_errors, real_errors[:3])

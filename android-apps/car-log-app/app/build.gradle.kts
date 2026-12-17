@@ -6,16 +6,25 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// 릴리스 서명 정보는 keystore.properties 에 둡니다(저장소에는 올리지 않음).
+// 릴리스 서명 정보는 저장소 밖에서만 읽습니다(keystore.properties 또는 환경변수).
 // 파일이 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
+// 비밀번호는 환경변수로 넘길 수 있습니다 — 저장소·명령줄에 값이 남지 않습니다.
+//   CARLOG_STORE_FILE=/절대/경로/carlog-release.keystore KEYSTORE_PASSWORD_CAR_LOG=… ./build.sh :app:assembleRelease
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null
+fun signingValue(key: String, env: String): String? =
+    keystoreProperties.getProperty(key)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+
+val storeFileValue = signingValue("storeFile", "CARLOG_STORE_FILE")
+val storePasswordValue = signingValue("storePassword", "KEYSTORE_PASSWORD_CAR_LOG")
+val keyAliasValue = signingValue("keyAlias", "CARLOG_KEY_ALIAS") ?: "carlog"
+val keyPasswordValue = signingValue("keyPassword", "CARLOG_KEY_PASSWORD") ?: storePasswordValue
+val hasReleaseSigning = storeFileValue != null && storePasswordValue != null
 
 android {
     namespace = "com.carlog.app"
@@ -25,8 +34,8 @@ android {
         applicationId = "com.carlog.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -34,10 +43,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(storeFileValue!!)
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
                 // v2/v3 둘 다 넣는다(설치 기기·스토어 어디서나 같은 키로 덮어쓰기 업데이트).
                 enableV1Signing = false
                 enableV2Signing = true
