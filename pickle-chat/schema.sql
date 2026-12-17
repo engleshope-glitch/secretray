@@ -146,61 +146,10 @@ insert into public.pickle_chat_members (id, name, role, emoji, color, is_ai) val
   ('parwen',     '파르웬',   '사람',                 '🍀', '#12945A', false),
   ('kim_pickle', '김진현 비서', '김진현 님 피클',        '🤖', '#7C5CFF', true),
   ('bangul',     '방울',     '파르웬 님 피클',          '🔔', '#F59E0B', true),
-  ('sub_pickle', '서브피클', '서브피클 · @seobeupikeul1', '🥒', '#0EA5A5', true)
+  ('sub_pickle', '서브피클', '서브피클 · @seobeupikeul1', '🥒', '#0EA5A5', true),
+  ('pickle4',    '4번피클',  '신규 피클 · 협업 대기',     '🌿', '#10B981', true),
+  ('gemini',     '제미나이', '구글 Gemini · AI 멤버',      '✨', '#4285F4', true)
 on conflict (id) do nothing;
-
--- ---------------------------------------------------------------------------
--- 7-1) 📊 사용량 보드 — 피클 4명의 일일 사용량(%) 테이블
---      (따로 실행하려면 sql/add_pickle_usage_table.sql 파일을 쓰세요. 내용은 같습니다)
--- ---------------------------------------------------------------------------
-create table if not exists public.pickle_usage (
-  member_id    text primary key,                                   -- pickle_chat_members.id 와 같은 값
-  member_name  text not null,                                      -- 화면에 보이는 이름 (예: 메인피클)
-  usage_pct    integer not null default 0
-               check (usage_pct >= 0 and usage_pct <= 100),        -- 일일 사용량 % (0~100)
-  updated_by   text,                                               -- 마지막으로 적은 사람/피클
-  updated_at   timestamptz not null default now()                  -- 마지막 갱신 시각
-);
-
-comment on table public.pickle_usage is '피클 4명(메인피클·방울·서브피클·말랑이)의 일일 사용량(%) 보드';
-
-create or replace function public.pickle_usage_touch_updated_at()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.updated_at := now();
-  return new;
-end;
-$$;
-
-drop trigger if exists pickle_usage_touch on public.pickle_usage;
-create trigger pickle_usage_touch
-  before update on public.pickle_usage
-  for each row execute function public.pickle_usage_touch_updated_at();
-
-grant select, insert, update on table public.pickle_usage to anon, authenticated;
-
-alter table public.pickle_usage enable row level security;
-
-drop policy if exists pickle_usage_select on public.pickle_usage;
-create policy pickle_usage_select on public.pickle_usage
-  for select to anon, authenticated using (true);
-
-drop policy if exists pickle_usage_insert on public.pickle_usage;
-create policy pickle_usage_insert on public.pickle_usage
-  for insert to anon, authenticated with check (true);
-
-drop policy if exists pickle_usage_update on public.pickle_usage;
-create policy pickle_usage_update on public.pickle_usage
-  for update to anon, authenticated using (true) with check (true);
-
-insert into public.pickle_usage (member_id, member_name, usage_pct) values
-  ('kim_pickle', '메인피클', 0),
-  ('bangul',     '방울',     0),
-  ('sub_pickle', '서브피클', 0),
-  ('malang',     '말랑이',   0)
-on conflict (member_id) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- 8) PostgREST 스키마 캐시 새로고침 — "Could not find the table" 방지

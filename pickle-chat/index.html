@@ -536,40 +536,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .info-row .v{font-weight:700;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .info-act{display:flex;flex-wrap:wrap;gap:6px;padding:12px 4px 2px}
 
-/* ---------- 📊 사용량 보드 ---------- */
-.usage-list{display:flex;flex-direction:column;gap:8px;padding:2px 4px}
-.urow{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 11px 9px}
-.uhead{display:flex;align-items:center;gap:7px}
-.uhead .uav{
-  width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:14px;flex:0 0 auto;
-  background:color-mix(in srgb, var(--c, #85948C) 15%, #fff);
-  border:1px solid color-mix(in srgb, var(--c, #85948C) 30%, #fff);
-}
-.uhead b{
-  font-size:13.5px;font-weight:800;letter-spacing:-.2px;flex:1 1 auto;min-width:0;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.upct{font-size:14.5px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink);flex:0 0 auto}
-.ubar{height:9px;border-radius:99px;background:#EDF1EE;overflow:hidden;margin:8px 0 7px}
-.ubar i{display:block;height:100%;border-radius:99px;transition:width .25s ease}
-.ufoot{display:flex;align-items:center;gap:8px}
-.ufoot .utime{
-  font-size:11px;color:var(--muted);font-weight:600;flex:1 1 auto;min-width:0;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.ufoot .uedit{display:flex;align-items:center;gap:5px;flex:0 0 auto}
-.ufoot input{
-  width:58px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);
-  text-align:center;font-size:13px;font-weight:800;padding:0 4px;-moz-appearance:textfield;
-}
-.ufoot input::-webkit-outer-spin-button,.ufoot input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.ufoot input:focus{outline:none;border-color:#BFD9CA;background:#fff;box-shadow:0 0 0 3px rgba(18,148,90,.08)}
-.ubtn{height:30px;padding:0 11px;border-radius:9px;background:var(--brand);color:#fff;font-size:12px;font-weight:800}
-.ubtn:active{transform:scale(.97)}
-.ubtn[disabled]{opacity:.55}
-.usage-note{margin:9px 4px 0;font-size:11.5px;line-height:1.5;color:var(--muted);word-break:keep-all}
-.usage-note[data-kind="missing"],.usage-note[data-kind="auth"],.usage-note[data-kind="offline"]{color:#8C1A14}
-
 /* 발신자 시트 */
 .sheet{align-items:flex-end;padding:0}
 .sheet .modal-card{max-width:520px;border-radius:20px 20px 0 0;animation:up .2s cubic-bezier(.2,.9,.3,1) both}
@@ -630,7 +596,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
       <button class="status" id="conn" data-kind="connecting" data-testid="conn" title="연결 상태">
         <span class="dot" aria-hidden="true"></span><span id="conn-text">연결 중</span>
       </button>
-      <button class="icon-btn" id="btn-usage" data-testid="btn-usage" aria-label="피클 사용량" title="피클 사용량">📊</button>
       <button class="icon-btn" id="btn-members" data-testid="btn-members" aria-label="멤버 관리" title="멤버 관리">👥</button>
     </div>
   </header>
@@ -796,27 +761,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
   </div>
 </div>
 
-<!-- ============ 📊 사용량 보드 ============ -->
-<div class="modal" id="m-usage" data-testid="m-usage" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-usage-t">
-    <div class="modal-hd">
-      <h2 id="m-usage-t">📊 피클 사용량</h2>
-      <button class="icon-btn" data-close aria-label="닫기">✕</button>
-    </div>
-    <p class="modal-sub">네 피클의 <b>일일 사용량 한도</b> 대비 사용률입니다. 앱 밖에서는 자동으로 읽어 올 수 없어, 폰의 피클 앱(마이 피클 → 일일 사용량 한도)에서 본 %를 여기서 적어 주세요.</p>
-    <div class="modal-bd">
-      <div class="usage-list" id="usage-list" data-testid="usage-list">불러오는 중…</div>
-      <p class="usage-note" id="usage-note" data-testid="usage-note" hidden></p>
-    </div>
-    <div class="modal-ft">
-      <button class="btn" id="btn-usage-sql" data-testid="btn-usage-sql" hidden>SQL 복사</button>
-      <span class="spacer"></span>
-      <button class="btn primary" id="btn-usage-refresh" data-testid="btn-usage-refresh">새로고침</button>
-      <button class="btn ghost" data-close>닫기</button>
-    </div>
-  </div>
-</div>
-
 <!-- ============ 보내는 사람 선택 ============ -->
 <div class="modal sheet" id="m-sender" data-testid="m-sender" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-sender-t">
@@ -843,13 +787,12 @@ button{cursor:pointer;border:0;background:none;padding:0}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.5';
+  var VERSION = '1.3.6';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
     T_MEMBERS: 'pickle_chat_members',
     T_MESSAGES: 'pickle_chat_messages',
-    T_USAGE: 'pickle_usage',
     BUCKET: 'pickle-chat-images',
     IMG_MAX: 1280,       /* 사진 긴 변 최대 길이(px) */
     IMG_Q: 0.8,          /* JPEG 품질 */
@@ -871,16 +814,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
     { id: 'kim_pickle', name: '김진현 비서', role: '김진현 님 피클',           emoji: '🤖', color: '#7C5CFF', is_ai: true },
     { id: 'bangul',     name: '방울',      role: '파르웬 님 피클',            emoji: '🔔', color: '#F59E0B', is_ai: true },
     { id: 'sub_pickle', name: '서브피클',  role: '서브피클 · @seobeupikeul1', emoji: '🥒', color: '#0EA5A5', is_ai: true },
+    { id: 'pickle4',    name: '4번피클',   role: '신규 피클 · 협업 대기',      emoji: '🌿', color: '#10B981', is_ai: true },
     { id: 'gemini',     name: '제미나이',  role: '구글 Gemini · AI 멤버',      emoji: '✨', color: '#4285F4', is_ai: true }
-  ];
-
-  /* 📊 사용량 보드 — 네 피클 고정 순서. member_id 는 pickle_chat_members.id 와 같습니다.
-     예전 이름(main_pickle·mallangi)으로 올라온 줄도 같은 칸으로 봅니다. */
-  var USAGE_SLOTS = [
-    { id: 'kim_pickle', alias: 'main_pickle', name: '메인피클', emoji: '🤖', color: '#7C5CFF' },
-    { id: 'bangul',     alias: '',            name: '방울',     emoji: '🔔', color: '#F59E0B' },
-    { id: 'sub_pickle', alias: '',            name: '서브피클', emoji: '🥒', color: '#0EA5A5' },
-    { id: 'malang',     alias: 'mallangi',    name: '말랑이',   emoji: '🍡', color: '#EC4899' }
   ];
 
   /* =====================================================================
@@ -916,8 +851,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
     mentionIdx: 0,
     mentionItems: [],
     sqlCache: '',
-    usage: { rows: {}, state: 'idle', err: '', at: 0, loading: false },
-    usageSqlCache: '',
     localSeq: 0
   };
 
@@ -1350,7 +1283,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
     renderSenderList();
     renderReplyBar();
     if (!$('m-info').hidden) renderInfo();
-    if (!$('m-usage').hidden) renderUsage();
   }
 
   function renderHeader() {
@@ -1613,190 +1545,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
     var n = localMsgs().length;
     up.hidden = !(st.ready && !st.local && n > 0);
     up.textContent = '이 기기 메시지 ' + n + '개 올리기';
-  }
-
-  /* =====================================================================
-     6-2. 📊 사용량 보드 (pickle_usage)
-     ===================================================================== */
-  function agoText(iso) {
-    if (!iso) return '아직 없음';
-    var t = Date.parse(iso);
-    if (!t) return '아직 없음';
-    var m = Math.floor(Math.max(0, Date.now() - t) / 60000);
-    if (m < 1) return '방금';
-    if (m < 60) return m + '분 전';
-    var h = Math.floor(m / 60);
-    if (h < 24) return h + '시간 전';
-    var d = Math.floor(h / 24);
-    if (d < 7) return d + '일 전';
-    return new Date(t).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
-  }
-
-  /* 70% 넘으면 주황, 90% 넘으면 빨강 — 한도에 가까워진 걸 바로 보이게. */
-  function usageColor(slot, pct) {
-    if (pct == null) return '';
-    if (pct >= 90) return '#C4342F';
-    if (pct >= 70) return '#E0A008';
-    return slot.color;
-  }
-
-  function usageSlot(id) {
-    for (var i = 0; i < USAGE_SLOTS.length; i++) if (USAGE_SLOTS[i].id === id) return USAGE_SLOTS[i];
-    return null;
-  }
-
-  /* 한 칸에 해당하는 줄 — 정식 아이디 → 예전 아이디 순으로 최근 갱신을 골랐습니다. */
-  function usageRowFor(slot) {
-    var rows = st.usage.rows || {};
-    var a = rows[slot.id] || null;
-    var b = slot.alias ? (rows[slot.alias] || null) : null;
-    if (a && b) return (String(b.updated_at || '') > String(a.updated_at || '')) ? b : a;
-    return a || b;
-  }
-
-  function loadUsage() {
-    st.usage.loading = true;
-    var list = $('usage-list');
-    if (list && !list.querySelector('.urow')) list.textContent = '불러오는 중…';
-    return api('/rest/v1/' + CFG.T_USAGE + '?select=member_id,member_name,usage_pct,updated_by,updated_at').then(function (r) {
-      st.usage.loading = false;
-      if (!r.ok) {
-        st.usage.state = kindOf(r);
-        st.usage.err = errText(r);
-        if (st.usage.state === 'missing') st.usage.rows = {};
-        renderUsage();
-        return st.usage;
-      }
-      var map = {};
-      (r.data || []).forEach(function (row) {
-        if (!row || !row.member_id) return;
-        map[String(row.member_id)] = row;
-      });
-      st.usage.rows = map;
-      st.usage.state = 'ok';
-      st.usage.err = '';
-      st.usage.at = Date.now();
-      renderUsage();
-      return st.usage;
-    });
-  }
-
-  function renderUsage() {
-    var box = $('usage-list');
-    if (!box) return;
-    var u = st.usage;
-    var html = '';
-    USAGE_SLOTS.forEach(function (slot) {
-      var row = usageRowFor(slot);
-      var pct = row == null ? null : Math.max(0, Math.min(100, Math.round(Number(row.usage_pct) || 0)));
-      var col = usageColor(slot, pct);
-      var foot = row ? agoText(row.updated_at) + (row.updated_by ? ' · ' + row.updated_by : '') : '아직 없음';
-      html += '<div class="urow" data-slot="' + esc(slot.id) + '" data-testid="usage-row-' + esc(slot.id) + '">' +
-        '<div class="uhead">' +
-          '<span class="uav" style="--c:' + esc(slot.color) + '" aria-hidden="true">' + esc(slot.emoji) + '</span>' +
-          '<b>' + esc(slot.name) + '</b>' +
-          '<span class="upct"' + (col ? ' style="color:' + col + '"' : '') + '>' + (pct == null ? '—' : pct + '%') + '</span>' +
-        '</div>' +
-        '<div class="ubar"><i style="width:' + (pct || 0) + '%;background:' + (col || slot.color) + '"></i></div>' +
-        '<div class="ufoot">' +
-          '<span class="utime">' + esc(foot) + '</span>' +
-          '<span class="uedit">' +
-            '<input type="number" inputmode="numeric" min="0" max="100" step="1" value="' + (pct == null ? '' : pct) +
-              '" placeholder="%" data-pct="' + esc(slot.id) + '" aria-label="' + esc(slot.name) + ' 사용량 %">' +
-            '<button class="ubtn" data-pct-save="' + esc(slot.id) + '" data-testid="usage-save-' + esc(slot.id) + '">저장</button>' +
-          '</span>' +
-        '</div>' +
-      '</div>';
-    });
-    box.innerHTML = html;
-
-    var note = $('usage-note');
-    var kind = u.state || 'idle';
-    var msg = '';
-    if (kind === 'missing') {
-      msg = 'Supabase에 pickle_usage 테이블이 아직 없습니다. [SQL 복사]로 SQL Editor에서 한 번만 실행해 주세요.';
-    } else if (kind === 'auth') {
-      msg = 'DB 권한 오류입니다. SQL의 GRANT·RLS 부분까지 실행했는지 확인해 주세요.';
-    } else if (kind === 'offline') {
-      msg = '인터넷 연결을 확인해 주세요. 연결되면 [새로고침]으로 다시 불러옵니다.';
-    } else if (kind === 'other') {
-      msg = '사용량을 불러오지 못했습니다' + (u.err ? ' (' + u.err + ')' : '');
-    } else if (kind === 'ok') {
-      var at = u.at ? new Date(u.at).toLocaleTimeString('ko-KR', { hour12: false }) : '—';
-      msg = '불러온 시각 ' + at + ' · 70% 이상 주황, 90% 이상 빨강으로 보입니다.';
-    }
-    if (note) {
-      note.textContent = msg;
-      note.hidden = !msg;
-      note.setAttribute('data-kind', kind);
-    }
-    var sqlBtn = $('btn-usage-sql');
-    if (sqlBtn) sqlBtn.hidden = !(kind === 'missing' || kind === 'auth');
-  }
-
-  function saveUsage(slotId, btn) {
-    var slot = usageSlot(slotId);
-    if (!slot) return;
-    var inp = document.querySelector('[data-pct="' + slotId + '"]');
-    if (!inp) return;
-    var raw = String(inp.value == null ? '' : inp.value).trim();
-    var n = Math.round(Number(raw));
-    if (!raw || isNaN(n) || n < 0 || n > 100) {
-      toast('0~100 사이 숫자로 적어 주세요');
-      try { inp.focus(); } catch (e) { /* 무시 */ }
-      return;
-    }
-    var me = memberOf(st.sender);
-    var body = {
-      member_id: slot.id,
-      member_name: slot.name,
-      usage_pct: n,
-      updated_by: (me && me.name) ? me.name : '단톡방'
-    };
-    if (btn) { btn.disabled = true; btn.textContent = '저장 중'; }
-    api('/rest/v1/' + CFG.T_USAGE + '?on_conflict=member_id', {
-      method: 'POST',
-      body: body,
-      prefer: 'resolution=merge-duplicates,return=representation'
-    }).then(function (r) {
-      if (btn) { btn.disabled = false; btn.textContent = '저장'; }
-      if (!r.ok) {
-        st.usage.state = kindOf(r);
-        st.usage.err = errText(r);
-        renderUsage();
-        toast(st.usage.state === 'missing' ? '사용량 테이블이 없습니다 — SQL을 먼저 실행해 주세요' : '저장 실패: ' + (errText(r) || '연결·권한 확인'));
-        return;
-      }
-      var saved = (r.data && r.data[0]) ? r.data[0] : body;
-      st.usage.rows[slot.id] = saved;
-      st.usage.state = 'ok';
-      st.usage.err = '';
-      st.usage.at = Date.now();
-      renderUsage();
-      toast(slot.name + ' 사용량 ' + n + '% 저장');
-    });
-  }
-
-  function loadUsageSql() {
-    if (st.usageSqlCache) return Promise.resolve(st.usageSqlCache);
-    return fetch('./sql/add_pickle_usage_table.sql', { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) throw new Error('sql 없음');
-      return r.text();
-    }).then(function (txt) { st.usageSqlCache = txt; return txt; }).catch(function () { return ''; });
-  }
-
-  function copyUsageSql(btn) {
-    loadUsageSql().then(function (sql) {
-      if (!sql) { toast('SQL 파일을 불러오지 못했습니다 — 메인피클에게 파일을 요청해 주세요'); return; }
-      copyText(sql).then(function (ok) {
-        if (ok) {
-          toast('SQL 복사됨 — Supabase SQL Editor에 붙여넣고 RUN');
-          if (btn) btn.textContent = '복사됨 ✓';
-        } else {
-          toast('복사가 안 되면 메인피클에게 SQL 파일을 요청해 주세요');
-        }
-      });
-    });
   }
 
   /* =====================================================================
@@ -2421,7 +2169,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       return x.name.toLowerCase().indexOf(q) === 0 || x.id.toLowerCase().indexOf(q) === 0;
     });
     if (!q || ALL_NAME.indexOf(q) === 0 || '모두'.indexOf(q) === 0) items.unshift(ALL_ITEM);
-    items = items.slice(0, 12);   /* v1.3.5 — 피클이 늘어도 @목록에서 잘리지 않게(말랑이·제미나이가 없어 보이던 문제) */
+    items = items.slice(0, 12);   /* v1.3.5 — 피클이 늘어도 @목록에서 잘리지 않게 */
     if (!items.length) { closeMentions(); return; }
     st.mentionItems = items;
     st.mentionIdx = 0;
@@ -2465,7 +2213,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
     if (id === 'm-info') renderInfo();
     if (id === 'm-members') renderMemberList();
     if (id === 'm-sender') renderSenderList();
-    if (id === 'm-usage') { renderUsage(); loadUsage(); }
   }
   function closeModal() {
     var id = openStack.pop();
@@ -2503,9 +2250,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
   function wire() {
     $('conn').addEventListener('click', function () { openModal('m-info'); });
     $('btn-members').addEventListener('click', function () { openModal('m-members'); });
-    $('btn-usage').addEventListener('click', function () { openModal('m-usage'); });
-    $('btn-usage-refresh').addEventListener('click', function () { loadUsage(); });
-    $('btn-usage-sql').addEventListener('click', function () { copyUsageSql(this); });
     $('btn-add-member').addEventListener('click', function () { openMemberForm(null); });
     $('btn-save-member').addEventListener('click', saveMember);
     $('btn-del-member').addEventListener('click', deleteMember);
@@ -2559,9 +2303,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
       var act = t.closest && t.closest('[data-act]');
       if (act) { noticeAction(act.getAttribute('data-act'), act); return; }
-
-      var ps = t.closest && t.closest('[data-pct-save]');
-      if (ps) { saveUsage(ps.getAttribute('data-pct-save'), ps); return; }
 
       var ed = t.closest && t.closest('[data-edit]');
       if (ed) { openMemberForm(ed.getAttribute('data-edit')); return; }

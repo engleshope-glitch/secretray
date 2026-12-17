@@ -1,4 +1,4 @@
-# 🥒 피클 단톡방 Android 앱 v1.3.0
+# 🥒 피클 단톡방 Android 앱 v1.3.1
 
 배포된 단톡방 웹앱(<https://engleshope-glitch.github.io/secretray/pickle-chat/>)을 폰에 앱으로 설치해
 쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고, 앱은 폰에만 있는 것들을 붙입니다.
@@ -6,11 +6,11 @@
 | 항목 | 값 |
 |---|---|
 | 패키지 | `com.picklechat.app` (범용 — 특정인·회사명 없음) |
-| 버전 | versionCode `4` / versionName `1.3.0` |
+| 버전 | versionCode `5` / versionName `1.3.1` |
 | 최소·대상 SDK | minSdk 26 (Android 8.0) / targetSdk 35 |
 | 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager + Firebase Messaging |
-| APK | `pickle-chat-app-v1.3.0-release.apk` (3,003,559 bytes) |
-| SHA-256 | `834b2316fb321d41f42141582ea8c9d57811fa06ab387e71e981200c0e3a8697` |
+| APK | `pickle-chat-app-v1.3.1-release.apk` (2,967,399 bytes) |
+| SHA-256 | `9d547844b00b6ce17f87c354675be292954e7236a45c6a803962878d090aed3e` |
 | 서명 | v2 · v3 (`keystore/picklechat-release.keystore`, 인증서 SHA-256 `bb68bda2…f2493f`) |
 
 ## 앱이 더하는 것
@@ -26,7 +26,6 @@
 | 새 메시지 실시간 알림 (v1.2.0) | 서버(Supabase Edge Function `notify-pickle-chat`)가 새 글을 **FCM 푸시**로 바로 보냄. 앱을 닫아 두어도 몇 초 안에 알림. **연결 정보 → 🔔 새 메시지 알림**에서 켜고 끔 |
 | 알림 자동 지우기 (v1.2.1) | 앱 화면이 뜨는 순간(아이콘·최근 앱·알림 탭) 알림을 모두 지우고, 알린 글을 다 받아 오면 그 알림도 지움. 앱을 보는 동안에는 안전망 점검도 알리지 않음 |
 | 새 메시지 알림 (15분 안전망) | 푸시가 막힌 환경을 대비해 앱 밖에서는 15분마다 Supabase 를 한 번 더 확인 |
-| 📊 사용량 위젯 3종 (v1.3.0) | 홈 화면 위젯 목록에서 **간략(4×1) · 기본(4×2, 동그란 링) · 자세히(4×3)** 중 골라 놓습니다. 값은 단톡방 화면 오른쪽 위 📊에서 적고, 위젯은 Supabase `pickle_usage` 를 읽어 옵니다(30분마다 + ↻). 인터넷이 없으면 마지막 값이 그대로 보입니다 |
 | 오류 화면 | 인터넷이 없거나 페이지가 안 열리면 "다시 시도" 화면 |
 
 ## 주입 스크립트 (페이지는 그대로)
@@ -59,7 +58,7 @@
 ## 빌드
 
 ```bash
-./build.sh :app:testReleaseUnitTest   # 단위 테스트 107개
+./build.sh :app:testReleaseUnitTest   # 단위 테스트 83개
 ./build.sh :app:lintRelease           # Lint (오류 0)
 ./build.sh :app:assembleRelease       # app/build/outputs/apk/release/app-release.apk
 ```
@@ -85,10 +84,8 @@ app/src/main/java/com/picklechat/app/
   core/RefreshGate.kt        당겨서 새로고침 조건
   alarm/…                    AlertPrefs · Worker · Notifier · Scheduler · HttpUrlGet
   push/…                     FCM 서비스 · PushSync · FcmTokens · HttpUrlPost · AppForeground
-  core/UsageBoard.kt         📊 사용량 보드 규칙(네 칸 순서·예전 아이디·70/90% 경고·상대 시간, 순수 함수)
-  widget/…                   사용량 위젯 3종 · Supabase 읽기 · 저장(캐시) · 링 그리기
   ui/…                       InsetsPolicy · ChatSwipeRefresh
-app/src/test/…               단위 테스트 107개
+app/src/test/…               단위 테스트 83개
 supabase/…                   FCM 토큰 표 SQL · notify-pickle-chat Edge Function
 tools/make_launcher_icon.py  런처 아이콘(말풍선+오이) 생성
 tools/qa_webview.py          페이지 주입 스크립트 QA(Playwright)
