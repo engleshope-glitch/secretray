@@ -100,7 +100,10 @@ fun DueExtraDialog(
 
     /* v1.0.16 알림 — 시계처럼 시:분 하나. 저장된 값이 없으면 `알림 없음` 으로 연다. */
     var alertOn by remember(date) { mutableStateOf(initial?.alertClock() != null) }
-    var alertTime by remember(date) { mutableStateOf(initial?.alertClock() ?: TodoDue.DEFAULT_TIME) }
+    var alertTime by remember(date) {
+        // 저장된 알림이 없으면 마감 시각(하루 종일이면 09:00)에서 시작한다 — 알림을 켜자마자 그 시각이 잡힌다.
+        mutableStateOf(initial?.alertClock() ?: initial?.time ?: TodoDue.DEFAULT_TIME)
+    }
     var pickTime by remember(date) { mutableStateOf(false) }
 
     val pickedDays = if (repeat == TodoRepeat.WEEKDAYS) days.ifEmpty { setOf(date.dayOfWeek.value) } else emptySet()
