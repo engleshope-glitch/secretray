@@ -521,6 +521,230 @@ inline std::vector<TodoCategory> TodoCategoriesWithUsed(const Json& doc) {
     return out;
 }
 
+// ── 반복·알림 (v1.0.35) ────────────────────────────────
+//   김진현님 지시(2026-12-17, 단톡방 id 599) — 할일관리 v1.0.17 · 일정수첩 웹 v1.37 과 **같은 키·같은 규칙**.
+//
+//     "due": { "date":"2026-12-20", "repeat":"weekdays", "days":[1,3,5], "remind":{"at":"08:30"} }
+//
+//   · 반복은 없음·요일별·매월 셋뿐이다 — 매일은 요일별에서 월~일 일곱 칸 모두, 매주는 한 칸만.
+//     예전 저장값(daily·weekly·everyOtherDay)도 **그대로 읽고** 다음 회차를 계산한다.
+//   · 알림은 시계처럼 시:분 하나(remind.at). 예전 remind.before 는 마감 시각(하루 종일이면 09:00)에서
+//     빼서 그 시각으로 보여 준다 — 창에서 확인을 누르면 at 으로 적힌다(사람이 보는 뜻은 그대로).
+//   · days 는 요일별에서만 쓴다(다른 반복으로 바뀌면 키를 남기지 않는다).
+inline std::string AsciiLower(std::string s) {
+    for (char& c : s) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    return s;
+}
+
+// 화면·저장에 쓰는 반복 값 — 모르면 `none`
+inline std::string NormalizeTodoRepeat(const std::string& raw) {
+    static const char* kWires[6] = {"none", "daily", "everyOtherDay", "weekly", "weekdays", "monthly"};
+    const std::string v = AsciiLower(TrimTodo(raw));
+    for (const char* w : kWires) {
+        if (AsciiLower(w) == v) return w;
+    }
+    return "none";
+}
+
+inline bool TodoRepeatRepeats(const std::string& repeat) {
+    return NormalizeTodoRepeat(repeat) != "none";
+}
+
+// "HH:mm" — 00:00 ~ 23:59
+inline bool IsTodoClock(const std::string& s) {
+    if (s.size() != 5 || s[2] != ':') return false;
+    for (size_t i = 0; i < 5; i++) {
+        if (i == 2) continue;
+        if (s[i] < '0' || s[i] > '9') return false;
+    }
+    const int h = std::atoi(s.substr(0, 2).c_str());
+    const int m = std::atoi(s.substr(3, 2).c_str());
+    return h >= 0 && h <= 23 && m >= 0 && m <= 59;
+}
+
+// `HH:mm` 에서 분을 더하거나 뺄 때 — 하루를 넘어가면 00:00~23:59 로 돌린다.
+inline std::string TodoClockShift(const std::string& base, int minutes) {
+    const std::string b = IsTodoClock(base) ? base : "09:00";
+    int total = std::atoi(b.substr(0, 2).c_str()) * 60 + std::atoi(b.substr(3, 2).c_str()) + minutes;
+    total = ((total % 1440) + 1440) % 1440;
+    char buf[8];
+    std::snprintf(buf, sizeof(buf), "%02d:%02d", total / 60, total % 60);
+    return buf;
+}
+
+// 마감 기준 시각 — due.time 이 없으면 하루 종일이라 그날 09:00 에서 센다(할일관리 TodoDue.at)
+inline std::string TodoBaseClock(const Json& due) {
+    const std::string t = TrimTodo(due["time"].asString());
+    return IsTodoClock(t) ? t : "09:00";
+}
+
+// due.remind → 울리는 **시계 시각**. 알림이 없으면 빈 문자열.
+inline std::string TodoAlertClockOf(const Json& due) {
+    const Json& remind = due["remind"];
+    if (!remind.isObject()) return "";
+    const std::string at = TrimTodo(remind["at"].asString());
+    if (IsTodoClock(at)) return at;
+    const Json& before = remind["before"];
+    long long minutes = -1;
+    if (before.isNumber()) {
+        minutes = before.asInt(-1);
+    } else if (before.isString()) {
+        const std::string v = TrimTodo(before.asString());
+        bool digits = !v.empty();
+        for (char c : v) {
+            if (c < '0' || c > '9') digits = false;
+        }
+        if (digits) minutes = std::atoll(v.c_str());
+    }
+    if (minutes < 0 || minutes > 60LL * 24 * 60) return "";
+    return TodoClockShift(TodoBaseClock(due), -static_cast<int>(minutes));
+}
+
+// days 배열 → 월→일 순서(1..7). 숫자·숫자 글자 모두 읽고 범위 밖·모르는 값은 버린다.
+inline std::vector<int> ParseTodoDays(const Json& raw) {
+    std::vector<int> out;
+    if (!raw.isArray()) return out;
+    for (size_t i = 0; i < raw.size(); i++) {
+        const Json& item = raw.at(i);
+        int day = -1;
+        if (item.isNumber()) {
+            day = static_cast<int>(item.asInt(-1));
+        } else if (item.isString()) {
+            const std::string v = TrimTodo(item.asString());
+            bool digits = !v.empty();
+            for (char c : v) {
+                if (c < '0' || c > '9') digits = false;
+            }
+            if (digits) day = std::atoi(v.c_str());
+        }
+        if (day < 1 || day > 7) continue;
+        bool seen = false;
+        for (int d : out) {
+            if (d == day) seen = true;
+        }
+        if (!seen) out.push_back(day);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// 마감일의 요일(월=1 … 일=7)
+inline int IsoWeekdayOf(const std::string& isoDate) {
+    bool ok = false;
+    const Date d = ParseIso(isoDate, &ok);
+    if (!ok) return 0;
+    const int w = WeekdayOf(d);
+    return w == 0 ? 7 : w;
+}
+
+// 되풀이할 요일 — 요일별이고 고른 요일이 없으면 마감일의 요일 하나(언제나 월→일 순서)
+inline std::vector<int> TodoRepeatDaysOf(const std::string& repeat, const std::vector<int>& days,
+                                         const std::string& dueDate) {
+    if (NormalizeTodoRepeat(repeat) != "weekdays") return std::vector<int>();
+    std::vector<int> out = days;
+    if (out.empty()) {
+        const int own = IsoWeekdayOf(dueDate);
+        if (own) out.push_back(own);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// 고른 요일 이름 — `매일`(월~일 모두) · `평일` · `주말` · `월·수·금` (UTF-8)
+inline std::string TodoWeekdayLabel(const std::vector<int>& days) {
+    static const char* kNames[8] = {"", "월", "화", "수", "목", "금", "토", "일"};
+    if (days.size() >= 7) return "매일";
+    if (days.size() == 5 && days[0] == 1 && days[1] == 2 && days[4] == 5) return "평일";
+    if (days.size() == 2 && days[0] == 6 && days[1] == 7) return "주말";
+    std::string out;
+    for (size_t i = 0; i < days.size(); i++) {
+        if (i) out += "·";
+        if (days[i] >= 1 && days[i] <= 7) out += kNames[days[i]];
+    }
+    return out;
+}
+
+// 반복 이름 — `매일` · `격일` · `매주` · `월·수·금` · `평일` · `매월`. 반복이 없으면 "".
+inline std::string TodoRepeatLabelOf(const std::string& repeat, const std::vector<int>& days,
+                                     const std::string& dueDate) {
+    const std::string r = NormalizeTodoRepeat(repeat);
+    if (r == "none") return "";
+    if (r == "weekdays") return TodoWeekdayLabel(TodoRepeatDaysOf(r, days, dueDate));
+    if (r == "daily") return "매일";
+    if (r == "everyOtherDay") return "격일";
+    if (r == "weekly") return "매주";
+    return "매월";
+}
+
+// `⏰` 칩·목록의 한 줄 — `매일 · 08:30 알림` · `08:30 알림` · `반복 · 알림`(아무것도 없을 때)
+inline std::string TodoExtraLabelOf(const std::string& repeat, const std::vector<int>& days,
+                                    const std::string& dueDate, const std::string& alertClock) {
+    std::string out = TodoRepeatLabelOf(repeat, days, dueDate);
+    if (!alertClock.empty()) {
+        if (!out.empty()) out += " · ";
+        out += alertClock + " 알림";
+    }
+    return out.empty() ? "반복 · 알림" : out;
+}
+
+// 다음 회차 날짜 — [fromIso] **뒤**에 오는 반복일(반복이 없으면 "").
+//   요일별은 고른 요일 중 [fromIso] 뒤에 처음 오는 요일이다(월·수·금이면 금 → 월).
+inline std::string TodoNextRepeatDate(const std::string& repeatRaw, const std::vector<int>& days,
+                                      const std::string& fromIso) {
+    const std::string repeat = NormalizeTodoRepeat(repeatRaw);
+    bool ok = false;
+    const Date from = ParseIso(fromIso, &ok);
+    if (!ok || repeat == "none") return "";
+    if (repeat == "weekdays") {
+        const std::vector<int> wanted = TodoRepeatDaysOf(repeat, days, fromIso);
+        if (wanted.empty()) return "";
+        for (int i = 1; i <= 7; i++) {
+            const Date d = AddDays(from, i);
+            const int w = WeekdayOf(d) == 0 ? 7 : WeekdayOf(d);
+            for (int x : wanted) {
+                if (x == w) return FormatIso(d);
+            }
+        }
+        return "";
+    }
+    Date step = from;
+    if (repeat == "daily") {
+        step = AddDays(from, 1);
+    } else if (repeat == "everyOtherDay") {
+        step = AddDays(from, 2);
+    } else if (repeat == "weekly") {
+        step = AddDays(from, 7);
+    } else if (repeat == "monthly") {
+        // 매월 — 그 달에 없는 날은 그 달 마지막 날로 당긴다(1/31 → 2/28).
+        int y = from.y, m = from.m + 1;
+        if (m > 12) {
+            m = 1;
+            y++;
+        }
+        const int last = DaysInMonth(y, m);
+        step = Date{y, m, from.d > last ? last : from.d};
+    }
+    return FormatIso(step);
+}
+
+// [todayIso] **뒤**의 첫 회차 날짜 — 반복이 없으면 "".
+//   오늘보다 한참 지난 반복(3일 밀린 매일 할 일)도 오늘 뒤로 건너뛴다(할일관리 TodoRepeatPlan.nextDue).
+inline std::string TodoNextDueDate(const std::string& repeat, const std::vector<int>& days,
+                                   const std::string& dueDate, const std::string& todayIso) {
+    if (!IsTodoDate(dueDate)) return "";
+    std::string next = TodoNextRepeatDate(repeat, days, dueDate);
+    int guard = 0;
+    while (!next.empty() && !todayIso.empty() && next <= todayIso && guard < 400) {
+        next = TodoNextRepeatDate(repeat, days, next);
+        guard++;
+    }
+    if (next.empty()) return "";
+    if (!todayIso.empty() && next <= todayIso) return "";
+    return next;
+}
+
 // ── 할 일 하나 ───────────────────────────────────────
 struct TodoItem {
     std::string id;
@@ -532,6 +756,17 @@ struct TodoItem {
     std::string dueDate;   // 종료일·마감(YYYY-MM-DD) — 문서의 `due.date` (v1.0.34)
     std::string startDate; // 시작일(YYYY-MM-DD) — 문서의 `startDate` (v1.0.34). 없으면 빈 값
     std::string memo;      // 이 앱이 더한 선택 항목 — 다른 앱은 모르는 필드
+    /* v1.0.35: 반복·알림 — 문서의 `due.repeat`·`due.days`·`due.remind` */
+    std::string repeat = "none";        // none|daily|everyOtherDay|weekly|weekdays|monthly
+    std::vector<int> repeatDays;        // 요일별에서만(월=1 … 일=7)
+    std::string alertClock;             // 알림이 울리는 시:분("HH:mm"). 없으면 빈 값
+
+    bool repeats() const { return TodoRepeatRepeats(repeat); }
+    std::string repeatLabel() const { return TodoRepeatLabelOf(repeat, repeatDays, dueDate); }
+    std::string extraLabel() const {
+        return TodoExtraLabelOf(repeat, repeatDays, dueDate, alertClock);
+    }
+    bool hasExtras() const { return repeats() || !alertClock.empty(); }
 };
 
 // ── 기간(시작일·종료일) 읽기 ──────────────────────────
@@ -580,6 +815,13 @@ inline std::vector<TodoItem> TodoItemsOf(const Json& doc) {
         it.dueDate = TodoEndDateOf(t);
         it.startDate = TodoStartDateOf(t);
         it.memo = TrimTodo(t["memo"].asString());
+        /* v1.0.35: 반복·알림 — due 안의 repeat·days·remind 를 읽는다 */
+        const Json& dueBox = t["due"];
+        if (dueBox.isObject()) {
+            it.repeat = NormalizeTodoRepeat(dueBox["repeat"].asString());
+            it.repeatDays = TodoRepeatDaysOf(it.repeat, ParseTodoDays(dueBox["days"]), it.dueDate);
+            it.alertClock = TodoAlertClockOf(dueBox);
+        }
         out.push_back(it);
     }
     // 일정수첩 sSortTodos — 미완료 먼저, 고정 먼저, 최근 것 위(같으면 id 내림차순).
@@ -694,20 +936,91 @@ struct TodoInput {
     std::string dueDate;   // 종료일 — 빈 값이면 쓰지 않는다
     std::string startDate; // 시작일 — 빈 값이면 쓰지 않는다 (v1.0.34)
     std::string memo;      // 빈 값이면 쓰지 않는다
+    /* v1.0.35: 반복·알림 — `extrasSet` 이 참일 때만 due 에 쓴다.
+       거짓이면 다른 앱이 적은 `repeat`·`days`·`remind` 를 **그대로 둔다**(모르는 값을 지우지 않는다). */
+    bool extrasSet = false;
+    std::string repeat = "none";
+    std::vector<int> repeatDays;
+    std::string alertClock;   // "HH:mm" — 빈 값이면 알림 없음
 };
 
-// 문서의 `due` 를 [due] 로 바꾼다 — due 안의 다른 값(time·repeat·remind·모르는 값)은 그대로 둔다.
+// 반복·알림 창(⏰)의 초안 (v1.0.35) — 창이 고른 값을 잠시 들고 있다가 저장할 때 [TodoInput] 으로 넘긴다.
+//   앱(할일관리)의 RepeatChoices 와 같은 규칙으로 옮긴다:
+//     daily  → 요일별 + 월~일 모두(목록에는 `매일`)
+//     weekly → 요일별 + 마감일의 요일 한 칸
+//     격일(everyOtherDay)은 요일로 나타낼 수 없어 칩 없이 그대로 둔다(그대로 저장된다).
+struct TodoExtraDraft {
+    std::string repeat = "none";
+    std::vector<int> days;
+    bool alertOn = false;
+    std::string alertClock = "09:00";
+};
+
+inline TodoExtraDraft TodoExtraDraftFrom(const std::string& repeat, const std::vector<int>& days,
+                                         const std::string& dueDate, const std::string& alertClock) {
+    TodoExtraDraft d;
+    const std::string r = NormalizeTodoRepeat(repeat);
+    d.repeat = r;
+    d.days = TodoRepeatDaysOf(r, days, dueDate);
+    if (r == "daily") {
+        d.repeat = "weekdays";
+        d.days = {1, 2, 3, 4, 5, 6, 7};
+    } else if (r == "weekly") {
+        d.repeat = "weekdays";
+        d.days = TodoRepeatDaysOf("weekdays", std::vector<int>(), dueDate);
+    }
+    d.alertOn = !alertClock.empty();
+    d.alertClock = alertClock.empty() ? "09:00" : alertClock;
+    return d;
+}
+
+// ── `due` 안의 반복·알림을 [in] 대로 적는다 (v1.0.35) ─────────
+//   반복이 없으면 `repeat`·`days` 키를 남기지 않고, 알림이 없으면 `remind` 를 지운다.
+//   `days` 는 요일별에서만 쓴다 — 고른 요일이 없으면 마감일의 요일 하나.
+inline void WriteTodoExtras(Json* box, const TodoInput& in) {
+    if (!box) return;
+    const std::string repeat = NormalizeTodoRepeat(in.repeat);
+    if (repeat == "none") {
+        box->remove("repeat");
+        box->remove("days");
+    } else {
+        box->set("repeat", Json(repeat));
+        if (repeat == "weekdays") {
+            const std::vector<int> days =
+                TodoRepeatDaysOf(repeat, in.repeatDays, TrimTodo((*box)["date"].asString()));
+            if (days.empty()) {
+                box->remove("days");
+            } else {
+                Json arr = Json::Array();
+                for (int d : days) arr.push(Json(d));
+                box->set("days", arr);
+            }
+        } else {
+            box->remove("days");
+        }
+    }
+    if (IsTodoClock(in.alertClock)) {
+        Json remind = Json::Object();
+        remind.set("at", Json(in.alertClock));
+        box->set("remind", remind);
+    } else {
+        box->remove("remind");
+    }
+}
+
+// 문서의 `due` 를 [due] 로 바꾼다 — due 안의 다른 값(time·모르는 값)은 그대로 둔다.
 //   [due] 가 비면 `due.date` 만 지우고, 남은 값이 없으면 `due` 키를 통째로 뺀다.
 //   예전 판이 적은 `dueDate`·`endDate` 는 새로 쓰지 않는다(같은 값이 두 곳에 남지 않게).
-inline void WriteTodoDates(Json* item, const std::string& startDate, const std::string& dueDate) {
+//   v1.0.35: [in].extrasSet 이 참이면 due.repeat·days·remind 도 [in] 대로 다시 적는다.
+inline void WriteTodoDates(Json* item, const TodoInput& in) {
     if (!item) return;
-    const std::string start = IsTodoDate(TrimTodo(startDate)) ? TrimTodo(startDate) : std::string();
+    const std::string start = IsTodoDate(TrimTodo(in.startDate)) ? TrimTodo(in.startDate) : std::string();
     if (start.empty()) {
         item->remove("startDate");
     } else {
         item->set("startDate", Json(start));
     }
-    const std::string due = IsTodoDate(TrimTodo(dueDate)) ? TrimTodo(dueDate) : std::string();
+    const std::string due = IsTodoDate(TrimTodo(in.dueDate)) ? TrimTodo(in.dueDate) : std::string();
     Json* box = item->find("due");
     if (!due.empty()) {
         if (box && box->isObject()) {
@@ -716,9 +1029,17 @@ inline void WriteTodoDates(Json* item, const std::string& startDate, const std::
             Json obj = Json::Object();
             obj.set("date", Json(due));
             item->set("due", obj);
+            box = item->find("due");
         }
+        if (in.extrasSet) WriteTodoExtras(box, in);
     } else if (box && box->isObject()) {
         box->remove("date");
+        /* 날짜가 없어지면 반복·알림도 함께 걷힌다(창에서 종료일을 끈 경우) */
+        if (in.extrasSet) {
+            box->remove("repeat");
+            box->remove("days");
+            box->remove("remind");
+        }
         if (box->members().empty()) item->remove("due");
     } else if (box) {
         item->remove("due");
@@ -746,7 +1067,7 @@ inline void ApplyTodoFields(Json* item, const TodoInput& in, const std::string& 
         item->set("done", Json(false));
         item->set("createdAt", Json(nowIso));
     }
-    WriteTodoDates(item, in.startDate, in.dueDate);
+    WriteTodoDates(item, in);
     std::string memo;
     for (char c : in.memo) {
         if (c == '\r') continue;
@@ -783,13 +1104,8 @@ inline bool AddTodoToDoc(Json* doc, const TodoInput& in, const std::string& nowI
     item.set("done", Json(false));
     item.set("createdAt", Json(nowIso));
     const std::string due = TrimTodo(in.dueDate);
-    if (IsTodoDate(due)) {
-        Json obj = Json::Object();
-        obj.set("date", Json(due));
-        item.set("due", obj);
-    }
-    const std::string start = TrimTodo(in.startDate);
-    if (IsTodoDate(start)) item.set("startDate", Json(start));
+    (void)due;
+    WriteTodoDates(&item, in);   /* v1.0.35: 시작일·종료일과 반복·알림을 한곳에서 적다 */
     const std::string memo = TrimTodo(in.memo);
     if (!memo.empty()) item.set("memo", Json(memo));
     list.push(item);
@@ -831,10 +1147,104 @@ inline bool SetTodoDone(Json* doc, const std::string& id, bool done, const std::
     return true;
 }
 
-inline bool ToggleTodoDone(Json* doc, const std::string& id, const std::string& nowIso) {
+// ── 반복 할 일의 다음 회차 (v1.0.35) ───────────────────
+//   반복은 "완료할 때 다음 회차를 새 할 일로 만든다"로 처리한다(할일관리 v1.0.12+ 와 같은 규칙).
+//   끝낸 회차는 기록으로 남고, 다음 회차는 새 할 일이라 정렬·목록·동기화가 그대로 동작한다.
+//   회차끼리 잇는 표시는 `series` — 처음 만든 할 일은 비어 있고, 자동으로 만든 회차는 원래 id 를 적는다.
+//   그래서 완료를 **되돌리면** 방금 만든 회차를 정확히 찾아 거둔다(중복 회차 방지).
+inline std::string TodoSeriesOf(const Json& item) {
+    const std::string s = TrimTodo(item["series"].asString());
+    return s.empty() ? item["id"].asString() : s;
+}
+
+// [todayIso] 뒤의 첫 회차 날짜 — 반복이 없거나 마감이 없으면 "".
+inline std::string TodoNextOccurrenceDate(const Json& item, const std::string& todayIso) {
+    const Json& due = item["due"];
+    if (!due.isObject()) return "";
+    const std::string repeat = NormalizeTodoRepeat(due["repeat"].asString());
+    if (repeat == "none") return "";
+    const std::string dueDate = TrimTodo(due["date"].asString());
+    if (!IsTodoDate(dueDate)) return "";
+    const std::vector<int> days = TodoRepeatDaysOf(repeat, ParseTodoDays(due["days"]), dueDate);
+    return TodoNextDueDate(repeat, days, dueDate, todayIso);
+}
+
+// [item] 을 완료했을 때 새로 만들 **다음 회차 할 일**. 반복이 아니면 false.
+//   제목·분류·중요·메모·시작일과 모르는 필드는 그대로 두고, id·적은 시각·마감일만 새로 준다.
+inline bool AddTodoOccurrence(Json* doc, Json* item, const std::string& todayIso,
+                              const std::string& nowIso) {
+    if (!doc || !item) return false;
+    const std::string next = TodoNextOccurrenceDate(*item, todayIso);
+    if (next.empty()) return false;
+    Json* list = doc->find("todos");
+    if (!list || !list->isArray() || list->size() >= kTodoMax) return false;
+    Json copy = *item;
+    const std::string series = TodoSeriesOf(*item);
+    copy.set("id", Json(NewTodoId()));
+    copy.set("done", Json(false));
+    copy.set("createdAt", Json(nowIso));
+    copy.set("series", Json(series));
+    copy.remove("doneAt");
+    Json* box = copy.find("due");
+    if (box && box->isObject()) box->set("date", Json(next));
+    list->push(copy);
+    TouchTodos(doc, nowIso);
+    return true;
+}
+
+// 완료를 **되돌릴 때** 자동으로 만들었던 다음 회차를 거둔다(같은 series·같은 날짜·같은 제목이고 아직 안 끝난 것만).
+inline int RevokeTodoOccurrence(Json* doc, const Json& item, const std::string& todayIso,
+                                const std::string& nowIso) {
+    if (!doc) return 0;
+    const std::string next = TodoNextOccurrenceDate(item, todayIso);
+    if (next.empty()) return 0;
+    Json* list = doc->find("todos");
+    if (!list || !list->isArray()) return 0;
+    const std::string series = TodoSeriesOf(item);
+    const std::string selfId = item["id"].asString();
+    const std::string text = CleanTodoText(item["text"].asString());
+    Json kept = Json::Array();
+    int removed = 0;
+    for (const auto& other : list->items()) {
+        bool drop = false;
+        if (other.isObject() && other["id"].asString() != selfId && !other["done"].asBool()) {
+            const Json& due = other["due"];
+            if (due.isObject() && TrimTodo(due["date"].asString()) == next &&
+                TodoSeriesOf(other) == series && CleanTodoText(other["text"].asString()) == text) {
+                drop = true;
+            }
+        }
+        if (drop) {
+            removed++;
+            continue;
+        }
+        kept.push(other);
+    }
+    if (removed > 0) {
+        doc->set("todos", kept);
+        TouchTodos(doc, nowIso);
+    }
+    return removed;
+}
+
+// 완료 켜고 끄기 — 반복 할 일이면 다음 회차를 만들거나 거둔다.
+//   [todayIso] 는 사람이 사는 곳의 오늘(YYYY-MM-DD). 비었으면 [nowIso] 의 날짜를 쓴다.
+inline bool ToggleTodoDone(Json* doc, const std::string& id, const std::string& nowIso,
+                           const std::string& todayIso = std::string()) {
     Json* item = FindTodo(doc, id);
     if (!item) return false;
-    item->set("done", Json(!(*item)["done"].asBool()));
+    const bool done = !(*item)["done"].asBool();
+    item->set("done", Json(done));
+    const std::string today = IsTodoDate(TrimTodo(todayIso))
+                                  ? TrimTodo(todayIso)
+                                  : nowIso.substr(0, 10);
+    if (done) {
+        AddTodoOccurrence(doc, item, today, nowIso);
+    } else {
+        /* item 은 목록 배열 안을 가리킨다 — 거두기는 사본으로 처리해 포인터가 흔들리지 않게 한다. */
+        const Json snapshot = *item;
+        RevokeTodoOccurrence(doc, snapshot, today, nowIso);
+    }
     TouchTodos(doc, nowIso);
     return true;
 }

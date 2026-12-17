@@ -3,7 +3,7 @@
    · install → 앱 껍데기를 미리 받아 두고 skipWaiting, activate → 옛 캐시 삭제 + clients.claim.
    · fetch 핸들러가 있어야 Chrome·삼성 인터넷의 '홈 화면에 추가'(PWA 설치) 요건을 통과한다.
    · 모든 GET: 네트워크 우선 → 성공하면 캐시 갱신, 실패(오프라인)하면 캐시로 대신 응답. */
-const CACHE = 'secretray-v1.36';
+const CACHE = 'secretray-v1.37';
 const ASSETS = [
   './',
   './index.html',

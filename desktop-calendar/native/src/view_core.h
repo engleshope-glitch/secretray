@@ -2450,6 +2450,12 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
             r.pinned = t.pinned;
             r.text = Utf8ToWidePure(t.text);
             std::wstring meta = Utf8ToWidePure(dc::TodoKindLabel(*in.doc, t.kind));
+            /* v1.0.35: 반복·알림 — `업무 · 매일 · 12.18~12.20 · 08:30` (할일관리·일정수첩과 같은 규칙) */
+            const std::string rep = t.repeatLabel();
+            if (!rep.empty()) {
+                meta += L" · ";
+                meta += Utf8ToWidePure(rep);
+            }
             /* v1.0.34: 기간(시작일·종료일)이 있으면 `12.18~12.20` · `12.18~` 로, 종료일만 있으면
                예전처럼 `12/20 마감` 으로 적는다(일정수첩 웹 v1.36 과 같은 규칙). */
             const std::string period = dc::TodoPeriodLabel(t);
@@ -2464,6 +2470,10 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
                 meta += std::to_wstring(std::atoi(t.dueDate.substr(8, 2).c_str()));
                 meta += L" 마감";
                 r.overdue = !t.done && t.dueDate < dc::FormatIso(in.today);
+            }
+            if (!t.alertClock.empty()) {
+                meta += L" · ";
+                meta += Utf8ToWidePure(t.alertClock);
             }
             r.metaText = meta;
             r.colorIndex = 0;

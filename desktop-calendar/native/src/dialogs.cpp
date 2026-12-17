@@ -296,7 +296,7 @@ HWND Edit(HWND parent, int id, const wchar_t* text, const RECT& field, DWORD ext
     return hwnd;
 }
 
-enum BtnStyle { BtnPrimary = 1, BtnSecondary = 2, BtnChip = 3, BtnCheck = 4, BtnDay = 5 };
+enum BtnStyle { BtnPrimary = 1, BtnSecondary = 2, BtnChip = 3, BtnCheck = 4, BtnDay = 5, BtnToggle = 6 };
 
 // 버튼 — 직접 그린다(둥근 모서리). BS_OWNERDRAW 는 부모의 WM_DRAWITEM 이 그린다.
 HWND Button(HWND parent, int id, const wchar_t* text, const RECT& rc, BtnStyle style) {
@@ -390,6 +390,20 @@ HWND Check(HWND parent, int id, const wchar_t* text, int x, int y, int w, int h,
 int CheckWidth(const wchar_t* text) {
     HFONT font = UiFont(false);
     return Dp(16) + Dp(8) + TextPx(text, font) + Dp(4);
+}
+
+// v1.0.35 — 알약 모양 **고르기 단추**(반복 칩·요일 칸). 체크 상태는 단추가 스스로 들고 있고
+//   (BM_SETCHECK/BM_GETCHECK), 누를 때 상태를 바꾸는 것은 창이 한다.
+HWND ToggleChip(HWND parent, int id, const wchar_t* text, const RECT& rc, bool on) {
+    HWND hwnd = CreateWindowExW(0, L"BUTTON", text,
+                                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, rc.left,
+                                rc.top, rc.right - rc.left, rc.bottom - rc.top, parent,
+                                reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g_app.inst,
+                                nullptr);
+    ApplyUiFont(hwnd);
+    SetWindowLongPtrW(hwnd, GWLP_USERDATA, BtnToggle);
+    AttachOwnCheck(hwnd, BtnToggle, on ? BST_CHECKED : BST_UNCHECKED);
+    return hwnd;
 }
 
 HWND Combo(HWND parent, int id, int x, int y, int w, int h) {
@@ -555,7 +569,7 @@ void DrawOwnButton(const DRAWITEMSTRUCT* dis) {
         return;
     }
 
-    const bool chip = (style == BtnChip);
+    const bool chip = (style == BtnChip || style == BtnToggle);
     vc::VColor fill = g_theme.bg;
     vc::VColor textColor = g_theme.text;
     vc::VColor border = g_theme.line;
@@ -567,8 +581,16 @@ void DrawOwnButton(const DRAWITEMSTRUCT* dis) {
     } else if (style == BtnSecondary) {
         fill = g_theme.soft;
         textColor = g_theme.text;
+    } else if (style == BtnToggle) {
+        /* v1.0.35 — 알약 모양 **고르기 단추**(반복·요일). `BtnChip` 과 달리 상태를 단추가 들고 있다
+           (BM_GETCHECK) — 같은 창에서 여러 고르기(분류 칩 + 반복 칩)가 서로를 지우지 않는다. */
+        const bool on = SendMessageW(dis->hwndItem, BM_GETCHECK, 0, 0) == BST_CHECKED;
+        fill = on ? g_theme.soft : g_theme.bg;
+        textColor = on ? g_theme.accent : g_theme.muted;
+        border = on ? g_theme.accent : g_theme.line;
+        drawBorder = true;
     }
-    if (chip) {
+    if (chip && style == BtnChip) {
         // 칩은 "지금 고른 분류"만 채운다 — OWNERDRAW 푸시버튼은 BM_GETCHECK 상태가 없다.
         const bool on = (dis->hwndItem == g_selectedChip);
         fill = on ? g_theme.accent : g_theme.bg;
@@ -1683,6 +1705,8 @@ enum TodoId {
     ID_TODO_OK,
     ID_TODO_CANCEL,
     ID_TODO_DELETE,
+    /* v1.0.35: 종료일 아래 `⏰ 반복 · 알림` */
+    ID_TODO_EXTRA,
     ID_TODO_CHIP_BASE = 6200,
 };
 
@@ -1691,6 +1715,10 @@ struct TodoState {
     HWND text = nullptr, due = nullptr, dueCal = nullptr, dueOn = nullptr, important = nullptr;
     HWND start = nullptr, startCal = nullptr, startOn = nullptr;
     HWND memo = nullptr;
+    /* v1.0.35: 반복·알림 — 종료일 옆 칩과 창에서 고른 값 */
+    HWND extra = nullptr;
+    dc::TodoExtraDraft extraDraft;
+    bool extrasTouched = false;   // 창을 열어 확인을 눌렀는가(아니면 저장된 값을 그대로 둔다)
     std::vector<HWND> chips;
     std::vector<std::string> chipIds;
     std::wstring chipKind;
@@ -1702,6 +1730,319 @@ struct TodoState {
 
 TodoState* g_todo = nullptr;
 
+// ══════════════════════════════════════════════════════════
+// 반복 · 알림 창 (v1.0.35) — 할일관리 v1.0.17 의 `⏰` 창과 같은 규칙
+//   · 반복: 없음 · 요일별(월~일 여러 칸) · 매월 — 매일은 일곱 칸 모두, 매주는 한 칸
+//   · 알림: 켜기/끄기 + 시:분(1분 단위). 시간(하루 종일·09:00…) 줄은 없다.
+// ══════════════════════════════════════════════════════════
+const wchar_t* kUiClassTodoExtra = L"DesktopCalendarUiTodoExtraW135";
+
+enum ExtraId {
+    ID_EX_REPEAT_BASE = 6600,   // 없음 · 요일별 · 매월
+    ID_EX_DAY_BASE = 6610,      // 월~일
+    ID_EX_ALERT = 6620,
+    ID_EX_TIME,
+    ID_EX_MINUS,
+    ID_EX_PLUS,
+    ID_EX_OK,
+    ID_EX_CANCEL,
+};
+
+struct ExtraState {
+    HWND hwnd = nullptr;
+    HWND summary = nullptr;
+    HWND chips[3] = {nullptr, nullptr, nullptr};
+    HWND days[7] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+    HWND alertBox = nullptr;
+    HWND time = nullptr;
+    HWND minus = nullptr;
+    HWND plus = nullptr;
+    std::string dateIso;
+    dc::TodoExtraDraft draft;
+    bool saved = false;
+};
+
+ExtraState* g_extra = nullptr;
+
+const char* const kExtraRepeatWires[3] = {"none", "weekdays", "monthly"};
+
+// 창의 단추 상태를 지금 초안에 맞춘다(고를 때마다 부른다).
+void ExtraRefresh() {
+    ExtraState* st = g_extra;
+    if (!st) return;
+    for (int i = 0; i < 3; i++) {
+        if (!st->chips[i]) continue;
+        SendMessageW(st->chips[i], BM_SETCHECK,
+                     st->draft.repeat == kExtraRepeatWires[i] ? BST_CHECKED : BST_UNCHECKED, 0);
+    }
+    const bool weekdays = (st->draft.repeat == "weekdays");
+    for (int i = 0; i < 7; i++) {
+        if (!st->days[i]) continue;
+        const int day = i + 1;
+        bool on = false;
+        for (size_t k = 0; k < st->draft.days.size(); k++) {
+            if (st->draft.days[k] == day) on = true;
+        }
+        SendMessageW(st->days[i], BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
+        EnableWindow(st->days[i], weekdays ? TRUE : FALSE);
+    }
+    if (st->alertBox) {
+        SendMessageW(st->alertBox, BM_SETCHECK, st->draft.alertOn ? BST_CHECKED : BST_UNCHECKED, 0);
+    }
+    EnableWindow(st->time, st->draft.alertOn ? TRUE : FALSE);
+    EnableWindow(st->minus, st->draft.alertOn ? TRUE : FALSE);
+    EnableWindow(st->plus, st->draft.alertOn ? TRUE : FALSE);
+    if (st->time) SetWindowTextW(st->time, Utf8ToWide(st->draft.alertClock).c_str());
+    const std::string label = dc::TodoExtraLabelOf(
+        st->draft.repeat, st->draft.days, st->dateIso,
+        st->draft.alertOn ? st->draft.alertClock : std::string());
+    if (st->summary) SetWindowTextW(st->summary, Utf8ToWide(label).c_str());
+}
+
+void ExtraToggleDay(int day) {
+    ExtraState* st = g_extra;
+    if (!st) return;
+    bool on = false;
+    for (size_t k = 0; k < st->draft.days.size(); k++) {
+        if (st->draft.days[k] == day) on = true;
+    }
+    if (on) {
+        /* 하나는 남겨 둔다 — 전부 끄면 무엇을 반복하는지 알 수 없다 */
+        if (st->draft.days.size() <= 1) return;
+        std::vector<int> next;
+        for (size_t k = 0; k < st->draft.days.size(); k++) {
+            if (st->draft.days[k] != day) next.push_back(st->draft.days[k]);
+        }
+        st->draft.days = next;
+    } else {
+        st->draft.days.push_back(day);
+        std::sort(st->draft.days.begin(), st->draft.days.end());
+    }
+    ExtraRefresh();
+}
+
+void ExtraCommit() {
+    ExtraState* st = g_extra;
+    if (!st) return;
+    if (st->draft.alertOn) {
+        const std::string t = dc::TrimTodo(WideToUtf8(TextOf(st->time)));
+        if (!dc::IsTodoClock(t)) {
+            MessageBoxW(st->hwnd, L"알림 시각을 08:30 처럼 적어 주세요.", L"반복 · 알림",
+                        MB_OK | MB_ICONINFORMATION);
+            SetFocus(st->time);
+            return;
+        }
+        st->draft.alertClock = t;
+    }
+    if (st->draft.repeat == "weekdays" && st->draft.days.empty()) {
+        const int own = dc::IsoWeekdayOf(st->dateIso);
+        if (own) st->draft.days.push_back(own);
+    }
+    if (st->draft.repeat != "weekdays") st->draft.days.clear();
+    st->saved = true;
+    DestroyWindow(st->hwnd);
+}
+
+LRESULT CALLBACK ExtraProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_COMMAND: {
+            const int id = LOWORD(wParam);
+            if (id == ID_EX_OK || id == IDOK) {
+                ExtraCommit();
+            } else if (id == ID_EX_CANCEL || id == IDCANCEL) {
+                if (g_extra) g_extra->saved = false;
+                DestroyWindow(hwnd);
+            } else if (id >= ID_EX_REPEAT_BASE && id < ID_EX_REPEAT_BASE + 3 && g_extra) {
+                g_extra->draft.repeat =
+                    dc::NormalizeTodoRepeat(kExtraRepeatWires[id - ID_EX_REPEAT_BASE]);
+                /* `요일별` 로 처음 넘어오면 종료일의 요일을 켜 둔다(무엇이 반복되는지 바로 보이게) */
+                if (g_extra->draft.repeat == "weekdays" && g_extra->draft.days.empty()) {
+                    const int own = dc::IsoWeekdayOf(g_extra->dateIso);
+                    if (own) g_extra->draft.days.push_back(own);
+                }
+                ExtraRefresh();
+            } else if (id >= ID_EX_DAY_BASE && id < ID_EX_DAY_BASE + 7) {
+                ExtraToggleDay(id - ID_EX_DAY_BASE + 1);
+            } else if (id == ID_EX_ALERT && g_extra) {
+                g_extra->draft.alertOn = Checked(g_extra->alertBox);
+                if (g_extra->draft.alertOn && !dc::IsTodoClock(g_extra->draft.alertClock)) {
+                    g_extra->draft.alertClock = "09:00";
+                }
+                ExtraRefresh();
+            } else if ((id == ID_EX_MINUS || id == ID_EX_PLUS) && g_extra) {
+                const std::string typed = dc::TrimTodo(WideToUtf8(TextOf(g_extra->time)));
+                const std::string base = dc::IsTodoClock(typed) ? typed : g_extra->draft.alertClock;
+                g_extra->draft.alertClock = dc::TodoClockShift(base, id == ID_EX_PLUS ? 1 : -1);
+                ExtraRefresh();
+            }
+            return 0;
+        }
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE) {
+                if (g_extra) g_extra->saved = false;
+                DestroyWindow(hwnd);
+                return 0;
+            }
+            if (wParam == VK_RETURN && g_extra && GetFocus() != g_extra->time) {
+                ExtraCommit();
+                return 0;
+            }
+            break;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX:
+            return HandleCtlColor(msg, wParam);
+        case WM_DRAWITEM:
+            DrawOwnButton(reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
+            return TRUE;
+        case WM_ERASEBKGND: {
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            FillRect(reinterpret_cast<HDC>(wParam), &rc, g_brushBg);
+            return 1;
+        }
+        case WM_PAINT:
+            PaintDialogBackground(hwnd);
+            return 0;
+        case WM_CLOSE:
+            if (g_extra) g_extra->saved = false;
+            DestroyWindow(hwnd);
+            return 0;
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+// [io] 의 반복·알림을 고치는 창. 종료일([dueIso])은 이미 정해져 있다.
+bool DialogTodoExtra(HWND owner, const std::string& dueIso, dc::TodoExtraDraft* io) {
+    if (!io || dueIso.empty()) return false;
+    if (!RegisterDialogClass(kUiClassTodoExtra, ExtraProc)) return false;
+    UiState outer = TakeUi();
+    InitTheme();
+    MakeBrushes();
+
+    const int W = Dp(392);
+    const int pad = Dp(16);
+    HFONT font = UiFont(false);
+    const int headH = Dp(26);
+    const int sumH = Dp(22);
+    const int labelH = Dp(18);
+    const int chipsH = Dp(34);
+    const int dayH = Dp(34);
+    const int hintH = Dp(16);
+    const int timeH = Dp(38);
+    const int btnH = Dp(34);
+    const int gap = Dp(8);
+
+    int y = pad;
+    const int yTitle = y;
+    y += headH;
+    const int ySum = y;
+    y += sumH + Dp(2);
+    const int yRepLabel = y;
+    y += labelH;
+    const int yChips = y;
+    y += chipsH + Dp(6);
+    const int yDays = y;
+    y += dayH + Dp(4);
+    const int yHint = y;
+    y += hintH + gap;
+    const int yAlert = y;
+    y += Dp(26) + Dp(4);
+    const int yTime = y;
+    y += timeH + Dp(4);
+    const int yTimeHint = y;
+    y += hintH + gap;
+    const int yBtn = y;
+    y += btnH + pad;
+    const int clientH = y;
+
+    int ow = W, oh = clientH;
+    ClientToOuterSize(&ow, &oh);
+    HWND hwnd = CreateWindowExW(WS_EX_DLGMODALFRAME, kUiClassTodoExtra, L"반복 · 알림",
+                                WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT,
+                                ow, oh, owner, nullptr, g_app.inst, nullptr);
+    if (!hwnd) {
+        PutUi(outer);
+        return false;
+    }
+    StyleDialogChrome(hwnd);
+
+    ExtraState st;
+    g_extra = &st;
+    st.hwnd = hwnd;
+    st.dateIso = dueIso;
+    st.draft = *io;
+
+    Label(hwnd, L"반복 · 알림", pad, yTitle, W - pad * 2, Dp(22), true);
+    {
+        const std::string sub = "종료일 " + dc::TodoShortDay(dueIso);
+        Label(hwnd, Utf8ToWide(sub).c_str(), pad, ySum, W - pad * 2, Dp(18));
+    }
+    st.summary = Label(hwnd, L"", pad, ySum + Dp(18), W - pad * 2, Dp(18), true);
+
+    Label(hwnd, L"반복", pad, yRepLabel, Dp(60), labelH);
+    {
+        const wchar_t* kChipText[3] = {L"없음", L"요일별", L"매월"};
+        const int chipGap = Dp(6);
+        const int chipW = (W - pad * 2 - chipGap * 2) / 3;
+        for (int i = 0; i < 3; i++) {
+            RECT rc{pad + i * (chipW + chipGap), yChips, pad + i * (chipW + chipGap) + chipW,
+                    yChips + chipsH};
+            st.chips[i] = ToggleChip(hwnd, ID_EX_REPEAT_BASE + i, kChipText[i], rc, false);
+        }
+    }
+    {
+        static const wchar_t* kDayText[7] = {L"월", L"화", L"수", L"목", L"금", L"토", L"일"};
+        const int dayGap = Dp(4);
+        const int dayW = (W - pad * 2 - dayGap * 6) / 7;
+        for (int i = 0; i < 7; i++) {
+            RECT rc{pad + i * (dayW + dayGap), yDays, pad + i * (dayW + dayGap) + dayW, yDays + dayH};
+            st.days[i] = ToggleChip(hwnd, ID_EX_DAY_BASE + i, kDayText[i], rc, false);
+        }
+    }
+    Label(hwnd, L"요일을 여러 개 고를 수 있어요 — 고른 요일마다 반복합니다.", pad, yHint,
+          W - pad * 2, hintH);
+
+    Label(hwnd, L"알림", pad, yAlert + Dp(3), Dp(60), Dp(20));
+    st.alertBox = Check(hwnd, ID_EX_ALERT, L"켜짐", W - pad - CheckWidth(L"켜짐"), yAlert,
+                        CheckWidth(L"켜짐"), Dp(26), false);
+    {
+        const int wTime = Dp(104);
+        g_fields.push_back(FieldRect{RECT{pad, yTime, pad + wTime, yTime + timeH}, true});
+        st.time = Edit(hwnd, ID_EX_TIME, L"09:00", RECT{pad, yTime, pad + wTime, yTime + timeH});
+        int x = pad + wTime + Dp(6);
+        st.minus = Button(hwnd, ID_EX_MINUS, L"−", RECT{x, yTime + Dp(3), x + Dp(30), yTime + Dp(33)},
+                          BtnSecondary);
+        x += Dp(34);
+        st.plus = Button(hwnd, ID_EX_PLUS, L"＋", RECT{x, yTime + Dp(3), x + Dp(30), yTime + Dp(33)},
+                         BtnSecondary);
+        x += Dp(38);
+        Label(hwnd, L"시:분 1분 단위", x, yTime + Dp(10), W - pad - x, Dp(20));
+    }
+    Label(hwnd, L"마감일 그날 이 시각에 울립니다.", pad, yTimeHint, W - pad * 2, hintH);
+
+    {
+        const int bw = Dp(86);
+        RECT cancel{W - pad - bw, yBtn, W - pad, yBtn + btnH};
+        RECT ok{cancel.left - Dp(8) - bw, yBtn, cancel.left - Dp(8), yBtn + btnH};
+        Button(hwnd, ID_EX_CANCEL, L"취소", cancel, BtnSecondary);
+        Button(hwnd, ID_EX_OK, L"확인", ok, BtnPrimary);
+    }
+
+    ExtraRefresh();
+    CenterOn(hwnd, owner, ow, oh);
+    RunModal(hwnd, owner);
+
+    const bool saved = st.saved;
+    if (saved) *io = st.draft;
+    g_extra = nullptr;
+    PutUi(outer);
+    return saved;
+}
+
 void TodoSelectChip(const std::wstring& kind) {
     if (!g_todo) return;
     g_todo->chipKind = kind;
@@ -1710,6 +2051,21 @@ void TodoSelectChip(const std::wstring& kind) {
         if (g_todo->chipIds[i] == WideToUtf8(kind)) g_selectedChip = g_todo->chips[i];
         InvalidateRect(g_todo->chips[i], nullptr, TRUE);
     }
+}
+
+void UpdateTodoExtraButton() {
+    if (!g_todo || !g_todo->extra) return;
+    const bool dueOn = Checked(g_todo->dueOn);
+    EnableWindow(g_todo->extra, dueOn ? TRUE : FALSE);
+    dc::Date d;
+    const std::string dateIso = ParseDateText(TextOf(g_todo->due), &d) ? dc::FormatIso(d) : std::string();
+    const std::string label = dc::TodoExtraLabelOf(
+        g_todo->extraDraft.repeat, g_todo->extraDraft.days, dateIso,
+        g_todo->extraDraft.alertOn ? g_todo->extraDraft.alertClock : std::string());
+    SetWindowTextW(g_todo->extra, (L"⏰ " + Utf8ToWide(label)).c_str());
+    const bool on = dc::TodoRepeatRepeats(g_todo->extraDraft.repeat) || g_todo->extraDraft.alertOn;
+    SendMessageW(g_todo->extra, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
+    InvalidateRect(g_todo->extra, nullptr, TRUE);
 }
 
 void TodoCommit() {
@@ -1739,13 +2095,20 @@ void TodoCommit() {
         }
         in.dueDate = dc::FormatIso(d);
     }
-    /* v1.0.34: 종료일이 시작일보다 앞서면 저장하지 않는다(어느 쪽을 고칠지 함부로 정하지 않는다) */
+    /* v1.0.35: 종료일이 시작일보다 앞서면 저장하지 않는다(어느 쪽을 고칠지 함부로 정하지 않는다) */
     if (!in.startDate.empty() && !in.dueDate.empty() && in.dueDate < in.startDate) {
         MessageBoxW(g_todo->hwnd, L"종료일이 시작일보다 앞서요 — 날짜를 다시 골라 주세요.", L"할 일",
                     MB_OK | MB_ICONINFORMATION);
         SetFocus(g_todo->due);
         return;
     }
+    /* v1.0.35: 반복·알림 — ⏰ 창에서 고른 값.
+       · 종료일을 끄면 함께 걷힌다(날짜 없는 반복은 뜻이 없다).
+       · 창을 열지 않았으면 저장된 값을 그대로 둔다 — 다른 앱이 적은 daily·weekly 도 그대로. */
+    in.repeat = g_todo->extraDraft.repeat;
+    in.repeatDays = g_todo->extraDraft.days;
+    in.alertClock = g_todo->extraDraft.alertOn ? g_todo->extraDraft.alertClock : std::string();
+    in.extrasSet = g_todo->extrasTouched || !Checked(g_todo->dueOn) || g_todo->editId.empty();
     std::string error;
     const std::string now = dc::NowIso();
     bool ok = false;
@@ -1811,6 +2174,23 @@ LRESULT CALLBACK TodoProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     const bool on = Checked(g_todo->dueOn);
                     EnableWindow(g_todo->due, on ? TRUE : FALSE);
                     EnableWindow(g_todo->dueCal, on ? TRUE : FALSE);
+                    /* v1.0.35: 반복·알림은 종료일이 있을 때만 뜻이 있다 */
+                    EnableWindow(g_todo->extra, on ? TRUE : FALSE);
+                    UpdateTodoExtraButton();
+                }
+            } else if (id == ID_TODO_EXTRA) {
+                if (g_todo && Checked(g_todo->dueOn)) {
+                    dc::Date d;
+                    if (!ParseDateText(TextOf(g_todo->due), &d)) {
+                        MessageBoxW(g_todo->hwnd, L"종료일을 2026-12-11 처럼 적어 주세요.", L"할 일",
+                                    MB_OK | MB_ICONINFORMATION);
+                        SetFocus(g_todo->due);
+                        return 0;
+                    }
+                    if (DialogTodoExtra(g_todo->hwnd, dc::FormatIso(d), &g_todo->extraDraft)) {
+                        g_todo->extrasTouched = true;
+                        UpdateTodoExtraButton();
+                    }
                 }
             } else if (id == ID_TODO_DUE_CAL) {
                 if (g_todo) {
@@ -1909,6 +2289,9 @@ bool DialogTodoEdit(HWND owner, const std::string& todoId) {
     const int yStart = y;
     y += rowH;
     const int yDue = y;
+    y += rowH;
+    /* v1.0.35: `⏰ 반복 · 알림` — 종료일 바로 아래, 체크박스와 같은 왼쪽 자리에서 같은 높이(34dp)로 */
+    const int yExtra = y;
     y += rowH;
     const int yImp = y;
     y += Dp(26);
@@ -2021,6 +2404,24 @@ bool DialogTodoEdit(HWND owner, const std::string& todoId) {
                            BtnSecondary);
         EnableWindow(st.due, dueOn ? TRUE : FALSE);
         EnableWindow(st.dueCal, dueOn ? TRUE : FALSE);
+    }
+
+    // ── 반복 · 알림 (v1.0.35) ────────────────────────
+    {
+        dc::TodoExtraDraft draft;
+        if (hasEditing) {
+            draft = dc::TodoExtraDraftFrom(editing.repeat, editing.repeatDays, editing.dueDate,
+                                           editing.alertClock);
+        }
+        st.extraDraft = draft;
+        const std::string label = dc::TodoExtraLabelOf(draft.repeat, draft.days, editing.dueDate,
+                                                       draft.alertOn ? draft.alertClock : std::string());
+        const std::wstring text = L"⏰ " + Utf8ToWide(label);
+        const int w = std::min(W - pad - fieldX - Dp(24), TextPx(text.c_str(), font) + Dp(30));
+        st.extra = ToggleChip(hwnd, ID_TODO_EXTRA, text.c_str(),
+                              RECT{fieldX, yExtra, fieldX + std::max(Dp(96), w), yExtra + fieldH}, false);
+        EnableWindow(st.extra, (hasEditing && !editing.dueDate.empty()) ? TRUE : FALSE);
+        UpdateTodoExtraButton();
     }
 
     // ── 중요 ────────────────────────────────────────

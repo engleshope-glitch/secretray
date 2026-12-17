@@ -375,6 +375,8 @@ body.sel-on #toast{bottom:calc(162px + env(safe-area-inset-bottom))}
 .todo-dates{flex:none;display:inline-flex;align-items:center;gap:2px;height:19px;margin-left:5px;padding:0 6px;
   border-radius:6px;font-size:10px;font-weight:800;letter-spacing:-.01em;background:var(--accent-soft);
   color:var(--accent);white-space:nowrap;vertical-align:middle}
+/* v1.37: 할 일 목록의 아래줄은 필요하면 한 줄 더 — 반복·기간·알림이 길어도 잘리지 않게(배지는 통째로 내려간다) */
+.trow .row-sub{white-space:normal;display:flex;flex-wrap:wrap;align-items:center;column-gap:0;row-gap:2px;line-height:1.5}
 .todo-dates.is-late{background:var(--neg-soft, rgba(220,38,38,.12));color:var(--neg)}
 .star-on{color:#e11d48;font-size:11px;flex:none}
 .pin-on{font-size:10px;margin-right:3px}
@@ -688,12 +690,30 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 .add-row .input{flex:1;min-width:0}
 .add-row .btn{flex:none;width:auto;padding:0 18px}
 .add-opts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
-/* v1.36: 할 일 기간 줄 — `[ ] 시작일 [날짜] [ ] 종료일 [날짜]` (기본은 넷 다 비어 있음) */
+/* v1.37: 할 일 기간 줄 — `☐ 시작일 [날짜] ☐ 종료일 [날짜] ⏰ 반복 · 알림` (체크 둘 다 기본 해제).
+   체크박스(보이는 네모 16px)·날짜 칸·`반복 · 알림` 칩의 높이를 34px 로 맞춰 한 줄에서 위·아래가 어긋나지 않는다. */
 .add-period{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.add-period .date-in{width:auto;min-width:132px;height:34px;padding:0 8px;font-size:12.5px;flex:0 0 auto}
+.add-period .date-in{width:auto;min-width:126px;height:34px;padding:0 8px;font-size:12.5px;flex:0 0 auto}
 /* 체크를 끄면 날짜 칸은 자리도 차지하지 않는다 — 좁은 폰에서 줄이 두 줄로 늘어나지 않게 */
 .add-period .date-in:disabled{display:none}
 .sheet .add-period .date-in:disabled{display:none}
+.period-chk{display:inline-flex;align-items:center;gap:5px;height:34px;font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap;cursor:pointer;user-select:none}
+.period-chk input{width:16px;height:16px;accent-color:var(--accent);margin:0;flex:none}
+/* v1.37: `⏰ 반복 · 알림` 칩 — 기간 줄과 같은 높이. 반복·알림을 정해 두면 은은한 강조색 */
+.add-period .extras-chip{height:34px;flex:0 0 auto;gap:4px}
+.add-period .extras-chip.on{background:var(--accent-soft);border-color:rgba(79,70,229,.45);color:var(--accent);box-shadow:none}
+/* v1.37: 반복 · 알림 창 — 수정 시트 위에 겹쳐 뜨는 작은 시트(뒤의 입력을 지우지 않는다) */
+.sheet-backdrop.sub{z-index:70;background:rgba(15,23,42,.38)}
+.sheet-backdrop.sub .sheet{max-width:420px;border-radius:22px;margin-bottom:14px;padding-bottom:18px;animation:popin .18s cubic-bezier(.22,.9,.3,1)}
+@keyframes popin{from{transform:translateY(10px) scale(.98);opacity:.8}to{transform:none;opacity:1}}
+.todoe-sum{font-size:13px;font-weight:800;color:var(--accent);margin:0 0 10px}
+.wd-row{display:flex;gap:5px;margin-top:8px}
+.wd{flex:1 1 0;min-width:0;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:800;color:var(--muted)}
+.wd.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.todoe-alert{display:flex;align-items:center;gap:10px;margin-top:6px}
+.todoe-alert .at{flex:1;min-width:0}
+.todoe-alert input[type="time"]{height:44px;font-size:20px;font-weight:800;text-align:center;letter-spacing:.02em;padding:0 8px;font-family:inherit}
+.todoe-alert input[type="time"]::-webkit-datetime-edit{font-family:inherit}
 
 /* seg */
 .seg{display:flex;gap:3px;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:3px;flex:none}
@@ -1316,12 +1336,14 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
           <div class="chips cat-chips" id="todoKindSeg"></div>
           <label class="chkline"><input type="checkbox" id="todoPin"> <span>📌 상단 고정</span></label>
         </div>
-        <!-- v1.36: 기간 — 체크박스로 시작일·종료일을 골라 넣는다. 기본은 둘 다 꺼져 있다. -->
+        <!-- v1.37: 기간 — `☐ 시작일` · `☐ 종료일` 체크박스(기본 해제)와 `⏰ 반복 · 알림` 칩을 한 줄에 나란히 둔다.
+             반복·알림은 종료일이 있을 때만 뜻이 있으므로 종료일을 체크하면 칩이 나타난다(할일관리 v1.0.17 과 같다). -->
         <div class="add-period" id="todoPeriodRow">
-          <label class="chkline"><input type="checkbox" id="todoStartOn"> <span>🗓️ 시작일</span></label>
+          <label class="chkline period-chk"><input type="checkbox" id="todoStartOn"> <span>시작일</span></label>
           <input class="input date-in" type="date" id="todoStartDate" aria-label="시작일" disabled>
-          <label class="chkline"><input type="checkbox" id="todoEndOn"> <span>🏁 종료일</span></label>
+          <label class="chkline period-chk"><input type="checkbox" id="todoEndOn"> <span>종료일</span></label>
           <input class="input date-in" type="date" id="todoEndDate" aria-label="종료일" disabled>
+          <button class="chip extras-chip" type="button" id="todoExtraBtn" data-action="todo-extra" data-src="add" hidden>⏰ 반복 · 알림</button>
         </div>
       </form>
       <section class="card">
@@ -1361,7 +1383,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.36</span>
+      <span class="page-sub">v1.37</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1430,7 +1452,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.36</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.37</span></div>
       </section>
     </div>
   </section>
@@ -1467,7 +1489,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.36',
+  APP_VERSION: 'v1.37',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -2818,7 +2840,7 @@ function sTodoDueDate(t){
 }
 
 /* 저장 문서의 due 를 정규화한다 — 날짜가 없으면 null(키를 쓰지 않는다).
-   due 안의 다른 키(time·repeat·remind·모르는 값)는 **그대로** 살린다. */
+   due 안의 다른 키(모르는 값)는 **그대로** 살린다. v1.37: repeat·days·remind 도 모양을 다듬는다. */
 function sNormalizeTodoDue(raw){
   if (raw && typeof raw === 'object' && !Array.isArray(raw)){
     var date = sNormalizeTodoDate(raw.date);
@@ -2827,6 +2849,14 @@ function sNormalizeTodoDue(raw){
     if (!out || typeof out !== 'object' || Array.isArray(out)) out = {};
     out.date = date;
     if (out.time !== undefined && !sIsTime(out.time)) delete out.time;
+    /* v1.37: 반복 — 모르는 값은 `none`(키를 남기지 않는다). 요일은 요일별에서만 쓴다. */
+    var repeat = sNormalizeTodoRepeat(out.repeat);
+    if (repeat === 'none') delete out.repeat; else out.repeat = repeat;
+    var days = sNormalizeTodoDays(out.days, repeat);
+    if (days.length) out.days = days; else delete out.days;
+    /* v1.37: 알림 — 시:분(`{"at":"HH:mm"}`) 또는 예전 `{"before":분}` 만 남긴다 */
+    var remind = sNormalizeTodoRemind(out.remind);
+    if (remind) out.remind = remind; else delete out.remind;
     return out;
   }
   if (typeof raw === 'string'){
@@ -2863,6 +2893,265 @@ function sTodoPeriodLabel(t){
   var start = sTodoStartDate(t), due = sTodoDueDate(t);
   if (!start) return '';
   return sTodoShortDay(start) + '~' + (due ? sTodoShortDay(due) : '');
+}
+
+/* ------------------------------ v1.37: 할 일 반복(repeat) · 알림(remind) ------------------------------
+   김진현님 지시(2026-12-17, 단톡방 id 599 `"@서브피클 이정도면 된거같아 나머지 적용해줘"`) —
+   할일관리 v1.0.17 의 `⏰ 반복 · 알림` 창과 **같은 규칙·같은 저장 키**를 웹에도 그대로 넣는다.
+
+     due: { "date":"2026-12-20", "repeat":"weekdays", "days":[1,3,5], "remind":{"at":"08:30"} }
+
+   · 반복은 **없음 · 요일별 · 매월** 셋뿐이다. `매일` 은 요일별에서 월~일 일곱 칸 모두를 고른 것이고,
+     `매주` 는 한 칸만 고르면 되므로 칩을 따로 두지 않는다(어차피 요일을 고르면 매일·격일·매주가 정해진다).
+   · 예전 판이 적어 둔 `daily`·`weekly`·`everyOtherDay` 할 일도 **그대로 읽고** 다음 회차를 계산한다.
+     창을 열 때만 `daily` → 요일별(월~일), `weekly` → 요일별(마감 요일 한 칸)으로 옮겨 보이고,
+     요일로 나타낼 수 없는 `격일` 만 안내와 함께 그대로 둔다.
+   · 알림은 **시계처럼 시:분 하나**(`{"at":"HH:mm"}`) — 마감일 그날 그 시각에 울린다.
+     예전 저장분 `{"before":분}` 은 마감 시각(하루 종일이면 09:00)에서 빼서 그 시각으로 보여 주고,
+     확인을 누르면 `{"at":"…"}` 로 적힌다(사람이 보는 뜻은 그대로).
+   · `days` 는 요일별에서만 쓴다(월=1 … 일=7). 다른 반복으로 바꾸면 키를 남기지 않는다. */
+var TODO_REPEAT_WIRES = ['none', 'daily', 'everyOtherDay', 'weekly', 'weekdays', 'monthly'];
+/* 창에 서는 반복 칩 — 이 순서대로 `없음 · 요일별 · 매월` */
+var TODO_REPEAT_CHOICES = ['none', 'weekdays', 'monthly'];
+/* 요일 이름(월=1 … 일=7) — 화면 표기 순서도 이 순서다 */
+var TODO_DAY_NAMES = { 1: '월', 2: '화', 3: '수', 4: '목', 5: '금', 6: '토', 7: '일' };
+var TODO_DAY_KEYS = [1, 2, 3, 4, 5, 6, 7];
+var TODO_ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+var TODO_DEFAULT_ALERT = '09:00';        /* 하루 종일 마감의 기준 시각(할일관리 TodoDue.DEFAULT_TIME) */
+var TODO_MAX_BEFORE_MINUTES = 60 * 24 * 60;  /* 마감 몇 분 전 — 60일 전까지(할일관리와 같은 한도) */
+
+function sNormalizeTodoRepeat(v){
+  var s = (typeof v === 'string') ? v.trim().toLowerCase() : '';
+  for (var i = 0; i < TODO_REPEAT_WIRES.length; i++){
+    if (TODO_REPEAT_WIRES[i].toLowerCase() === s) return TODO_REPEAT_WIRES[i];
+  }
+  return 'none';
+}
+function sTodoRepeatOf(t){ return sNormalizeTodoRepeat(t && t.due && t.due.repeat); }
+
+/* 마감 기준 시각 — `due.time` 이 없으면 하루 종일이라 그날 09:00 에서 센다(할일관리 TodoDue.at) */
+function sTodoBaseClock(due){
+  return (due && typeof due === 'object' && sIsTime(due.time)) ? due.time : TODO_DEFAULT_ALERT;
+}
+/* `HH:mm` 에서 분을 더하거나 뺀 시각 — 날짜를 넘어가면 00:00~23:59 로 돌린다 */
+function sClockShift(hhmm, minutes){
+  var base = sIsTime(hhmm) ? hhmm : TODO_DEFAULT_ALERT;
+  var total = parseInt(base.slice(0, 2), 10) * 60 + parseInt(base.slice(3), 10) + minutes;
+  total = ((total % 1440) + 1440) % 1440;
+  return sPad2(Math.floor(total / 60)) + ':' + sPad2(total % 60);
+}
+
+/* `remind` 저장값 → `{at:"HH:mm"}` 또는 예전 모양 `{before:분}`. 모르는 모양이면 null(알림 없음). */
+function sNormalizeTodoRemind(raw){
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (sIsTime(raw.at)) return { at: raw.at };
+  var before = raw.before;
+  if (typeof before === 'string' && /^\d+$/.test(before.trim())) before = parseInt(before.trim(), 10);
+  if (typeof before === 'number' && isFinite(before) && before >= 0 && before <= TODO_MAX_BEFORE_MINUTES){
+    return { before: Math.floor(before) };
+  }
+  return null;
+}
+
+/* 알림이 울리는 **시계 시각**(날짜는 빼고) — 알림이 없으면 ''. */
+function sTodoAlertClockOf(due){
+  var rem = sNormalizeTodoRemind(due && due.remind);
+  if (!rem) return '';
+  if (rem.at) return rem.at;
+  /* 예전 `몇 분 전` 은 마감 시각(하루 종일이면 09:00)에서 빼서 그 시각으로 보여 준다 */
+  return sClockShift(sTodoBaseClock(due), -rem.before);
+}
+function sTodoAlertClock(t){ return sTodoAlertClockOf(t && t.due); }
+
+/* `days` 배열 → 요일 목록(월=1 … 일=7, 월→일 순서). 숫자·숫자 글자 모두 읽고 범위 밖은 버린다.
+   요일별에서만 쓴다 — 다른 반복이면 빈 목록. */
+function sNormalizeTodoDays(raw, repeat){
+  var out = [];
+  if (sNormalizeTodoRepeat(repeat) !== 'weekdays') return out;
+  if (!Array.isArray(raw)) return out;
+  for (var i = 0; i < raw.length; i++){
+    var v = raw[i];
+    if (typeof v === 'string') v = parseInt(v.trim(), 10);
+    if (typeof v !== 'number' || !isFinite(v)) continue;
+    var d = Math.floor(v);
+    if (d >= 1 && d <= 7 && out.indexOf(d) < 0) out.push(d);
+  }
+  out.sort(function(a, b){ return a - b; });
+  return out;
+}
+
+/* 마감일의 요일(월=1 … 일=7) */
+function sIsoWeekday(dateKey){
+  var d = sParseDateKey(dateKey);
+  if (!d) return 0;
+  var w = d.getDay();
+  return w === 0 ? 7 : w;
+}
+
+/* 되풀이할 요일 — 요일별이고 고른 요일이 없으면 마감일의 요일 하나(언제나 월→일 순서) */
+function sTodoRepeatDaysOf(due){
+  if (!due || typeof due !== 'object') return [];
+  if (sNormalizeTodoRepeat(due.repeat) !== 'weekdays') return [];
+  var days = sNormalizeTodoDays(due.days, 'weekdays');
+  if (!days.length){
+    var own = sIsoWeekday(sNormalizeTodoDate(due.date));
+    if (own) days = [own];
+  }
+  return days;
+}
+function sTodoRepeatDays(t){ return sTodoRepeatDaysOf(t && t.due); }
+
+/* 고른 요일 이름 — `매일`(월~일 모두) · `평일` · `주말` · `월·수·금` */
+function sTodoWeekdayLabel(days){
+  var list = Array.isArray(days) ? days.slice().sort(function(a, b){ return a - b; }) : [];
+  if (list.length >= 7) return '매일';
+  if (list.length === 5 && list.join(',') === '1,2,3,4,5') return '평일';
+  if (list.length === 2 && list.join(',') === '6,7') return '주말';
+  var out = [];
+  for (var i = 0; i < list.length; i++) out.push(TODO_DAY_NAMES[list[i]] || '');
+  return out.join('·');
+}
+
+/* 반복 이름 — `매일` · `격일` · `매주` · `월·수·금` · `평일` · `매월`. 반복이 없으면 ''. */
+function sTodoRepeatLabelOf(due){
+  var rep = sNormalizeTodoRepeat(due && due.repeat);
+  if (rep === 'none') return '';
+  if (rep === 'weekdays') return sTodoWeekdayLabel(sTodoRepeatDaysOf(due));
+  if (rep === 'daily') return '매일';
+  if (rep === 'everyOtherDay') return '격일';
+  if (rep === 'weekly') return '매주';
+  return '매월';
+}
+function sTodoRepeatLabel(t){ return sTodoRepeatLabelOf(t && t.due); }
+
+/* `⏰` 칩·창의 한 줄 — `매일 · 08:30 알림` · `08:30 알림` · `마감 14:30` · `반복 · 알림`(아무것도 없을 때) */
+function sTodoExtraLabelOf(due){
+  var parts = [];
+  var rep = sTodoRepeatLabelOf(due);
+  if (rep) parts.push(rep);
+  var alert = sTodoAlertClockOf(due);
+  if (alert) parts.push(alert + ' 알림');
+  /* 예전 저장분의 마감 시각은 감추지 않고 그대로 보여 준다(알림은 없음). */
+  else if (due && typeof due === 'object' && sIsTime(due.time)) parts.push('마감 ' + due.time);
+  return parts.length ? parts.join(' · ') : '반복 · 알림';
+}
+function sTodoExtraLabel(t){ return sTodoExtraLabelOf(t && t.due); }
+
+/* `⏰` 칩을 강조할지 — 반복이나 알림이 하나라도 정해져 있는가 */
+function sTodoHasExtras(t){
+  var due = t && t.due;
+  if (!due || typeof due !== 'object') return false;
+  return sNormalizeTodoRepeat(due.repeat) !== 'none' || !!sNormalizeTodoRemind(due.remind);
+}
+
+/* 다음 회차 날짜 — [fromKey] **뒤**에 오는 반복일(반복이 없으면 '').
+   `요일별` 은 고른 요일 중 [fromKey] 뒤에 처음 오는 요일이다(`월·수·금` 이면 금 → 월). */
+function sTodoNextRepeatDate(due, fromKey){
+  var rep = sNormalizeTodoRepeat(due && due.repeat);
+  var from = sParseDateKey(fromKey);
+  if (!from || rep === 'none') return '';
+  if (rep === 'weekdays'){
+    var days = sTodoRepeatDaysOf(due);
+    if (!days.length) return '';
+    for (var i = 1; i <= 7; i++){
+      var d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
+      if (days.indexOf(sIsoWeekday(sDateKey(d))) >= 0) return sDateKey(d);
+    }
+    return '';
+  }
+  var step = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  if (rep === 'daily') step.setDate(step.getDate() + 1);
+  else if (rep === 'everyOtherDay') step.setDate(step.getDate() + 2);
+  else if (rep === 'weekly') step.setDate(step.getDate() + 7);
+  else if (rep === 'monthly'){
+    /* 매월 — 그 달에 없는 날은 그 달 마지막 날로 당긴다(1/31 → 2/28, 할일관리와 같다) */
+    var day = step.getDate();
+    step.setDate(1);
+    step.setMonth(step.getMonth() + 1);
+    var last = new Date(step.getFullYear(), step.getMonth() + 1, 0).getDate();
+    step.setDate(Math.min(day, last));
+  }
+  return sDateKey(step);
+}
+
+/* [todayKey] **뒤**의 첫 회차로 맞춘 due — 반복이 없거나 마감이 없으면 null.
+   오늘보다 한참 지난 반복(3일 밀린 매일 할 일)도 오늘 뒤로 건너뛴다(할일관리 TodoRepeatPlan.nextDue). */
+function sTodoNextDue(due, todayKey){
+  if (!due || typeof due !== 'object') return null;
+  var today = sNormalizeTodoDate(todayKey) || sDateKey(new Date());
+  if (sNormalizeTodoRepeat(due.repeat) === 'none') return null;
+  var date = sNormalizeTodoDate(due.date);
+  if (!date) return null;
+  var next = sTodoNextRepeatDate(due, date);
+  var guard = 0;
+  while (next && !(next > today) && guard < 400){
+    next = sTodoNextRepeatDate(due, next);
+    guard++;
+  }
+  if (!next || !(next > today)) return null;
+  var out = sCloneDomainValue(due);
+  if (!out || typeof out !== 'object' || Array.isArray(out)) out = {};
+  out.date = next;
+  if (out.repeat === 'weekdays') out.days = sTodoRepeatDaysOf(due);
+  return out;
+}
+
+/* 반복 할 일을 완료하면 **다음 회차를 새 할 일로** 만든다(할일관리 v1.0.12+ 와 같은 규칙).
+   끝낸 회차는 기록으로 남고, 다음 회차는 새 할 일이라 정렬·달력·목록이 그대로 동작한다.
+   회차끼리 잇는 표시는 `series` — 처음 만든 할 일은 비어 있고, 자동으로 만든 회차는 원래 id 를 적는다. */
+function sAddTodoOccurrence(data, t, todayKey){
+  if (!data || !t) return null;
+  var next = sTodoNextDue(t.due, todayKey || sDateKey(new Date()));
+  if (!next) return null;
+  var list = sList(data, 'todos');
+  if (list.length >= 1000) return null;
+  var item = sCloneDomainValue(t);
+  if (!item || typeof item !== 'object' || Array.isArray(item)) item = {};
+  item.id = sUid('td');
+  item.text = sClean(t.text, 200);
+  if (!item.text) return null;
+  item.kind = sNormalizeTodoKind(t.kind);
+  item.pinned = t.pinned === true;
+  item.done = false;
+  item.createdAt = sNowIso();
+  item.due = next;
+  item.series = (typeof t.series === 'string' && t.series) ? t.series : t.id;
+  delete item.dueDate;
+  delete item.endDate;
+  delete item.deletedAt;
+  delete item.doneAt;
+  list.push(item);
+  return item;
+}
+
+/* 완료를 **되돌릴 때** 자동으로 만들었던 다음 회차를 거둔다
+   (같은 series·같은 다음 날짜·같은 제목이고 아직 안 끝난 것만 — 중복 회차가 생기지 않게). */
+function sRevokeTodoOccurrence(data, t, todayKey){
+  if (!data || !t) return 0;
+  var next = sTodoNextDue(t.due, todayKey || sDateKey(new Date()));
+  if (!next) return 0;
+  var series = (typeof t.series === 'string' && t.series) ? t.series : t.id;
+  var list = sList(data, 'todos');
+  var removed = 0;
+  for (var i = list.length - 1; i >= 0; i--){
+    var o = list[i];
+    if (!o || o.id === t.id || o.done === true) continue;
+    if (((typeof o.series === 'string') ? o.series : '') !== series) continue;
+    if (sTodoDueDate(o) !== next.date) continue;
+    if (o.text !== t.text) continue;
+    list.splice(i, 1);
+    removed++;
+  }
+  return removed;
+}
+
+/* 반복 칩 이름 — `없음` 하나만 다르고 나머지는 주기 이름 그대로(`요일별` · `매월`) */
+function sTodoRepeatChoiceLabel(rep){
+  var r = sNormalizeTodoRepeat(rep);
+  if (r === 'none') return '없음';
+  if (r === 'weekdays') return '요일별';
+  if (r === 'monthly') return '매월';
+  return r === 'daily' ? '매일' : (r === 'weekly' ? '매주' : '격일');
 }
 /* ------------------------------ v1.14: 할 일 분류(todoCategories) ------------------------------
    할일관리 v1.0.5 와 **같은 문서 키·모양**을 쓴다. 기본 두 분류도 목록에 함께 적는다.
@@ -4622,6 +4911,10 @@ function sToggleTodoDone(data, id){
   var t = sFind(data, 'todos', id);
   if (!t) return null;
   t.done = !t.done;
+  /* v1.37: 반복 할 일을 완료하면 다음 회차를 새 할 일로 만들고, 되돌리면 그 회차를 거둔다 */
+  var today = sDateKey(new Date());
+  if (t.done) sAddTodoOccurrence(data, t, today);
+  else sRevokeTodoOccurrence(data, t, today);
   sTouch(data);
   sTouchDomain(data, 'todos');
   return t;
@@ -6398,18 +6691,23 @@ function sEventRow(e, todayKey, hideDate, seriesIndex, opts, data){
 }
 
 /* v1.36: 할 일 한 줄의 기간 표기 — `12.18~12.20`(기간) · `12.18~`(시작만) · `12.20 마감`(종료일만).
-   기한이 지난 종료일은 빨간색(.is-late)으로 보인다. 기간이 없으면 빈 문자열. */
+   기한이 지난 종료일은 빨간색(.is-late)으로 보인다. 기간이 없으면 빈 문자열.
+   v1.37: 반복·알림도 같은 줄에 적는다 — `🔁 매일 · 🗓 12.18~12.20 · 🔔 08:30`(할일관리 목록의 `매일 · 12.18~12.20`). */
 function sTodoPeriodBadgeHtml(t){
   var start = sTodoStartDate(t), due = sTodoDueDate(t);
+  var rep = sTodoRepeatLabel(t), alert = sTodoAlertClock(t);
   if (!start && !due) return '';
   var label;
   if (start && due) label = sTodoShortDay(start) + '~' + sTodoShortDay(due);
   else if (start) label = sTodoShortDay(start) + '~';
   else label = sTodoShortDay(due) + ' 마감';
   var late = !!(due && !t.done && due < sDateKey(new Date()));
-  var title = (start ? '시작 ' + start : '') + (start && due ? ' · ' : '') + (due ? '종료 ' + due : '');
+  var title = (rep ? rep + ' · ' : '') + (start ? '시작 ' + start : '') + (start && due ? ' · ' : '') + (due ? '종료 ' + due : '') +
+    (alert ? ' · 알림 ' + alert : '');
   return '<span class="todo-dates' + (late ? ' is-late' : '') + '" title="' + sEsc(title) + '">' +
-    (start ? '\uD83D\uDDD3 ' : '\uD83C\uDFC1 ') + sEsc(label) + '</span>';
+    (rep ? sEsc(rep) + ' · ' : '') +
+    (start ? '\uD83D\uDDD3 ' : '\uD83C\uDFC1 ') + sEsc(label) +
+    (alert ? ' · \uD83D\uDD14 ' + sEsc(alert) : '') + '</span>';
 }
 
 function sTodoRow(t, data){
@@ -7095,7 +7393,8 @@ function sTodoAsBarEvent(t){
   var rg = sTodoRange(t);
   return {
     id: t.id, title: t.text, kind: t.kind, time: '', done: t.done === true,
-    date: rg.start, endDate: rg.end, important: false, _todo: true
+    date: rg.start, endDate: rg.end, important: false, _todo: true,
+    _due: (t && t.due && typeof t.due === 'object') ? t.due : null
   };
 }
 
@@ -7235,7 +7534,10 @@ function sCalendarChipHtml(bar, data){
       (bar.multi ? ' multi' : '');
     var tstyle = '--c0:' + bar.c0 + ';--cn:' + (bar.c1 - bar.c0 + 1) + ';--lane:' + bar.lane + ';' + sTodoCategoryCss(ev.kind, data);
     var tperiod = sTodoPeriodLabel({ startDate: ev.date, due: { date: ev.endDate } });
-    var ttitle = (tperiod ? tperiod + ' · ' : '') + ev.title;
+    /* v1.37: 반복 이름은 막대 안에 넣지 않고 title 로 보여 준다 — 한 칸짜리 막대는 글자가 모자라 제목이 잘린다.
+       (반복 이름은 아래 `이 날 일정` 목록과 툴팁에 적힌다.) */
+    var trep = sTodoRepeatLabel({ due: ev._due });
+    var ttitle = (trep ? trep + ' · ' : '') + (tperiod ? tperiod + ' · ' : '') + ev.title;
     return '<div class="' + tcls + '" style="' + tstyle + '" title="' + sEsc(ttitle) + '"' +
       ' data-todo-id="' + sEsc(ev.id) + '">' +
       '<span class="ctick" aria-hidden="true"></span>' +
@@ -7380,15 +7682,21 @@ function sRenderCalDayEvents(data, dateKey, todayKey, filter){
   return html;
 }
 
-/* v1.36: 달력 `이 날 일정` 의 할 일 한 줄 — ☐ + 제목 + 분류 배지, 아래에 기간(`12.18~12.20 · 3일`). */
+/* v1.36: 달력 `이 날 일정` 의 할 일 한 줄 — ☐ + 제목 + 분류 배지, 아래에 기간(`12.18~12.20 · 3일`).
+   v1.37: 반복·알림도 함께 — `매일 · 12.18~12.20 · 3일 · 🔔 08:30`. */
 function sTodoPeriodText(t, dateKey){
   var start = sTodoStartDate(t), due = sTodoDueDate(t);
+  var parts = [];
+  var rep = sTodoRepeatLabel(t);
+  if (rep) parts.push(rep);
   if (start && due){
     var span = (sDayDiff(start, due) || 0) + 1;
-    return sTodoShortDay(start) + '~' + sTodoShortDay(due) + (span > 1 ? ' · ' + span + '일' : '');
-  }
-  if (start) return '시작 ' + sTodoShortDay(start) + '~';
-  return '마감 ' + sTodoShortDay(due);
+    parts.push(sTodoShortDay(start) + '~' + sTodoShortDay(due) + (span > 1 ? ' · ' + span + '일' : ''));
+  } else if (start) parts.push('시작 ' + sTodoShortDay(start) + '~');
+  else if (due) parts.push('마감 ' + sTodoShortDay(due));
+  var alert = sTodoAlertClock(t);
+  if (alert) parts.push('🔔 ' + alert);
+  return parts.join(' · ');
 }
 
 function sCalTodoDayRow(t, dateKey, data){
@@ -7578,6 +7886,33 @@ var SecretaryCore = {
   todoPeriodText: sTodoPeriodText,
   todoRange: sTodoRange,
   todoShortDay: sTodoShortDay,
+  /* v1.37: 할 일 반복(repeat) · 알림(remind) */
+  REPEAT_CHOICES: TODO_REPEAT_CHOICES,
+  DAY_KEYS: TODO_DAY_KEYS,
+  DAY_NAMES: TODO_DAY_NAMES,
+  ALL_DAYS: TODO_ALL_DAYS,
+  DEFAULT_ALERT: TODO_DEFAULT_ALERT,
+  normalizeTodoRepeat: sNormalizeTodoRepeat,
+  todoRepeatOf: sTodoRepeatOf,
+  normalizeTodoDays: sNormalizeTodoDays,
+  todoRepeatDaysOf: sTodoRepeatDaysOf,
+  todoWeekdayLabel: sTodoWeekdayLabel,
+  todoRepeatLabelOf: sTodoRepeatLabelOf,
+  todoRepeatLabel: sTodoRepeatLabel,
+  todoRepeatChoiceLabel: sTodoRepeatChoiceLabel,
+  normalizeTodoRemind: sNormalizeTodoRemind,
+  todoAlertClockOf: sTodoAlertClockOf,
+  todoAlertClock: sTodoAlertClock,
+  todoExtraLabelOf: sTodoExtraLabelOf,
+  todoExtraLabel: sTodoExtraLabel,
+  todoHasExtras: sTodoHasExtras,
+  isTime: sIsTime,
+  isoWeekday: sIsoWeekday,
+  todoNextRepeatDate: sTodoNextRepeatDate,
+  todoNextDue: sTodoNextDue,
+  addTodoOccurrence: sAddTodoOccurrence,
+  revokeTodoOccurrence: sRevokeTodoOccurrence,
+  cloneValue: sCloneDomainValue,
   normalizeTodoFilter: sNormalizeTodoFilter,
   monthKey: sMonthKey,
   todoCounts: sTodoCounts,
@@ -7838,7 +8173,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     memoFilter: 'all',     /* v1.11: 메모 목록 필터(전체/업무/개인) */
     memoKind: 'work',      /* v1.11: 빠른 입력의 분류 */
     searchQuery: '',       /* v1.27: 통합 검색어(저장하지 않는다 — 시트를 닫으면 사라짐) */
-    searchType: 'all'      /* v1.27: 검색 대상(전체/일정/할 일/메모) */
+    searchType: 'all',     /* v1.27: 검색 대상(전체/일정/할 일/메모) */
+    todoExtraAdd: null,    /* v1.37: 빠른 입력의 반복·알림 초안(저장하지 않는다) */
+    todoExtraEdit: null    /* v1.37: 수정 시트의 반복·알림 초안(저장하지 않는다) */
   };
   var lastUndo = null;
   var toastTimer = null;
@@ -9971,6 +10308,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       if (ev.target === actionEl){ closeSheet(); return; }
       actionEl = null;
     }
+    /* v1.37: 반복·알림 창도 바깥을 누르면 닫힌다(창 안쪽 클릭은 그대로 동작) */
+    if (actionEl && actionEl.getAttribute('data-action') === 'todoe-bg'){
+      if (ev.target === actionEl){ closeTodoExtra(); return; }
+      actionEl = null;
+    }
     if (actionEl){
       doAction(actionEl.getAttribute('data-action'), actionEl);
       return;
@@ -10213,6 +10555,43 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'bulk-kind': bulkChangeKind(el.getAttribute('data-bulk-kind')); break;
 
       case 'todo-edit': openTodoSheet(id); break;
+      /* v1.37: `⏰ 반복 · 알림` 창 — 빠른 입력(data-src=add)과 수정 시트(data-src=edit)가 같은 창을 쓴다 */
+      case 'todo-extra': openTodoExtra(el.getAttribute('data-src')); break;
+      case 'todoe-close': closeTodoExtra(); break;
+      case 'todoe-save': saveTodoExtra(); break;
+      case 'todoe-repeat':
+        if (todoExtraOpen){
+          var repNext = C.normalizeTodoRepeat(el.getAttribute('data-rep'));
+          todoExtraOpen.draft.repeat = repNext;
+          /* `요일별` 로 처음 넘어오면 종료일의 요일을 켜 둔다(무엇이 반복되는지 바로 보이게) */
+          if (repNext === 'weekdays' && (!todoExtraOpen.draft.days || !todoExtraOpen.draft.days.length)){
+            todoExtraOpen.draft.days = [C.isoWeekday(todoExtraOpen.date)];
+          }
+          renderTodoExtraSheet();
+        }
+        break;
+      case 'todoe-day':
+        if (todoExtraOpen){
+          var dayNum = parseInt(el.getAttribute('data-day'), 10);
+          var daysNow = todoExtraOpen.draft.days || [];
+          if (daysNow.indexOf(dayNum) >= 0){
+            /* 하나는 남겨 둔다(전부 끄면 무엇을 반복하는지 알 수 없다) */
+            if (daysNow.length > 1) todoExtraOpen.draft.days = daysNow.filter(function(v){ return v !== dayNum; });
+          } else {
+            todoExtraOpen.draft.days = daysNow.concat([dayNum]).sort(function(a, b){ return a - b; });
+          }
+          renderTodoExtraSheet();
+        }
+        break;
+      case 'todoe-alert':
+        if (todoExtraOpen){
+          todoExtraOpen.draft.alertOn = !todoExtraOpen.draft.alertOn;
+          if (todoExtraOpen.draft.alertOn && !C.isTime(todoExtraOpen.draft.alertAt)){
+            todoExtraOpen.draft.alertAt = C.DEFAULT_ALERT;
+          }
+          renderTodoExtraSheet();
+        }
+        break;
       case 'todo-toggle':
         if (C.toggleTodoDone(state.data, id)){ persist(); renderAll(); }
         break;
@@ -10322,6 +10701,29 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         dateBox.disabled = !t.checked;
         if (t.checked && !dateBox.value) dateBox.value = C.dateKey(new Date());
       }
+      /* v1.37: 종료일 체크에 맞춰 `⏰` 칩을 보이거나 숨긴다 — 끄면 반복·알림도 사라진다 */
+      if (!startOn){
+        if (!t.checked) state.todoExtraEdit = null;
+        updateTodoExtraChip('edit');
+      }
+      return;
+    }
+    /* v1.37: 종료일 날짜를 바꾸면 `⏰` 칩의 요약(마감일·요일)도 따라 바뀐다 */
+    if (t.id === 'todoEditEndDate' || t.id === 'todoEditStartDate'){
+      updateTodoExtraChip('edit');
+      return;
+    }
+    if (t.id === 'todoEndDate' || t.id === 'todoStartDate'){
+      updateTodoExtraChip('add');
+      return;
+    }
+    /* v1.37: 반복·알림 창의 시각 — 고를 때마다 요약 줄을 바로 맞춘다(창을 다시 그리지 않는다) */
+    if (t.id === 'todoExtraTime'){
+      if (todoExtraOpen && C.isTime(t.value)) todoExtraOpen.draft.alertAt = t.value;
+      var sumEl = byId('todoExtraSum');
+      if (sumEl && todoExtraOpen){
+        sumEl.textContent = C.todoExtraLabelOf(todoDraftDue(todoExtraOpen.date, todoExtraOpen.draft, todoExtraOpen.src === 'edit' ? todoEditBaseDue : null));
+      }
       return;
     }
     if (t.id === 'evRepeat'){
@@ -10376,6 +10778,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function onKey(ev){
     if (ev.key === 'Escape'){
+      /* v1.37: 반복·알림 창이 떠 있으면 그것만 닫는다(뒤의 수정 시트는 그대로) */
+      if (todoExtraOpen){ closeTodoExtra(); return; }
       var root = byId('modalRoot');
       if (!root || !root.children.length){
         /* v1.16: 홈 편집 중이면 Esc 로 편집 완료 */
@@ -12674,7 +13078,212 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (eOn && eIn){
       eIn.disabled = !eOn.checked;
       if (eOn.checked && !eIn.value) eIn.value = today;
+      /* v1.37: 종료일을 끄면 반복·알림도 함께 사라진다(할일관리와 같은 규칙) */
+      if (!eOn.checked) state.todoExtraAdd = null;
     }
+    updateTodoExtraChip('add');
+  }
+
+  /* v1.37: `⏰ 반복 · 알림` — 할일관리 v1.0.17 과 같은 규칙.
+     종료일이 있을 때만 칩이 보이고, 누르면 작은 시트에서 반복(없음·요일별·매월)과
+     알림(켜기/끄기 + 시:분 1분 단위)을 고른다. 고른 값은 초안으로 두었다가 저장할 때 `due` 로 넘긴다. */
+  var todoEditBaseDue = null;   /* 수정 시트를 연 할 일의 due(마감 시각·모르는 값을 살리려고 둔다) */
+  var todoExtraOpen = null;     /* 반복·알림 창이 열려 있는 동안의 초안 { src, date, draft } */
+
+  /* 저장된 due → 창의 처음 상태. `daily` 는 월~일, `weekly` 는 마감 요일 한 칸으로 옮겨 보인다. */
+  function todoExtraDraftOf(due, dateKey){
+    var rep = C.normalizeTodoRepeat(due && due.repeat);
+    var days = C.todoRepeatDaysOf(due);
+    var pick = rep;
+    if (rep === 'daily'){ pick = 'weekdays'; days = C.ALL_DAYS.slice(); }
+    else if (rep === 'weekly'){ pick = 'weekdays'; days = [C.isoWeekday(dateKey)]; }
+    else if (rep === 'weekdays'){ pick = 'weekdays'; days = days.length ? days : [C.isoWeekday(dateKey)]; }
+    var clock = C.todoAlertClockOf(due);
+    var baseClock = (due && typeof due === 'object' && C.isTime(due.time)) ? due.time : C.DEFAULT_ALERT;
+    return {
+      repeat: pick,
+      days: days,
+      alertOn: !!clock,
+      alertAt: clock || baseClock
+    };
+  }
+
+  /* 초안 + 마감일 → 저장할 due. [base] 의 모르는 값(마감 시각·다른 앱이 더한 값)은 그대로 둔다. */
+  function todoDraftDue(dateKey, draft, base){
+    var due = (base && typeof base === 'object' && !Array.isArray(base)) ? C.cloneValue(base) : null;
+    if (!due || typeof due !== 'object' || Array.isArray(due)) due = {};
+    due.date = dateKey;
+    var rep = (draft && draft.repeat) ? C.normalizeTodoRepeat(draft.repeat) : 'none';
+    if (rep === 'none'){
+      delete due.repeat;
+      delete due.days;
+    } else {
+      due.repeat = rep;
+      if (rep === 'weekdays'){
+        var days = (draft.days && draft.days.length)
+          ? draft.days.slice().sort(function(a, b){ return a - b; })
+          : [C.isoWeekday(dateKey)];
+        due.days = days;
+      } else {
+        delete due.days;
+      }
+    }
+    if (draft && draft.alertOn && C.isTime(draft.alertAt)) due.remind = { at: draft.alertAt };
+    else delete due.remind;
+    return due;
+  }
+
+  function todoExtraDateKey(src){
+    var endOn = byId(src === 'edit' ? 'todoEditEndOn' : 'todoEndOn');
+    var endIn = byId(src === 'edit' ? 'todoEditEndDate' : 'todoEndDate');
+    if (!endOn || !endOn.checked) return '';
+    return (endIn && C.parseDateKey(endIn.value)) ? endIn.value : '';
+  }
+
+  /* 기간 줄의 `⏰` 칩을 지금 값으로 다시 쓴다 — 종료일이 없으면 숨긴다 */
+  function updateTodoExtraChip(src){
+    var btn = byId(src === 'edit' ? 'todoEditExtraBtn' : 'todoExtraBtn');
+    if (!btn) return;
+    var dateKey = todoExtraDateKey(src);
+    var draft = src === 'edit' ? state.todoExtraEdit : state.todoExtraAdd;
+    var due = dateKey ? todoDraftDue(dateKey, draft, src === 'edit' ? todoEditBaseDue : null) : null;
+    btn.hidden = !dateKey;
+    btn.textContent = '⏰ ' + (due ? C.todoExtraLabelOf(due) : '반복 · 알림');
+    if (btn.classList) btn.classList.toggle('on', !!(due && C.todoHasExtras({ due: due })));
+  }
+
+  function todoExtraPast(){
+    if (!todoExtraOpen || !todoExtraOpen.draft.alertOn) return false;
+    var dt = new Date(todoExtraOpen.date + 'T' + todoExtraOpen.draft.alertAt + ':00');
+    if (!dt || isNaN(dt.getTime())) return false;
+    return dt.getTime() <= Date.now();
+  }
+
+  function todoExtraLayerRemove(){
+    var layer = byId('todoExtraLayer');
+    if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+  }
+
+  function closeTodoExtra(){
+    todoExtraOpen = null;
+    todoExtraLayerRemove();
+    if (!modalRootHasSheet()) {
+      try { document.body.classList.remove('no-scroll'); } catch (e) {}
+    }
+  }
+
+  function modalRootHasSheet(){
+    var root = byId('modalRoot');
+    if (!root) return false;
+    for (var i = 0; i < root.children.length; i++){
+      var el = root.children[i];
+      if (el && el.id !== 'todoExtraLayer') return true;
+    }
+    return false;
+  }
+
+  function openTodoExtra(src){
+    src = (src === 'edit') ? 'edit' : 'add';
+    var dateKey = todoExtraDateKey(src);
+    if (!dateKey){ toast('먼저 종료일을 체크해 날짜를 골라 주세요'); return; }
+    var base = src === 'edit' ? todoEditBaseDue : null;
+    var draft = src === 'edit' ? state.todoExtraEdit : state.todoExtraAdd;
+    if (!draft) draft = todoExtraDraftOf(base, dateKey);
+    todoExtraOpen = {
+      src: src,
+      date: dateKey,
+      draft: {
+        repeat: draft.repeat || 'none',
+        days: (draft.days || []).slice(),
+        alertOn: !!draft.alertOn,
+        alertAt: C.isTime(draft.alertAt) ? draft.alertAt : C.DEFAULT_ALERT
+      }
+    };
+    renderTodoExtraSheet();
+  }
+
+  function todoExtraSheetHtml(){
+    var d = todoExtraOpen, draft = d.draft;
+    var due = todoDraftDue(d.date, draft, d.src === 'edit' ? todoEditBaseDue : null);
+    var html = '<div class="sheet-backdrop sub" id="todoExtraLayer" data-action="todoe-bg">' +
+      '<div class="sheet" role="dialog" aria-modal="true" aria-label="반복 · 알림">' +
+      '<div class="sheet-grab"></div>' +
+      '<div class="sheet-head"><h2>반복 · 알림</h2>' +
+        '<button class="x" type="button" data-action="todoe-close" aria-label="닫기">✕</button></div>' +
+      '<p class="sheet-note">종료일 ' + C.esc(C.formatShortDay(d.date)) + '</p>' +
+      '<div class="todoe-sum" id="todoExtraSum">' + C.esc(C.todoExtraLabelOf(due)) + '</div>' +
+      '<div class="field"><div class="lbl">반복</div><div class="chips" id="todoExtraRepeat">';
+    for (var i = 0; i < C.REPEAT_CHOICES.length; i++){
+      var opt = C.REPEAT_CHOICES[i];
+      var on = (draft.repeat === opt);
+      html += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-action="todoe-repeat" data-rep="' + opt +
+        '" aria-pressed="' + (on ? 'true' : 'false') + '">' + C.esc(C.todoRepeatChoiceLabel(opt)) + '</button>';
+    }
+    html += '</div>';
+    /* 예전 저장값 `격일` 은 요일로 나타낼 수 없어 칩이 없다 — 건드리지 않으면 그대로 남는다 */
+    if (C.REPEAT_CHOICES.indexOf(draft.repeat) < 0){
+      html += '<div class="hint" style="margin-top:6px">저장된 반복은 ‘' + C.esc(C.todoRepeatChoiceLabel(draft.repeat)) +
+        '’ 이에요 — 그대로 두면 바뀌지 않고, 위에서 요일별·매월을 고르면 바뀝니다.</div>';
+    }
+    if (draft.repeat === 'weekdays'){
+      html += '<div class="wd-row" id="todoExtraDays">';
+      for (var j = 0; j < C.DAY_KEYS.length; j++){
+        var day = C.DAY_KEYS[j];
+        var picked = draft.days.indexOf(day) >= 0;
+        html += '<button type="button" class="wd' + (picked ? ' on' : '') + '" data-action="todoe-day" data-day="' + day +
+          '" aria-pressed="' + (picked ? 'true' : 'false') + '" aria-label="' + C.esc(C.DAY_NAMES[day]) + '요일">' +
+          C.esc(C.DAY_NAMES[day]) + '</button>';
+      }
+      html += '</div><div class="hint" style="margin-top:6px">요일을 여러 개 고를 수 있어요 — 고른 요일마다 반복합니다(일곱 칸 모두면 매일).</div>';
+    }
+    html += '</div>';
+    /* 알림 — 시간(하루 종일·09:00…) 줄은 없애고 시계처럼 시:분 하나만 고른다 */
+    html += '<div class="field"><div class="lbl-row"><div class="lbl">알림</div>' +
+      '<button class="swtog' + (draft.alertOn ? ' on' : '') + '" type="button" id="todoExtraOn" role="switch" aria-checked="' +
+        (draft.alertOn ? 'true' : 'false') + '" title="알림 켜기/끄기" data-action="todoe-alert">' +
+        '<span class="swtog-track" aria-hidden="true"><span class="swtog-knob"></span></span>' +
+        '<span class="swtog-txt">' + (draft.alertOn ? '켜짐' : '꺼짐') + '</span></button></div>';
+    if (draft.alertOn){
+      html += '<div class="todoe-alert"><input class="input at" type="time" id="todoExtraTime" step="60" value="' +
+        C.esc(draft.alertAt) + '" aria-label="알림 시각"></div>' +
+        '<div class="hint">1분 단위로 맞출 수 있어요 — 마감일 그날 이 시각에 울립니다.</div>' +
+        (todoExtraPast() ? '<div class="hint" style="color:var(--neg)">이미 지난 시각이라 알림이 울리지 않아요 — 시각을 늦추거나 마감을 뒤로 옮겨 주세요.</div>' : '');
+    } else {
+      html += '<div class="hint">꺼짐 — 울리지 않아요.</div>';
+    }
+    html += '</div>' +
+      '<div class="btn-row"><button class="btn btn-primary" type="button" data-action="todoe-save">확인</button>' +
+        '<button class="btn" type="button" data-action="todoe-close">취소</button></div>' +
+      '</div></div>';
+    return html;
+  }
+
+  function renderTodoExtraSheet(){
+    if (!todoExtraOpen) return;
+    todoExtraLayerRemove();
+    var root = byId('modalRoot');
+    if (!root) return;
+    root.insertAdjacentHTML('beforeend', todoExtraSheetHtml());
+  }
+
+  function saveTodoExtra(){
+    if (!todoExtraOpen) return;
+    var d = todoExtraOpen;
+    var draft = d.draft;
+    var picked = {
+      repeat: C.normalizeTodoRepeat(draft.repeat),
+      days: draft.repeat === 'weekdays'
+        ? ((draft.days && draft.days.length) ? draft.days.slice().sort(function(a, b){ return a - b; }) : [C.isoWeekday(d.date)])
+        : [],
+      alertOn: !!draft.alertOn,
+      alertAt: C.isTime(draft.alertAt) ? draft.alertAt : C.DEFAULT_ALERT
+    };
+    if (d.src === 'edit') state.todoExtraEdit = picked;
+    else state.todoExtraAdd = picked;
+    var src = d.src;
+    closeTodoExtra();
+    updateTodoExtraChip(src);
+    toast('반복 · 알림을 정했어요');
   }
 
   /* 입력줄의 기간 값을 읽는다 — 체크된 것만 넘긴다(둘 다 꺼져 있으면 빈 객체) */
@@ -12699,6 +13308,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (eOn) eOn.checked = false;
     if (sIn){ sIn.value = ''; sIn.disabled = true; }
     if (eIn){ eIn.value = ''; eIn.disabled = true; }
+    state.todoExtraAdd = null;   /* v1.37: 반복·알림 초안도 함께 지운다 */
+    updateTodoExtraChip('add');
   }
 
   function addTodoQuick(){
@@ -12707,7 +13318,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!period) return;
     var fields = { text: input ? input.value : '', kind: state.todoKind, pinned: !!(pin && pin.checked) };
     if (period.startDate !== undefined) fields.startDate = period.startDate;
-    if (period.endDate !== undefined) fields.endDate = period.endDate;
+    /* v1.37: 종료일이 있으면 반복·알림을 담은 `due` 를 넘긴다(칩에서 고른 값) */
+    if (period.endDate !== undefined) fields.due = todoDraftDue(period.endDate, state.todoExtraAdd, null);
     var item = C.addTodo(state.data, fields);
     if (!item){ toast('할 일 내용을 적어 주세요'); if (input) input.focus(); return; }
     if (input) input.value = '';
@@ -12717,7 +13329,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var cat = C.todoCategoryOf(C.todoCategories(state.data), item.kind);
     persist();
     renderAll();
-    toast(cat.name + ' 할 일로 추가했어요');
+    var repName = C.todoRepeatLabel(item);
+    toast(cat.name + ' 할 일로 추가했어요' + (repName ? ' (' + repName + ' 반복)' : ''));
   }
 
   /* v1.16: 분류를 지정한 홈 타일의 ＋ 추가 — 그 분류를 기본으로 골라 두고 입력칸으로 간다 */
@@ -12745,6 +13358,11 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     state.editing = { kind: 'todo', id: id };
     var kind = C.normalizeTodoKind(t.kind);
     var start = C.todoStartDate(t), due = C.todoDueDate(t);
+    /* v1.37: 반복·알림 초안과, 마감 시각·모르는 값을 살릴 원본 due */
+    todoEditBaseDue = (t.due && typeof t.due === 'object' && !Array.isArray(t.due)) ? C.cloneValue(t.due) : null;
+    state.todoExtraEdit = due ? todoExtraDraftOf(t.due, due) : null;
+    var extraLabel = due ? C.todoExtraLabel(t) : '반복 · 알림';
+    var extraOn = !!due && C.todoHasExtras(t);
     openSheet(
       '<div class="sheet-head"><h2>할 일 수정</h2><button class="x" type="button" data-action="sheet-close" aria-label="닫기">✕</button></div>' +
       '<form id="todoEditForm" autocomplete="off">' +
@@ -12754,13 +13372,15 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<div class="field"><div class="lbl">분류</div><div class="chips cat-chips">' +
           C.todoKindChipsHtml(state.data, kind, 'data-kid') +
         '</div></div>' +
-        /* v1.36: 기간 — 시작일·종료일을 체크박스로 골라 넣는다(기본은 둘 다 꺼짐) */
+        /* v1.37: 기간 — `☐ 시작일` · `☐ 종료일` 체크박스와 `⏰ 반복 · 알림` 칩을 한 줄에(기본은 둘 다 꺼짐) */
         '<div class="field"><div class="lbl">기간</div>' +
           '<div class="add-period">' +
-            '<label class="chkline"><input type="checkbox" id="todoEditStartOn"' + (start ? ' checked' : '') + '> <span>🗓️ 시작일</span></label>' +
+            '<label class="chkline period-chk"><input type="checkbox" id="todoEditStartOn"' + (start ? ' checked' : '') + '> <span>시작일</span></label>' +
             '<input class="input date-in" type="date" id="todoEditStartDate" aria-label="시작일" value="' + C.esc(start) + '"' + (start ? '' : ' disabled') + '>' +
-            '<label class="chkline"><input type="checkbox" id="todoEditEndOn"' + (due ? ' checked' : '') + '> <span>🏁 종료일</span></label>' +
+            '<label class="chkline period-chk"><input type="checkbox" id="todoEditEndOn"' + (due ? ' checked' : '') + '> <span>종료일</span></label>' +
             '<input class="input date-in" type="date" id="todoEditEndDate" aria-label="종료일" value="' + C.esc(due) + '"' + (due ? '' : ' disabled') + '>' +
+            '<button class="chip extras-chip' + (extraOn ? ' on' : '') + '" type="button" id="todoEditExtraBtn" data-action="todo-extra" data-src="edit"' +
+              (due ? '' : ' hidden') + '>⏰ ' + C.esc(extraLabel) + '</button>' +
           '</div></div>' +
         '<label class="chkline" style="margin-top:12px"><input type="checkbox" id="todoEditPin"' + (t.pinned ? ' checked' : '') + '> <span>📌 상단 고정</span></label>' +
         '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
@@ -12817,10 +13437,14 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       kind: kindEl ? kindEl.value : 'work',
       pinned: !!(pinEl && pinEl.checked),
       /* 체크가 꺼져 있으면 빈 값 → 시작일·종료일을 지운다 */
-      startDate: (sOn && sOn.checked && sIn && sIn.value) ? sIn.value : '',
-      endDate: (eOn && eOn.checked && eIn && eIn.value) ? eIn.value : ''
+      startDate: (sOn && sOn.checked && sIn && sIn.value) ? sIn.value : ''
     };
-    if (fields.startDate && fields.endDate && fields.endDate < fields.startDate){
+    /* v1.37: 종료일이 있으면 반복·알림을 담은 `due` 로 저장하고, 없으면 종료일을 지운다 */
+    var endKey = (eOn && eOn.checked && eIn && eIn.value) ? eIn.value : '';
+    if (endKey) fields.due = todoDraftDue(endKey, state.todoExtraEdit, todoEditBaseDue);
+    else fields.endDate = '';
+    var startKey = fields.startDate;
+    if (startKey && endKey && endKey < startKey){
       toast('종료일이 시작일보다 앞서요');
       return;
     }
@@ -13453,6 +14077,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function openSheet(inner){
     var root = byId('modalRoot');
     if (!root) return;
+    todoExtraOpen = null;   /* v1.37: 새 시트를 열면 반복·알림 창은 먼저 닫는다 */
     root.innerHTML = '<div class="sheet-backdrop" data-action="sheet-bg">' +
       '<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-grab"></div>' + inner + '</div>' +
     '</div>';
@@ -13471,6 +14096,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     try { document.body.classList.remove('no-scroll'); } catch (e) {}
     state.editing = null;
     state.confirmFn = null;
+    /* v1.37: 반복·알림 초안은 시트를 닫으면 함께 버린다(다음에 열 때 저장값에서 다시 시작) */
+    todoExtraOpen = null;
+    todoEditBaseDue = null;
+    state.todoExtraEdit = null;
   }
 
   function openConfirm(opts){

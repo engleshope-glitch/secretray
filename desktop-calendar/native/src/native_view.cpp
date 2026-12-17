@@ -1678,7 +1678,8 @@ void NativeActivate(int action, const std::string& id, int param) {
             }
             break;
         case NA_TODO_CHECK:
-            if (dc::ToggleTodoDone(&g_app.doc, id, dc::NowIso())) {
+            /* v1.0.35: 오늘은 PC 의 오늘 날짜(로컬) — 반복 할 일의 다음 회차를 이 날 기준으로 잡는다 */
+            if (dc::ToggleTodoDone(&g_app.doc, id, dc::NowIso(), dc::FormatIso(Today()))) {
                 todosChanged(L"할 일 완료 상태를 바꿈");
                 LogLine(L"할 일 완료 토글: %s", Utf8ToWide(id).c_str());
                 SyncStart(false);
