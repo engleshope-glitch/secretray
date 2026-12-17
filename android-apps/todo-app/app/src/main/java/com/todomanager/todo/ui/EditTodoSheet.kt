@@ -295,10 +295,11 @@ fun EditTodoSheet(
     }
 }
 
-/** 종료일 줄 아래에 보이는 시간·반복·알림 한 줄 — `하루 종일` · `14:30 · 매주 · 1시간 전`. */
+/** 종료일 줄 아래에 보이는 반복·시간·알림 한 줄 — `매일` · `14:30 · 매주 · 1시간 전`(v1.0.15 — 반복이 맨 앞). */
 private fun extrasText(due: TodoDue): String {
-    val parts = mutableListOf(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
-    if (due.repeat.repeats) parts.add(due.repeat.label())
+    val parts = mutableListOf<String>()
+    if (due.repeat.repeats) parts.add(due.repeatLabel())
+    parts.add(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
     due.remind?.let { parts.add(it.label()) }
     return parts.joinToString(" · ")
 }

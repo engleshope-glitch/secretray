@@ -24,15 +24,15 @@ object TodoRepeatPlan {
      * 반복이 없거나, 마감이 없으면 null.
      *
      * 오늘보다 한참 지난 반복(예: 3일 밀린 매일 할 일)도 오늘 이후로 건너뛴다 —
-     * 완료하자마자 또 지난 회차가 생기지 않게.
+     * 완료하자마자 또 지난 회차가 생기지 않게. `격일`은 **처음 마감일 기준 이틀 간격**을 지키고,
+     * `요일별`은 고른 요일 중 오늘 뒤에 처음 오는 날로 간다([TodoDue.nextRepeatDate]).
      */
     fun nextDue(due: TodoDue, today: LocalDate): TodoDue? {
-        val repeat = due.repeat
-        if (!repeat.repeats) return null
-        var next = repeat.next(due.date)
+        if (!due.repeat.repeats) return null
+        var next = due.nextRepeatDate(due.date) ?: return null
         var steps = 0
         while (!next.isAfter(today) && steps < MAX_STEPS) {
-            next = repeat.next(next)
+            next = due.nextRepeatDate(next) ?: return null
             steps++
         }
         if (!next.isAfter(today)) return null

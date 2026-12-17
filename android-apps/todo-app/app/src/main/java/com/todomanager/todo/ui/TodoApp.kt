@@ -1267,15 +1267,17 @@ private fun PeriodCheckChip(
 }
 
 /**
- * 종료일의 **시간·반복·알림** 칩(v1.0.14) — 종료일을 체크했을 때만 보인다.
+ * 종료일의 **반복·시간·알림** 칩 — 종료일을 체크했을 때만 보인다.
  *
- * 날짜는 앞의 `☐ 종료일` 칩에서 고르므로, 이 칩은 `하루 종일·14:30` 같은 시간과 반복·알림만 연다.
+ * 날짜는 앞의 `☐ 종료일` 칩에서 고르므로, 이 칩은 `매일 · 하루 종일` 같은 반복·시간과 알림만 연다.
+ * v1.0.15 부터 **반복을 맨 앞에** 보여 준다(요일별은 `월·수·금`).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExtraFilterChip(due: TodoDue, onClick: () -> Unit) {
-    val parts = mutableListOf(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
-    if (due.repeat.repeats) parts.add(due.repeat.label())
+    val parts = mutableListOf<String>()
+    if (due.repeat.repeats) parts.add(due.repeatLabel())
+    parts.add(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
     due.remind?.let { parts.add(it.label()) }
     FilterChip(
         selected = false,
@@ -1499,7 +1501,7 @@ private fun TodoRow(
 }
 
 /**
- * 기간 배지(v1.0.13) — `12.18~`(시작일만) · `12.18~12.20`(둘 다). 반복이면 앞에 `↻`.
+ * 기간 배지 — `12.18~`(시작일만) · `12.18~12.20`(둘 다). 반복이면 앞에 `매일 ·`·`월·수·금 ·`.
  * 오늘 기간 안이면 강조색, 종료일이 지났으면 빨간색이다.
  */
 @Composable
@@ -1529,7 +1531,7 @@ private fun PeriodBadge(todo: Todo, nowMillis: Long) {
         ) {
             if (todo.repeats) {
                 Text(
-                    text = "↻ ",
+                    text = DueFormat.repeatTag(todo.due),
                     style = MaterialTheme.typography.labelSmall,
                     color = color.copy(alpha = 0.75f),
                 )
@@ -1546,7 +1548,7 @@ private fun PeriodBadge(todo: Todo, nowMillis: Long) {
 
 /**
  * 마감 배지 — `기한 지남`(빨강) · `오늘 14:30`(강조색) · `내일` · `D-2` · `12.28`.
- * 반복 할 일은 앞에 `↻` 를 붙여 한눈에 구분된다.
+ * 반복 할 일은 앞에 `매일 ·`·`격일 ·`·`월·수·금 ·` 를 붙여 한눈에 구분된다(v1.0.15).
  */
 @Composable
 private fun DueBadge(due: TodoDue, nowMillis: Long, done: Boolean, repeats: Boolean) {
@@ -1576,7 +1578,7 @@ private fun DueBadge(due: TodoDue, nowMillis: Long, done: Boolean, repeats: Bool
         ) {
             if (repeats) {
                 Text(
-                    text = "↻ ",
+                    text = DueFormat.repeatTag(due),
                     style = MaterialTheme.typography.labelSmall,
                     color = color.copy(alpha = 0.75f),
                 )

@@ -112,7 +112,7 @@ class TodoWidgetFactory(
         )
 
         // 마감·기간 배지 — 기간이 있으면 `12.18~`·`12.18~12.20`, 없으면 `오늘 14:30`·`D-2`·`기한 지남`(빨강).
-        // 반복은 `↻` 를 앞에 붙인다.
+        // 반복은 앞에 `매일 ·`·`격일 ·`·`월·수·금 ·` 를 붙인다(v1.0.15 — `↻` 대신 이름으로).
         val due = todo.due
         val now = System.currentTimeMillis()
         val periodLabel = TodoPeriod.label(todo.startDate, due)
@@ -126,7 +126,7 @@ class TodoWidgetFactory(
             views.setViewVisibility(R.id.widget_row_due, View.VISIBLE)
             views.setTextViewText(
                 R.id.widget_row_due,
-                (if (todo.repeats) "↻ " else "") + label,
+                DueFormat.repeatTag(due) + label,
             )
             views.setTextColor(
                 R.id.widget_row_due,

@@ -62,6 +62,53 @@ class TodoDueTest {
         assertEquals(due, TodoDue.fromJson(due.toJson()))
     }
 
+    // ------------------------------ v1.0.15 격일 · 요일별 ------------------------------
+
+    @Test
+    fun `요일별은 repeat 옆에 days 배열로 적는다`() {
+        val due = TodoDue(
+            date = LocalDate.of(2026, 12, 16),
+            time = LocalTime.of(9, 0),
+            repeat = TodoRepeat.WEEKDAYS,
+            days = setOf(5, 1, 3),
+        )
+        assertEquals(
+            """{"date":"2026-12-16","time":"09:00","repeat":"weekdays","days":[1,3,5]}""",
+            Json.encode(due.toJson()),
+        )
+        assertEquals(due, TodoDue.fromJson(due.toJson()))
+    }
+
+    @Test
+    fun `격일은 repeat 한 글자만 늘어난다`() {
+        val due = TodoDue(LocalDate.of(2026, 12, 16), repeat = TodoRepeat.EVERY_OTHER_DAY)
+        assertEquals("""{"date":"2026-12-16","repeat":"everyOtherDay"}""", Json.encode(due.toJson()))
+        assertEquals(due, TodoDue.fromJson(due.toJson()))
+    }
+
+    @Test
+    fun `요일별이 아니면 days 키를 쓰지 않고, 읽을 때 버린다`() {
+        // 매주인데 days 가 남아 있는 문서(다른 앱이 옮긴 경우)는 다시 쓸 때 정리된다.
+        val raw = Json.parse(
+            """{"date":"2026-12-16","repeat":"weekly","days":[1,3]}""",
+        )
+        val due = TodoDue.fromJson(raw)!!
+        assertEquals(TodoRepeat.WEEKLY, due.repeat)
+        assertEquals(setOf(1, 3), due.days) // 읽어는 두고
+        assertEquals(emptySet<Int>(), due.repeatDays()) // 반복 계산에는 쓰지 않는다
+        assertEquals("""{"date":"2026-12-16","repeat":"weekly"}""", Json.encode(due.toJson()))
+    }
+
+    @Test
+    fun `범위 밖 요일·모르는 모양은 버리고 마감은 살린다`() {
+        val raw = Json.parse(
+            """{"date":"2026-12-16","repeat":"weekdays","days":[0,1,3,"5",9,"월"]}""",
+        )
+        assertEquals(setOf(1, 3, 5), TodoDue.fromJson(raw)?.days)
+        val broken = Json.parse("""{"date":"2026-12-16","repeat":"weekdays","days":"mon"}""")
+        assertEquals(emptySet<Int>(), TodoDue.fromJson(broken)?.days)
+    }
+
     @Test
     fun `다른 판이 글자 하나로 적은 날짜도 읽는다`() {
         assertEquals(
@@ -110,6 +157,17 @@ class TodoDueTest {
         assertEquals(allDay, TodoDue.ofWire(allDay.wire()))
         val plain = TodoDue(LocalDate.of(2026, 1, 2))
         assertEquals(plain, TodoDue.ofWire(plain.wire()))
+        // v1.0.15 — 요일별은 고른 요일까지 함께 기억한다.
+        val weekdays = TodoDue(
+            date = LocalDate.of(2026, 12, 16),
+            time = LocalTime.of(18, 0),
+            repeat = TodoRepeat.WEEKDAYS,
+            remind = TodoRemind.Before(10),
+            days = setOf(1, 3, 5),
+        )
+        assertEquals(weekdays, TodoDue.ofWire(weekdays.wire()))
+        val everyOther = TodoDue(LocalDate.of(2026, 12, 16), repeat = TodoRepeat.EVERY_OTHER_DAY)
+        assertEquals(everyOther, TodoDue.ofWire(everyOther.wire()))
     }
 
     @Test
@@ -178,6 +236,30 @@ class TodoDueTest {
         assertEquals("2026.12.20 (일) 14:30 · 매주 · 1시간 전", DueFormat.summary(due))
         assertEquals("2026.12.20 (일) 하루 종일", DueFormat.summary(TodoDue(LocalDate.of(2026, 12, 20))))
         assertEquals("3일 전", TodoRemind.Before(4320).label())
+        // v1.0.15 — 요일별은 고른 요일 이름이 들어간다.
+        assertEquals(
+            "2026.12.16 (수) 09:00 · 월·수·금",
+            DueFormat.summary(
+                TodoDue(
+                    date = LocalDate.of(2026, 12, 16),
+                    time = LocalTime.of(9, 0),
+                    repeat = TodoRepeat.WEEKDAYS,
+                    days = setOf(1, 3, 5),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `배지 앞 반복 꼬리표 - 없으면 빈 문자열`() {
+        assertEquals("", DueFormat.repeatTag(null))
+        assertEquals("", DueFormat.repeatTag(TodoDue(today)))
+        assertEquals("매일 · ", DueFormat.repeatTag(TodoDue(today, repeat = TodoRepeat.DAILY)))
+        assertEquals("격일 · ", DueFormat.repeatTag(TodoDue(today, repeat = TodoRepeat.EVERY_OTHER_DAY)))
+        assertEquals(
+            "월·수·금 · ",
+            DueFormat.repeatTag(TodoDue(today, repeat = TodoRepeat.WEEKDAYS, days = setOf(1, 3, 5))),
+        )
     }
 
     @Test
@@ -190,8 +272,7 @@ class TodoDueTest {
     // ------------------------------ 할 일 문서와의 호환 ------------------------------
 
     @Test
-    fun `할 일 JSON 왕복 - 마감·계열 그대로`() {
-        val due = TodoDue(
+    fun `할 일 JSON 왕복 - 마감·계열 그대로`() {        val due = TodoDue(
             date = LocalDate.of(2026, 12, 20),
             time = LocalTime.of(14, 30),
             repeat = TodoRepeat.DAILY,

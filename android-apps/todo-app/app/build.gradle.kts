@@ -9,6 +9,8 @@ plugins {
 
 // 릴리스 서명 정보는 keystore.properties 에 둡니다(저장소에는 올리지 않음).
 // 파일이 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
+// v1.0.15 — 비밀번호를 **평문 파일로 남기지 않으려고** 환경 변수로도 받습니다(빌드 로그에도 찍지 않음).
+//   TODO_KEYSTORE_FILE · TODO_KEYSTORE_PASSWORD · TODO_KEYSTORE_ALIAS(선택)
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
@@ -18,6 +20,11 @@ val keystoreProperties = Properties().apply {
 val hasReleaseSigning = keystorePropertiesFile.exists() &&
     keystoreProperties.getProperty("storeFile") != null
 
+val envStoreFile = System.getenv("TODO_KEYSTORE_FILE").orEmpty()
+val envStorePassword = System.getenv("TODO_KEYSTORE_PASSWORD").orEmpty()
+val envKeyAlias = System.getenv("TODO_KEYSTORE_ALIAS").orEmpty()
+val hasEnvSigning = !hasReleaseSigning && envStoreFile.isNotEmpty() && envStorePassword.isNotEmpty()
+
 android {
     namespace = "com.todomanager.todo"
     compileSdk = 35
@@ -26,8 +33,8 @@ android {
         applicationId = "com.todomanager.todo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.0.14"
+        versionCode = 16
+        versionName = "1.0.15"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -40,6 +47,14 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        } else if (hasEnvSigning) {
+            create("release") {
+                storeFile = file(envStoreFile)
+                storePassword = envStorePassword
+                keyAlias = envKeyAlias.ifEmpty { "todomanager" }
+                // 지금까지 12개 앱 모두 store·key 비밀번호가 같다(그래서 KEYSTORE_KEY_PASSWORD 를 따로 두지 않았다).
+                keyPassword = System.getenv("TODO_KEYSTORE_KEY_PASSWORD").orEmpty().ifEmpty { envStorePassword }
             }
         }
     }
@@ -58,7 +73,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (hasReleaseSigning) {
+            if (hasReleaseSigning || hasEnvSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

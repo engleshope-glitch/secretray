@@ -45,6 +45,102 @@ class TodoRepeatTest {
         assertEquals(d, TodoRepeat.NONE.next(d))
     }
 
+    // ------------------------------ v1.0.15 격일 · 요일별 ------------------------------
+
+    @Test
+    fun `격일은 이틀마다`() {
+        val d = LocalDate.of(2026, 12, 20)
+        assertEquals(LocalDate.of(2026, 12, 22), TodoRepeat.EVERY_OTHER_DAY.next(d))
+        assertEquals("격일", TodoRepeat.EVERY_OTHER_DAY.label())
+        assertEquals(TodoRepeat.EVERY_OTHER_DAY, TodoRepeat.of("everyOtherDay"))
+        // 대소문자가 달라도 같은 값으로 읽는다.
+        assertEquals(TodoRepeat.EVERY_OTHER_DAY, TodoRepeat.of("everyotherday"))
+    }
+
+    @Test
+    fun `격일은 밀려도 처음 마감일의 이틀 간격을 지킨다`() {
+        // 12월 1일(홀수 날) 격일 — 12월 16일에 완료하면 그 뒤 첫 회차는 12월 17일.
+        val due = TodoDue(LocalDate.of(2026, 12, 1), repeat = TodoRepeat.EVERY_OTHER_DAY)
+        assertEquals(
+            LocalDate.of(2026, 12, 17),
+            TodoRepeatPlan.nextDue(due, LocalDate.of(2026, 12, 16))?.date,
+        )
+        // 짝수 날에서 시작한 격일은 짝수 날로 이어진다.
+        val even = TodoDue(LocalDate.of(2026, 12, 2), repeat = TodoRepeat.EVERY_OTHER_DAY)
+        assertEquals(
+            LocalDate.of(2026, 12, 18),
+            TodoRepeatPlan.nextDue(even, LocalDate.of(2026, 12, 16))?.date,
+        )
+    }
+
+    @Test
+    fun `요일별은 고른 요일 중 다음 요일로 간다`() {
+        // 2026-12-16 은 수요일. 월·수·금 반복.
+        val due = TodoDue(
+            date = LocalDate.of(2026, 12, 16),
+            repeat = TodoRepeat.WEEKDAYS,
+            days = setOf(1, 3, 5),
+        )
+        assertEquals(LocalDate.of(2026, 12, 18), due.nextRepeatDate()) // 금
+        assertEquals(LocalDate.of(2026, 12, 21), due.nextRepeatDate(LocalDate.of(2026, 12, 18))) // 월
+        assertEquals(LocalDate.of(2026, 12, 18), TodoRepeatPlan.nextDue(due, LocalDate.of(2026, 12, 16))?.date)
+        // 금요일에 완료하면 다음은 월요일 — 주말을 건너뛴다.
+        val friday = due.copy(date = LocalDate.of(2026, 12, 18))
+        assertEquals(LocalDate.of(2026, 12, 21), TodoRepeatPlan.nextDue(friday, LocalDate.of(2026, 12, 18))?.date)
+    }
+
+    @Test
+    fun `요일별 - 고른 요일이 없으면 마감일의 요일을 되풀이한다`() {
+        val due = TodoDue(LocalDate.of(2026, 12, 16), repeat = TodoRepeat.WEEKDAYS)
+        assertEquals(setOf(3), due.repeatDays())
+        assertEquals(LocalDate.of(2026, 12, 23), due.nextRepeatDate())
+    }
+
+    @Test
+    fun `요일 이름 - 월수금·평일·주말·매일`() {
+        fun label(vararg days: Int) = TodoDue(
+            date = LocalDate.of(2026, 12, 16),
+            repeat = TodoRepeat.WEEKDAYS,
+            days = days.toSet(),
+        ).repeatLabel()
+        assertEquals("월·수·금", label(5, 1, 3)) // 넣은 순서와 상관없이 월→일 순서
+        assertEquals("평일", label(1, 2, 3, 4, 5))
+        assertEquals("주말", label(6, 7))
+        assertEquals("매일", label(1, 2, 3, 4, 5, 6, 7))
+        assertEquals("일", label(7))
+        // 요일별이 아니면 주기 이름 그대로다.
+        assertEquals("매주", TodoDue(LocalDate.of(2026, 12, 16), repeat = TodoRepeat.WEEKLY).repeatLabel())
+        assertEquals("반복 없음", TodoDue(LocalDate.of(2026, 12, 16)).repeatLabel())
+    }
+
+    @Test
+    fun `요일별 회차를 완료하면 같은 요일 묶음으로 다음 회차가 생긴다`() {
+        val completed = todo(
+            due = TodoDue(
+                date = LocalDate.of(2026, 12, 16),
+                time = LocalTime.of(9, 0),
+                repeat = TodoRepeat.WEEKDAYS,
+                days = setOf(1, 3, 5),
+            ),
+            done = true,
+        )
+        val next = TodoRepeatPlan.nextOccurrence(completed, millis(2026, 12, 16))!!
+        assertEquals(LocalDate.of(2026, 12, 18), next.due?.date)
+        assertEquals(setOf(1, 3, 5), next.due?.days)
+        assertEquals(TodoRepeat.WEEKDAYS, next.due?.repeat)
+    }
+
+    @Test
+    fun `격일 회차를 완료하면 이틀 뒤 회차가 생긴다`() {
+        val completed = todo(
+            due = TodoDue(LocalDate.of(2026, 12, 16), repeat = TodoRepeat.EVERY_OTHER_DAY),
+            done = true,
+        )
+        val next = TodoRepeatPlan.nextOccurrence(completed, millis(2026, 12, 16))!!
+        assertEquals(LocalDate.of(2026, 12, 18), next.due?.date)
+        assertEquals(TodoRepeat.EVERY_OTHER_DAY, next.due?.repeat)
+    }
+
     @Test
     fun `매월 그 달에 없는 날은 그 달 마지막 날로`() {
         assertEquals(LocalDate.of(2026, 2, 28), TodoRepeat.MONTHLY.next(LocalDate.of(2026, 1, 31)))
