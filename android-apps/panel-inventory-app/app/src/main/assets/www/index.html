@@ -4,8 +4,206 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.2</title>
+<title>원판 재고 · v1.0.4</title>
 <meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="원판 재고">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<script>
+/* ===== PWA · 홈 화면에 추가 (v1.0.4) =====
+   beforeinstallprompt는 페이지 로드 직후 한 번만 발생하므로
+   다른 스크립트보다 먼저, <head> 맨 앞에서 리스너를 등록한다. */
+(function () {
+  'use strict';
+  var S = window.__PWA = window.__PWA || {};
+  S.deferred = null;
+  S.installed = false;
+  S.dismissed = false;
+
+  function mq(q) {
+    try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; }
+  }
+  S.isStandalone = function () {
+    if (mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)') ||
+        mq('(display-mode: minimal-ui)') || mq('(display-mode: window-controls-overlay)')) return true;
+    try { if (window.navigator && window.navigator.standalone === true) return true; } catch (e) {}
+    return false;
+  };
+  S.env = function () {
+    var ua = '';
+    try { ua = String(navigator.userAgent || ''); } catch (e) {}
+    var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (+navigator.maxTouchPoints || 0) > 1);
+    var android = /Android/i.test(ua);
+    if (/KAKAOTALK|NAVER|DaumApps|Instagram|FBAN|FBAV|FB_IAB|Line\/|Twitter|EverytimeApp|WhatsApp|MicroMessenger|Snapchat|Pinterest|; wv\)/i.test(ua)) return 'inapp';
+    if (ios) return /CriOS|FxiOS|EdgiOS|Whale/i.test(ua) ? 'ios-other' : 'ios-safari';
+    if (android) {
+      if (/SamsungBrowser/i.test(ua)) return 'samsung';
+      if (/EdgA\//i.test(ua)) return 'edge-android';
+      if (/Firefox|FxiOS/i.test(ua)) return 'firefox-android';
+      if (/Chrome\//i.test(ua)) return 'chrome-android';
+      return 'android-other';
+    }
+    if (/Edg\//i.test(ua)) return 'edge-desktop';
+    if (/Chrome\//.test(ua) || /Chromium\//.test(ua)) return 'chrome-desktop';
+    if (/Firefox\//.test(ua)) return 'firefox-desktop';
+    return 'other';
+  };
+  S.guide = function () {
+    var env = S.env();
+    var G = {
+      'ios-safari': { title: 'Safari에서 추가할 수 있어요', steps: ['하단의 공유 버튼(□↑)을 누릅니다.', '목록에서 “홈 화면에 추가”를 선택합니다.', '오른쪽 위 “추가”를 누르면 끝입니다.'] },
+      'ios-other': { title: 'Safari에서 열어 주세요', steps: ['아래 “주소 복사”를 누릅니다.', 'Safari를 열어 주소창에 붙여넣습니다.', '하단 공유 버튼(□↑) → “홈 화면에 추가”.'], copy: true },
+      'samsung': { title: '삼성 인터넷에서 추가', steps: ['오른쪽 아래 ≡ 메뉴를 누릅니다.', '“현재 페이지 추가”를 선택합니다.', '“홈 화면”을 누르면 끝입니다.'] },
+      'chrome-android': { title: 'Chrome에서 추가', steps: ['오른쪽 위 ⋮ 메뉴를 누릅니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.', '“설치”를 누르면 끝입니다.'], note: '설치 항목이 안 보이면 이 페이지를 한 번 새로 고친 뒤 다시 열어 보세요.' },
+      'edge-android': { title: 'Edge에서 추가', steps: ['아래쪽 ⋯ 메뉴를 누릅니다.', '“홈 화면에 추가”를 선택합니다.'] },
+      'firefox-android': { title: 'Firefox에서 추가', steps: ['오른쪽 위 ⋮ 메뉴를 누릅니다.', '“홈 화면에 추가”를 선택합니다.'], note: 'Firefox는 주소창 없는 앱 모드를 지원하지 않을 수 있어요.' },
+      'android-other': { title: '브라우저 메뉴에서 추가', steps: ['브라우저 메뉴(⋮ 또는 ≡)를 누릅니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.'] },
+      'inapp': { title: '앱 안의 브라우저예요', steps: ['오른쪽 위 ⋯(또는 공유) → “다른 브라우저로 열기”를 선택합니다.', 'Chrome·삼성 인터넷으로 열린 페이지에서 다시 “홈 화면에 추가”를 눌러 주세요.'], copy: true },
+      'chrome-desktop': { title: 'PC에서 앱처럼 설치', steps: ['주소창 오른쪽의 설치 아이콘(모니터 모양)을 누릅니다.', '없으면 ⋮ 메뉴 → “앱 설치”를 선택합니다.'] },
+      'edge-desktop': { title: 'PC에서 앱처럼 설치', steps: ['주소창 오른쪽의 앱 설치 아이콘을 누릅니다.', '없으면 ⋯ 메뉴 → “앱” → “이 사이트를 앱으로 설치”.'] },
+      'firefox-desktop': { title: 'Chrome·Edge에서 설치할 수 있어요', steps: ['Chrome 또는 Edge로 이 주소를 엽니다.', '주소창 오른쪽 설치 아이콘을 누릅니다.'] },
+      'other': { title: '브라우저 메뉴에서 추가', steps: ['브라우저 메뉴를 엽니다.', '“앱 설치” 또는 “홈 화면에 추가”를 선택합니다.'] }
+    };
+    var g = G[env] || G['other'];
+    g.env = env;
+    return g;
+  };
+
+  var COLOR = {
+    line: 'var(--line,#e3e8ef)',
+    tx: 'var(--tx,var(--text,#111827))',
+    tx2: 'var(--tx2,var(--text2,#4b5563))',
+    tx3: 'var(--tx3,var(--muted,#8a93a2))',
+    blue: 'var(--blue,var(--accent,#2563eb))'
+  };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  S.render = function () {
+    var standalone = S.isStandalone();
+    var g = S.guide();
+    if (standalone) {
+      return '<div data-pwa-state="installed" data-pwa-env="' + g.env + '" style="font-size:12.5px;line-height:1.65;color:' + COLOR.tx2 + '">' +
+        '<b style="color:' + COLOR.tx + '">✓ 이미 앱으로 실행 중이에요.</b><br>주소창 없이 열리고 있어요. 홈 화면 아이콘을 눌러도 같은 앱이 열립니다.</div>';
+    }
+    if (S.installed) {
+      return '<div data-pwa-state="installed" data-pwa-env="' + g.env + '" style="font-size:12.5px;line-height:1.65;color:' + COLOR.tx2 + '">' +
+        '<b style="color:' + COLOR.tx + '">✓ 홈 화면에 추가했어요.</b><br>홈 화면의 아이콘으로 열면 주소창 없이 실행됩니다.</div>';
+    }
+    if (S.deferred) {
+      return '<div data-pwa-state="ready" data-pwa-env="' + g.env + '">' +
+        '<div style="font-size:12px;line-height:1.6;color:' + COLOR.tx2 + ';margin-bottom:8px">브라우저 주소창 없이 앱처럼 열 수 있어요. 홈 화면에 추가해 두면 바로 열립니다.</div>' +
+        '<button type="button" data-pwa-install style="width:100%;height:44px;border:0;border-radius:11px;background:' + COLOR.blue + ';color:#fff;font-size:14px;font-weight:800;cursor:pointer">＋ 홈 화면에 추가</button>' +
+        (S.dismissed ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:7px">설치를 취소했어요. 위 버튼으로 다시 시도할 수 있습니다.</div>' : '') +
+        '</div>';
+    }
+    var steps = (g.steps || []).map(function (s) { return '<li style="margin:3px 0">' + esc(s) + '</li>'; }).join('');
+    return '<div data-pwa-state="manual" data-pwa-env="' + g.env + '">' +
+      '<div style="font-size:12.5px;font-weight:800;color:' + COLOR.tx + '">' + esc(g.title) + '</div>' +
+      '<ol style="margin:7px 0 0 17px;padding:0;font-size:12px;line-height:1.7;color:' + COLOR.tx2 + '">' + steps + '</ol>' +
+      (g.note ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:6px">' + esc(g.note) + '</div>' : '') +
+      (g.copy ? '<button type="button" data-pwa-copy style="margin-top:9px;height:36px;padding:0 13px;border-radius:9px;border:1px solid ' + COLOR.line + ';background:transparent;color:' + COLOR.tx2 + ';font-size:12px;font-weight:700;cursor:pointer">주소 복사</button>' : '') +
+      (S.dismissed ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:7px">방금 설치를 취소했어요. 위 방법으로 언제든 다시 추가할 수 있습니다.</div>' : '') +
+      '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:8px">이미 홈 화면에 있다면 홈 화면의 아이콘으로 열어 주세요.</div>' +
+      '</div>';
+  };
+
+  S.paint = function (root) {
+    var host = root || document;
+    if (!host.querySelectorAll) return;
+    var slots = host.querySelectorAll('[data-pwa-slot]');
+    for (var i = 0; i < slots.length; i++) slots[i].innerHTML = S.render();
+  };
+
+  S.install = function () {
+    var e = S.deferred;
+    if (!e) return Promise.resolve('unavailable');
+    S.deferred = null;
+    var p, choice;
+    try { p = e.prompt(); } catch (err) { return Promise.resolve('unavailable'); }
+    choice = e.userChoice || Promise.resolve({});
+    return Promise.resolve(p).catch(function () {}).then(function () { return choice; }).then(function (c) {
+      var outcome = (c && c.outcome) ? c.outcome : 'dismissed';
+      if (outcome === 'accepted') { S.installed = true; S.dismissed = false; }
+      else { S.dismissed = true; }
+      S.paint();
+      return outcome;
+    }).catch(function () { S.dismissed = true; S.paint(); return 'dismissed'; });
+  };
+
+  S.copyLink = function (btn) {
+    var url = '';
+    try { url = location.href; } catch (e) {}
+    var label = btn ? btn.textContent : '';
+    function done(ok) {
+      if (!btn) return;
+      btn.textContent = ok ? '주소를 복사했어요' : '주소를 길게 눌러 복사해 주세요';
+      setTimeout(function () { btn.textContent = label; }, 2200);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+        return;
+      }
+    } catch (e) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = url; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(!!ok);
+    } catch (e2) { done(false); }
+  };
+
+  /* 프롬프트는 로드 직후 한 번만 온다 — 어떤 스크립트보다 먼저 잡는다. */
+  window.addEventListener('beforeinstallprompt', function (e) {
+    try { e.preventDefault(); } catch (err) {}
+    S.deferred = e;
+    S.paint();
+  });
+  window.addEventListener('appinstalled', function () {
+    S.installed = true;
+    S.deferred = null;
+    S.paint();
+  });
+
+  /* 설치 카드의 버튼 — 앱마다 따로 배선하지 않아도 되게 여기서 처리한다. */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var inst = t.closest('[data-pwa-install]');
+    if (inst) {
+      e.preventDefault();
+      if (S.deferred) S.install();
+      else S.paint();
+      return;
+    }
+    var cp = t.closest('[data-pwa-copy]');
+    if (cp) { e.preventDefault(); S.copyLink(cp); }
+  }, false);
+
+  /* 설정 창이 열려 있는 동안 프롬프트가 도착해도 카드가 바로 바뀐다.
+     (위 beforeinstallprompt 핸들러의 S.paint()가 화면의 카드를 다시 그린다.) */
+
+  /* 서비스 워커 — 설치 조건(오프라인 fetch 핸들러 포함)을 갖추도록 즉시 등록. */
+  S.register = function () {
+    if (!('serviceWorker' in navigator)) return;
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    } catch (e) {}
+  };
+  S.register();
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cg fill='%23fff'%3E%3Crect x='12' y='14' width='40' height='8' rx='2'/%3E%3Crect x='12' y='28' width='40' height='8' rx='2' opacity='.8'/%3E%3Crect x='12' y='42' width='26' height='8' rx='2' opacity='.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -113,6 +311,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .chip .n{opacity:.55;font-size:11px}
 .chip.on .n{opacity:.8}
 .chip .sw{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.16)}
+.hist-ctl{display:flex;flex-direction:column;gap:7px;margin:8px 0 6px}
+.hist-q{width:100%;height:40px;margin-top:10px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:13px}
 .dim-row{display:flex;gap:8px;align-items:flex-end}
 .dim-field{flex:1}
 .dim-field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
@@ -346,6 +546,21 @@ table.prev .tag{font-size:10px;background:var(--accent-soft);color:var(--accent-
 .old-badge{display:inline-block;font-size:10.5px;font-weight:700;line-height:16px;padding:0 6px;border-radius:5px;background:var(--warn-soft);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 26%,transparent);white-space:nowrap;vertical-align:1px}
 table.tbl .old-badge{font-size:10px}
 
+/* 마지막 1장 배지 — 재고가 얼마 남지 않은 원판 */
+.low-badge{display:inline-block;font-size:10.5px;font-weight:700;line-height:16px;padding:0 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent-text);border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);white-space:nowrap;vertical-align:1px;margin-left:4px}
+table.tbl .low-badge{font-size:10px}
+.low-txt{color:var(--accent-text);font-weight:700}
+
+/* 백업 권유 배너 */
+.backup-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 14px 10px;padding:10px 12px;border-radius:12px;background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 28%,transparent);font-size:12.5px;color:var(--text2);line-height:1.4}
+.backup-banner[hidden]{display:none}
+.backup-banner .bb-t{flex:1;min-width:150px}
+.backup-banner .bb-t b{color:var(--text);font-weight:700}
+.backup-banner .bb-acts{display:flex;gap:6px;flex:none}
+.backup-banner .btn{height:30px;padding:0 10px;font-size:12px;border-radius:8px}
+.backup-banner .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.backup-banner .bb-x{padding:0 6px;color:var(--muted);background:transparent;border:0;font-size:12px}
+
 /* toast */
 .toast-act{pointer-events:auto;margin-left:8px;padding:2px 9px;border-radius:7px;background:rgba(255,255,255,.18);color:#fff;font-size:12.5px;font-weight:700;vertical-align:1px}
 html[data-theme="dark"] .toast-act{background:rgba(17,24,39,.12);color:#111827}
@@ -368,7 +583,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.2</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.4</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -381,13 +596,14 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
   <div class="toolbar">
     <div class="search-wrap">
       <span class="s-ico">⌕</span>
-      <input id="q" type="search" placeholder="판업체·색상·업체·현장·비고 검색" autocomplete="off" enterkeyhint="search">
+      <input id="q" type="search" placeholder="판업체·색상·업체·현장·규격 검색 (초성 가능: ㄷㅎ)" autocomplete="off" enterkeyhint="search">
       <button class="q-clear" id="qClear" hidden aria-label="검색 지우기">✕</button>
     </div>
     <button class="btn-filter" id="btnFilter">필터 <span class="badge" id="filterCount" hidden>0</span></button>
   </div>
 
   <div id="activeFilters" class="active-filters"></div>
+  <div id="backupBanner" class="backup-banner" hidden></div>
   <div id="filterPanel" class="filter-panel" hidden></div>
 
   <div class="stats" id="stats"></div>
@@ -400,6 +616,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
 </div>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+<input type="file" id="jsonInput" accept=".json,application/json" hidden>
 <script>
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
 var DO_NOT_EXPORT_CODEPAGE=true;var cptable={version:"1.15.0"};cptable[437]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[620]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàąçêëèïîćÄĄĘęłôöĆûùŚÖÜ¢Ł¥śƒŹŻóÓńŃźż¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[737]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρσςτυφχψ░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀ωάέήϊίόύϋώΆΈΉΊΌΎΏ±≥≤ΪΫ÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[850]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´­±‗¾¶§÷¸°¨·¹³²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[852]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäůćçłëŐőîŹÄĆÉĹĺôöĽľŚśÖÜŤťŁ×čáíóúĄąŽžĘę¬źČş«»░▒▓│┤ÁÂĚŞ╣║╗╝Żż┐└┴┬├─┼Ăă╚╔╩╦╠═╬¤đĐĎËďŇÍÎě┘┌█▄ŢŮ▀ÓßÔŃńňŠšŔÚŕŰýÝţ´­˝˛ˇ˘§÷¸°¨˙űŘř■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[857]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîıÄÅÉæÆôöòûùİÖÜø£ØŞşáíóúñÑĞğ¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ºªÊËÈ�ÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµ�×ÚÛÙìÿ¯´­±�¾¶§÷¸°¨·¹³²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[861]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèÐðÞÄÅÉæÆôöþûÝýÖÜø£Ø₧ƒáíóúÁÍÓÚ¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[865]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø₧ƒáíóúñÑªº¿⌐¬½¼¡«¤░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[866]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмноп░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀рстуфхцчшщъыьэюяЁёЄєЇїЎў°∙·√№¤■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[874]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~€����…�����������‘’“”•–—�������� กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮฯะัาำิีึืฺุู����฿เแโใไๅๆ็่้๊๋์ํ๎๏๐๑๒๓๔๕๖๗๘๙๚๛����",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[895]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ČüéďäĎŤčěĚĹÍľǪÄÁÉžŽôöÓůÚýÖÜŠĽÝŘťáíóúňŇŮÔšřŕŔ¼§«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[932]=function(){var e=[],r={},t=[],a;t[0]="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~���������������������������������｡｢｣､･ｦｧｨｩｪｫｬｭｮｯｰｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝﾞﾟ��������������������������������".split("");for(a=0;a!=t[0].length;++a)if(t[0][a].charCodeAt(0)!==65533){r[t[0][a]]=0+a;e[0+a]=t[0][a]}t[129]="����������������������������������������������������������������　、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈〉《》「」『』【】＋－±×�÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇◆□■△▲▽▼※〒→←↑↓〓�����������∈∋⊆⊇⊂⊃∪∩��������∧∨￢⇒⇔∀∃�����������∠⊥⌒∂∇≡≒≪≫√∽∝∵∫∬�������Å‰♯♭♪†‡¶����◯���".split("");for(a=0;a!=t[129].length;++a)if(t[129][a].charCodeAt(0)!==65533){r[t[129][a]]=33024+a;e[33024+a]=t[129][a]}t[130]="�������������������������������������������������������������������������������０１２３４５６７８９�������ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ�������ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ����ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをん��������������".split("");for(a=0;a!=t[130].length;++a)if(t[130][a].charCodeAt(0)!==65533){r[t[130][a]]=33280+a;e[33280+a]=t[130][a]}t[131]="����������������������������������������������������������������ァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミ�ムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶ��������ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ��������αβγδεζηθικλμνξοπρστυφχψω�����������������������������������������".split("");for(a=0;a!=t[131].length;++a)if(t[131][a].charCodeAt(0)!==65533){r[t[131][a]]=33536+a;e[33536+a]=t[131][a]}t[132]="����������������������������������������������������������������АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ���������������абвгдеёжзийклмн�опрстуфхцчшщъыьэюя�������������─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂�����������������������������������������������������������������".split("");for(a=0;a!=t[132].length;++a)if(t[132][a].charCodeAt(0)!==65533){r[t[132][a]]=33792+a;e[33792+a]=t[132][a]}t[135]="����������������������������������������������������������������①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ�㍉㌔㌢㍍㌘㌧㌃㌶㍑㍗㌍㌦㌣㌫㍊㌻㎜㎝㎞㎎㎏㏄㎡��������㍻�〝〟№㏍℡㊤㊥㊦㊧㊨㈱㈲㈹㍾㍽㍼≒≡∫∮∑√⊥∠∟⊿∵∩∪���������������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[135].length;++a)if(t[135][a].charCodeAt(0)!==65533){r[t[135][a]]=34560+a;e[34560+a]=t[135][a]}t[136]="���������������������������������������������������������������������������������������������������������������������������������������������������������������亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏以伊位依偉囲夷委威尉惟意慰易椅為畏異移維緯胃萎衣謂違遺医井亥域育郁磯一壱溢逸稲茨芋鰯允印咽員因姻引飲淫胤蔭���".split("");for(a=0;a!=t[136].length;++a)if(t[136][a].charCodeAt(0)!==65533){r[t[136][a]]=34816+a;e[34816+a]=t[136][a]}t[137]="����������������������������������������������������������������院陰隠韻吋右宇烏羽迂雨卯鵜窺丑碓臼渦嘘唄欝蔚鰻姥厩浦瓜閏噂云運雲荏餌叡営嬰影映曳栄永泳洩瑛盈穎頴英衛詠鋭液疫益駅悦謁越閲榎厭円�園堰奄宴延怨掩援沿演炎焔煙燕猿縁艶苑薗遠鉛鴛塩於汚甥凹央奥往応押旺横欧殴王翁襖鴬鴎黄岡沖荻億屋憶臆桶牡乙俺卸恩温穏音下化仮何伽価佳加可嘉夏嫁家寡科暇果架歌河火珂禍禾稼箇花苛茄荷華菓蝦課嘩貨迦過霞蚊俄峨我牙画臥芽蛾賀雅餓駕介会解回塊壊廻快怪悔恢懐戒拐改���".split("");for(a=0;a!=t[137].length;++a)if(t[137][a].charCodeAt(0)!==65533){r[t[137][a]]=35072+a;e[35072+a]=t[137][a]}t[138]="����������������������������������������������������������������魁晦械海灰界皆絵芥蟹開階貝凱劾外咳害崖慨概涯碍蓋街該鎧骸浬馨蛙垣柿蛎鈎劃嚇各廓拡撹格核殻獲確穫覚角赫較郭閣隔革学岳楽額顎掛笠樫�橿梶鰍潟割喝恰括活渇滑葛褐轄且鰹叶椛樺鞄株兜竃蒲釜鎌噛鴨栢茅萱粥刈苅瓦乾侃冠寒刊勘勧巻喚堪姦完官寛干幹患感慣憾換敢柑桓棺款歓汗漢澗潅環甘監看竿管簡緩缶翰肝艦莞観諌貫還鑑間閑関陥韓館舘丸含岸巌玩癌眼岩翫贋雁頑顔願企伎危喜器基奇嬉寄岐希幾忌揮机旗既期棋棄���".split("");for(a=0;a!=t[138].length;++a)if(t[138][a].charCodeAt(0)!==65533){r[t[138][a]]=35328+a;e[35328+a]=t[138][a]}t[139]="����������������������������������������������������������������機帰毅気汽畿祈季稀紀徽規記貴起軌輝飢騎鬼亀偽儀妓宜戯技擬欺犠疑祇義蟻誼議掬菊鞠吉吃喫桔橘詰砧杵黍却客脚虐逆丘久仇休及吸宮弓急救�朽求汲泣灸球究窮笈級糾給旧牛去居巨拒拠挙渠虚許距鋸漁禦魚亨享京供侠僑兇競共凶協匡卿叫喬境峡強彊怯恐恭挟教橋況狂狭矯胸脅興蕎郷鏡響饗驚仰凝尭暁業局曲極玉桐粁僅勤均巾錦斤欣欽琴禁禽筋緊芹菌衿襟謹近金吟銀九倶句区狗玖矩苦躯駆駈駒具愚虞喰空偶寓遇隅串櫛釧屑屈���".split("");for(a=0;a!=t[139].length;++a)if(t[139][a].charCodeAt(0)!==65533){r[t[139][a]]=35584+a;e[35584+a]=t[139][a]}t[140]="����������������������������������������������������������������掘窟沓靴轡窪熊隈粂栗繰桑鍬勲君薫訓群軍郡卦袈祁係傾刑兄啓圭珪型契形径恵慶慧憩掲携敬景桂渓畦稽系経継繋罫茎荊蛍計詣警軽頚鶏芸迎鯨�劇戟撃激隙桁傑欠決潔穴結血訣月件倹倦健兼券剣喧圏堅嫌建憲懸拳捲検権牽犬献研硯絹県肩見謙賢軒遣鍵険顕験鹸元原厳幻弦減源玄現絃舷言諺限乎個古呼固姑孤己庫弧戸故枯湖狐糊袴股胡菰虎誇跨鈷雇顧鼓五互伍午呉吾娯後御悟梧檎瑚碁語誤護醐乞鯉交佼侯候倖光公功効勾厚口向���".split("");for(a=0;a!=t[140].length;++a)if(t[140][a].charCodeAt(0)!==65533){r[t[140][a]]=35840+a;e[35840+a]=t[140][a]}t[141]="����������������������������������������������������������������后喉坑垢好孔孝宏工巧巷幸広庚康弘恒慌抗拘控攻昂晃更杭校梗構江洪浩港溝甲皇硬稿糠紅紘絞綱耕考肯肱腔膏航荒行衡講貢購郊酵鉱砿鋼閤降�項香高鴻剛劫号合壕拷濠豪轟麹克刻告国穀酷鵠黒獄漉腰甑忽惚骨狛込此頃今困坤墾婚恨懇昏昆根梱混痕紺艮魂些佐叉唆嵯左差査沙瑳砂詐鎖裟坐座挫債催再最哉塞妻宰彩才採栽歳済災采犀砕砦祭斎細菜裁載際剤在材罪財冴坂阪堺榊肴咲崎埼碕鷺作削咋搾昨朔柵窄策索錯桜鮭笹匙冊刷���".split("");for(a=0;a!=t[141].length;++a)if(t[141][a].charCodeAt(0)!==65533){r[t[141][a]]=36096+a;e[36096+a]=t[141][a]}t[142]="����������������������������������������������������������������察拶撮擦札殺薩雑皐鯖捌錆鮫皿晒三傘参山惨撒散桟燦珊産算纂蚕讃賛酸餐斬暫残仕仔伺使刺司史嗣四士始姉姿子屍市師志思指支孜斯施旨枝止�死氏獅祉私糸紙紫肢脂至視詞詩試誌諮資賜雌飼歯事似侍児字寺慈持時次滋治爾璽痔磁示而耳自蒔辞汐鹿式識鴫竺軸宍雫七叱執失嫉室悉湿漆疾質実蔀篠偲柴芝屡蕊縞舎写射捨赦斜煮社紗者謝車遮蛇邪借勺尺杓灼爵酌釈錫若寂弱惹主取守手朱殊狩珠種腫趣酒首儒受呪寿授樹綬需囚収周���".split("");for(a=0;a!=t[142].length;++a)if(t[142][a].charCodeAt(0)!==65533){r[t[142][a]]=36352+a;e[36352+a]=t[142][a]}t[143]="����������������������������������������������������������������宗就州修愁拾洲秀秋終繍習臭舟蒐衆襲讐蹴輯週酋酬集醜什住充十従戎柔汁渋獣縦重銃叔夙宿淑祝縮粛塾熟出術述俊峻春瞬竣舜駿准循旬楯殉淳�準潤盾純巡遵醇順処初所暑曙渚庶緒署書薯藷諸助叙女序徐恕鋤除傷償勝匠升召哨商唱嘗奨妾娼宵将小少尚庄床廠彰承抄招掌捷昇昌昭晶松梢樟樵沼消渉湘焼焦照症省硝礁祥称章笑粧紹肖菖蒋蕉衝裳訟証詔詳象賞醤鉦鍾鐘障鞘上丈丞乗冗剰城場壌嬢常情擾条杖浄状畳穣蒸譲醸錠嘱埴飾���".split("");for(a=0;a!=t[143].length;++a)if(t[143][a].charCodeAt(0)!==65533){r[t[143][a]]=36608+a;e[36608+a]=t[143][a]}t[144]="����������������������������������������������������������������拭植殖燭織職色触食蝕辱尻伸信侵唇娠寝審心慎振新晋森榛浸深申疹真神秦紳臣芯薪親診身辛進針震人仁刃塵壬尋甚尽腎訊迅陣靭笥諏須酢図厨�逗吹垂帥推水炊睡粋翠衰遂酔錐錘随瑞髄崇嵩数枢趨雛据杉椙菅頗雀裾澄摺寸世瀬畝是凄制勢姓征性成政整星晴棲栖正清牲生盛精聖声製西誠誓請逝醒青静斉税脆隻席惜戚斥昔析石積籍績脊責赤跡蹟碩切拙接摂折設窃節説雪絶舌蝉仙先千占宣専尖川戦扇撰栓栴泉浅洗染潜煎煽旋穿箭線���".split("");for(a=0;a!=t[144].length;++a)if(t[144][a].charCodeAt(0)!==65533){r[t[144][a]]=36864+a;e[36864+a]=t[144][a]}t[145]="����������������������������������������������������������������繊羨腺舛船薦詮賎践選遷銭銑閃鮮前善漸然全禅繕膳糎噌塑岨措曾曽楚狙疏疎礎祖租粗素組蘇訴阻遡鼠僧創双叢倉喪壮奏爽宋層匝惣想捜掃挿掻�操早曹巣槍槽漕燥争痩相窓糟総綜聡草荘葬蒼藻装走送遭鎗霜騒像増憎臓蔵贈造促側則即息捉束測足速俗属賊族続卒袖其揃存孫尊損村遜他多太汰詑唾堕妥惰打柁舵楕陀駄騨体堆対耐岱帯待怠態戴替泰滞胎腿苔袋貸退逮隊黛鯛代台大第醍題鷹滝瀧卓啄宅托択拓沢濯琢託鐸濁諾茸凧蛸只���".split("");for(a=0;a!=t[145].length;++a)if(t[145][a].charCodeAt(0)!==65533){r[t[145][a]]=37120+a;e[37120+a]=t[145][a]}t[146]="����������������������������������������������������������������叩但達辰奪脱巽竪辿棚谷狸鱈樽誰丹単嘆坦担探旦歎淡湛炭短端箪綻耽胆蛋誕鍛団壇弾断暖檀段男談値知地弛恥智池痴稚置致蜘遅馳築畜竹筑蓄�逐秩窒茶嫡着中仲宙忠抽昼柱注虫衷註酎鋳駐樗瀦猪苧著貯丁兆凋喋寵帖帳庁弔張彫徴懲挑暢朝潮牒町眺聴脹腸蝶調諜超跳銚長頂鳥勅捗直朕沈珍賃鎮陳津墜椎槌追鎚痛通塚栂掴槻佃漬柘辻蔦綴鍔椿潰坪壷嬬紬爪吊釣鶴亭低停偵剃貞呈堤定帝底庭廷弟悌抵挺提梯汀碇禎程締艇訂諦蹄逓���".split("");for(a=0;a!=t[146].length;++a)if(t[146][a].charCodeAt(0)!==65533){r[t[146][a]]=37376+a;e[37376+a]=t[146][a]}t[147]="����������������������������������������������������������������邸鄭釘鼎泥摘擢敵滴的笛適鏑溺哲徹撤轍迭鉄典填天展店添纏甜貼転顛点伝殿澱田電兎吐堵塗妬屠徒斗杜渡登菟賭途都鍍砥砺努度土奴怒倒党冬�凍刀唐塔塘套宕島嶋悼投搭東桃梼棟盗淘湯涛灯燈当痘祷等答筒糖統到董蕩藤討謄豆踏逃透鐙陶頭騰闘働動同堂導憧撞洞瞳童胴萄道銅峠鴇匿得徳涜特督禿篤毒独読栃橡凸突椴届鳶苫寅酉瀞噸屯惇敦沌豚遁頓呑曇鈍奈那内乍凪薙謎灘捺鍋楢馴縄畷南楠軟難汝二尼弐迩匂賑肉虹廿日乳入���".split("");for(a=0;a!=t[147].length;++a)if(t[147][a].charCodeAt(0)!==65533){r[t[147][a]]=37632+a;e[37632+a]=t[147][a]}t[148]="����������������������������������������������������������������如尿韮任妊忍認濡禰祢寧葱猫熱年念捻撚燃粘乃廼之埜嚢悩濃納能脳膿農覗蚤巴把播覇杷波派琶破婆罵芭馬俳廃拝排敗杯盃牌背肺輩配倍培媒梅�楳煤狽買売賠陪這蝿秤矧萩伯剥博拍柏泊白箔粕舶薄迫曝漠爆縛莫駁麦函箱硲箸肇筈櫨幡肌畑畠八鉢溌発醗髪伐罰抜筏閥鳩噺塙蛤隼伴判半反叛帆搬斑板氾汎版犯班畔繁般藩販範釆煩頒飯挽晩番盤磐蕃蛮匪卑否妃庇彼悲扉批披斐比泌疲皮碑秘緋罷肥被誹費避非飛樋簸備尾微枇毘琵眉美���".split("");for(a=0;a!=t[148].length;++a)if(t[148][a].charCodeAt(0)!==65533){r[t[148][a]]=37888+a;e[37888+a]=t[148][a]}t[149]="����������������������������������������������������������������鼻柊稗匹疋髭彦膝菱肘弼必畢筆逼桧姫媛紐百謬俵彪標氷漂瓢票表評豹廟描病秒苗錨鋲蒜蛭鰭品彬斌浜瀕貧賓頻敏瓶不付埠夫婦富冨布府怖扶敷�斧普浮父符腐膚芙譜負賦赴阜附侮撫武舞葡蕪部封楓風葺蕗伏副復幅服福腹複覆淵弗払沸仏物鮒分吻噴墳憤扮焚奮粉糞紛雰文聞丙併兵塀幣平弊柄並蔽閉陛米頁僻壁癖碧別瞥蔑箆偏変片篇編辺返遍便勉娩弁鞭保舗鋪圃捕歩甫補輔穂募墓慕戊暮母簿菩倣俸包呆報奉宝峰峯崩庖抱捧放方朋���".split("");for(a=0;a!=t[149].length;++a)if(t[149][a].charCodeAt(0)!==65533){r[t[149][a]]=38144+a;e[38144+a]=t[149][a]}t[150]="����������������������������������������������������������������法泡烹砲縫胞芳萌蓬蜂褒訪豊邦鋒飽鳳鵬乏亡傍剖坊妨帽忘忙房暴望某棒冒紡肪膨謀貌貿鉾防吠頬北僕卜墨撲朴牧睦穆釦勃没殆堀幌奔本翻凡盆�摩磨魔麻埋妹昧枚毎哩槙幕膜枕鮪柾鱒桝亦俣又抹末沫迄侭繭麿万慢満漫蔓味未魅巳箕岬密蜜湊蓑稔脈妙粍民眠務夢無牟矛霧鵡椋婿娘冥名命明盟迷銘鳴姪牝滅免棉綿緬面麺摸模茂妄孟毛猛盲網耗蒙儲木黙目杢勿餅尤戻籾貰問悶紋門匁也冶夜爺耶野弥矢厄役約薬訳躍靖柳薮鑓愉愈油癒���".split("");for(a=0;a!=t[150].length;++a)if(t[150][a].charCodeAt(0)!==65533){r[t[150][a]]=38400+a;e[38400+a]=t[150][a]}t[151]="����������������������������������������������������������������諭輸唯佑優勇友宥幽悠憂揖有柚湧涌猶猷由祐裕誘遊邑郵雄融夕予余与誉輿預傭幼妖容庸揚揺擁曜楊様洋溶熔用窯羊耀葉蓉要謡踊遥陽養慾抑欲�沃浴翌翼淀羅螺裸来莱頼雷洛絡落酪乱卵嵐欄濫藍蘭覧利吏履李梨理璃痢裏裡里離陸律率立葎掠略劉流溜琉留硫粒隆竜龍侶慮旅虜了亮僚両凌寮料梁涼猟療瞭稜糧良諒遼量陵領力緑倫厘林淋燐琳臨輪隣鱗麟瑠塁涙累類令伶例冷励嶺怜玲礼苓鈴隷零霊麗齢暦歴列劣烈裂廉恋憐漣煉簾練聯���".split("");for(a=0;a!=t[151].length;++a)if(t[151][a].charCodeAt(0)!==65533){r[t[151][a]]=38656+a;e[38656+a]=t[151][a]}t[152]="����������������������������������������������������������������蓮連錬呂魯櫓炉賂路露労婁廊弄朗楼榔浪漏牢狼篭老聾蝋郎六麓禄肋録論倭和話歪賄脇惑枠鷲亙亘鰐詫藁蕨椀湾碗腕��������������������������������������������弌丐丕个丱丶丼丿乂乖乘亂亅豫亊舒弍于亞亟亠亢亰亳亶从仍仄仆仂仗仞仭仟价伉佚估佛佝佗佇佶侈侏侘佻佩佰侑佯來侖儘俔俟俎俘俛俑俚俐俤俥倚倨倔倪倥倅伜俶倡倩倬俾俯們倆偃假會偕偐偈做偖偬偸傀傚傅傴傲���".split("");for(a=0;a!=t[152].length;++a)if(t[152][a].charCodeAt(0)!==65533){r[t[152][a]]=38912+a;e[38912+a]=t[152][a]}t[153]="����������������������������������������������������������������僉僊傳僂僖僞僥僭僣僮價僵儉儁儂儖儕儔儚儡儺儷儼儻儿兀兒兌兔兢竸兩兪兮冀冂囘册冉冏冑冓冕冖冤冦冢冩冪冫决冱冲冰况冽凅凉凛几處凩凭�凰凵凾刄刋刔刎刧刪刮刳刹剏剄剋剌剞剔剪剴剩剳剿剽劍劔劒剱劈劑辨辧劬劭劼劵勁勍勗勞勣勦飭勠勳勵勸勹匆匈甸匍匐匏匕匚匣匯匱匳匸區卆卅丗卉卍凖卞卩卮夘卻卷厂厖厠厦厥厮厰厶參簒雙叟曼燮叮叨叭叺吁吽呀听吭吼吮吶吩吝呎咏呵咎呟呱呷呰咒呻咀呶咄咐咆哇咢咸咥咬哄哈咨���".split("");for(a=0;a!=t[153].length;++a)if(t[153][a].charCodeAt(0)!==65533){r[t[153][a]]=39168+a;e[39168+a]=t[153][a]}t[154]="����������������������������������������������������������������咫哂咤咾咼哘哥哦唏唔哽哮哭哺哢唹啀啣啌售啜啅啖啗唸唳啝喙喀咯喊喟啻啾喘喞單啼喃喩喇喨嗚嗅嗟嗄嗜嗤嗔嘔嗷嘖嗾嗽嘛嗹噎噐營嘴嘶嘲嘸�噫噤嘯噬噪嚆嚀嚊嚠嚔嚏嚥嚮嚶嚴囂嚼囁囃囀囈囎囑囓囗囮囹圀囿圄圉圈國圍圓團圖嗇圜圦圷圸坎圻址坏坩埀垈坡坿垉垓垠垳垤垪垰埃埆埔埒埓堊埖埣堋堙堝塲堡塢塋塰毀塒堽塹墅墹墟墫墺壞墻墸墮壅壓壑壗壙壘壥壜壤壟壯壺壹壻壼壽夂夊夐夛梦夥夬夭夲夸夾竒奕奐奎奚奘奢奠奧奬奩���".split("");for(a=0;a!=t[154].length;++a)if(t[154][a].charCodeAt(0)!==65533){r[t[154][a]]=39424+a;e[39424+a]=t[154][a]}t[155]="����������������������������������������������������������������奸妁妝佞侫妣妲姆姨姜妍姙姚娥娟娑娜娉娚婀婬婉娵娶婢婪媚媼媾嫋嫂媽嫣嫗嫦嫩嫖嫺嫻嬌嬋嬖嬲嫐嬪嬶嬾孃孅孀孑孕孚孛孥孩孰孳孵學斈孺宀�它宦宸寃寇寉寔寐寤實寢寞寥寫寰寶寳尅將專對尓尠尢尨尸尹屁屆屎屓屐屏孱屬屮乢屶屹岌岑岔妛岫岻岶岼岷峅岾峇峙峩峽峺峭嶌峪崋崕崗嵜崟崛崑崔崢崚崙崘嵌嵒嵎嵋嵬嵳嵶嶇嶄嶂嶢嶝嶬嶮嶽嶐嶷嶼巉巍巓巒巖巛巫已巵帋帚帙帑帛帶帷幄幃幀幎幗幔幟幢幤幇幵并幺麼广庠廁廂廈廐廏���".split("");for(a=0;a!=t[155].length;++a)if(t[155][a].charCodeAt(0)!==65533){r[t[155][a]]=39680+a;e[39680+a]=t[155][a]}t[156]="����������������������������������������������������������������廖廣廝廚廛廢廡廨廩廬廱廳廰廴廸廾弃弉彝彜弋弑弖弩弭弸彁彈彌彎弯彑彖彗彙彡彭彳彷徃徂彿徊很徑徇從徙徘徠徨徭徼忖忻忤忸忱忝悳忿怡恠�怙怐怩怎怱怛怕怫怦怏怺恚恁恪恷恟恊恆恍恣恃恤恂恬恫恙悁悍惧悃悚悄悛悖悗悒悧悋惡悸惠惓悴忰悽惆悵惘慍愕愆惶惷愀惴惺愃愡惻惱愍愎慇愾愨愧慊愿愼愬愴愽慂慄慳慷慘慙慚慫慴慯慥慱慟慝慓慵憙憖憇憬憔憚憊憑憫憮懌懊應懷懈懃懆憺懋罹懍懦懣懶懺懴懿懽懼懾戀戈戉戍戌戔戛���".split("");for(a=0;a!=t[156].length;++a)if(t[156][a].charCodeAt(0)!==65533){r[t[156][a]]=39936+a;e[39936+a]=t[156][a]}t[157]="����������������������������������������������������������������戞戡截戮戰戲戳扁扎扞扣扛扠扨扼抂抉找抒抓抖拔抃抔拗拑抻拏拿拆擔拈拜拌拊拂拇抛拉挌拮拱挧挂挈拯拵捐挾捍搜捏掖掎掀掫捶掣掏掉掟掵捫�捩掾揩揀揆揣揉插揶揄搖搴搆搓搦搶攝搗搨搏摧摯摶摎攪撕撓撥撩撈撼據擒擅擇撻擘擂擱擧舉擠擡抬擣擯攬擶擴擲擺攀擽攘攜攅攤攣攫攴攵攷收攸畋效敖敕敍敘敞敝敲數斂斃變斛斟斫斷旃旆旁旄旌旒旛旙无旡旱杲昊昃旻杳昵昶昴昜晏晄晉晁晞晝晤晧晨晟晢晰暃暈暎暉暄暘暝曁暹曉暾暼���".split("");for(a=0;a!=t[157].length;++a)if(t[157][a].charCodeAt(0)!==65533){r[t[157][a]]=40192+a;e[40192+a]=t[157][a]}t[158]="����������������������������������������������������������������曄暸曖曚曠昿曦曩曰曵曷朏朖朞朦朧霸朮朿朶杁朸朷杆杞杠杙杣杤枉杰枩杼杪枌枋枦枡枅枷柯枴柬枳柩枸柤柞柝柢柮枹柎柆柧檜栞框栩桀桍栲桎�梳栫桙档桷桿梟梏梭梔條梛梃檮梹桴梵梠梺椏梍桾椁棊椈棘椢椦棡椌棍棔棧棕椶椒椄棗棣椥棹棠棯椨椪椚椣椡棆楹楷楜楸楫楔楾楮椹楴椽楙椰楡楞楝榁楪榲榮槐榿槁槓榾槎寨槊槝榻槃榧樮榑榠榜榕榴槞槨樂樛槿權槹槲槧樅榱樞槭樔槫樊樒櫁樣樓橄樌橲樶橸橇橢橙橦橈樸樢檐檍檠檄檢檣���".split("");for(a=0;a!=t[158].length;++a)if(t[158][a].charCodeAt(0)!==65533){r[t[158][a]]=40448+a;e[40448+a]=t[158][a]}t[159]="����������������������������������������������������������������檗蘗檻櫃櫂檸檳檬櫞櫑櫟檪櫚櫪櫻欅蘖櫺欒欖鬱欟欸欷盜欹飮歇歃歉歐歙歔歛歟歡歸歹歿殀殄殃殍殘殕殞殤殪殫殯殲殱殳殷殼毆毋毓毟毬毫毳毯�麾氈氓气氛氤氣汞汕汢汪沂沍沚沁沛汾汨汳沒沐泄泱泓沽泗泅泝沮沱沾沺泛泯泙泪洟衍洶洫洽洸洙洵洳洒洌浣涓浤浚浹浙涎涕濤涅淹渕渊涵淇淦涸淆淬淞淌淨淒淅淺淙淤淕淪淮渭湮渮渙湲湟渾渣湫渫湶湍渟湃渺湎渤滿渝游溂溪溘滉溷滓溽溯滄溲滔滕溏溥滂溟潁漑灌滬滸滾漿滲漱滯漲滌���".split("");for(a=0;a!=t[159].length;++a)if(t[159][a].charCodeAt(0)!==65533){r[t[159][a]]=40704+a;e[40704+a]=t[159][a]}t[224]="����������������������������������������������������������������漾漓滷澆潺潸澁澀潯潛濳潭澂潼潘澎澑濂潦澳澣澡澤澹濆澪濟濕濬濔濘濱濮濛瀉瀋濺瀑瀁瀏濾瀛瀚潴瀝瀘瀟瀰瀾瀲灑灣炙炒炯烱炬炸炳炮烟烋烝�烙焉烽焜焙煥煕熈煦煢煌煖煬熏燻熄熕熨熬燗熹熾燒燉燔燎燠燬燧燵燼燹燿爍爐爛爨爭爬爰爲爻爼爿牀牆牋牘牴牾犂犁犇犒犖犢犧犹犲狃狆狄狎狒狢狠狡狹狷倏猗猊猜猖猝猴猯猩猥猾獎獏默獗獪獨獰獸獵獻獺珈玳珎玻珀珥珮珞璢琅瑯琥珸琲琺瑕琿瑟瑙瑁瑜瑩瑰瑣瑪瑶瑾璋璞璧瓊瓏瓔珱���".split("");for(a=0;a!=t[224].length;++a)if(t[224][a].charCodeAt(0)!==65533){r[t[224][a]]=57344+a;e[57344+a]=t[224][a]}t[225]="����������������������������������������������������������������瓠瓣瓧瓩瓮瓲瓰瓱瓸瓷甄甃甅甌甎甍甕甓甞甦甬甼畄畍畊畉畛畆畚畩畤畧畫畭畸當疆疇畴疊疉疂疔疚疝疥疣痂疳痃疵疽疸疼疱痍痊痒痙痣痞痾痿�痼瘁痰痺痲痳瘋瘍瘉瘟瘧瘠瘡瘢瘤瘴瘰瘻癇癈癆癜癘癡癢癨癩癪癧癬癰癲癶癸發皀皃皈皋皎皖皓皙皚皰皴皸皹皺盂盍盖盒盞盡盥盧盪蘯盻眈眇眄眩眤眞眥眦眛眷眸睇睚睨睫睛睥睿睾睹瞎瞋瞑瞠瞞瞰瞶瞹瞿瞼瞽瞻矇矍矗矚矜矣矮矼砌砒礦砠礪硅碎硴碆硼碚碌碣碵碪碯磑磆磋磔碾碼磅磊磬���".split("");for(a=0;a!=t[225].length;++a)if(t[225][a].charCodeAt(0)!==65533){r[t[225][a]]=57600+a;e[57600+a]=t[225][a]}t[226]="����������������������������������������������������������������磧磚磽磴礇礒礑礙礬礫祀祠祗祟祚祕祓祺祿禊禝禧齋禪禮禳禹禺秉秕秧秬秡秣稈稍稘稙稠稟禀稱稻稾稷穃穗穉穡穢穩龝穰穹穽窈窗窕窘窖窩竈窰�窶竅竄窿邃竇竊竍竏竕竓站竚竝竡竢竦竭竰笂笏笊笆笳笘笙笞笵笨笶筐筺笄筍笋筌筅筵筥筴筧筰筱筬筮箝箘箟箍箜箚箋箒箏筝箙篋篁篌篏箴篆篝篩簑簔篦篥籠簀簇簓篳篷簗簍篶簣簧簪簟簷簫簽籌籃籔籏籀籐籘籟籤籖籥籬籵粃粐粤粭粢粫粡粨粳粲粱粮粹粽糀糅糂糘糒糜糢鬻糯糲糴糶糺紆���".split("");for(a=0;a!=t[226].length;++a)if(t[226][a].charCodeAt(0)!==65533){r[t[226][a]]=57856+a;e[57856+a]=t[226][a]}t[227]="����������������������������������������������������������������紂紜紕紊絅絋紮紲紿紵絆絳絖絎絲絨絮絏絣經綉絛綏絽綛綺綮綣綵緇綽綫總綢綯緜綸綟綰緘緝緤緞緻緲緡縅縊縣縡縒縱縟縉縋縢繆繦縻縵縹繃縷�縲縺繧繝繖繞繙繚繹繪繩繼繻纃緕繽辮繿纈纉續纒纐纓纔纖纎纛纜缸缺罅罌罍罎罐网罕罔罘罟罠罨罩罧罸羂羆羃羈羇羌羔羞羝羚羣羯羲羹羮羶羸譱翅翆翊翕翔翡翦翩翳翹飜耆耄耋耒耘耙耜耡耨耿耻聊聆聒聘聚聟聢聨聳聲聰聶聹聽聿肄肆肅肛肓肚肭冐肬胛胥胙胝胄胚胖脉胯胱脛脩脣脯腋���".split("");for(a=0;a!=t[227].length;++a)if(t[227][a].charCodeAt(0)!==65533){r[t[227][a]]=58112+a;e[58112+a]=t[227][a]}t[228]="����������������������������������������������������������������隋腆脾腓腑胼腱腮腥腦腴膃膈膊膀膂膠膕膤膣腟膓膩膰膵膾膸膽臀臂膺臉臍臑臙臘臈臚臟臠臧臺臻臾舁舂舅與舊舍舐舖舩舫舸舳艀艙艘艝艚艟艤�艢艨艪艫舮艱艷艸艾芍芒芫芟芻芬苡苣苟苒苴苳苺莓范苻苹苞茆苜茉苙茵茴茖茲茱荀茹荐荅茯茫茗茘莅莚莪莟莢莖茣莎莇莊荼莵荳荵莠莉莨菴萓菫菎菽萃菘萋菁菷萇菠菲萍萢萠莽萸蔆菻葭萪萼蕚蒄葷葫蒭葮蒂葩葆萬葯葹萵蓊葢蒹蒿蒟蓙蓍蒻蓚蓐蓁蓆蓖蒡蔡蓿蓴蔗蔘蔬蔟蔕蔔蓼蕀蕣蕘蕈���".split("");for(a=0;a!=t[228].length;++a)if(t[228][a].charCodeAt(0)!==65533){r[t[228][a]]=58368+a;e[58368+a]=t[228][a]}t[229]="����������������������������������������������������������������蕁蘂蕋蕕薀薤薈薑薊薨蕭薔薛藪薇薜蕷蕾薐藉薺藏薹藐藕藝藥藜藹蘊蘓蘋藾藺蘆蘢蘚蘰蘿虍乕虔號虧虱蚓蚣蚩蚪蚋蚌蚶蚯蛄蛆蚰蛉蠣蚫蛔蛞蛩蛬�蛟蛛蛯蜒蜆蜈蜀蜃蛻蜑蜉蜍蛹蜊蜴蜿蜷蜻蜥蜩蜚蝠蝟蝸蝌蝎蝴蝗蝨蝮蝙蝓蝣蝪蠅螢螟螂螯蟋螽蟀蟐雖螫蟄螳蟇蟆螻蟯蟲蟠蠏蠍蟾蟶蟷蠎蟒蠑蠖蠕蠢蠡蠱蠶蠹蠧蠻衄衂衒衙衞衢衫袁衾袞衵衽袵衲袂袗袒袮袙袢袍袤袰袿袱裃裄裔裘裙裝裹褂裼裴裨裲褄褌褊褓襃褞褥褪褫襁襄褻褶褸襌褝襠襞���".split("");for(a=0;a!=t[229].length;++a)if(t[229][a].charCodeAt(0)!==65533){r[t[229][a]]=58624+a;e[58624+a]=t[229][a]}t[230]="����������������������������������������������������������������襦襤襭襪襯襴襷襾覃覈覊覓覘覡覩覦覬覯覲覺覽覿觀觚觜觝觧觴觸訃訖訐訌訛訝訥訶詁詛詒詆詈詼詭詬詢誅誂誄誨誡誑誥誦誚誣諄諍諂諚諫諳諧�諤諱謔諠諢諷諞諛謌謇謚諡謖謐謗謠謳鞫謦謫謾謨譁譌譏譎證譖譛譚譫譟譬譯譴譽讀讌讎讒讓讖讙讚谺豁谿豈豌豎豐豕豢豬豸豺貂貉貅貊貍貎貔豼貘戝貭貪貽貲貳貮貶賈賁賤賣賚賽賺賻贄贅贊贇贏贍贐齎贓賍贔贖赧赭赱赳趁趙跂趾趺跏跚跖跌跛跋跪跫跟跣跼踈踉跿踝踞踐踟蹂踵踰踴蹊���".split("");for(a=0;a!=t[230].length;++a)if(t[230][a].charCodeAt(0)!==65533){r[t[230][a]]=58880+a;e[58880+a]=t[230][a]}t[231]="����������������������������������������������������������������蹇蹉蹌蹐蹈蹙蹤蹠踪蹣蹕蹶蹲蹼躁躇躅躄躋躊躓躑躔躙躪躡躬躰軆躱躾軅軈軋軛軣軼軻軫軾輊輅輕輒輙輓輜輟輛輌輦輳輻輹轅轂輾轌轉轆轎轗轜�轢轣轤辜辟辣辭辯辷迚迥迢迪迯邇迴逅迹迺逑逕逡逍逞逖逋逧逶逵逹迸遏遐遑遒逎遉逾遖遘遞遨遯遶隨遲邂遽邁邀邊邉邏邨邯邱邵郢郤扈郛鄂鄒鄙鄲鄰酊酖酘酣酥酩酳酲醋醉醂醢醫醯醪醵醴醺釀釁釉釋釐釖釟釡釛釼釵釶鈞釿鈔鈬鈕鈑鉞鉗鉅鉉鉤鉈銕鈿鉋鉐銜銖銓銛鉚鋏銹銷鋩錏鋺鍄錮���".split("");for(a=0;a!=t[231].length;++a)if(t[231][a].charCodeAt(0)!==65533){r[t[231][a]]=59136+a;e[59136+a]=t[231][a]}t[232]="����������������������������������������������������������������錙錢錚錣錺錵錻鍜鍠鍼鍮鍖鎰鎬鎭鎔鎹鏖鏗鏨鏥鏘鏃鏝鏐鏈鏤鐚鐔鐓鐃鐇鐐鐶鐫鐵鐡鐺鑁鑒鑄鑛鑠鑢鑞鑪鈩鑰鑵鑷鑽鑚鑼鑾钁鑿閂閇閊閔閖閘閙�閠閨閧閭閼閻閹閾闊濶闃闍闌闕闔闖關闡闥闢阡阨阮阯陂陌陏陋陷陜陞陝陟陦陲陬隍隘隕隗險隧隱隲隰隴隶隸隹雎雋雉雍襍雜霍雕雹霄霆霈霓霎霑霏霖霙霤霪霰霹霽霾靄靆靈靂靉靜靠靤靦靨勒靫靱靹鞅靼鞁靺鞆鞋鞏鞐鞜鞨鞦鞣鞳鞴韃韆韈韋韜韭齏韲竟韶韵頏頌頸頤頡頷頽顆顏顋顫顯顰���".split("");for(a=0;a!=t[232].length;++a)if(t[232][a].charCodeAt(0)!==65533){r[t[232][a]]=59392+a;e[59392+a]=t[232][a]}t[233]="����������������������������������������������������������������顱顴顳颪颯颱颶飄飃飆飩飫餃餉餒餔餘餡餝餞餤餠餬餮餽餾饂饉饅饐饋饑饒饌饕馗馘馥馭馮馼駟駛駝駘駑駭駮駱駲駻駸騁騏騅駢騙騫騷驅驂驀驃�騾驕驍驛驗驟驢驥驤驩驫驪骭骰骼髀髏髑髓體髞髟髢髣髦髯髫髮髴髱髷髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬲魄魃魏魍魎魑魘魴鮓鮃鮑鮖鮗鮟鮠鮨鮴鯀鯊鮹鯆鯏鯑鯒鯣鯢鯤鯔鯡鰺鯲鯱鯰鰕鰔鰉鰓鰌鰆鰈鰒鰊鰄鰮鰛鰥鰤鰡鰰鱇鰲鱆鰾鱚鱠鱧鱶鱸鳧鳬鳰鴉鴈鳫鴃鴆鴪鴦鶯鴣鴟鵄鴕鴒鵁鴿鴾鵆鵈���".split("");for(a=0;a!=t[233].length;++a)if(t[233][a].charCodeAt(0)!==65533){r[t[233][a]]=59648+a;e[59648+a]=t[233][a]}t[234]="����������������������������������������������������������������鵝鵞鵤鵑鵐鵙鵲鶉鶇鶫鵯鵺鶚鶤鶩鶲鷄鷁鶻鶸鶺鷆鷏鷂鷙鷓鷸鷦鷭鷯鷽鸚鸛鸞鹵鹹鹽麁麈麋麌麒麕麑麝麥麩麸麪麭靡黌黎黏黐黔黜點黝黠黥黨黯�黴黶黷黹黻黼黽鼇鼈皷鼕鼡鼬鼾齊齒齔齣齟齠齡齦齧齬齪齷齲齶龕龜龠堯槇遙瑤凜熙�������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[234].length;++a)if(t[234][a].charCodeAt(0)!==65533){r[t[234][a]]=59904+a;e[59904+a]=t[234][a]}t[237]="����������������������������������������������������������������纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏�塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱���".split("");for(a=0;a!=t[237].length;++a)if(t[237][a].charCodeAt(0)!==65533){r[t[237][a]]=60672+a;e[60672+a]=t[237][a]}t[238]="����������������������������������������������������������������犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙�蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑��ⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹ￢￤＇＂���".split("");for(a=0;a!=t[238].length;++a)if(t[238][a].charCodeAt(0)!==65533){r[t[238][a]]=60928+a;e[60928+a]=t[238][a]}t[250]="����������������������������������������������������������������ⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ￢￤＇＂㈱№℡∵纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊�兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯���".split("");for(a=0;a!=t[250].length;++a)if(t[250][a].charCodeAt(0)!==65533){r[t[250][a]]=64e3+a;e[64e3+a]=t[250][a]}t[251]="����������������������������������������������������������������涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神�祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙���".split("");for(a=0;a!=t[251].length;++a)if(t[251][a].charCodeAt(0)!==65533){r[t[251][a]]=64256+a;e[64256+a]=t[251][a]}t[252]="����������������������������������������������������������������髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[252].length;++a)if(t[252][a].charCodeAt(0)!==65533){r[t[252][a]]=64512+a;e[64512+a]=t[252][a]}return{enc:r,dec:e}}();cptable[936]=function(){var e=[],r={},t=[],a;t[0]="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~€�������������������������������������������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[0].length;++a)if(t[0][a].charCodeAt(0)!==65533){r[t[0][a]]=0+a;e[0+a]=t[0][a]}t[129]="����������������������������������������������������������������丂丄丅丆丏丒丗丟丠両丣並丩丮丯丱丳丵丷丼乀乁乂乄乆乊乑乕乗乚乛乢乣乤乥乧乨乪乫乬乭乮乯乲乴乵乶乷乸乹乺乻乼乽乿亀亁亂亃亄亅亇亊�亐亖亗亙亜亝亞亣亪亯亰亱亴亶亷亸亹亼亽亾仈仌仏仐仒仚仛仜仠仢仦仧仩仭仮仯仱仴仸仹仺仼仾伀伂伃伄伅伆伇伈伋伌伒伓伔伕伖伜伝伡伣伨伩伬伭伮伱伳伵伷伹伻伾伿佀佁佂佄佅佇佈佉佊佋佌佒佔佖佡佢佦佨佪佫佭佮佱佲併佷佸佹佺佽侀侁侂侅來侇侊侌侎侐侒侓侕侖侘侙侚侜侞侟価侢�".split("");for(a=0;a!=t[129].length;++a)if(t[129][a].charCodeAt(0)!==65533){r[t[129][a]]=33024+a;e[33024+a]=t[129][a]}t[130]="����������������������������������������������������������������侤侫侭侰侱侲侳侴侶侷侸侹侺侻侼侽侾俀俁係俆俇俈俉俋俌俍俒俓俔俕俖俙俛俠俢俤俥俧俫俬俰俲俴俵俶俷俹俻俼俽俿倀倁倂倃倄倅倆倇倈倉倊�個倎倐們倓倕倖倗倛倝倞倠倢倣値倧倫倯倰倱倲倳倴倵倶倷倸倹倻倽倿偀偁偂偄偅偆偉偊偋偍偐偑偒偓偔偖偗偘偙偛偝偞偟偠偡偢偣偤偦偧偨偩偪偫偭偮偯偰偱偲偳側偵偸偹偺偼偽傁傂傃傄傆傇傉傊傋傌傎傏傐傑傒傓傔傕傖傗傘備傚傛傜傝傞傟傠傡傢傤傦傪傫傭傮傯傰傱傳傴債傶傷傸傹傼�".split("");for(a=0;a!=t[130].length;++a)if(t[130][a].charCodeAt(0)!==65533){r[t[130][a]]=33280+a;e[33280+a]=t[130][a]}t[131]="����������������������������������������������������������������傽傾傿僀僁僂僃僄僅僆僇僈僉僊僋僌働僎僐僑僒僓僔僕僗僘僙僛僜僝僞僟僠僡僢僣僤僥僨僩僪僫僯僰僱僲僴僶僷僸價僺僼僽僾僿儀儁儂儃億儅儈�儉儊儌儍儎儏儐儑儓儔儕儖儗儘儙儚儛儜儝儞償儠儢儣儤儥儦儧儨儩優儫儬儭儮儯儰儱儲儳儴儵儶儷儸儹儺儻儼儽儾兂兇兊兌兎兏児兒兓兗兘兙兛兝兞兟兠兡兣兤兦內兩兪兯兲兺兾兿冃冄円冇冊冋冎冏冐冑冓冔冘冚冝冞冟冡冣冦冧冨冩冪冭冮冴冸冹冺冾冿凁凂凃凅凈凊凍凎凐凒凓凔凕凖凗�".split("");for(a=0;a!=t[131].length;++a)if(t[131][a].charCodeAt(0)!==65533){r[t[131][a]]=33536+a;e[33536+a]=t[131][a]}t[132]="����������������������������������������������������������������凘凙凚凜凞凟凢凣凥処凧凨凩凪凬凮凱凲凴凷凾刄刅刉刋刌刏刐刓刔刕刜刞刟刡刢刣別刦刧刪刬刯刱刲刴刵刼刾剄剅剆則剈剉剋剎剏剒剓剕剗剘�剙剚剛剝剟剠剢剣剤剦剨剫剬剭剮剰剱剳剴創剶剷剸剹剺剻剼剾劀劃劄劅劆劇劉劊劋劌劍劎劏劑劒劔劕劖劗劘劙劚劜劤劥劦劧劮劯劰労劵劶劷劸効劺劻劼劽勀勁勂勄勅勆勈勊勌勍勎勏勑勓勔動勗務勚勛勜勝勞勠勡勢勣勥勦勧勨勩勪勫勬勭勮勯勱勲勳勴勵勶勷勸勻勼勽匁匂匃匄匇匉匊匋匌匎�".split("");for(a=0;a!=t[132].length;++a)if(t[132][a].charCodeAt(0)!==65533){r[t[132][a]]=33792+a;e[33792+a]=t[132][a]}t[133]="����������������������������������������������������������������匑匒匓匔匘匛匜匞匟匢匤匥匧匨匩匫匬匭匯匰匱匲匳匴匵匶匷匸匼匽區卂卄卆卋卌卍卐協単卙卛卝卥卨卪卬卭卲卶卹卻卼卽卾厀厁厃厇厈厊厎厏�厐厑厒厓厔厖厗厙厛厜厞厠厡厤厧厪厫厬厭厯厰厱厲厳厴厵厷厸厹厺厼厽厾叀參叄叅叆叇収叏叐叒叓叕叚叜叝叞叡叢叧叴叺叾叿吀吂吅吇吋吔吘吙吚吜吢吤吥吪吰吳吶吷吺吽吿呁呂呄呅呇呉呌呍呎呏呑呚呝呞呟呠呡呣呥呧呩呪呫呬呭呮呯呰呴呹呺呾呿咁咃咅咇咈咉咊咍咑咓咗咘咜咞咟咠咡�".split("");for(a=0;a!=t[133].length;++a)if(t[133][a].charCodeAt(0)!==65533){r[t[133][a]]=34048+a;e[34048+a]=t[133][a]}t[134]="����������������������������������������������������������������咢咥咮咰咲咵咶咷咹咺咼咾哃哅哊哋哖哘哛哠員哢哣哤哫哬哯哰哱哴哵哶哷哸哹哻哾唀唂唃唄唅唈唊唋唌唍唎唒唓唕唖唗唘唙唚唜唝唞唟唡唥唦�唨唩唫唭唲唴唵唶唸唹唺唻唽啀啂啅啇啈啋啌啍啎問啑啒啓啔啗啘啙啚啛啝啞啟啠啢啣啨啩啫啯啰啱啲啳啴啹啺啽啿喅喆喌喍喎喐喒喓喕喖喗喚喛喞喠喡喢喣喤喥喦喨喩喪喫喬喭單喯喰喲喴営喸喺喼喿嗀嗁嗂嗃嗆嗇嗈嗊嗋嗎嗏嗐嗕嗗嗘嗙嗚嗛嗞嗠嗢嗧嗩嗭嗮嗰嗱嗴嗶嗸嗹嗺嗻嗼嗿嘂嘃嘄嘅�".split("");for(a=0;a!=t[134].length;++a)if(t[134][a].charCodeAt(0)!==65533){r[t[134][a]]=34304+a;e[34304+a]=t[134][a]}t[135]="����������������������������������������������������������������嘆嘇嘊嘋嘍嘐嘑嘒嘓嘔嘕嘖嘗嘙嘚嘜嘝嘠嘡嘢嘥嘦嘨嘩嘪嘫嘮嘯嘰嘳嘵嘷嘸嘺嘼嘽嘾噀噁噂噃噄噅噆噇噈噉噊噋噏噐噑噒噓噕噖噚噛噝噞噟噠噡�噣噥噦噧噭噮噯噰噲噳噴噵噷噸噹噺噽噾噿嚀嚁嚂嚃嚄嚇嚈嚉嚊嚋嚌嚍嚐嚑嚒嚔嚕嚖嚗嚘嚙嚚嚛嚜嚝嚞嚟嚠嚡嚢嚤嚥嚦嚧嚨嚩嚪嚫嚬嚭嚮嚰嚱嚲嚳嚴嚵嚶嚸嚹嚺嚻嚽嚾嚿囀囁囂囃囄囅囆囇囈囉囋囌囍囎囏囐囑囒囓囕囖囘囙囜団囥囦囧囨囩囪囬囮囯囲図囶囷囸囻囼圀圁圂圅圇國圌圍圎圏圐圑�".split("");for(a=0;a!=t[135].length;++a)if(t[135][a].charCodeAt(0)!==65533){r[t[135][a]]=34560+a;e[34560+a]=t[135][a]}t[136]="����������������������������������������������������������������園圓圔圕圖圗團圙圚圛圝圞圠圡圢圤圥圦圧圫圱圲圴圵圶圷圸圼圽圿坁坃坄坅坆坈坉坋坒坓坔坕坖坘坙坢坣坥坧坬坮坰坱坲坴坵坸坹坺坽坾坿垀�垁垇垈垉垊垍垎垏垐垑垔垕垖垗垘垙垚垜垝垞垟垥垨垪垬垯垰垱垳垵垶垷垹垺垻垼垽垾垿埀埁埄埅埆埇埈埉埊埌埍埐埑埓埖埗埛埜埞埡埢埣埥埦埧埨埩埪埫埬埮埰埱埲埳埵埶執埻埼埾埿堁堃堄堅堈堉堊堌堎堏堐堒堓堔堖堗堘堚堛堜堝堟堢堣堥堦堧堨堩堫堬堭堮堯報堲堳場堶堷堸堹堺堻堼堽�".split("");for(a=0;a!=t[136].length;++a)if(t[136][a].charCodeAt(0)!==65533){r[t[136][a]]=34816+a;e[34816+a]=t[136][a]}t[137]="����������������������������������������������������������������堾堿塀塁塂塃塅塆塇塈塉塊塋塎塏塐塒塓塕塖塗塙塚塛塜塝塟塠塡塢塣塤塦塧塨塩塪塭塮塯塰塱塲塳塴塵塶塷塸塹塺塻塼塽塿墂墄墆墇墈墊墋墌�墍墎墏墐墑墔墕墖増墘墛墜墝墠墡墢墣墤墥墦墧墪墫墬墭墮墯墰墱墲墳墴墵墶墷墸墹墺墻墽墾墿壀壂壃壄壆壇壈壉壊壋壌壍壎壏壐壒壓壔壖壗壘壙壚壛壜壝壞壟壠壡壢壣壥壦壧壨壩壪壭壯壱売壴壵壷壸壺壻壼壽壾壿夀夁夃夅夆夈変夊夋夌夎夐夑夒夓夗夘夛夝夞夠夡夢夣夦夨夬夰夲夳夵夶夻�".split("");for(a=0;a!=t[137].length;++a)if(t[137][a].charCodeAt(0)!==65533){r[t[137][a]]=35072+a;e[35072+a]=t[137][a]}t[138]="����������������������������������������������������������������夽夾夿奀奃奅奆奊奌奍奐奒奓奙奛奜奝奞奟奡奣奤奦奧奨奩奪奫奬奭奮奯奰奱奲奵奷奺奻奼奾奿妀妅妉妋妌妎妏妐妑妔妕妘妚妛妜妝妟妠妡妢妦�妧妬妭妰妱妳妴妵妶妷妸妺妼妽妿姀姁姂姃姄姅姇姈姉姌姍姎姏姕姖姙姛姞姟姠姡姢姤姦姧姩姪姫姭姮姯姰姱姲姳姴姵姶姷姸姺姼姽姾娀娂娊娋娍娎娏娐娒娔娕娖娗娙娚娛娝娞娡娢娤娦娧娨娪娫娬娭娮娯娰娳娵娷娸娹娺娻娽娾娿婁婂婃婄婅婇婈婋婌婍婎婏婐婑婒婓婔婖婗婘婙婛婜婝婞婟婠�".split("");for(a=0;a!=t[138].length;++a)if(t[138][a].charCodeAt(0)!==65533){r[t[138][a]]=35328+a;e[35328+a]=t[138][a]}t[139]="����������������������������������������������������������������婡婣婤婥婦婨婩婫婬婭婮婯婰婱婲婳婸婹婻婼婽婾媀媁媂媃媄媅媆媇媈媉媊媋媌媍媎媏媐媑媓媔媕媖媗媘媙媜媝媞媟媠媡媢媣媤媥媦媧媨媩媫媬�媭媮媯媰媱媴媶媷媹媺媻媼媽媿嫀嫃嫄嫅嫆嫇嫈嫊嫋嫍嫎嫏嫐嫑嫓嫕嫗嫙嫚嫛嫝嫞嫟嫢嫤嫥嫧嫨嫪嫬嫭嫮嫯嫰嫲嫳嫴嫵嫶嫷嫸嫹嫺嫻嫼嫽嫾嫿嬀嬁嬂嬃嬄嬅嬆嬇嬈嬊嬋嬌嬍嬎嬏嬐嬑嬒嬓嬔嬕嬘嬙嬚嬛嬜嬝嬞嬟嬠嬡嬢嬣嬤嬥嬦嬧嬨嬩嬪嬫嬬嬭嬮嬯嬰嬱嬳嬵嬶嬸嬹嬺嬻嬼嬽嬾嬿孁孂孃孄孅孆孇�".split("");for(a=0;a!=t[139].length;++a)if(t[139][a].charCodeAt(0)!==65533){r[t[139][a]]=35584+a;e[35584+a]=t[139][a]}t[140]="����������������������������������������������������������������孈孉孊孋孌孍孎孏孒孖孞孠孡孧孨孫孭孮孯孲孴孶孷學孹孻孼孾孿宂宆宊宍宎宐宑宒宔宖実宧宨宩宬宭宮宯宱宲宷宺宻宼寀寁寃寈寉寊寋寍寎寏�寑寔寕寖寗寘寙寚寛寜寠寢寣實寧審寪寫寬寭寯寱寲寳寴寵寶寷寽対尀専尃尅將專尋尌對導尐尒尓尗尙尛尞尟尠尡尣尦尨尩尪尫尭尮尯尰尲尳尵尶尷屃屄屆屇屌屍屒屓屔屖屗屘屚屛屜屝屟屢層屧屨屩屪屫屬屭屰屲屳屴屵屶屷屸屻屼屽屾岀岃岄岅岆岇岉岊岋岎岏岒岓岕岝岞岟岠岡岤岥岦岧岨�".split("");for(a=0;a!=t[140].length;++a)if(t[140][a].charCodeAt(0)!==65533){r[t[140][a]]=35840+a;e[35840+a]=t[140][a]}t[141]="����������������������������������������������������������������岪岮岯岰岲岴岶岹岺岻岼岾峀峂峃峅峆峇峈峉峊峌峍峎峏峐峑峓峔峕峖峗峘峚峛峜峝峞峟峠峢峣峧峩峫峬峮峯峱峲峳峴峵島峷峸峹峺峼峽峾峿崀�崁崄崅崈崉崊崋崌崍崏崐崑崒崓崕崗崘崙崚崜崝崟崠崡崢崣崥崨崪崫崬崯崰崱崲崳崵崶崷崸崹崺崻崼崿嵀嵁嵂嵃嵄嵅嵆嵈嵉嵍嵎嵏嵐嵑嵒嵓嵔嵕嵖嵗嵙嵚嵜嵞嵟嵠嵡嵢嵣嵤嵥嵦嵧嵨嵪嵭嵮嵰嵱嵲嵳嵵嵶嵷嵸嵹嵺嵻嵼嵽嵾嵿嶀嶁嶃嶄嶅嶆嶇嶈嶉嶊嶋嶌嶍嶎嶏嶐嶑嶒嶓嶔嶕嶖嶗嶘嶚嶛嶜嶞嶟嶠�".split("");for(a=0;a!=t[141].length;++a)if(t[141][a].charCodeAt(0)!==65533){r[t[141][a]]=36096+a;e[36096+a]=t[141][a]}t[142]="����������������������������������������������������������������嶡嶢嶣嶤嶥嶦嶧嶨嶩嶪嶫嶬嶭嶮嶯嶰嶱嶲嶳嶴嶵嶶嶸嶹嶺嶻嶼嶽嶾嶿巀巁巂巃巄巆巇巈巉巊巋巌巎巏巐巑巒巓巔巕巖巗巘巙巚巜巟巠巣巤巪巬巭�巰巵巶巸巹巺巻巼巿帀帄帇帉帊帋帍帎帒帓帗帞帟帠帡帢帣帤帥帨帩帪師帬帯帰帲帳帴帵帶帹帺帾帿幀幁幃幆幇幈幉幊幋幍幎幏幐幑幒幓幖幗幘幙幚幜幝幟幠幣幤幥幦幧幨幩幪幫幬幭幮幯幰幱幵幷幹幾庁庂広庅庈庉庌庍庎庒庘庛庝庡庢庣庤庨庩庪庫庬庮庯庰庱庲庴庺庻庼庽庿廀廁廂廃廄廅�".split("");for(a=0;a!=t[142].length;++a)if(t[142][a].charCodeAt(0)!==65533){r[t[142][a]]=36352+a;e[36352+a]=t[142][a]}t[143]="����������������������������������������������������������������廆廇廈廋廌廍廎廏廐廔廕廗廘廙廚廜廝廞廟廠廡廢廣廤廥廦廧廩廫廬廭廮廯廰廱廲廳廵廸廹廻廼廽弅弆弇弉弌弍弎弐弒弔弖弙弚弜弝弞弡弢弣弤�弨弫弬弮弰弲弳弴張弶強弸弻弽弾弿彁彂彃彄彅彆彇彈彉彊彋彌彍彎彏彑彔彙彚彛彜彞彟彠彣彥彧彨彫彮彯彲彴彵彶彸彺彽彾彿徃徆徍徎徏徑従徔徖徚徛徝從徟徠徢徣徤徥徦徧復徫徬徯徰徱徲徳徴徶徸徹徺徻徾徿忀忁忂忇忈忊忋忎忓忔忕忚忛応忞忟忢忣忥忦忨忩忬忯忰忲忳忴忶忷忹忺忼怇�".split("");for(a=0;a!=t[143].length;++a)if(t[143][a].charCodeAt(0)!==65533){r[t[143][a]]=36608+a;e[36608+a]=t[143][a]}t[144]="����������������������������������������������������������������怈怉怋怌怐怑怓怗怘怚怞怟怢怣怤怬怭怮怰怱怲怳怴怶怷怸怹怺怽怾恀恄恅恆恇恈恉恊恌恎恏恑恓恔恖恗恘恛恜恞恟恠恡恥恦恮恱恲恴恵恷恾悀�悁悂悅悆悇悈悊悋悎悏悐悑悓悕悗悘悙悜悞悡悢悤悥悧悩悪悮悰悳悵悶悷悹悺悽悾悿惀惁惂惃惄惇惈惉惌惍惎惏惐惒惓惔惖惗惙惛惞惡惢惣惤惥惪惱惲惵惷惸惻惼惽惾惿愂愃愄愅愇愊愋愌愐愑愒愓愔愖愗愘愙愛愜愝愞愡愢愥愨愩愪愬愭愮愯愰愱愲愳愴愵愶愷愸愹愺愻愼愽愾慀慁慂慃慄慅慆�".split("");for(a=0;a!=t[144].length;++a)if(t[144][a].charCodeAt(0)!==65533){r[t[144][a]]=36864+a;e[36864+a]=t[144][a]}t[145]="����������������������������������������������������������������慇慉態慍慏慐慒慓慔慖慗慘慙慚慛慜慞慟慠慡慣慤慥慦慩慪慫慬慭慮慯慱慲慳慴慶慸慹慺慻慼慽慾慿憀憁憂憃憄憅憆憇憈憉憊憌憍憏憐憑憒憓憕�憖憗憘憙憚憛憜憞憟憠憡憢憣憤憥憦憪憫憭憮憯憰憱憲憳憴憵憶憸憹憺憻憼憽憿懀懁懃懄懅懆懇應懌懍懎懏懐懓懕懖懗懘懙懚懛懜懝懞懟懠懡懢懣懤懥懧懨懩懪懫懬懭懮懯懰懱懲懳懴懶懷懸懹懺懻懼懽懾戀戁戂戃戄戅戇戉戓戔戙戜戝戞戠戣戦戧戨戩戫戭戯戰戱戲戵戶戸戹戺戻戼扂扄扅扆扊�".split("");for(a=0;a!=t[145].length;++a)if(t[145][a].charCodeAt(0)!==65533){r[t[145][a]]=37120+a;e[37120+a]=t[145][a]}t[146]="����������������������������������������������������������������扏扐払扖扗扙扚扜扝扞扟扠扡扢扤扥扨扱扲扴扵扷扸扺扻扽抁抂抃抅抆抇抈抋抌抍抎抏抐抔抙抜抝択抣抦抧抩抪抭抮抯抰抲抳抴抶抷抸抺抾拀拁�拃拋拏拑拕拝拞拠拡拤拪拫拰拲拵拸拹拺拻挀挃挄挅挆挊挋挌挍挏挐挒挓挔挕挗挘挙挜挦挧挩挬挭挮挰挱挳挴挵挶挷挸挻挼挾挿捀捁捄捇捈捊捑捒捓捔捖捗捘捙捚捛捜捝捠捤捥捦捨捪捫捬捯捰捲捳捴捵捸捹捼捽捾捿掁掃掄掅掆掋掍掑掓掔掕掗掙掚掛掜掝掞掟採掤掦掫掯掱掲掵掶掹掻掽掿揀�".split("");for(a=0;a!=t[146].length;++a)if(t[146][a].charCodeAt(0)!==65533){r[t[146][a]]=37376+a;e[37376+a]=t[146][a]}t[147]="����������������������������������������������������������������揁揂揃揅揇揈揊揋揌揑揓揔揕揗揘揙揚換揜揝揟揢揤揥揦揧揨揫揬揮揯揰揱揳揵揷揹揺揻揼揾搃搄搆搇搈搉搊損搎搑搒搕搖搗搘搙搚搝搟搢搣搤�搥搧搨搩搫搮搯搰搱搲搳搵搶搷搸搹搻搼搾摀摂摃摉摋摌摍摎摏摐摑摓摕摖摗摙摚摛摜摝摟摠摡摢摣摤摥摦摨摪摫摬摮摯摰摱摲摳摴摵摶摷摻摼摽摾摿撀撁撃撆撈撉撊撋撌撍撎撏撐撓撔撗撘撚撛撜撝撟撠撡撢撣撥撦撧撨撪撫撯撱撲撳撴撶撹撻撽撾撿擁擃擄擆擇擈擉擊擋擌擏擑擓擔擕擖擙據�".split("");for(a=0;a!=t[147].length;++a)if(t[147][a].charCodeAt(0)!==65533){r[t[147][a]]=37632+a;e[37632+a]=t[147][a]}t[148]="����������������������������������������������������������������擛擜擝擟擠擡擣擥擧擨擩擪擫擬擭擮擯擰擱擲擳擴擵擶擷擸擹擺擻擼擽擾擿攁攂攃攄攅攆攇攈攊攋攌攍攎攏攐攑攓攔攕攖攗攙攚攛攜攝攞攟攠攡�攢攣攤攦攧攨攩攪攬攭攰攱攲攳攷攺攼攽敀敁敂敃敄敆敇敊敋敍敎敐敒敓敔敗敘敚敜敟敠敡敤敥敧敨敩敪敭敮敯敱敳敵敶數敹敺敻敼敽敾敿斀斁斂斃斄斅斆斈斉斊斍斎斏斒斔斕斖斘斚斝斞斠斢斣斦斨斪斬斮斱斲斳斴斵斶斷斸斺斻斾斿旀旂旇旈旉旊旍旐旑旓旔旕旘旙旚旛旜旝旞旟旡旣旤旪旫�".split("");for(a=0;a!=t[148].length;++a)if(t[148][a].charCodeAt(0)!==65533){r[t[148][a]]=37888+a;e[37888+a]=t[148][a]}t[149]="����������������������������������������������������������������旲旳旴旵旸旹旻旼旽旾旿昁昄昅昇昈昉昋昍昐昑昒昖昗昘昚昛昜昞昡昢昣昤昦昩昪昫昬昮昰昲昳昷昸昹昺昻昽昿晀時晄晅晆晇晈晉晊晍晎晐晑晘�晙晛晜晝晞晠晢晣晥晧晩晪晫晬晭晱晲晳晵晸晹晻晼晽晿暀暁暃暅暆暈暉暊暋暍暎暏暐暒暓暔暕暘暙暚暛暜暞暟暠暡暢暣暤暥暦暩暪暫暬暭暯暰暱暲暳暵暶暷暸暺暻暼暽暿曀曁曂曃曄曅曆曇曈曉曊曋曌曍曎曏曐曑曒曓曔曕曖曗曘曚曞曟曠曡曢曣曤曥曧曨曪曫曬曭曮曯曱曵曶書曺曻曽朁朂會�".split("");for(a=0;a!=t[149].length;++a)if(t[149][a].charCodeAt(0)!==65533){r[t[149][a]]=38144+a;e[38144+a]=t[149][a]}t[150]="����������������������������������������������������������������朄朅朆朇朌朎朏朑朒朓朖朘朙朚朜朞朠朡朢朣朤朥朧朩朮朰朲朳朶朷朸朹朻朼朾朿杁杄杅杇杊杋杍杒杔杕杗杘杙杚杛杝杢杣杤杦杧杫杬杮東杴杶�杸杹杺杻杽枀枂枃枅枆枈枊枌枍枎枏枑枒枓枔枖枙枛枟枠枡枤枦枩枬枮枱枲枴枹枺枻枼枽枾枿柀柂柅柆柇柈柉柊柋柌柍柎柕柖柗柛柟柡柣柤柦柧柨柪柫柭柮柲柵柶柷柸柹柺査柼柾栁栂栃栄栆栍栐栒栔栕栘栙栚栛栜栞栟栠栢栣栤栥栦栧栨栫栬栭栮栯栰栱栴栵栶栺栻栿桇桋桍桏桒桖桗桘桙桚桛�".split("");for(a=0;a!=t[150].length;++a)if(t[150][a].charCodeAt(0)!==65533){r[t[150][a]]=38400+a;e[38400+a]=t[150][a]}t[151]="����������������������������������������������������������������桜桝桞桟桪桬桭桮桯桰桱桲桳桵桸桹桺桻桼桽桾桿梀梂梄梇梈梉梊梋梌梍梎梐梑梒梔梕梖梘梙梚梛梜條梞梟梠梡梣梤梥梩梪梫梬梮梱梲梴梶梷梸�梹梺梻梼梽梾梿棁棃棄棅棆棇棈棊棌棎棏棐棑棓棔棖棗棙棛棜棝棞棟棡棢棤棥棦棧棨棩棪棫棬棭棯棲棳棴棶棷棸棻棽棾棿椀椂椃椄椆椇椈椉椊椌椏椑椓椔椕椖椗椘椙椚椛検椝椞椡椢椣椥椦椧椨椩椪椫椬椮椯椱椲椳椵椶椷椸椺椻椼椾楀楁楃楄楅楆楇楈楉楊楋楌楍楎楏楐楑楒楓楕楖楘楙楛楜楟�".split("");for(a=0;a!=t[151].length;++a)if(t[151][a].charCodeAt(0)!==65533){r[t[151][a]]=38656+a;e[38656+a]=t[151][a]}t[152]="����������������������������������������������������������������楡楢楤楥楧楨楩楪楬業楯楰楲楳楴極楶楺楻楽楾楿榁榃榅榊榋榌榎榏榐榑榒榓榖榗榙榚榝榞榟榠榡榢榣榤榥榦榩榪榬榮榯榰榲榳榵榶榸榹榺榼榽�榾榿槀槂槃槄槅槆槇槈槉構槍槏槑槒槓槕槖槗様槙槚槜槝槞槡槢槣槤槥槦槧槨槩槪槫槬槮槯槰槱槳槴槵槶槷槸槹槺槻槼槾樀樁樂樃樄樅樆樇樈樉樋樌樍樎樏樐樑樒樓樔樕樖標樚樛樜樝樞樠樢樣樤樥樦樧権樫樬樭樮樰樲樳樴樶樷樸樹樺樻樼樿橀橁橂橃橅橆橈橉橊橋橌橍橎橏橑橒橓橔橕橖橗橚�".split("");for(a=0;a!=t[152].length;++a)if(t[152][a].charCodeAt(0)!==65533){r[t[152][a]]=38912+a;e[38912+a]=t[152][a];
@@ -429,13 +646,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.2  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.4  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.2';
+  var VERSION = '1.0.4';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -444,7 +661,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var LS = {
     doc: 'panel.inventory.doc.v1',
     ui: 'panel.inventory.ui.v1',
-    auth: 'panel.inventory.auth.v1'
+    auth: 'panel.inventory.auth.v1',
+    /* 백업·되돌리기 — 기기에만 두는 값(동기화 문서에 넣지 않아 스키마를 건드리지 않는다) */
+    backup: 'panel.inventory.backup.v1',
+    snapshot: 'panel.inventory.snapshot.v1',
+    notice: 'panel.inventory.notice.v1'
   };
 
   /* ---------- 초기 데이터 (엑셀 2026-10-28 ~ 2026-12-07, 14건) ---------- */
@@ -557,6 +778,30 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  /* 한글 첫소리(초성) — 'ㄷㅎ' 처럼 초성만으로도 찾을 수 있게. 한글이 아닌 글자는 그대로 둔다. */
+  var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  function chosung(s) {
+    var out = '';
+    var str = String(s === null || s === undefined ? '' : s);
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c >= 0xAC00 && c <= 0xD7A3) out += CHO[Math.floor((c - 0xAC00) / 588)];
+      else out += str.charAt(i);
+    }
+    return out.toLowerCase().replace(/\s+/g, '');
+  }
+  /* 규격 검색용 글자 — '1250x4000', '1250×4000', '1250*4000' 어느 쪽으로 써도 걸린다. */
+  function dimKey(it) {
+    if (!it) return '';
+    var w = Number(it.width) || 0, l = Number(it.length) || 0;
+    if (!w || !l) return '';
+    return w + 'x' + l + ' ' + w + '×' + l + ' ' + w + '*' + l + ' ' + w + l;
+  }
+  function searchHay(it) {
+    return norm([it.vendor, it.color, it.company, it.site, it.note, it.date, dimKey(it)].join(' '));
+  }
+  /* 마지막 1장 — 재고가 얼마 남지 않은 원판 */
+  function isLow(it) { return qtyOf(it) === 1; }
   function qtyOf(it) { var n = Number(it.qty); return isNaN(n) ? 0 : n; }
   function dimText(it) { return fmtNum(it.width) + ' × ' + fmtNum(it.length); }
   function fmtNum(n) {
@@ -611,7 +856,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     doc: null,
     ui: {
       q: '', vendors: [], colors: [], companies: [], sites: [],
-      minW: '', minL: '', onlyQty: true, includeDone: false, onlyOld: false,
+      minW: '', minL: '', onlyQty: true, includeDone: false, onlyOld: false, onlyLow: false,
       sort: 'date_desc', theme: 'auto', panelOpen: false
     },
     auth: null,
@@ -654,7 +899,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         date: parseDate(it.date) || '',
         company: it.company || '', site: it.site || '',
         vendor: it.vendor || '', color: it.color || '',
-        width: Number(it.width) || 0, length: Number(it.length) || 0, qty: Number(it.qty) || 0,
+        width: Math.max(0, Number(it.width) || 0), length: Math.max(0, Number(it.length) || 0), qty: Math.max(0, Number(it.qty) || 0),
         note: it.note || '', status: it.status === 'done' ? 'done' : 'active',
         createdAt: it.createdAt || '', updatedAt: it.updatedAt || it.createdAt || '',
         origin: it.origin || ''
@@ -851,6 +1096,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!S.ui.onlyQty) n++;
     if (S.ui.includeDone) n++;
     if (S.ui.onlyOld) n++;
+    if (S.ui.onlyLow) n++;
     return n;
   }
   function passes(it) {
@@ -859,6 +1105,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!u.includeDone && done) return false;
     if (u.onlyQty && !u.includeDone && qtyOf(it) <= 0) return false;
     if (u.onlyOld && !isOld(it)) return false;
+    if (u.onlyLow && !isLow(it)) return false;
     if (u.vendors.length && u.vendors.indexOf(it.vendor) < 0) return false;
     if (u.colors.length && u.colors.indexOf(it.color) < 0) return false;
     if (u.companies.length && u.companies.indexOf(it.company) < 0) return false;
@@ -868,8 +1115,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!isNaN(ml) && (Number(it.length) || 0) < ml) return false;
     var q = norm(u.q);
     if (q) {
-      var hay = norm([it.vendor, it.color, it.company, it.site, it.note].join(' '));
-      if (hay.indexOf(q) < 0) return false;
+      var hay = searchHay(it);
+      var hit = hay.indexOf(q) >= 0;
+      /* 초성 검색 — 'ㄷㅎ' → 대호, 'ㄷㅁㅎㅅ' → 대명화성 */
+      if (!hit && /[ㄱ-ㅎ]/.test(q)) {
+        var names = [it.vendor, it.color, it.company, it.site, it.note].join(' ');
+        hit = chosung(names).indexOf(q) >= 0;
+      }
+      if (!hit) return false;
     }
     return true;
   }
@@ -894,6 +1147,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     renderFilterPanel();
     renderList();
     updateSyncUI();
+    /* 백업 배너(파트 3) — 로드 순서 때문에 있는지 확인하고 부른다. */
+    var A = window.__PANEL;
+    if (A && typeof A.afterRender === 'function') { try { A.afterRender(); } catch (e) { } }
   }
 
   function renderStats() {
@@ -902,9 +1158,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var totalQty = total.reduce(function (a, it) { return a + qtyOf(it); }, 0);
     var sumQty = list.reduce(function (a, it) { return a + qtyOf(it); }, 0);
     var elapsed = total.reduce(function (a, it) { return a + qtyOf(it) * areaOf(it); }, 0);
+    var lowN = total.filter(isLow).length;
     var html = '<div class="sum">' +
       '<span class="p">표시 <b>' + list.length + '</b>건 · <b>' + sumQty + '</b>장</span>' +
-      '<span class="s">전체 ' + total.length + '건 · ' + totalQty + '장' + (elapsed > 0 ? ' · 약 ' + elapsed.toFixed(1) + '㎡' : '') + '</span>' +
+      '<span class="s">전체 ' + total.length + '건 · ' + totalQty + '장' + (elapsed > 0 ? ' · 약 ' + elapsed.toFixed(1) + '㎡' : '') +
+      (lowN ? ' · <b class="low-txt">마지막 1장 ' + lowN + '건</b>' : '') + '</span>' +
       '</div>' +
       '<select class="sort-sel" id="sortSel" aria-label="정렬">' +
       [['date_desc', '최신 입고순'], ['date_asc', '오래된순'], ['width_desc', '폭 큰순'], ['length_desc', '길이 큰순'], ['qty_desc', '수량 많은순'], ['vendor', '판업체명순']]
@@ -927,6 +1185,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!S.ui.onlyQty) parts.push('<button class="af-chip" data-act="toggle" data-k="onlyQty">수량 0 포함 <span>✕</span></button>');
     if (S.ui.includeDone) parts.push('<button class="af-chip" data-act="toggle" data-k="includeDone">사용 완료 포함 <span>✕</span></button>');
     if (S.ui.onlyOld) parts.push('<button class="af-chip" data-act="toggle" data-k="onlyOld">1년 경과 <span>✕</span></button>');
+    if (S.ui.onlyLow) parts.push('<button class="af-chip" data-act="toggle" data-k="onlyLow">마지막 1장 <span>✕</span></button>');
     $('#activeFilters').innerHTML = parts.join('');
     var n = activeFilterCount();
     var b = $('#filterCount');
@@ -952,6 +1211,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         }).join('') + '</div></div>';
     }
     var oldCount = S.doc.items.filter(function (it) { return it.status !== 'done' && qtyOf(it) > 0 && isOld(it); }).length;
+    var lowCount = S.doc.items.filter(function (it) { return it.status !== 'done' && isLow(it); }).length;
     p.innerHTML =
       '<div class="fp-sec"><p class="fp-title">치수로 찾기 <span>재단에 쓸 원판을 바로</span></p>' +
       '<div class="dim-row">' +
@@ -966,6 +1226,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '<label class="switch"><input type="checkbox" id="fOnlyQty"' + (S.ui.onlyQty ? ' checked' : '') + '><span>수량 있는 것만</span></label>' +
       '<label class="switch"><input type="checkbox" id="fIncludeDone"' + (S.ui.includeDone ? ' checked' : '') + '><span>사용 완료 포함</span></label>' +
       '<label class="switch"><input type="checkbox" id="fOnlyOld"' + (S.ui.onlyOld ? ' checked' : '') + '><span>1년 경과만 (' + oldCount + ')</span></label>' +
+      '<label class="switch"><input type="checkbox" id="fOnlyLow"' + (S.ui.onlyLow ? ' checked' : '') + '><span>마지막 1장만 (' + lowCount + ')</span></label>' +
       '</div></div>' +
       '<div class="fp-actions"><button class="link-btn" data-act="resetfilter">필터 초기화</button><button class="btn-done" data-act="closefilter">적용</button></div>';
 
@@ -979,12 +1240,17 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var oq = $('#fOnlyQty'); if (oq) oq.addEventListener('change', function () { S.ui.onlyQty = oq.checked; saveUI(); renderAll(); });
     var idn = $('#fIncludeDone'); if (idn) idn.addEventListener('change', function () { S.ui.includeDone = idn.checked; saveUI(); renderAll(); });
     var oo = $('#fOnlyOld'); if (oo) oo.addEventListener('change', function () { S.ui.onlyOld = oo.checked; saveUI(); renderAll(); });
+    var ol = $('#fOnlyLow'); if (ol) ol.addEventListener('change', function () { S.ui.onlyLow = ol.checked; saveUI(); renderAll(); });
   }
 
   function badgeOld(it) {
     if (!isOld(it)) return '';
     var m = monthsSince(it.date);
     return '<span class="old-badge" title="입고 후 1년 경과">1년 경과' + (m ? ' · ' + m + '개월' : '') + '</span>';
+  }
+  function badgeLow(it) {
+    if (!isLow(it) || it.status === 'done') return '';
+    return '<span class="low-badge" title="마지막 1장">마지막 1장</span>';
   }
 
   function renderList() {
@@ -1007,6 +1273,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         '<div class="l1"><span class="vendor">' + esc(it.vendor || '판업체 미지정') + '</span>' +
         '<span class="color">' + esc(it.color || '색상 미지정') + '</span>' +
         badgeOld(it) +
+        badgeLow(it) +
         '<span class="qty' + (q <= 0 ? ' zero' : '') + '">' + (q <= 0 ? '사용 완료' : q + '장') + '</span></div>' +
         '<div class="dim"><b>' + fmtNum(it.width) + '</b> × <b>' + fmtNum(it.length) + '</b> mm</div>' +
         (meta ? '<div class="meta">' + esc(meta) + '</div>' : '') +
@@ -1027,7 +1294,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         '<td class="num"><span class="qty-pill' + (q <= 0 ? ' zero' : '') + '">' + q + '</span></td>' +
         '<td>' + (it.company ? esc(it.company) : '<span class="muted">—</span>') + '</td>' +
         '<td>' + (it.site ? esc(it.site) : '<span class="muted">—</span>') + '</td>' +
-        '<td>' + badgeOld(it) + '</td>' +
+        '<td>' + badgeOld(it) + badgeLow(it) + '</td>' +
         '<td class="note-cell">' + (it.note ? esc(it.note) : '') + '</td>' +
         '</tr>';
     }).join('');
@@ -1084,12 +1351,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     commit: commit, addHistory: addHistory, findItem: findItem, filtered: filtered, counts: counts, Sync: Sync,
     activeFilterCount: activeFilterCount, renderAll: renderAll, renderStats: renderStats,
     renderActiveFilters: renderActiveFilters, renderFilterPanel: renderFilterPanel, renderList: renderList,
-    updateSyncUI: updateSyncUI, toast: toast, hideToast: hideToast, badgeOld: badgeOld, areaOf: areaOf
+    updateSyncUI: updateSyncUI, toast: toast, hideToast: hideToast, badgeOld: badgeOld, badgeLow: badgeLow, areaOf: areaOf,
+    chosung: chosung, dimKey: dimKey, searchHay: searchHay, isLow: isLow, presetKey: presetKey
   };
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.2
+   원판 재고 관리 v1.0.4
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -1098,6 +1366,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var S = P.S, $ = P.$, $$ = P.$$, esc = P.esc, uid = P.uid;
   var qtyOf = P.qtyOf, fmtNum = P.fmtNum, fmtDateKo = P.fmtDateKo, fmtStamp = P.fmtStamp;
   var colorSw = P.colorSw, isOld = P.isOld, monthsSince = P.monthsSince, num = P.num, norm = P.norm;
+  var chosung = P.chosung;
   var commit = P.commit, addHistory = P.addHistory, findItem = P.findItem;
   var toast = P.toast, renderAll = P.renderAll, todayStr = P.todayStr, parseDate = P.parseDate;
 
@@ -1264,13 +1533,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           var vendor = f.vendor.value.trim();
           var company = f.company.value.trim();
           var color = f.color.value.trim();
-          var w = num(f.width.value), l = num(f.length.value), q = Math.round(num(f.qty.value));
+          var w = num(f.width.value), l = num(f.length.value), qRaw = num(f.qty.value), q = Math.round(qRaw);
           if (!date) return toast('날짜를 확인해 주세요.');
           if (!vendor) return toast('판업체명을 입력해 주세요.');
           if (!company) return toast('업체명을 입력해 주세요.');
           if (!color) return toast('색상을 입력해 주세요.');
           if (!(w > 0) || !(l > 0)) return toast('폭과 길이를 숫자로 입력해 주세요.');
-          if (!(q > 0)) return toast('수량은 1장 이상이어야 해요.');
+          if (w > 20000 || l > 20000) return toast('폭·길이는 20,000mm 이하로 입력해 주세요.');
+          if (w !== Math.round(w) || l !== Math.round(l)) return toast('폭·길이는 1mm 단위 정수로 입력해 주세요.');
+          if (!(qRaw >= 1) || qRaw !== Math.round(qRaw)) return toast('수량은 1장 이상 정수로 입력해 주세요.');
+          if (q > 9999) return toast('수량은 9,999장 이하로 입력해 주세요.');
           var data = { date: date, vendor: vendor, color: color, company: company, site: f.site.value.trim(), width: w, length: l, qty: q, note: f.note.value.trim() };
           if (isEdit) {
             var diffs = [];
@@ -1336,6 +1608,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           e.preventDefault();
           var n = Math.round(num(qi.value));
           if (!(n > 0)) return toast('사용 수량을 입력해 주세요.');
+          if (n !== num(qi.value)) return toast('사용 수량은 정수로 입력해 주세요.');
           if (n > q) return toast('보유 수량(' + q + ')보다 많아요.');
           var memo = e.target.memo.value.trim();
           var zeroMode = (e.target.zero && e.target.zero.value === 'delete') ? 'delete' : 'keep';
@@ -1417,6 +1690,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           e.preventDefault();
           var uw = num(uW.value), ul = num(uL.value);
           if (!(uw > 0) || !(ul > 0)) return toast('사용 규격을 입력해 주세요.');
+          if (uw !== Math.round(uw) || ul !== Math.round(ul)) return toast('사용 규격은 1mm 단위 정수로 입력해 주세요.');
           if (uw > W || ul > L) return toast('원판 규격보다 클 수 없어요.');
           var lp = e.target.querySelector('[name=lpick]:checked') || e.target.querySelector('[name=lpick]');
           var mode = (e.target.mode && e.target.mode.value) === 'split' ? 'split' : 'update';
@@ -1548,23 +1822,112 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
 
   /* ---------- 전체 사용 내역 ---------- */
-  function openHistory() {
-    var hs = S.doc.history.slice(-250).reverse();
-    var html = head('사용 내역', '입고·출고·재단·수정·삭제 기록 ' + S.doc.history.length + '건') +
-      (hs.length ? '<div class="timeline">' + hs.map(function (h) {
+  var HIST = { type: 'all', range: 'all', q: '' };
+  var HIST_TYPES = [['all', '전체'], ['in', '입고'], ['out', '출고'], ['cut', '재단'], ['edit', '수정'], ['del', '삭제'], ['import', '엑셀'], ['seed', '초기']];
+  var HIST_RANGES = [['all', '전체 기간'], ['today', '오늘'], ['d7', '7일'], ['d30', '30일']];
+  var HIST_TYPE_LABEL = { all: '전체', 'in': '입고', out: '출고', cut: '재단', edit: '수정', del: '삭제', import: '엑셀', seed: '초기' };
+
+  function histTypeOf(h) {
+    if (h.type === 'seed') return 'in';
+    return h.type || 'edit';
+  }
+  function histInRange(h, range) {
+    if (range === 'all') return true;
+    var t = new Date(h.ts || 0);
+    if (isNaN(t)) return false;
+    if (range === 'today') return todayStr(t) === todayStr();
+    var days = range === 'd7' ? 7 : 30;
+    var from = new Date();
+    from.setHours(0, 0, 0, 0);
+    from.setDate(from.getDate() - (days - 1));
+    return t.getTime() >= from.getTime();
+  }
+  function histRows() {
+    var arr = S.doc.history.filter(function (h) { return histInRange(h, HIST.range); });
+    if (HIST.type !== 'all') arr = arr.filter(function (h) { return histTypeOf(h) === HIST.type; });
+    var q = norm(HIST.q);
+    if (q) {
+      var qc = chosung(HIST.q);
+      arr = arr.filter(function (h) {
         var it = h.itemId ? findItem(h.itemId) : null;
-        var spec = it ? it.vendor + ' ' + it.color + ' ' + it.width + '×' + it.length : '';
-        var detail = (h.data && h.data.detail) ? h.data.detail : '';
-        var firstLine = spec || detail;
-        var extra = (spec && detail) ? detail : '';
-        var t = '<div class="tl ' + (h.type === 'out' ? 'out' : h.type === 'cut' ? 'cut' : h.type === 'del' ? 'del' : '') + '">' +
-          '<div class="h">' + esc(h.label || TYPE_LABEL[h.type] || h.type) + '<time>' + esc(fmtStamp(h.ts)) + '</time></div>' +
-          (firstLine ? '<div class="b">' + esc(firstLine) + '</div>' : '') +
-          (extra ? '<div class="b" style="color:var(--muted)">' + esc(extra) + '</div>' : '') +
-          (h.memo ? '<div class="memo">' + esc(h.memo) + '</div>' : '') + '</div>';
-        return t;
-      }).join('') + '</div>' : '<div class="empty-mini">아직 기록이 없어요.</div>');
-    openModal(html, { wide: true });
+        var spec = it ? [it.vendor, it.color, it.company, it.site, it.width + 'x' + it.length].join(' ') : '';
+        var hay = [h.label, h.memo, (h.data && h.data.detail) || '', spec, HISTORY_TYPE_NAME(h)].join(' ');
+        if (norm(hay).indexOf(q) >= 0) return true;
+        return /[ㄱ-ㅎ]/.test(q) && chosung(hay).indexOf(qc) >= 0;
+      });
+    }
+    return arr.slice().reverse();
+  }
+  function HISTORY_TYPE_NAME(h) { return h.label || TYPE_LABEL[h.type] || HIST_TYPE_LABEL[histTypeOf(h)] || ''; }
+  function histRowHtml(h) {
+    var it = h.itemId ? findItem(h.itemId) : null;
+    var spec = it ? it.vendor + ' ' + it.color + ' ' + it.width + '×' + it.length : '';
+    var detail = (h.data && h.data.detail) ? h.data.detail : '';
+    var firstLine = spec || detail;
+    var extra = (spec && detail) ? detail : '';
+    var cls = h.type === 'out' ? 'out' : h.type === 'cut' ? 'cut' : h.type === 'in' ? 'in' : h.type === 'del' ? 'del' : '';
+    return '<div class="tl ' + cls + '"' + (it ? ' data-act="histitem" data-id="' + it.id + '" style="cursor:pointer"' : '') + '>' +
+      '<div class="h">' + esc(HISTORY_TYPE_NAME(h)) + '<time>' + esc(fmtStamp(h.ts)) + '</time></div>' +
+      (firstLine ? '<div class="b">' + esc(firstLine) + '</div>' : '') +
+      (extra ? '<div class="b" style="color:var(--muted)">' + esc(extra) + '</div>' : '') +
+      (h.memo ? '<div class="memo">' + esc(h.memo) + '</div>' : '') + '</div>';
+  }
+
+  function openHistory() {
+    HIST.type = 'all'; HIST.range = 'all'; HIST.q = '';
+    var html = head('사용 내역', '입고·출고·재단·수정·삭제 기록 ' + S.doc.history.length + '건') +
+      '<input id="histQ" class="hist-q" type="search" placeholder="판업체·현장·메모 검색 (초성 가능)" autocomplete="off" enterkeyhint="search">' +
+      '<div class="hist-ctl">' +
+      '<div class="chips" id="histRanges"></div>' +
+      '<div class="chips" id="histTypes"></div>' +
+      '</div>' +
+      '<div id="histCount" class="hint" style="margin:0 0 8px"></div>' +
+      '<div id="histBody"></div>';
+    openModal(html, {
+      wide: true,
+      after: function (m) {
+        var body = m.querySelector('#histBody');
+        var count = m.querySelector('#histCount');
+        var ranges = m.querySelector('#histRanges');
+        var types = m.querySelector('#histTypes');
+        function paint() {
+          ranges.innerHTML = HIST_RANGES.map(function (p) {
+            return '<button class="chip' + (HIST.range === p[0] ? ' on' : '') + '" data-hrange="' + p[0] + '">' + p[1] + '</button>';
+          }).join('');
+          types.innerHTML = HIST_TYPES.map(function (p) {
+            var n = p[0] === 'all' ? S.doc.history.length : S.doc.history.filter(function (h) { return histTypeOf(h) === p[0]; }).length;
+            return '<button class="chip' + (HIST.type === p[0] ? ' on' : '') + '" data-htype="' + p[0] + '">' + p[1] + ' <span class="n">' + n + '</span></button>';
+          }).join('');
+          var rows = histRows();
+          var todayOut = 0, todayIn = 0;
+          S.doc.history.forEach(function (h) {
+            if (!histInRange(h, 'today')) return;
+            if (h.type === 'out') todayOut += Number(h.qty) || 0;
+            if (h.type === 'in' || h.type === 'seed' || h.type === 'import') todayIn += Number(h.qty) || 0;
+          });
+          count.innerHTML = '오늘 입고 <b>' + todayIn + '</b>장 · 출고 <b>' + todayOut + '</b>장 · 지금 보이는 기록 <b>' + rows.length + '</b>건' +
+            (rows.length > 300 ? ' (최근 300건만 표시)' : '');
+          body.innerHTML = rows.length
+            ? '<div class="timeline">' + rows.slice(0, 300).map(histRowHtml).join('') + '</div>'
+            : '<div class="empty-mini">조건에 맞는 기록이 없어요.</div>';
+        }
+        ranges.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-hrange]'); if (!b) return;
+          HIST.range = b.getAttribute('data-hrange'); paint();
+        });
+        types.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-htype]'); if (!b) return;
+          HIST.type = b.getAttribute('data-htype'); paint();
+        });
+        var qi = m.querySelector('#histQ');
+        var t = null;
+        qi.addEventListener('input', function () {
+          clearTimeout(t);
+          t = setTimeout(function () { HIST.q = qi.value.trim(); paint(); }, 120);
+        });
+        paint();
+      }
+    });
   }
 
   /* ---------- 메뉴 ---------- */
@@ -1574,13 +1937,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '<div class="menu-list">' +
       '<button class="menu-item" data-act="auth"><span class="mi">' + (logged ? '☁️' : '🔑') + '</span><span class="mm"><b>' + (logged ? '계정 · 동기화' : '로그인') + '</b><small>' + (logged ? esc(S.auth.email || '') + ' · 실시간 동기화' : '이메일로 로그인하면 폰·PC가 함께 바뀌어요') + '</small></span></button>' +
       '<div class="menu-sep"></div>' +
-      '<button class="menu-item" data-act="export"><span class="mi">📤</span><span class="mm"><b>엑셀로 내보내기</b><small>.xlsx · 재고 9칸 형식</small></span></button>' +
+      '<button class="menu-item" data-act="export"><span class="mi">📤</span><span class="mm"><b>엑셀 · CSV로 내보내기</b><small>.xlsx · .csv · 재고 9칸 형식</small></span></button>' +
       '<button class="menu-item" data-act="import"><span class="mi">📥</span><span class="mm"><b>엑셀 불러오기</b><small>기존 재고 현황 파일을 그대로</small></span></button>' +
+      '<button class="menu-item" data-act="backup"><span class="mi">🗄️</span><span class="mm"><b>백업 · 복원</b><small>' + esc(P.backupSummary ? P.backupSummary() : 'JSON 파일로 보관 · 직전 데이터로 되돌리기') + '</small></span></button>' +
       '<button class="menu-item" data-act="history"><span class="mi">🕘</span><span class="mm"><b>사용 내역</b><small>출고·재단·수정 기록</small></span></button>' +
       '<button class="menu-item" data-act="psmanage"><span class="mi">📌</span><span class="mm"><b>자주 쓰는 값 관리</b><small>업체·판업체·색상·폭 프리셋</small></span></button>' +
       '<div class="menu-sep"></div>' +
       '<button class="menu-item" data-act="bulkold"><span class="mi">🗑️</span><span class="mm"><b>1년 경과 원판 폐기</b><small>오래된 장기 재고를 골라서 정리</small></span></button>' +
       '<button class="menu-item" data-act="reseed"><span class="mi">📦</span><span class="mm"><b>초기 데이터 14건 불러오기</b><small>2026-10-28 ~ 12-07 엑셀 내역</small></span></button>' +
+      '<div class="menu-sep"></div>' +
+      '<button class="menu-item" data-act="pwa"><span class="mi">📲</span><span class="mm"><b>홈 화면에 추가</b><small>' + (window.__PWA && window.__PWA.isStandalone() ? '앱으로 실행 중' : (window.__PWA && window.__PWA.deferred ? '지금 바로 추가할 수 있어요' : '브라우저 메뉴에서 추가하는 방법')) + '</small></span></button>' +
       '<div class="menu-sep"></div>' +
       '<button class="menu-item" data-act="theme"><span class="mi">◐</span><span class="mm"><b>테마</b><small>' + (S.ui.theme === 'auto' ? '시스템 설정' : S.ui.theme === 'light' ? '라이트' : '다크') + '</small></span></button>' +
       '<button class="menu-item" data-act="help"><span class="mi">ℹ️</span><span class="mm"><b>도움말 · 정보</b><small>v' + P.VERSION + ' · 오프라인 사용 안내</small></span></button>' +
@@ -1596,13 +1962,32 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '· <b>출고</b> — 원판을 통째로 쓸 때 (N장 차감)<br>' +
       '· <b>재단</b> — 일부만 잘라 쓸 때. 남는 자투리를 같은 항목에 반영하거나 새 원판으로 등록해요.<br>' +
       '· <b>치수 필터</b> — 폭 ≥ 1200, 길이 ≥ 2400처럼 필요한 규격 이상만 골라 볼 수 있어요.<br>' +
+      '· <b>검색</b> — 판업체·색상·업체·현장·비고에 더해 규격(1250x4000)과 초성(ㄷㅎ → 대호)으로도 찾아요.<br>' +
+      '· <b>마지막 1장</b> — 수량이 1장만 남은 원판에 배지가 붙고, 필터로 한 번에 모아 볼 수 있어요.<br>' +
       '· <b>1년 경과</b> — 입고한 지 1년이 지난 원판에 배지가 붙어요. 메뉴에서 한 번에 폐기할 수 있어요.<br>' +
-      '· <b>엑셀</b> — 기존 재고 현황 파일을 그대로 불러오고, 지금 목록을 같은 형식으로 내보내요.' +
+      '· <b>엑셀 · CSV</b> — 기존 재고 현황 파일을 그대로 불러오고, 지금 목록을 같은 형식으로 내보내요.' +
       '</div>' +
-      '<div class="sec-title">저장 · 동기화</div>' +
-      '<div class="sync-info" style="line-height:1.7">로그인하지 않아도 이 기기에 저장돼요. 로그인하면 같은 계정을 쓰는 폰·PC와 자동으로 맞춰지고, 인터넷이 끊겨도 다시 연결되면 반영돼요.</div>' +
+      '<div class="sec-title">백업 · 동기화</div>' +
+      '<div class="sync-info" style="line-height:1.7">재고·기록·자주 쓰는 값을 <b>JSON 한 파일</b>로 통째로 백업하고, 그 파일에서 되돌릴 수 있어요. 백업 없이 오래 쓰면 목록 위에 백업을 권하는 안내가 떠요. 로그인하지 않아도 이 기기에 저장되고, 로그인하면 같은 계정을 쓰는 폰·PC와 자동으로 맞춰져요.</div>' +
       '<div class="form-actions"><button class="btn primary block" data-act="close">확인</button></div>';
     openModal(html);
+  }
+
+  /* ---------- 홈 화면에 추가 (PWA 설치) ---------- */
+  function openInstall() {
+    var PWA = window.__PWA;
+    var standalone = !!(PWA && PWA.isStandalone());
+    var html = head('홈 화면에 추가', standalone ? '이미 앱으로 실행 중이에요' : '브라우저 주소창 없이 앱처럼 열기') +
+      '<div class="sync-info" style="margin-bottom:10px;line-height:1.6">홈 화면에 추가하면 주소창 없이 전체 화면으로 열리고, 인터넷이 끊겨도 마지막 화면이 열립니다.</div>' +
+      '<div data-pwa-slot>' + (PWA ? PWA.render() : '') + '</div>' +
+      '<div class="form-actions"><button class="btn" data-act="close">닫기</button></div>';
+    openModal(html);
+    if (PWA) {
+      PWA.paint();
+      /* 메뉴에서 직접 누른 것이므로 설치 창이 준비되어 있으면 바로 띄운다.
+         (사용자 클릭과 같은 동작 안에서 호출해야 브라우저가 설치 창을 허용한다) */
+      if (PWA.deferred) PWA.install();
+    }
   }
 
   /* 파트 2 노출 */
@@ -1621,6 +2006,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   P.doBulkOld = doBulkOld;
   P.openHistory = openHistory;
   P.openMenu = openMenu;
+  P.openInstall = openInstall;
   P.openHelp = openHelp;
   P.openPresetManage = openPresetManage;
   P.presetBoxHtml = presetBoxHtml;
@@ -1631,8 +2017,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.2
-   파트 3 — Supabase 동기화 · 엑셀 · 이벤트 · 시작
+   원판 재고 관리 v1.0.4
+   파트 3 — Supabase 동기화 · 엑셀/CSV · JSON 백업·복원 · 이벤트 · 시작
    ============================================================ */
 (function () {
   'use strict';
@@ -2038,13 +2424,52 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     toast('로그아웃했어요. 이 기기에는 그대로 남아 있어요.');
   }
 
-  /* ==================== 엑셀 내보내기 ==================== */
+  /* ==================== 내려받기 공통 ==================== */
+  function hhmm() {
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2);
+  }
+  function fileStamp() { return P.todayStr().replace(/-/g, '') + '_' + hhmm(); }
+  function downloadBlob(name, blob) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  /* CSV — 엑셀이 한글을 바로 읽도록 BOM 을 붙이고, 쉼표·따옴표·줄바꿈이 든 칸은 따옴표로 감싼다. */
+  function csvCell(v) {
+    var s = (v === null || v === undefined) ? '' : String(v);
+    if (/[",\r\n]/.test(s) || /^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function buildCsv(aoa) {
+    var lines = (aoa || []).map(function (row) { return (row || []).map(csvCell).join(','); });
+    return '\ufeff' + lines.join('\r\n') + '\r\n';
+  }
+  function exportAoa(list) {
+    var aoa = [['날짜', '업체명', '현장명', '판업체명', '색상', '폭', '길이', '수량', '비고']];
+    (list || []).forEach(function (it) {
+      aoa.push([it.date || '', it.company || '', it.site || '', it.vendor || '', it.color || '',
+        Number(it.width) || '', Number(it.length) || '', Number(it.qty) || 0, it.note || '']);
+    });
+    return aoa;
+  }
+
+  /* ==================== 엑셀 · CSV 내보내기 ==================== */
   function openExport() {
-    var f = P.filtered().length, all = S.doc.items.filter(function (it) { return it.status !== 'done' || true; }).length;
-    var html = P.modalHead('엑셀로 내보내기', '재고 9칸 형식(.xlsx)으로 저장해요.') +
+    var f = P.filtered().length, all = S.doc.items.length;
+    var html = P.modalHead('내보내기', '재고 9칸 형식(.xlsx · .csv)으로 저장해요.') +
+      '<p class="fp-title" style="margin:0 0 6px">범위</p>' +
       '<div class="choice" style="margin-bottom:12px">' +
       '<label><input type="radio" name="scope" value="filtered" checked><b>지금 보이는 목록</b><small>' + f + '건 (필터·검색 결과)</small></label>' +
       '<label><input type="radio" name="scope" value="all"><b>전체 목록</b><small>' + all + '건</small></label>' +
+      '</div>' +
+      '<p class="fp-title" style="margin:0 0 6px">파일 형식</p>' +
+      '<div class="choice" style="margin-bottom:12px">' +
+      '<label><input type="radio" name="fmt" value="xlsx" checked><b>엑셀 (.xlsx)</b><small>서식 있는 표 · 다시 불러오기 가능</small></label>' +
+      '<label><input type="radio" name="fmt" value="csv"><b>CSV (.csv)</b><small>다른 프로그램·문자로 보내기 좋아요</small></label>' +
       '</div>' +
       '<div class="sync-info">칸 순서: 날짜 · 업체명 · 현장명 · 판업체명 · 색상 · 폭 · 길이 · 수량 · 비고<br>이 파일을 그대로 다시 불러올 수 있어요.</div>' +
       '<div class="form-actions"><button class="btn" data-act="close">취소</button>' +
@@ -2054,14 +2479,23 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   function doExport() {
     var scopeEl = document.querySelector('input[name="scope"]:checked');
+    var fmtEl = document.querySelector('input[name="fmt"]:checked');
     var scope = scopeEl ? scopeEl.value : 'filtered';
+    var fmt = fmtEl && fmtEl.value === 'csv' ? 'csv' : 'xlsx';
     var list = (scope === 'all' ? S.doc.items.slice() : P.filtered().slice());
     list.sort(function (a, b) { return (a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : 0; });
-    var aoa = [['날짜', '업체명', '현장명', '판업체명', '색상', '폭', '길이', '수량', '비고']];
-    list.forEach(function (it) {
-      aoa.push([it.date || '', it.company || '', it.site || '', it.vendor || '', it.color || '',
-        Number(it.width) || '', Number(it.length) || '', Number(it.qty) || 0, it.note || '']);
-    });
+    var aoa = exportAoa(list);
+    if (fmt === 'csv') {
+      try {
+        var name = '원판재고_' + fileStamp() + '.csv';
+        downloadBlob(name, new Blob([buildCsv(aoa)], { type: 'text/csv;charset=utf-8' }));
+        P.closeModal();
+        P.toast(list.length + '건을 CSV로 저장했어요.');
+      } catch (e) {
+        P.toast('CSV 파일을 만들지 못했어요: ' + e.message);
+      }
+      return;
+    }
     try {
       var ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!cols'] = [{ wch: 11 }, { wch: 12 }, { wch: 24 }, { wch: 12 }, { wch: 14 }, { wch: 8 }, { wch: 8 }, { wch: 6 }, { wch: 24 }];
@@ -2069,17 +2503,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       XLSX.utils.book_append_sheet(wb, ws, '재고');
       var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
       var blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      var name = '원판재고_' + P.todayStr().replace(/-/g, '') + '_' + ('0' + new Date().getHours()).slice(-2) + ('0' + new Date().getMinutes()).slice(-2) + '.xlsx';
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      var xname = '원판재고_' + fileStamp() + '.xlsx';
+      downloadBlob(xname, blob);
       P.closeModal();
-      toast(list.length + '건을 엑셀로 저장했어요.');
+      P.toast(list.length + '건을 엑셀로 저장했어요.');
     } catch (e) {
-      toast('엑셀 파일을 만들지 못했어요: ' + e.message);
+      P.toast('엑셀 파일을 만들지 못했어요: ' + e.message);
     }
   }
 
@@ -2292,6 +2721,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!rows.length) return toast('불러올 항목이 없어요.');
     var stamp = nowIso();
     if (mode === 'replace') {
+      takeSnapshot('엑셀 덮어쓰기 전');
       S.doc.items.forEach(function (it) { S.doc.deleted[it.id] = stamp; });
       S.doc.items = [];
     }
@@ -2313,7 +2743,281 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     P._pendingImport = null;
     commit();
     P.closeModal();
-    toast(added.length + '건을 불러왔어요.');
+    toast(added.length + '건을 불러왔어요.', mode === 'replace'
+      ? { action: 'undo-snapshot', actionLabel: '되돌리기', ms: 8000 }
+      : undefined);
+  }
+
+  /* ==================== JSON 백업 · 복원 ==================== */
+  var BACKUP_APP = 'panel-inventory';
+
+  function readJson(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+  function writeJson(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* 마지막 백업 정보 — 백업을 만든 시각과 그때의 데이터 시각(그 뒤로 바뀌었는지 판단) */
+  function backupInfo() {
+    var b = readJson(LS.backup);
+    return (b && b.at) ? b : { at: '', stamp: '', items: 0, qty: 0, kind: '' };
+  }
+  function markBackup(kind) {
+    var items = S.doc.items || [];
+    return writeJson(LS.backup, {
+      at: nowIso(), stamp: P.docStamp(S.doc), items: items.length,
+      qty: items.reduce(function (a, it) { return a + P.qtyOf(it); }, 0),
+      kind: kind || 'json'
+    });
+  }
+  function backupSummary() {
+    var b = backupInfo();
+    if (!b.at) return 'JSON 파일로 보관 · 직전 데이터로 되돌리기';
+    return '마지막 백업 ' + P.fmtStamp(b.at) + ' · ' + b.items + '건';
+  }
+
+  function docCounts(doc) {
+    doc = P.normalizeDoc(doc || {});
+    var active = doc.items.filter(function (it) { return it.status !== 'done' && P.qtyOf(it) > 0; });
+    return {
+      items: doc.items.length,
+      active: active.length,
+      done: doc.items.length - active.length,
+      qty: active.reduce(function (a, it) { return a + P.qtyOf(it); }, 0),
+      history: doc.history.length,
+      presets: doc.presets.length,
+      stamp: P.docStamp(doc)
+    };
+  }
+
+  function backupPayload() {
+    return {
+      app: BACKUP_APP, kind: 'backup', v: 1,
+      exportedAt: nowIso(), appVersion: P.VERSION,
+      counts: docCounts(S.doc),
+      doc: S.doc
+    };
+  }
+
+  function doJsonBackup() {
+    try {
+      var name = '원판재고_백업_' + fileStamp() + '.json';
+      var text = JSON.stringify(backupPayload(), null, 1);
+      downloadBlob(name, new Blob([text], { type: 'application/json;charset=utf-8' }));
+      markBackup('json');
+      updateBackupBanner();
+      P.toast(name + ' 파일로 백업했어요.');
+      return name;
+    } catch (e) {
+      P.toast('백업 파일을 만들지 못했어요: ' + e.message);
+      return '';
+    }
+  }
+
+  /* ---------- 직전 데이터 자동 저장(스냅샷) ---------- */
+  function takeSnapshot(label) {
+    var ok = writeJson(LS.snapshot, { at: nowIso(), label: label || '', doc: S.doc });
+    if (!ok) P.toast('되돌리기용 임시 저장 공간이 부족해요.');
+    return ok;
+  }
+  function snapshotInfo() {
+    var s = readJson(LS.snapshot);
+    return (s && s.doc) ? s : null;
+  }
+  function mergeHistory(a, b) {
+    var map = {};
+    (a || []).concat(b || []).forEach(function (h) {
+      if (!h || !h.id) return;
+      var cur = map[h.id];
+      if (!cur || (h.ts || '') > (cur.ts || '')) map[h.id] = h;
+    });
+    return Object.keys(map).map(function (k) { return map[k]; })
+      .sort(function (x, y) { return (x.ts || '') < (y.ts || '') ? -1 : 1; })
+      .slice(-900);
+  }
+
+  /*
+   * 문서를 통째로 바꾸는 일(백업 복원·되돌리기)의 공통 처리.
+   * ① 바꾸기 전 데이터를 스냅샷에 넣어 두고(두 번 누르면 서로 토글된다)
+   * ② 지금 목록에만 있던 항목은 삭제 표시(tombstone)를 남겨 동기화 때 되살아나지 않게 한다
+   * ③ 복원한 항목의 updatedAt 을 지금으로 올려 서버의 옛 복사본보다 우선하게 한다
+   */
+  function applyDocReplace(doc, snapshotLabel) {
+    takeSnapshot(snapshotLabel);
+    var next = P.normalizeDoc(doc);
+    var stamp = nowIso();
+    var keep = {};
+    next.items.forEach(function (it) { keep[it.id] = 1; });
+    S.doc.deleted = S.doc.deleted || {};
+    S.doc.items.forEach(function (it) { if (!keep[it.id] && !S.doc.deleted[it.id]) S.doc.deleted[it.id] = stamp; });
+    var pk = {};
+    next.presets.forEach(function (p) { pk[P.presetKey(p.kind, p.value)] = 1; });
+    S.doc.presetDeleted = S.doc.presetDeleted || {};
+    (S.doc.presets || []).forEach(function (p) {
+      var k = P.presetKey(p.kind, p.value);
+      if (!pk[k] && !S.doc.presetDeleted[k]) S.doc.presetDeleted[k] = stamp;
+    });
+    Object.keys(next.deleted || {}).forEach(function (k) {
+      if (!S.doc.deleted[k] || next.deleted[k] > S.doc.deleted[k]) S.doc.deleted[k] = next.deleted[k];
+    });
+    Object.keys(next.presetDeleted || {}).forEach(function (k) {
+      if (!S.doc.presetDeleted[k] || next.presetDeleted[k] > S.doc.presetDeleted[k]) S.doc.presetDeleted[k] = next.presetDeleted[k];
+    });
+    next.items.forEach(function (it) {
+      it.updatedAt = stamp;
+      if (!it.createdAt) it.createdAt = stamp;
+    });
+    S.doc.items = next.items;
+    S.doc.presets = next.presets;
+    S.doc.history = mergeHistory(S.doc.history, next.history);
+    S.doc.meta.updatedAt = stamp;
+    return S.doc.items.length;
+  }
+
+  /* ---------- 복원 ---------- */
+  function openBackup() {
+    var info = backupInfo();
+    var snap = snapshotInfo();
+    var c = docCounts(S.doc);
+    var html = P.modalHead('백업 · 복원', '재고·사용 내역·자주 쓰는 값을 JSON 한 파일로') +
+      '<div class="sync-info" style="line-height:1.6">지금 이 기기: 재고 <b>' + c.items + '건 · ' + c.qty + '장</b> · 사용 내역 <b>' + c.history + '건</b> · 자주 쓰는 값 <b>' + c.presets + '개</b><br>' +
+      (info.at ? '마지막 백업: <b>' + P.fmtStamp(info.at) + '</b> (' + info.items + '건)' : '아직 백업한 적이 없어요.') + '</div>' +
+      '<div class="form-actions"><button class="btn primary block" data-act="jsonbackup">지금 백업 (JSON 파일)</button></div>' +
+      '<div class="form-actions"><button class="btn block" data-act="restore-pick">백업 파일에서 복원</button></div>' +
+      (snap ? '<div class="form-actions"><button class="btn block" data-act="restore-snapshot">되돌리기 — ' + esc(P.fmtStamp(snap.at)) + (snap.label ? ' · ' + esc(snap.label) : '') + '</button></div>' : '') +
+      '<p class="hint">복원하기 전에 지금 데이터를 자동으로 저장해 둡니다. 잘못 복원했으면 토스트의 <b>되돌리기</b>나 이 창의 되돌리기로 바로 돌아갈 수 있어요.</p>' +
+      '<div class="form-actions"><button class="btn block" data-act="close">닫기</button></div>';
+    P.openModal(html);
+  }
+
+  function openRestorePicker() {
+    var inp = P.$('#jsonInput');
+    inp.value = '';
+    inp.click();
+  }
+
+  async function handleBackupFile(file) {
+    if (!file) return;
+    if (!/\.json$/i.test(file.name)) { P.toast('JSON 백업 파일(.json)을 골라 주세요.'); return; }
+    var text;
+    try { text = await file.text(); } catch (e) { P.toast('파일을 읽지 못했어요.'); return; }
+    var payload;
+    try { payload = JSON.parse(text); } catch (e) { P.toast('JSON 파일을 읽지 못했어요: ' + e.message); return; }
+    var src = payload && payload.doc ? payload.doc : payload;
+    if (!src || typeof src !== 'object' || !Array.isArray(src.items)) {
+      P.toast('이 앱의 백업 파일이 아니에요 (재고 목록이 없어요).');
+      return;
+    }
+    showRestorePreview(payload, file.name);
+  }
+
+  function showRestorePreview(payload, fileName) {
+    var src = payload && payload.doc ? payload.doc : payload;
+    var next = P.normalizeDoc(src || {});
+    var c = docCounts(next);
+    var cur = docCounts(S.doc);
+    var at = (payload && payload.exportedAt) || c.stamp;
+    var ids = {};
+    next.items.forEach(function (it) { ids[it.id] = 1; });
+    var missing = S.doc.items.filter(function (it) { return !ids[it.id]; }).length;
+    var newer = (c.stamp || '') > (cur.stamp || '');
+    var html = P.modalHead('백업에서 복원', fileName) +
+      '<div class="prev-sum">' +
+      '<div>백업 시각 <b>' + esc(P.fmtStamp(at)) + '</b></div>' +
+      '<div>재고 <b>' + c.items + '</b>건</div>' +
+      '<div>수량 <b>' + c.qty + '</b>장</div>' +
+      '<div>사용 내역 <b>' + c.history + '</b>건</div>' +
+      '</div>' +
+      '<div class="sync-info">지금 이 기기: 재고 <b>' + cur.items + '건 · ' + cur.qty + '장</b> · 사용 내역 <b>' + cur.history + '건</b><br>' +
+      (newer ? '이 백업이 지금 데이터보다 최신이에요.' : '지금 데이터가 백업보다 최신이에요. 되돌리면 그 뒤에 바꾼 내용이 사라져요.') + '</div>' +
+      '<p class="fp-title" style="margin:12px 0 6px">가져오는 방법</p>' +
+      '<div class="choice" style="margin-bottom:12px">' +
+      '<label><input type="radio" name="rmode" value="replace" checked><b>백업 상태로 되돌리기</b><small>지금 목록 ' + cur.items + '건 중 백업에 없는 ' + missing + '건은 삭제 표시</small></label>' +
+      '<label><input type="radio" name="rmode" value="merge"><b>백업 내용만 더하기</b><small>양쪽을 id로 합쳐 최신 것 유지</small></label>' +
+      '</div>' +
+      '<p class="hint">복원 전 데이터는 기기에 자동 저장돼요. 잘못 복원하면 바로 되돌릴 수 있어요.</p>' +
+      '<div class="form-actions"><button class="btn" data-act="close">취소</button>' +
+      '<button class="btn primary" data-act="dorestore">복원</button></div>';
+    P.openModal(html);
+    P._pendingRestore = { payload: payload, fileName: fileName };
+  }
+
+  function applyRestore() {
+    var pend = P._pendingRestore;
+    if (!pend) return;
+    var modeEl = document.querySelector('input[name="rmode"]:checked');
+    var mode = modeEl && modeEl.value === 'merge' ? 'merge' : 'replace';
+    var src = pend.payload && pend.payload.doc ? pend.payload.doc : pend.payload;
+    var n;
+    if (mode === 'merge') {
+      takeSnapshot('복원 전');
+      var add = P.normalizeDoc(src);
+      var stamp = nowIso();
+      S.doc.deleted = S.doc.deleted || {};
+      S.doc.presetDeleted = S.doc.presetDeleted || {};
+      /* 명시적으로 복원한 파일의 항목은 그사이 삭제표시가 있어도 다시 살린다. */
+      add.items.forEach(function (it) {
+        delete S.doc.deleted[it.id];
+        it.updatedAt = stamp;
+        if (!it.createdAt) it.createdAt = stamp;
+      });
+      add.presets.forEach(function (p) { delete S.doc.presetDeleted[P.presetKey(p.kind, p.value)]; });
+      S.doc = P.mergeDocs(S.doc, add);
+      S.doc.meta.updatedAt = nowIso();
+      n = S.doc.items.length;
+    } else {
+      n = applyDocReplace(src, '복원 전');
+    }
+    P._pendingRestore = null;
+    commit();
+    P.closeModal();
+    P.toast('백업에서 복원했어요. 재고 ' + n + '건.', { action: 'undo-snapshot', actionLabel: '되돌리기', ms: 8000 });
+  }
+
+  /* 스냅샷과 지금 데이터를 맞바꾼다 — 같은 버튼으로 한 번 더 되돌릴 수 있다. */
+  function restoreSnapshot() {
+    var s = snapshotInfo();
+    if (!s) return P.toast('되돌릴 데이터가 없어요.');
+    var n = applyDocReplace(s.doc, '되돌리기 전');
+    commit();
+    P.closeModal();
+    P.toast('되돌렸어요 — ' + P.fmtStamp(s.at) + (s.label ? ' ' + s.label : '') + ' 상태. 재고 ' + n + '건.', { action: 'undo-snapshot', actionLabel: '한 번 더', ms: 8000 });
+  }
+
+  /* ---------- 미백업 권유 배너 ---------- */
+  function snoozeBackup(days) {
+    var until = new Date(Date.now() + (days || 3) * 86400000).toISOString();
+    writeJson(LS.notice, { snoozeUntil: until });
+    updateBackupBanner();
+    P.toast('백업 안내를 ' + (days || 3) + '일 뒤에 다시 보여 드릴게요.');
+  }
+
+  function updateBackupBanner() {
+    var el = P.$('#backupBanner');
+    if (!el) return;
+    var items = (S.doc && S.doc.items) ? S.doc.items.length : 0;
+    if (!items) { el.hidden = true; return; }
+    var notice = readJson(LS.notice) || {};
+    if (notice.snoozeUntil && notice.snoozeUntil > nowIso()) { el.hidden = true; return; }
+    var info = backupInfo();
+    var stamp = P.docStamp(S.doc);
+    var changed = !info.at || (!!info.stamp && stamp > info.stamp);
+    if (!changed) { el.hidden = true; return; }
+    /* 오늘 이미 백업했다면 그날은 조용히 — 다음에 바뀐 뒤에 다시 권한다. */
+    if (info.at && (Date.now() - new Date(info.at).getTime()) < 24 * 3600 * 1000) { el.hidden = true; return; }
+    var text = info.at
+      ? '<span class="bb-t">마지막 백업 <b>' + esc(P.fmtStamp(info.at)) + '</b> · 그 뒤로 바뀐 내용이 있어요.</span>'
+      : '<span class="bb-t">아직 백업한 적이 없어요 — 재고 <b>' + items + '건</b>을 파일로 저장해 두세요. 폰을 바꾸면 이 기록이 사라져요.</span>';
+    el.innerHTML = text +
+      '<span class="bb-acts"><button class="btn primary" data-act="jsonbackup">지금 백업</button>' +
+      '<button class="btn" data-act="backup">복원</button>' +
+      '<button class="bb-x" data-act="snooze-backup">3일 뒤</button></span>';
+    el.hidden = false;
   }
 
   /* ==================== 테마 ==================== */
@@ -2452,10 +3156,19 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       case 'doexport': doExport(); break;
       case 'import': openImportPicker(); break;
       case 'doimport': doImport(); break;
+      case 'backup': openBackup(); break;
+      case 'jsonbackup': doJsonBackup(); break;
+      case 'restore-pick': openRestorePicker(); break;
+      case 'dorestore': applyRestore(); break;
+      case 'restore-snapshot': restoreSnapshot(); break;
+      case 'undo-snapshot': restoreSnapshot(); break;
+      case 'snooze-backup': snoozeBackup(3); break;
+      case 'histitem': P.closeModal(); P.openDetail(id); break;
       case 'history': P.openHistory(); break;
       case 'psmanage': case 'psfill': case 'pssave': case 'pstoggle': case 'psadd': case 'psdel': presetAct(act, a); break;
       case 'bulkold': P.openBulkOld(); break;
       case 'reseed': reseed(); break;
+      case 'pwa': P.openInstall(); break;
       case 'theme': cycleTheme(); break;
       case 'help': P.openHelp(); break;
       case 'auth': openAuth(); break;
@@ -2518,6 +3231,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     $('#btnTheme').addEventListener('click', cycleTheme);
     $('#btnSync').addEventListener('click', openAuth);
     $('#fileInput').addEventListener('change', function (e) { handleFile(e.target.files && e.target.files[0]); });
+    $('#jsonInput').addEventListener('change', function (e) { handleBackupFile(e.target.files && e.target.files[0]); });
     var tb = $('#topbar');
     window.addEventListener('scroll', function () {
       tb.classList.toggle('stuck', window.scrollY > 4);
@@ -2559,11 +3273,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         bootSync();
       }
     }
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () { });
-      });
-    }
+    /* 서비스 워커는 <head>의 __PWA 모듈이 ./sw.js를 scope './'로 등록한다. */
     /* 테스트/디버그용 */
     window.__PANEL_READY = true;
   }
@@ -2574,6 +3284,21 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   P.openAuth = openAuth;
   P.openExport = openExport;
   P.doExport = doExport;
+  P.buildCsv = buildCsv;
+  P.downloadBlob = downloadBlob;
+  P.docCounts = docCounts;
+  P.backupInfo = backupInfo;
+  P.backupSummary = backupSummary;
+  P.doJsonBackup = doJsonBackup;
+  P.openBackup = openBackup;
+  P.handleBackupFile = handleBackupFile;
+  P.showRestorePreview = showRestorePreview;
+  P.applyRestore = applyRestore;
+  P.restoreSnapshot = restoreSnapshot;
+  P.snapshot = takeSnapshot;
+  P.snapshotInfo = snapshotInfo;
+  P.updateBackupBanner = updateBackupBanner;
+  P.afterRender = updateBackupBanner;
   P.handleFile = handleFile;
   P.showImportPreview = showImportPreview;
   P.doImport = doImport;

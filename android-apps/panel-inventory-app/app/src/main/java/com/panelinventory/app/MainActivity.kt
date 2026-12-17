@@ -55,13 +55,13 @@ import java.io.IOException
 import java.util.Locale
 
 /**
- * 복합판넬 원판 재고 관리 웹앱(v1.0.2)을 앱 안의 WebView 로 띄우는 화면.
+ * 복합판넬 원판 재고 관리 웹앱(v1.0.4)을 앱 안의 WebView 로 띄우는 화면.
  *
  * - 페이지는 `assets/www/index.html` 에 **웹 버전과 같은 파일**이 들어 있고,
  *   `https://appassets.androidplatform.net/` 로 가로채서 연다. https 출처라서
  *   localStorage·fetch(Supabase)·Blob 이 PC 브라우저와 똑같이 동작한다.
  * - 페이지는 한 글자도 고치지 않는다. 안드로이드에만 필요한 세 가지를 주입 스크립트로 붙인다.
- *   1) 엑셀 내보내기 → 앱 다리(`PanelInventoryAndroid.saveXlsx`)로 파일 저장·공유
+ *   1) 내려받기(엑셀·CSV·JSON 백업) → 앱 다리(`PanelInventoryAndroid.saveXlsx`)로 파일 저장·공유
  *   2) 뒤로가기 → 열린 모달 먼저 닫기
  *   3) 하단 안전영역(`--safe-b`) → 앱이 계산한 값으로 고정
  */
@@ -342,25 +342,25 @@ class MainActivity : ComponentActivity() {
     inner class Bridge {
 
         /**
-         * 페이지가 만든 엑셀을 다운로드 폴더에 저장한다.
+         * 페이지가 만든 파일(엑셀·CSV·JSON 백업)을 다운로드 폴더에 저장한다.
          * 저장한 뒤 "공유" / "확인" 을 고르게 해서 카톡·메일로 바로 보낼 수 있게 한다.
          */
         @JavascriptInterface
         fun saveXlsx(name: String?, base64: String?) {
             if (base64.isNullOrEmpty()) {
-                toast("저장할 엑셀 내용이 없어요")
+                toast("저장할 파일 내용이 없어요")
                 return
             }
             val safeName = ExportFile.safeName(name)
             val bytes = try {
                 ExportFile.decodeBase64(base64)
             } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "엑셀 내용을 읽지 못했어요", e)
-                toast("엑셀 내용을 읽지 못했어요")
+                Log.w(TAG, "파일 내용을 읽지 못했어요", e)
+                toast("파일 내용을 읽지 못했어요")
                 return
             }
             if (bytes.isEmpty()) {
-                toast("저장할 엑셀 내용이 없어요")
+                toast("저장할 파일 내용이 없어요")
                 return
             }
             // 권한 요청·저장은 화면 스레드에서 시작한다(JS 다리는 WebView 스레드에서 불린다).

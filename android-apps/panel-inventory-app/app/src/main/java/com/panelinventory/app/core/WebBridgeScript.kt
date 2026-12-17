@@ -20,7 +20,7 @@ object WebBridgeScript {
      * 페이지는 `URL.createObjectURL(blob)` 로 만든 주소를 단 `<a download="....xlsx">` 를
      * 프로그램으로 누른다. WebView 는 이 내려받기를 처리하지 못하므로, 그 누름만 가로채
      * blob 을 읽어 base64 로 [BRIDGE_NAME].saveXlsx(name, base64) 로 넘긴다.
-     * 엑셀이 아닌 내려받기는 원래 동작을 그대로 둔다.
+     * 엑셀·CSV·JSON 백업(.json)이 아닌 내려받기는 원래 동작을 그대로 둔다.
      */
     val EXPORT_HOOK: String = """
 (function () {
@@ -34,7 +34,7 @@ object WebBridgeScript {
   proto.click = function () {
     try {
       var name = this.download, href = this.href;
-      if (name && /\.(xlsx|xls|csv)${'$'}/i.test(name) && href && href.indexOf('blob:') === 0) {
+      if (name && /\.(xlsx|xls|csv|json)${'$'}/i.test(name) && href && href.indexOf('blob:') === 0) {
         fetch(href).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
           var bytes = new Uint8Array(buf), bin = '', i = 0, chunk = 0x8000;
           for (; i < bytes.length; i += chunk) {
@@ -42,7 +42,7 @@ object WebBridgeScript {
           }
           bridge.saveXlsx(name, btoa(bin));
         }).catch(function (e) {
-          try { bridge.toast('엑셀 파일을 앱으로 넘기지 못했어요: ' + e); } catch (_) {}
+          try { bridge.toast('파일을 앱으로 넘기지 못했어요: ' + e); } catch (_) {}
         });
         return;
       }

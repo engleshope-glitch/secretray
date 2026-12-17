@@ -4,10 +4,10 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 
 /**
- * 엑셀(.xlsx) 파일을 다운로드 폴더에 저장할 때 쓰는 순수 계산들.
+ * 내려받은 파일(.xlsx · .csv · .json 백업)을 다운로드 폴더에 저장할 때 쓰는 순수 계산들.
  *
  * 안드로이드 WebView 에서는 페이지의 `a[download]` + `Blob` 내려받기가 동작하지 않는다.
- * 그래서 페이지가 만든 엑셀 바이트를 JS 다리에서 base64 로 받아 여기서 파일로 되돌린다.
+ * 그래서 페이지가 만든 파일 바이트를 JS 다리에서 base64 로 받아 여기서 파일로 되돌린다.
  * 이 파일은 기기·프레임워크 없이 단위 테스트로만 검증한다.
  */
 object ExportFile {
@@ -16,13 +16,17 @@ object ExportFile {
     const val XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     const val XLS_MIME = "application/vnd.ms-excel"
     const val CSV_MIME = "text/csv"
+    const val JSON_MIME = "application/json"
 
     const val FALLBACK_NAME = "원판재고.xlsx"
 
     /** 파일 이름에 쓸 수 없는 글자(경로 구분자·윈도/안드로이드 예약 문자). */
     private val ILLEGAL = Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]")
 
-    /** 이름 뒤에 붙는 확장자 — 이 앱이 저장하는 것은 엑셀과 csv 뿐이다. */
+    /** 이름 뒤에 붙는 확장자 — 이 앱이 저장하는 것은 엑셀·csv·JSON 백업 뿐이다. */
+    private val FILE_EXT = Regex("\\.(xlsx|xls|csv|json)$", RegexOption.IGNORE_CASE)
+
+    /** 표 형식(엑셀·csv) 내려받기인지 확인할 때 쓰는 확장자. */
     private val SPREADSHEET_EXT = Regex("\\.(xlsx|xls|csv)$", RegexOption.IGNORE_CASE)
 
     /**
@@ -38,7 +42,7 @@ object ExportFile {
             .trim()
         var name = ILLEGAL.replace(base, "_").trim().trim('.')
         if (name.isEmpty()) return fallback
-        if (!SPREADSHEET_EXT.containsMatchIn(name)) {
+        if (!FILE_EXT.containsMatchIn(name)) {
             // 확장자가 아예 없거나 다른 확장자면 엑셀로 저장한다.
             name = name.substringBeforeLast('.', name) + ".xlsx"
         }
@@ -61,11 +65,15 @@ object ExportFile {
         "xlsx" -> XLSX_MIME
         "xls" -> XLS_MIME
         "csv" -> CSV_MIME
+        "json" -> JSON_MIME
         else -> XLSX_MIME
     }
 
-    /** 이름이 엑셀/CSV 인지 — 다운로드 폴더에 넣어도 되는 파일인지 확인할 때 쓴다. */
+    /** 이름이 엑셀/CSV 인지 — 표 형식 내려받기인지 확인할 때 쓴다. */
     fun isSpreadsheet(name: String): Boolean = SPREADSHEET_EXT.containsMatchIn(name)
+
+    /** 이 앱이 저장하는 파일(엑셀·csv·JSON 백업)인지. */
+    fun isSupportedFile(name: String): Boolean = FILE_EXT.containsMatchIn(name)
 
     /** base64 를 UTF-8 문자열로. (테스트·로그용) */
     fun decodeBase64Text(base64: String): String = String(decodeBase64(base64), StandardCharsets.UTF_8)

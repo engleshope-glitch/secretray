@@ -27,6 +27,16 @@ class FilePickerMimesTest {
     }
 
     @Test
+    fun `json 백업 파일도 문서 선택기에서 보이게 한다`() {
+        val mimes = FilePickerMimes.mimeTypes(arrayOf(".json", "application/json"))
+        assertTrue(mimes.contains("application/json"))
+        assertTrue(mimes.contains("text/json"))
+        // 기기가 json 을 octet-stream 으로 알려도 목록에서 사라지지 않게.
+        assertTrue(mimes.contains("application/octet-stream"))
+        assertTrue(!mimes.contains(xlsx))
+    }
+
+    @Test
     fun `accept 가 없으면 모든 파일을 연다`() {
         assertArrayEquals(arrayOf("*/*"), FilePickerMimes.mimeTypes(null))
         assertArrayEquals(arrayOf("*/*"), FilePickerMimes.mimeTypes(emptyArray()))

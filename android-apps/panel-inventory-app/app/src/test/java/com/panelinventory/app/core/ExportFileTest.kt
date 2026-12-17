@@ -41,10 +41,12 @@ class ExportFileTest {
     }
 
     @Test
-    fun `xls·csv 이름은 그대로 둔다`() {
+    fun `xls·csv·json 이름은 그대로 둔다`() {
         assertEquals("sheet.xls", ExportFile.safeName("sheet.xls"))
         assertEquals("list.csv", ExportFile.safeName("list.csv"))
         assertEquals("LIST.CSV", ExportFile.safeName("LIST.CSV"))
+        assertEquals("원판재고_백업_20261217_1010.json", ExportFile.safeName("원판재고_백업_20261217_1010.json"))
+        assertEquals("BACKUP.JSON", ExportFile.safeName("BACKUP.JSON"))
     }
 
     @Test
@@ -75,8 +77,18 @@ class ExportFileTest {
         assertEquals(ExportFile.XLSX_MIME, ExportFile.mimeOf("원판재고_20261208.xlsx"))
         assertEquals(ExportFile.XLS_MIME, ExportFile.mimeOf("old.xls"))
         assertEquals(ExportFile.CSV_MIME, ExportFile.mimeOf("list.csv"))
-        // 모르는 이름이면 엑셀 기본값(이 앱이 저장하는 것은 엑셀과 csv 뿐).
+        assertEquals(ExportFile.JSON_MIME, ExportFile.mimeOf("원판재고_백업_20261217.json"))
+        // 모르는 이름이면 엑셀 기본값(이 앱이 저장하는 기본은 엑셀).
         assertEquals(ExportFile.XLSX_MIME, ExportFile.mimeOf("파일"))
+    }
+
+    @Test
+    fun `저장하는 파일인지 구분한다`() {
+        assertTrue(ExportFile.isSupportedFile("a.xlsx"))
+        assertTrue(ExportFile.isSupportedFile("a.CSV"))
+        assertTrue(ExportFile.isSupportedFile("백업.json"))
+        assertFalse(ExportFile.isSupportedFile("a.pdf"))
+        assertFalse(ExportFile.isSupportedFile("a"))
     }
 
     @Test
@@ -85,6 +97,7 @@ class ExportFileTest {
         assertTrue(ExportFile.isSpreadsheet("a.XLS"))
         assertTrue(ExportFile.isSpreadsheet("a.csv"))
         assertFalse(ExportFile.isSpreadsheet("a.pdf"))
+        assertFalse(ExportFile.isSpreadsheet("백업.json"))
         assertFalse(ExportFile.isSpreadsheet("a"))
     }
 

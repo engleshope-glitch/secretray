@@ -66,7 +66,7 @@ STUB = """
 window.__saves = [];
 window.__toasts = [];
 window.PanelInventoryAndroid = {
-  version: function () { return '1.0.1'; },
+  version: function () { return '1.1.0'; },
   toast: function (m) { window.__toasts.push(String(m)); },
   saveXlsx: function (name, b64) { window.__saves.push({ name: String(name), b64: String(b64) }); }
 };
@@ -371,6 +371,266 @@ def main() -> int:
         check('두 번 실패하면 다시 로그인 안내가 나온다', '로그인이 만료됐어요' in (st['err'] or ''), st['err'])
         check('갱신은 한 번만 시도한다(무한 재시도 없음)', len(refresh_calls) == 1, f'{len(refresh_calls)}회')
         page.unroute(SB + '/**', refresh_fail_handler)
+
+        # ---------- 10. v1.0.4 — 검색(초성·규격) · 마지막 1장 · CSV · JSON 백업/복원 · 입력 검증 ----------
+        # 앞선 검사로 바뀐 데이터를 버리고 초기 14건 상태에서 새 기능을 확인한다.
+        page.evaluate("localStorage.clear()")
+        page.reload(wait_until='load')
+        page.wait_for_function('window.__PANEL_READY === true', timeout=15000)
+        page.wait_for_selector('#list article.card', timeout=10000)
+        # 새로고침하면 페이지가 다시 그려져 주입 스크립트가 사라진다 — 앱처럼 다시 넣는다.
+        page.evaluate(export_hook)
+
+        def card_count():
+            return page.eval_on_selector_all('#list article.card', 'els => els.length')
+
+        def doc_now():
+            return page.evaluate("JSON.parse(localStorage.getItem('panel.inventory.doc.v1'))")
+
+        def search(q):
+            page.fill('#q', q)
+            page.wait_for_timeout(320)
+
+        base_doc = doc_now()
+        n_dm = sum(1 for it in base_doc['items'] if it['vendor'] == '대명화성')
+        search('ㄷㅁㅎㅅ')
+        check('초성 검색(ㄷㅁㅎㅅ)으로 대명화성 원판을 찾는다', card_count() == n_dm, f'{card_count()} / {n_dm}건')
+
+        n_dim = sum(1 for it in base_doc['items'] if it['width'] == 1250 and it['length'] == 4000)
+        search('1250x4000')
+        check('규격 검색(1250x4000)으로 맞는 원판만 보인다', card_count() == n_dim, f'{card_count()} / {n_dim}건')
+        search('1250*4000')
+        check('규격을 *(곱하기)로 써도 찾는다', card_count() == n_dim, f'{card_count()}건')
+
+        search('')
+        check('검색을 지우면 전체 목록으로 돌아온다', card_count() == len(base_doc['items']), f'{card_count()}건')
+
+        # 마지막 1장(재고 부족) 배지·필터
+        n_low = sum(1 for it in base_doc['items'] if it['status'] != 'done' and it['qty'] == 1)
+        badges = page.eval_on_selector_all('#list .list-cards .low-badge', 'els => els.length')
+        check('마지막 1장 배지가 1장 남은 원판 수와 같다', badges == n_low, f'{badges} / {n_low}건')
+        page.click('#btnFilter')
+        page.wait_for_selector('#fOnlyLow')
+        page.evaluate("(() => { const c = document.getElementById('fOnlyLow'); c.checked = true; c.dispatchEvent(new Event('change')); })()")
+        page.wait_for_timeout(200)
+        check('마지막 1장 필터가 그 원판만 보여 준다', card_count() == n_low, f'{card_count()} / {n_low}건')
+        page.evaluate("__PANEL.S.ui.onlyLow = false; __PANEL.S.ui.panelOpen = false; __PANEL.renderAll();")
+        page.wait_for_timeout(150)
+        check('요약줄에 마지막 1장 건수가 나온다', ('마지막 1장 ' + str(n_low) + '건') in page.inner_text('#stats'),
+              page.inner_text('#stats').replace('\n', ' ')[:90])
+
+        # CSV 내보내기
+        page.click('#btnMenu')
+        page.wait_for_selector('[data-act="export"]')
+        page.click('[data-act="export"]')
+        page.wait_for_selector('#modal .choice label')
+        page.locator('#modal .choice label').nth(1).click()   # 전체 목록
+        page.locator('#modal .choice label').nth(3).click()   # CSV
+        page.click('[data-act="doexport"]')
+        page.wait_for_function('window.__saves.length === 1', timeout=10000)
+        saved = page.evaluate('window.__saves[0]')
+        cname = saved['name']
+        check('CSV 파일 이름이 원판재고_YYYYMMDD_HHmm.csv 형식',
+              re.fullmatch(r'원판재고_\d{8}_\d{4}\.csv', cname) is not None, cname)
+        csv_text = base64.b64decode(saved['b64']).decode('utf-8')
+        lines = [l for l in csv_text.lstrip('\ufeff').split('\r\n') if l]
+        check('CSV 맨 앞에 BOM 이 붙는다', csv_text.startswith('\ufeff'))
+        check('CSV 머리글이 9칸과 같다',
+              lines[0].split(',') == ['날짜', '업체명', '현장명', '판업체명', '색상', '폭', '길이', '수량', '비고'], lines[0])
+        check('CSV 행 수가 전체 건수와 같다', len(lines) - 1 == len(base_doc['items']), f'{len(lines) - 1}건')
+        csv_escape = page.evaluate("__PANEL.buildCsv([['a,b', 'c\"d', '줄\\n바꿈']])")
+        check('CSV는 쉼표·따옴표·줄바꿈을 따옴표로 감싼다',
+              '"a,b"' in csv_escape and '"c""d"' in csv_escape and '"줄\n바꿈"' in csv_escape, csv_escape[:60])
+
+        # JSON 백업 — 배너 → 메뉴 → 백업 파일
+        banner_hidden = page.evaluate("document.getElementById('backupBanner').hidden")
+        btext = '' if banner_hidden else page.inner_text('#backupBanner')
+        check('백업한 적이 없으면 목록 위에 백업 권유 배너가 뜬다',
+              banner_hidden is False and '백업한 적이 없어요' in btext, btext.replace('\n', ' ')[:70])
+
+        page.click('#btnMenu')
+        page.wait_for_selector('[data-act="backup"]')
+        check('메뉴에 백업·복원 항목이 있다', '백업 · 복원' in page.inner_text('#modal'))
+        page.click('#modal [data-act="backup"]')
+        page.wait_for_selector('#modal [data-act="jsonbackup"]')
+        page.click('#modal [data-act="jsonbackup"]')
+        page.wait_for_function('window.__saves.length === 2', timeout=10000)
+        saved = page.evaluate('window.__saves[1]')
+        jname = saved['name']
+        check('JSON 백업 이름이 원판재고_백업_YYYYMMDD_HHmm.json 형식',
+              re.fullmatch(r'원판재고_백업_\d{8}_\d{4}\.json', jname) is not None, jname)
+        payload = json.loads(base64.b64decode(saved['b64']).decode('utf-8'))
+        check('백업 파일에 앱 표시·건수·문서가 들어 있다',
+              payload.get('app') == 'panel-inventory' and payload['counts']['items'] == len(base_doc['items'])
+              and len(payload['doc']['items']) == len(base_doc['items']),
+              f"app={payload.get('app')} items={payload['counts']['items']} doc={len(payload['doc']['items'])}")
+        check('백업 파일이 원래 문서의 id 를 그대로 담는다',
+              payload['doc']['items'][0]['id'] == base_doc['items'][0]['id'], payload['doc']['items'][0]['id'])
+        page.click('#modal [data-act="close"]')
+        check('백업한 직후에는 배너가 사라진다',
+              page.evaluate("document.getElementById('backupBanner').hidden") is True)
+
+        # 복원 — 백업 파일 미리보기 → 되돌리기 → 합치기
+        backup_file = out_dir / '복원-테스트.json'
+        small_doc = {
+            'v': 1,
+            'items': [
+                {'id': 'bk-1', 'date': '2026-12-01', 'company': '복원상사', 'site': '', 'vendor': '복원판넬',
+                 'color': '블랙', 'width': 1200, 'length': 2400, 'qty': 3, 'note': '',
+                 'status': 'active', 'createdAt': '2026-12-01T00:00:00.000Z', 'updatedAt': '2026-12-01T00:00:00.000Z'},
+                {'id': 'bk-2', 'date': '2026-12-01', 'company': '복원상사', 'site': '복원현장', 'vendor': '복원판넬',
+                 'color': '실버', 'width': 1000, 'length': 2000, 'qty': 1, 'note': '',
+                 'status': 'active', 'createdAt': '2026-12-01T00:00:00.000Z', 'updatedAt': '2026-12-01T00:00:00.000Z'},
+            ],
+            'history': [{'id': 'bh-1', 'ts': '2026-12-01T00:00:00.000Z', 'type': 'in', 'itemId': 'bk-1',
+                         'label': '입고', 'qty': 3, 'memo': '', 'data': None}],
+            'deleted': {}, 'presets': [], 'presetDeleted': {},
+            'meta': {'updatedAt': '2026-12-01T00:00:00.000Z'},
+        }
+        backup_file.write_text(json.dumps({
+            'app': 'panel-inventory', 'kind': 'backup', 'v': 1,
+            'exportedAt': '2026-12-10T02:00:00.000Z',
+            'counts': {'items': 2}, 'doc': small_doc,
+        }, ensure_ascii=False), encoding='utf-8')
+
+        n_before = len(base_doc['items'])
+        page.set_input_files('#jsonInput', str(backup_file))
+        page.wait_for_selector('[data-act="dorestore"]', timeout=10000)
+        pv = page.inner_text('#modal')
+        flat = re.sub(r'\s+', ' ', pv)
+        check('복원 미리보기에 백업 건수·시각·현재 건수가 보인다',
+              '재고 2 건' in flat and '12.10' in flat and '지금 이 기기' in flat, flat[:120])
+        page.click('[data-act="dorestore"]')
+        page.wait_for_function("JSON.parse(localStorage.getItem('panel.inventory.doc.v1')).items.length === 2", timeout=10000)
+        after = doc_now()
+        check('복원하면 백업의 2건으로 바뀐다',
+              len(after['items']) == 2 and after['items'][0]['id'] == 'bk-1', f"{len(after['items'])}건")
+        check('복원 전 데이터가 자동 저장된다',
+              page.evaluate("JSON.parse(localStorage.getItem('panel.inventory.snapshot.v1')).doc.items.length") == n_before)
+        check('복원으로 사라진 원판은 삭제 표시가 남는다', len(after['deleted']) >= n_before - 2, f"{len(after['deleted'])}건")
+        check('복원한 항목의 수정 시각이 지금으로 올라간다', after['items'][0]['updatedAt'] > '2026-12-10',
+              after['items'][0]['updatedAt'])
+
+        page.evaluate("__PANEL.restoreSnapshot()")
+        page.wait_for_timeout(300)
+        back = doc_now()
+        check('복원을 되돌리면 원래 건수로 돌아온다', len(back['items']) == n_before, f"{len(back['items'])} / {n_before}건")
+
+        page.evaluate("document.getElementById('jsonInput').value = ''")   # 같은 파일도 다시 고를 수 있게
+        page.set_input_files('#jsonInput', str(backup_file))
+        page.wait_for_selector('[data-act="dorestore"]', timeout=10000)
+        page.locator('#modal .choice label').nth(1).click()   # 백업 내용만 더하기
+        page.click('[data-act="dorestore"]')
+        page.wait_for_timeout(400)
+        merged = doc_now()
+        check('합치기 복원은 기존 목록에 백업 항목을 더한다', len(merged['items']) == n_before + 2,
+              f"{len(merged['items'])}건")
+
+        # 입력 검증 — 음수·소수 수량 (브라우저 기본 검증을 건너뛰고 페이지 자체 검증을 본다)
+        def toast_text():
+            return page.inner_text('#toast') if page.evaluate("!document.getElementById('toast').hidden") else ''
+
+        def open_form():
+            page.click('#btnAdd')
+            page.wait_for_selector('#itemForm')
+            for k, v in (('date', '2026-12-17'), ('vendor', '검증판넬'), ('color', '그레이'),
+                         ('width', '1200'), ('length', '2400'), ('company', '검증상사')):
+                page.fill(f'#itemForm [name="{k}"]', v)
+
+        def submit_qty(qty):
+            page.evaluate("""(q) => {
+  const f = document.querySelector('#itemForm');
+  const el = f.querySelector('[name=qty]');
+  el.value = q;
+  f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}""", qty)
+            page.wait_for_timeout(200)
+            return toast_text()
+
+        n0 = len(doc_now()['items'])
+        open_form()
+        check('수량 칸은 1장 미만을 막는 min 을 가진다',
+              page.evaluate("document.querySelector('#itemForm [name=qty]').min") == '1')
+        msg = submit_qty('0')
+        check('수량 0장은 등록되지 않고 안내가 뜬다', '정수' in msg and len(doc_now()['items']) == n0, msg)
+        msg = submit_qty('1.5')
+        check('수량 1.5장(소수)은 등록되지 않고 안내가 뜬다', '정수' in msg and len(doc_now()['items']) == n0, msg)
+        msg = submit_qty('-2')
+        check('수량 -2장(음수)은 등록되지 않고 안내가 뜬다', '정수' in msg and len(doc_now()['items']) == n0, msg)
+        msg = submit_qty('10000')
+        check('수량 10,000장(과다)은 등록되지 않고 안내가 뜬다', '9,999' in msg and len(doc_now()['items']) == n0, msg)
+        page.click('#modal [data-act="close"]')
+
+        # 출고 수량 소수 — 처리되지 않아야 한다
+        qty_doc = doc_now()
+        target = next(it for it in qty_doc['items'] if it['qty'] > 1 and it['status'] != 'done')
+        page.evaluate("(id) => __PANEL.openShip(id)", target['id'])
+        page.wait_for_selector('#shipQty')
+        page.evaluate("""() => {
+  document.getElementById('shipQty').value = '1.5';
+  document.getElementById('shipForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}""")
+        page.wait_for_timeout(250)
+        after_ship = next(it for it in doc_now()['items'] if it['id'] == target['id'])
+        check('출고 수량 1.5장(소수)은 처리되지 않는다', after_ship['qty'] == target['qty'], toast_text())
+        page.evaluate("__PANEL.closeModal()")
+
+        clamp = page.evaluate("__PANEL.normalizeDoc({items:[{id:'x', qty:-3, width:-5, length:-1}]}).items[0]")
+        check('불러온 데이터의 음수 수량·규격은 0으로 다룬다',
+              clamp['qty'] == 0 and clamp['width'] == 0 and clamp['length'] == 0, clamp)
+
+        # 입출고 내역 — 종류·기간 칩과 검색
+        page.click('#btnMenu')
+        page.wait_for_selector('[data-act="history"]')
+        page.click('[data-act="history"]')
+        page.wait_for_selector('#histQ')
+        check('사용 내역에 종류 8개·기간 4개 칩이 있다',
+              page.eval_on_selector_all('[data-htype]', 'e => e.length') == 8
+              and page.eval_on_selector_all('[data-hrange]', 'e => e.length') == 4)
+        page.click('[data-htype="out"]')
+        page.wait_for_timeout(200)
+        check('출고 기록만 보기로 바꾸면 출고 기록이 없을 때 비어 있다고 알려 준다',
+              '조건에 맞는 기록이 없어요' in page.inner_text('#histBody'), page.inner_text('#histCount'))
+        page.click('[data-htype="all"]')
+        page.wait_for_timeout(200)
+        check('전체로 되돌리면 기록이 보인다', page.eval_on_selector_all('#histBody .tl', 'e => e.length') > 0)
+        page.fill('#histQ', '초기')
+        page.wait_for_timeout(250)
+        check('내역 검색이 글자로 걸러 준다',
+              page.eval_on_selector_all('#histBody .tl', 'e => e.length') > 0 and '초기' in page.inner_text('#histBody'))
+        page.evaluate("__PANEL.closeModal()")
+
+        # 예전 저장분(프리셋 칸 없음) 호환
+        legacy = {
+            'v': 1,
+            'items': [{'id': 'old-1', 'date': '2026-11-01', 'company': '옛상사', 'site': '', 'vendor': '옛판넬',
+                       'color': '블랙', 'width': 1250, 'length': 3000, 'qty': 2, 'note': '',
+                       'status': 'active', 'createdAt': '2026-11-01T00:00:00.000Z', 'updatedAt': '2026-11-01T00:00:00.000Z'}],
+            'history': [], 'deleted': {}, 'meta': {'updatedAt': '2026-11-01T00:00:00.000Z'},
+        }
+        page.evaluate("(d) => localStorage.setItem('panel.inventory.doc.v1', JSON.stringify(d))", legacy)
+        page.reload(wait_until='load')
+        page.wait_for_function('window.__PANEL_READY === true', timeout=15000)
+        page.evaluate(export_hook)
+        page.wait_for_timeout(300)
+        ld = doc_now()
+        check('예전 저장분(프리셋 없음)도 그대로 열린다',
+              len(ld['items']) == 1 and ld['items'][0]['vendor'] == '옛판넬', f"{len(ld['items'])}건")
+        check('예전 저장분에 자주 쓰는 값이 자동으로 채워진다', len(ld.get('presets') or []) > 0,
+              len(ld.get('presets') or []))
+        check('화면 버전이 v1.0.4 로 보인다', page.inner_text('#verLabel').strip() == 'v1.0.4', page.inner_text('#verLabel'))
+
+        # 배너 — 3일 뒤로 미루기
+        page.evaluate("localStorage.removeItem('panel.inventory.backup.v1');"
+                      " localStorage.removeItem('panel.inventory.notice.v1'); __PANEL.renderAll();")
+        page.wait_for_timeout(150)
+        check('백업 기록이 없으면 배너가 다시 뜬다',
+              page.evaluate("document.getElementById('backupBanner').hidden") is False)
+        page.click('[data-act="snooze-backup"]')
+        page.wait_for_timeout(150)
+        check('3일 뒤로 미루면 배너가 사라지고 기한이 저장된다',
+              page.evaluate("document.getElementById('backupBanner').hidden") is True
+              and page.evaluate("!!JSON.parse(localStorage.getItem('panel.inventory.notice.v1')).snoozeUntil"))
 
         # 9. 콘솔 오류
         browser.close()

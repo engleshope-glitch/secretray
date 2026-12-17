@@ -18,11 +18,11 @@ class WebBridgeScriptTest {
     }
 
     @Test
-    fun `엑셀 내려받기만 가로챈다`() {
+    fun `엑셀·csv·json 내려받기만 가로챈다`() {
         assertTrue(WebBridgeScript.EXPORT_HOOK.contains("download"))
         assertTrue(WebBridgeScript.EXPORT_HOOK.contains("blob:"))
-        assertTrue(WebBridgeScript.EXPORT_HOOK.contains("xlsx|xls|csv"))
-        // 엑셀이 아닌 내려받기는 원래 동작을 그대로 둔다.
+        assertTrue(WebBridgeScript.EXPORT_HOOK.contains("xlsx|xls|csv|json"))
+        // 그 밖의 내려받기는 원래 동작을 그대로 둔다.
         assertTrue(WebBridgeScript.EXPORT_HOOK.contains("origClick.apply(this, arguments)"))
     }
 
