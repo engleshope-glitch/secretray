@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,8 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -56,7 +55,8 @@ import java.time.ZoneId
  * v1.0.14 — 기간은 **`☐ 시작일` · `☐ 종료일` 체크박스 두 줄**입니다(기본 둘 다 꺼짐).
  * 체크하면 오늘로 정해지고 옆에 날짜가 보이며, 체크를 끄면 그 값이 빠집니다.
  * 날짜는 **시작일·종료일 모두 [TodoDateDialog] 같은 달력**에서 고릅니다.
- * 종료일의 시간·반복·알림은 날짜와 떼어 `⏰ 시간·반복` 줄에서 [DueExtraDialog] 로 고릅니다.
+ * 종료일의 반복·알림은 날짜와 떼어 `⏰` 칩에서 [DueExtraDialog] 로 고릅니다(v1.0.16 — 시간 줄은 없어지고
+ * 알림을 알람 앱처럼 시:분으로 고릅니다).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -182,19 +182,14 @@ fun EditTodoSheet(
                     if (due == null) due = TodoDue(date = today)
                     pickDue = true
                 },
-            )            /* 종료일의 시간·반복·알림 — 날짜와 분리된 보조 줄(날짜 UI 는 시작일과 완전히 같다) */
+            )            /* 종료일의 반복·알림 — 날짜와 분리된 보조 칩(빠른 입력과 같은 모양·같은 높이) */
             if (due != null) {
-                Spacer(Modifier.height(4.dp))
-                TextButton(
+                Spacer(Modifier.height(6.dp))
+                ExtrasChip(
+                    due = due!!,
                     onClick = { editDueExtra = true },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = "⏰ " + extrasText(due!!),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                    modifier = Modifier.padding(start = CHECK_GAP),
+                )
             }
             if (periodInvalid) {
                 Spacer(Modifier.height(6.dp))
@@ -295,21 +290,16 @@ fun EditTodoSheet(
     }
 }
 
-/** 종료일 줄 아래에 보이는 반복·시간·알림 한 줄 — `매일` · `14:30 · 매주 · 1시간 전`(v1.0.15 — 반복이 맨 앞). */
-private fun extrasText(due: TodoDue): String {
-    val parts = mutableListOf<String>()
-    if (due.repeat.repeats) parts.add(due.repeatLabel())
-    parts.add(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
-    due.remind?.let { parts.add(it.label()) }
-    return parts.joinToString(" · ")
-}
-
+/** 종료일 줄 아래에 보이는 반복·알림 칩 — `매일 · 08:30 알림`(v1.0.16 — 요약은 [TodoDue.extraLabel]). */
 /**
- * 기간 한 줄 — 왼쪽 체크박스로 켜고 끄고, 글자를 누르면 달력이 열린다(v1.0.14).
+ * 기간 한 줄 — 왼쪽 체크박스로 켜고 끄고, 글자를 누르면 달력이 열린다(v1.0.14 · v1.0.16 축소).
  *
  * 체크를 끄면 저장할 때 그 값이 빠진다(시작일·종료일 모두 기본은 **꺼짐**). 체크하면
  * 오늘로 정해지고 `2026.12.18 (금)` 처럼 날짜가 바로 보이며, 기한이 지난 종료일은 빨갛게 된다.
  * 체크박스는 켜고 끄기만 하고, 날짜 고르기는 이 줄의 글자를 눌러 연다(같은 달력 창).
+ *
+ * v1.0.16 — Material `Checkbox`(48dp 터치 여백) 대신 **보이는 16dp** 의 [CompactCheckBox] 를 써서
+ * 글자와 같은 높이에 앉히고, 세로 가운데를 맞춘다.
  */
 @Composable
 private fun PeriodRow(
@@ -328,6 +318,7 @@ private fun PeriodRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = CHIP_HEIGHT + 6.dp)
             .clickable(onClickLabel = label, onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
@@ -338,19 +329,17 @@ private fun PeriodRow(
             modifier = Modifier.padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(
+            CompactCheckBox(
                 checked = checked,
-                onCheckedChange = onChecked,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = MaterialTheme.colorScheme.primary,
-                    uncheckedColor = MaterialTheme.colorScheme.outline,
-                ),
+                onClick = { onChecked(!checked) },
+                onClickLabel = label + if (checked) " 고르기" else " 켜기",
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = CHECK_GAP),
             )
             Spacer(Modifier.width(8.dp))
             Text(

@@ -1158,6 +1158,7 @@ private fun QuickAdd(
             /* v1.0.14: 기간은 **체크박스**로 적는다 — `☐ 시작일` · `☐ 종료일` (기본 둘 다 해제).
                체크하면 오늘로 정해지고 날짜가 옆에 붙으며, 체크를 끄면 그 날짜가 지워진다. */
             Spacer(Modifier.height(8.dp))
+            /* v1.0.16 — 세 칩이 **같은 높이(34dp)** 이고 세로 가운데를 맞춘다(체크박스도 16dp 로 작아졌다). */
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1179,7 +1180,7 @@ private fun QuickAdd(
                     onPick = onPickDue,
                 )
                 if (due != null) {
-                    ExtraFilterChip(due = due, onClick = onEditDueExtra)
+                    ExtrasChip(due = due, onClick = onEditDueExtra)
                 }
             }
         }
@@ -1206,11 +1207,13 @@ private fun PinFilterChip(selected: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * 기간 체크 칩(v1.0.14) — `☐ 시작일` · `☐ 종료일`.
+ * 기간 체크 칩(v1.0.14 · v1.0.16 축소) — `☐ 시작일` · `☐ 종료일`.
  *
  * - 체크박스를 누르면 켜고 끈다. 켜면 **오늘**로 정해지고 옆에 `12.17` 이 붙는다.
  * - 칩의 글자를 누르면 [TodoDateDialog](시작일·종료일이 **같은 달력**)가 열린다.
  * - 체크를 끄면 그 날짜가 지워진다(저장할 때도 빠진다).
+ * - v1.0.16 — 보이는 체크박스가 **16dp**(누르는 자리 30dp), 칩 높이는 `⏰` 칩과 같은 **34dp** 이고
+ *   글자와 체크박스 사이는 5dp 다. 그래서 세 칩이 한 줄에 서도 위아래가 어긋나지 않는다.
  */
 @Composable
 private fun PeriodCheckChip(
@@ -1232,68 +1235,38 @@ private fun PeriodCheckChip(
                 MaterialTheme.colorScheme.outlineVariant
             },
         ),
+        modifier = Modifier.height(CHIP_HEIGHT),
     ) {
-        Row(
-            modifier = Modifier.clickable(onClick = onPick),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CompactCheckBox(
                 checked = checked,
-                onCheckedChange = onToggle,
-                modifier = Modifier.size(30.dp),
-                colors = CheckboxDefaults.colors(
-                    checkedColor = MaterialTheme.colorScheme.primary,
-                    uncheckedColor = MaterialTheme.colorScheme.outline,
-                ),
+                onClick = { onToggle(!checked) },
+                onClickLabel = label + if (checked) " 끄기" else " 켜기",
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (checked && chosen != null) {
-                Spacer(Modifier.width(5.dp))
+            Row(
+                modifier = Modifier
+                    .clickable(onClickLabel = label + " 날짜 고르기", onClick = onPick)
+                    .padding(start = CHECK_GAP, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = DueFormat.short(chosen),
+                    text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (chosen == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (checked && chosen != null) {
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = DueFormat.short(chosen),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (chosen == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
-            Spacer(Modifier.width(10.dp))
         }
     }
-}
-
-/**
- * 종료일의 **반복·시간·알림** 칩 — 종료일을 체크했을 때만 보인다.
- *
- * 날짜는 앞의 `☐ 종료일` 칩에서 고르므로, 이 칩은 `매일 · 하루 종일` 같은 반복·시간과 알림만 연다.
- * v1.0.15 부터 **반복을 맨 앞에** 보여 준다(요일별은 `월·수·금`).
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ExtraFilterChip(due: TodoDue, onClick: () -> Unit) {
-    val parts = mutableListOf<String>()
-    if (due.repeat.repeats) parts.add(due.repeatLabel())
-    parts.add(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
-    due.remind?.let { parts.add(it.label()) }
-    FilterChip(
-        selected = false,
-        onClick = onClick,
-        label = {
-            Text(
-                text = "⏰ " + parts.joinToString(" · "),
-                style = MaterialTheme.typography.labelMedium,
-            )
-        },
-        shape = RoundedCornerShape(999.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color.Transparent,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-    )
 }
 
 /** `전체` 보기의 분류 섹션 머리 — 색 점 + 분류 이름 + 남은/완료 개수. */

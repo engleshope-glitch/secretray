@@ -118,6 +118,20 @@ sealed interface TodoRemind {
 }
 
 /**
+ * 알림 설정 — **시계처럼 시:분 하나**를 고른다(v1.0.16).
+ *
+ * 김진현님 요청(2026-12-17, 단톡방 id 586) `"하루종일 버튼 누르면 나오는 옵션에서 시간빼고
+ * 알림시간을 더 세밀하게 조정할수있게 만들어"` → 같은 날 id 588·589 `"세밀조정은 그게 아니고
+ * 알람하듯이 분단위 조정으로 가자 시계처럼"`.
+ *
+ * 그래서 `⏰` 창에서 **시간(하루 종일·09:00·12:00…) 줄을 없애고**, 알림만 **알람 앱처럼 시:분**으로 고른다.
+ * 고른 시각은 마감일 그날의 그 시각에 울린다 — 저장은 v1.0.15 와 같은 키 `remind: {"at":"08:30"}` 이라
+ * 일정수첩 웹·바탕화면 달력도 그대로 읽는다. `due.time`(마감 시각)은 이 창이 건드리지 않는다.
+ *
+ * 예전 저장분의 `몇 분 전`(`{"before":10}`)은 화면에서 **그 시각**으로 바꿔 보여 주고([TodoDue.alertClock]),
+ * 확인을 누르면 `{"at":"…"}` 로 적힌다 — 사람이 보는 뜻(몇 시에 울리는지)은 그대로다.
+ */
+/**
  * 할 일 하나의 마감 정보 — 저장 문서에서 `todos[].due` 객체 하나로 오간다.
  *
  * ```json
@@ -184,8 +198,43 @@ data class TodoDue(
         }
     }
 
-    /** 마감 기준 시각 — 하루 종일이면 그날 [DEFAULT_HOUR]:00. */
+    /** 마감 기준 시각 — 하루 종일이면 그날 [DEFAULT_TIME]:00. */
     fun at(): LocalDateTime = LocalDateTime.of(date, time ?: DEFAULT_TIME)
+
+    /** 알림이 울릴 **시계 시각**(날짜는 빼고) — 알림이 없으면 null. */
+    fun alertClock(): LocalTime? = when (val remind = remind) {
+        null -> null
+        is TodoRemind.At -> remind.time
+        // 예전 저장분의 `몇 분 전` 은 마감 시각(하루 종일이면 그날 09:00)에서 센다.
+        is TodoRemind.Before -> at().minusMinutes(remind.minutes.toLong()).toLocalTime()
+    }
+
+    /** 알림이 실제로 울리는 때 — 알림이 없으면 null. `AlarmManager` 가 거는 시각도 이 값이다. */
+    fun alertAt(): LocalDateTime? = alertClock()?.let { LocalDateTime.of(date, it) }
+
+    /**
+     * 알림 시각을 [time] 으로 맞춘 마감(반복·요일·마감 시각은 그대로). null 이면 알림을 끈다.
+     *
+     * 저장은 `remind: {"at":"HH:mm"}` 하나 — 마감 시각(`time`)을 건드리지 않아
+     * 하루 종일 할 일에도 `09:00 알림` 만 얹을 수 있다.
+     */
+    fun withAlert(time: LocalTime?): TodoDue = copy(remind = time?.let { TodoRemind.At(it) })
+
+    /** `⏰` 칩·창의 한 줄 — `매일 · 08:30 알림` · `08:30 알림` · `마감 14:30` · `반복 · 알림`(아무것도 없을 때). */
+    fun extraLabel(): String {
+        val parts = mutableListOf<String>()
+        if (repeat.repeats) parts.add(repeatLabel())
+        val alert = alertClock()
+        when {
+            alert != null -> parts.add(DueFormat.clock(alert) + " 알림")
+            // 예전 저장분의 마감 시각은 감추지 않고 그대로 보여 준다(알림은 없음).
+            time != null -> parts.add("마감 " + DueFormat.clock(time!!))
+        }
+        return if (parts.isEmpty()) "반복 · 알림" else parts.joinToString(" · ")
+    }
+
+    /** `⏰` 칩을 강조할지 — 반복이나 알림이 하나라도 정해져 있는가. */
+    val hasExtras: Boolean get() = repeat.repeats || remind != null
 
     fun instant(zone: ZoneId = ZoneId.systemDefault()): Instant = at().atZone(zone).toInstant()
 

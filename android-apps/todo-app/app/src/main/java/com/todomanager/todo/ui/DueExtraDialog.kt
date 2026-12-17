@@ -27,10 +27,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import com.todomanager.todo.core.DueFormat
 import com.todomanager.todo.core.TodoDue
@@ -53,26 +56,29 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * 종료일의 **반복·시간·알림**을 고르는 창.
+ * 종료일의 **반복·알림**을 고르는 창.
  *
  * - v1.0.14 — 날짜는 [TodoDateDialog] 한 곳에서만 고르고, 이 창은 날짜에 얹는 값만 골랐다.
- * - **v1.0.15** — 김진현님 요청(2026-12-17) `"시간보단 반복위주로 가자 매일 혹은 격일 일주일 이런 단위로
- *   요일별로도 좋고"` 로 **반복을 맨 위에** 두고, 시간(하루 종일 포함)은 그 아래로 내렸다.
+ * - v1.0.15 — 김진현님 요청 `"시간보단 반복위주로 가자"` 로 **반복을 맨 위에** 두고 시간을 아래로 내렸다.
+ * - **v1.0.16** — 김진현님 요청(2026-12-17, 단톡방 id 586 · 588 · 589)
+ *   `"하루종일 버튼 누르면 나오는 옵션에서 시간빼고 알림시간을 더 세밀하게 조정할수있게 만들어"`,
+ *   `"세밀조정은 그게 아니고 알람하듯이 분단위 조정으로 가자 시계처럼"`:
+ *   **시간(하루 종일·09:00·12:00…) 줄을 없애고**, 알림을 **알람 앱처럼 시:분**으로 고른다.
  *
  * ```
  * 반복    없음 · 매일 · 격일 · 매주 · 요일별 · 매월      ← 맨 위
  *         (요일별) 월 화 수 목 금 토 일                  ← 여러 개 고를 수 있다
- * 시간    하루 종일 | 09:00 | 12:00
- *         18:00    | 21:00 | 직접                      ← 3칸 그리드로 줄을 맞춘다
- * 알림    없음 · 10분 전 · 1시간 전 · 하루 전 · 그날 09:00
+ * 알림                                        [ 켜짐 ]  ← 스위치
+ *         ⏰  09:00                        시각 고르기 ›   ← 누르면 시계 다이얼(1분 단위)
+ *         1분 단위로 맞출 수 있어요 — 하루 종일 마감이면 그날 이 시각에 울립니다.
  * ```
  *
  * - **반복**: 없음 / 매일 / 격일(이틀마다) / 매주 / 요일별(월~일 여러 개) / 매월.
  *   `요일별` 을 고르면 종료일의 요일이 먼저 켜지고, 요일을 눌러 여러 개를 더하거나 뺄 수 있다.
- * - **시간**: `하루 종일`(기본) 또는 `09:00 · 12:00 · 18:00 · 21:00 · 직접`. 여섯 칸이 3×2 그리드라
- *   칸 너비·높이가 같아 줄이 어긋나지 않는다.
- * - **알림**: 없음 / 하루 종일이면 `그날 09:00 · 그날 18:00`, 시각이 있으면 `10분 전 · 1시간 전 · 하루 전 · 그날 09:00`.
- *   고른 알림이 이미 지난 시각이면 안내를 띄운다(울리지 않으니까).
+ * - **알림**: 스위치로 켜고 끈다. 켜면 `09:00` 에서 시작하고, 시각 줄을 누르면 **알람 앱과 같은 시계 다이얼**
+ *   ([AlarmTimeDialog])이 열려 시(0~23)·분(00~59)을 **1분 단위**로 맞춘다. 마감일 그날 그 시각에 울린다.
+ * - 고른 알림이 이미 지난 시각이면 안내를 띄운다(울리지 않으니까).
+ * - 저장은 v1.0.15 와 같은 키(`remind: {"at":"09:00"}`)이고, `due.time`(마감 시각)은 건드리지 않는다.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -83,11 +89,6 @@ fun DueExtraDialog(
     onDismiss: () -> Unit,
     onConfirm: (TodoDue) -> Unit,
 ) {
-    var timeText by remember(date) { mutableStateOf(initial?.time?.let { DueFormat.clock(it) } ?: "") }
-    // `직접` 을 골라 시각을 직접 적는 중인가(빠른 선택값과 글자가 겹쳐도 입력칸을 보여 준다).
-    var customTime by remember(date) {
-        mutableStateOf(initial?.time?.let { DueFormat.clock(it) !in QUICK_TIMES } == true)
-    }
     var repeat by remember(date) { mutableStateOf(initial?.repeat ?: TodoRepeat.NONE) }
     // 고른 요일 — `요일별` 에서만 쓰지만, 다른 반복을 골랐다 돌아와도 그대로 남게 함께 기억한다.
     var days by remember(date) {
@@ -96,16 +97,25 @@ fun DueExtraDialog(
                 ?: if (initial?.repeat == TodoRepeat.WEEKDAYS) setOf(date.dayOfWeek.value) else emptySet(),
         )
     }
-    var remind by remember(date) { mutableStateOf(initial?.remind) }
 
-    val time: LocalTime? = TodoDue.parseTime(timeText)
-    val allDay = timeText.isEmpty()
+    /* v1.0.16 알림 — 시계처럼 시:분 하나. 저장된 값이 없으면 `알림 없음` 으로 연다. */
+    var alertOn by remember(date) { mutableStateOf(initial?.alertClock() != null) }
+    var alertTime by remember(date) { mutableStateOf(initial?.alertClock() ?: TodoDue.DEFAULT_TIME) }
+    var pickTime by remember(date) { mutableStateOf(false) }
+
     val pickedDays = if (repeat == TodoRepeat.WEEKDAYS) days.ifEmpty { setOf(date.dayOfWeek.value) } else emptySet()
-    val draft = TodoDue(date = date, time = time, repeat = repeat, remind = remind, days = days)
-    val alreadyPast = remind != null &&
+    /* 저장하면 이런 모양이 된다 — 화면 맨 위 한 줄과 같은 값을 쓴다. */
+    val draft = TodoDue(
+        date = date,
+        time = initial?.time,
+        repeat = repeat,
+        remind = if (alertOn) TodoRemind.At(alertTime) else null,
+        days = days,
+    )
+    val alreadyPast = alertOn &&
         (TodoReminderPlan.triggerAt(draft)?.toEpochMilli() ?: Long.MAX_VALUE) <= nowMillis
     val context = LocalContext.current
-    val notificationsOff = remind != null &&
+    val notificationsOff = alertOn &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
         PackageManager.PERMISSION_GRANTED
@@ -116,7 +126,7 @@ fun DueExtraDialog(
         title = {
             Column {
                 Text(
-                    text = "반복 · 시간 · 알림",
+                    text = "반복 · 알림",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -139,7 +149,7 @@ fun DueExtraDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 // 고른 결과를 한 줄로 — 무엇이 저장될지 바로 보이게(반복을 맨 앞에).
                 Text(
-                    text = summaryText(draft),
+                    text = draft.extraLabel(),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -193,88 +203,63 @@ fun DueExtraDialog(
 
                 Spacer(Modifier.height(14.dp))
 
-                // ── 시간 (반복 아래) ────────────────────────────────────────
-                Label("시간")
-                Spacer(Modifier.height(6.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (row in TIME_GRID) {
+                // ── 알림 (시간 대신 여기서 시:분을 시계처럼) ────────────────
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Label("알림")
+                        Text(
+                            text = if (alertOn) "켜짐 — 그날 고른 시각에 울려요" else "꺼짐 — 울리지 않아요",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = alertOn, onCheckedChange = { alertOn = it })
+                }
+
+                if (alertOn) {
+                    Spacer(Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .clickable(onClickLabel = "알림 시각 고르기", onClick = { pickTime = true })
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            for (cell in row) {
-                                val selected = when {
-                                    cell == ALL_DAY -> allDay
-                                    cell == CUSTOM -> customTime && !allDay
-                                    else -> !allDay && !customTime && timeText == cell
-                                }
-                                Chip(cell, selected, modifier = Modifier.weight(1f), centered = true) {
-                                    when (cell) {
-                                        ALL_DAY -> {
-                                            timeText = ""
-                                            customTime = false
-                                            // 하루 종일로 바꾸면 "몇 분 전" 알림은 뜻이 달라지므로 지운다.
-                                            if (remind is TodoRemind.Before) remind = null
-                                        }
-
-                                        CUSTOM -> {
-                                            customTime = true
-                                            if (timeText.isEmpty()) timeText = "18:00"
-                                        }
-
-                                        else -> {
-                                            timeText = cell
-                                            customTime = false
-                                        }
-                                    }
-                                }
-                            }
+                            Text(text = "⏰", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = DueFormat.clock(alertTime),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = "시각 고르기 ›",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
-                }
-                if (customTime && !allDay) {
                     Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = timeText,
-                        onValueChange = { timeText = it.take(5) },
-                        modifier = Modifier.width(132.dp),
-                        singleLine = true,
-                        isError = time == null,
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        shape = RoundedCornerShape(12.dp),
-                        placeholder = { Text("HH:mm", style = MaterialTheme.typography.bodyMedium) },
-                        supportingText = if (time == null) {
-                            { Text("예: 07:30", style = MaterialTheme.typography.labelSmall) }
-                        } else {
-                            null
-                        },
+                    Text(
+                        text = "1분 단위로 맞출 수 있어요 — 하루 종일 마감이어도 그날 이 시각에 울립니다.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
-                Label("알림")
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Chip("없음", remind == null) { remind = null }
-                    if (allDay) {
-                        Chip("그날 09:00", remind == TodoRemind.At(TodoDue.DEFAULT_TIME)) {
-                            remind = TodoRemind.At(TodoDue.DEFAULT_TIME)
-                        }
-                        Chip("그날 18:00", remind == TodoRemind.At(LocalTime.of(18, 0))) {
-                            remind = TodoRemind.At(LocalTime.of(18, 0))
-                        }
-                    } else {
-                        Chip("10분 전", remind == TodoRemind.Before(10)) { remind = TodoRemind.Before(10) }
-                        Chip("1시간 전", remind == TodoRemind.Before(60)) { remind = TodoRemind.Before(60) }
-                        Chip("하루 전", remind == TodoRemind.Before(1440)) { remind = TodoRemind.Before(1440) }
-                        Chip("그날 09:00", remind == TodoRemind.At(TodoDue.DEFAULT_TIME)) {
-                            remind = TodoRemind.At(TodoDue.DEFAULT_TIME)
-                        }
-                    }
-                }
                 if (alreadyPast) {
                     Spacer(Modifier.height(8.dp))
-                    Hint("이미 지난 시각이라 알림이 울리지 않아요. 마감을 뒤로 옮겨 주세요.")
+                    Hint("이미 지난 시각이라 알림이 울리지 않아요. 마감을 뒤로 옮기거나 알림 시각을 늦춰 주세요.")
                 }
                 if (notificationsOff) {
                     Spacer(Modifier.height(6.dp))
@@ -288,15 +273,15 @@ fun DueExtraDialog(
                     onConfirm(
                         TodoDue(
                             date = date,
-                            time = time,
+                            // 마감 시각은 이 창이 건드리지 않는다(알림만 시계처럼 고른다).
+                            time = initial?.time,
                             repeat = repeat,
-                            remind = remind,
+                            remind = if (alertOn) TodoRemind.At(alertTime) else null,
                             // `요일별` 에서만 요일을 남긴다(다른 반복으로 바꾸면 문서에 남기지 않는다).
                             days = pickedDays,
                         ),
                     )
                 },
-                enabled = allDay || time != null,
                 shape = RoundedCornerShape(14.dp),
             ) { Text("확인", fontWeight = FontWeight.SemiBold) }
         },
@@ -306,6 +291,77 @@ fun DueExtraDialog(
             }
         },
     )
+
+    if (pickTime) {
+        AlarmTimeDialog(
+            initial = alertTime,
+            onDismiss = { pickTime = false },
+            onConfirm = { picked ->
+                alertTime = picked
+                alertOn = true
+                pickTime = false
+            },
+        )
+    }
+}
+
+/**
+ * 알람 앱과 같은 **시계 다이얼**로 시:분을 고르는 창(v1.0.16).
+ *
+ * Material3 [TimePicker] 는 328dp 폭이라 [AlertDialog] 의 기본 폭에 들어가지 않는다 —
+ * 기본 폭을 쓰지 않는 [Dialog] 안에 직접 담아 잘리지 않게 한다. 24시간제라 `00:00`~`23:59` 를
+ * **1분 단위**로 고를 수 있고, 다이얼을 누르는 대신 키보드로 시·분을 적어도 된다.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AlarmTimeDialog(
+    initial: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit,
+) {
+    val state = rememberTimePickerState(
+        initialHour = initial.hour,
+        initialMinute = initial.minute,
+        is24Hour = true,
+    )
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "알림 시각",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "1분 단위로 맞출 수 있어요",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(14.dp))
+                TimePicker(state = state)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) { Text("취소") }
+                    Spacer(Modifier.width(4.dp))
+                    TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) {
+                        Text("확인", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -345,15 +401,6 @@ private fun DayToggle(
 /** 반복 칩에 보이는 이름 — `없음` 하나만 다르고 나머지는 주기 이름 그대로. */
 private fun normalizedLabel(repeat: TodoRepeat): String =
     if (repeat == TodoRepeat.NONE) "없음" else repeat.label()
-
-/** 고른 결과 한 줄 — `매일 · 하루 종일` · `월·수·금 · 14:30 · 1시간 전`. */
-private fun summaryText(due: TodoDue): String {
-    val parts = mutableListOf<String>()
-    if (due.repeat.repeats) parts.add(due.repeatLabel())
-    parts.add(if (due.allDay) "하루 종일" else DueFormat.clock(due.time!!))
-    due.remind?.let { parts.add(it.label()) }
-    return parts.joinToString(" · ")
-}
 
 @Composable
 private fun Label(text: String) {
@@ -420,15 +467,4 @@ private val REPEAT_OPTIONS = listOf(
     TodoRepeat.WEEKLY,
     TodoRepeat.WEEKDAYS,
     TodoRepeat.MONTHLY,
-)
-
-private val QUICK_TIMES = listOf("09:00", "12:00", "18:00", "21:00")
-
-private const val ALL_DAY = "하루 종일"
-private const val CUSTOM = "직접"
-
-/** 시간 칸 3×2 — 여섯 칸이 같은 너비·높이라 줄이 어긋나지 않는다. */
-private val TIME_GRID = listOf(
-    listOf(ALL_DAY, "09:00", "12:00"),
-    listOf("18:00", "21:00", CUSTOM),
 )
