@@ -191,9 +191,8 @@ static void TestHeaderGroup() {
                 // 넷이 차례대로 — ◀ → 제목 → ▶ → 오늘
                 Check(f.rPrev.r <= f.rTitle.l + 1, "◀ 다음에 제목 (" + tag + ")");
                 Check(f.rTitle.r <= f.rNext.l + 1, "제목 다음에 ▶ (" + tag + ")");
-                if (f.todayGrouped) {
-                    Check(f.rNext.r <= f.rToday.l + 1, "▶ 다음에 오늘 (" + tag + ")");
-                }
+                // v1.0.36 — 오늘은 달력 오른쪽 끝, ▶ 는 그 왼쪽
+                Check(f.rNext.r <= f.rToday.l + 1, "▶ 다음에 오늘 (" + tag + ")");
                 Check(!f.rPrev.empty() && !f.rNext.empty() && !f.rToday.empty(),
                       "화살표·오늘 단추가 있다 (" + tag + ")");
                 Check(f.rTitle.w() > 0, "제목 자리가 있다 (" + tag + ")", Num(f.rTitle.w()));
@@ -214,37 +213,46 @@ static void TestHeaderGroup() {
                           Num(items[i].rc.r) + " > " + Num(items[i + 1].rc.l));
                 }
 
-                // 그룹 안 간격은 정해진 값 (넓다고 벌어지지 않는다)
-                if (f.todayGrouped) {
-                    const int gapNav = vc::DpAt(5, dpi);
-                    const int gapNavMin = vc::DpAt(2, dpi);
+                // 가운데 정렬일 때: 화살표·제목 사이 간격은 양쪽이 같고 Dp(6)~Dp(18)
+                if (f.navCentered) {
+                    const int gapWant = vc::DpAt(18, dpi);
+                    const int gapMin = vc::DpAt(6, dpi);
                     const int g1 = f.rTitle.l - f.rPrev.r;
                     const int g2 = f.rNext.l - f.rTitle.r;
                     Check(g1 == g2, "◀·제목·▶ 사이 간격이 같다 (" + tag + ")", Num(g1) + " / " + Num(g2));
-                    Check(g1 == gapNav || g1 == gapNavMin,
-                          "간격이 Dp(5) 또는 좁은 창의 Dp(2) (" + tag + ")", Num(g1));
+                    Check(g1 >= gapMin - 1 && g1 <= gapWant,
+                          "간격이 Dp(6)~Dp(18) (" + tag + ")", Num(g1));
                 }
             }
         }
     }
 
-    // ── 창이 넓어져도 한 덩어리 — 그룹 폭은 그대로 ──────────────
+    // ── v1.0.36: 제목은 달력 가운데, 오늘은 달력 오른쪽 끝 ─────────────
     {
         const vc::Frame a = Build(doc, 620, 620);
         const vc::Frame b = Build(doc, 1200, 620);
         const vc::Frame c = Build(doc, 1600, 620);
-        const int wa = a.rToday.r - a.rPrev.l;
-        const int wb = b.rToday.r - b.rPrev.l;
-        const int wc = c.rToday.r - c.rPrev.l;
-        Check(wa == wb && wb == wc, "그룹 폭이 창 폭을 따라 늘지 않는다",
-              Num(wa) + " / " + Num(wb) + " / " + Num(wc));
-        Check(a.rPrev.l == b.rPrev.l && b.rPrev.l == c.rPrev.l, "◀ 자리가 창 폭에 흔들리지 않는다");
-        // v1.0.22 의 제목 제목이 글자 폭에 맞다(머리말 62% 가 아니다)
-        Check(wa < 620 * 62 / 100, "그룹 폭이 머리말의 62% 보다 작다(한 덩어리)", Num(wa));
-        // 넓은 창에서도 오늘 단추는 ▶ 바로 옆 — 예전처럼 창 가운데가 아니다
-        const int gapToday = c.rToday.l - c.rNext.r;
-        Check(gapToday <= vc::DpAt(12, 96) + 1, "넓은 창에서 오늘은 ▶ 바로 옆", Num(gapToday));
-        Check(c.rToday.cx() < c.w / 2, "넓은 창에서 오늘 단추가 창 가운데로 밀리지 않는다");
+        if (a.navCentered) {
+            Check(std::abs(a.rTitle.cx() - (a.calPanel.l + a.calPanel.r) / 2) <= 1,
+                  "620 창 제목이 달력 가로 가운데",
+                  Num(a.rTitle.cx()) + " vs " + Num((a.calPanel.l + a.calPanel.r) / 2));
+        }
+        Check(std::abs(b.rTitle.cx() - (b.calPanel.l + b.calPanel.r) / 2) <= 1,
+              "1200 창 제목이 달력 가로 가운데");
+        Check(std::abs(c.rTitle.cx() - (c.calPanel.l + c.calPanel.r) / 2) <= 1,
+              "1600 창 제목이 달력 가로 가운데");
+        Check(b.rTitle.cx() > a.rTitle.cx() && c.rTitle.cx() > b.rTitle.cx(),
+              "창이 넓어지면 제목도 달력 가운데를 따라간다");
+        // 오늘 단추는 달력 칸의 오른쪽 끝(툴바 아이콘 줄은 넘지 않는다)
+        const int cLimit = std::min(c.calPanel.r, c.rSearch.l - vc::DpAt(6, 96)) - vc::DpAt(4, 96);
+        Check(c.rToday.r == cLimit, "넓은 창에서 오늘 단추가 달력 오른쪽 끝",
+              Num(c.rToday.r) + " vs " + Num(cLimit));
+        Check(c.rToday.r <= c.rSearch.l, "오늘 단추가 🔍 왼쪽");
+        const int g1 = c.rTitle.l - c.rPrev.r;
+        const int g2 = c.rNext.l - c.rTitle.r;
+        Check(g1 == g2 && g1 >= vc::DpAt(18, 96), "화살표와 제목 사이 여백이 넉넉하다", Num(g1));
+        Check(c.rToday.l - c.rNext.r > vc::DpAt(12, 96), "넓은 창에서 오늘은 ▶ 왼쪽 멀리(달력 끝)");
+        Check(c.rToday.cx() > c.w / 2, "넓은 창에서 오늘 단추가 오른쪽 절반에 있다");
     }
 
     // ── 자리가 모자라면 제목은 `12월` (달 이름이 먼저) ────────────────
@@ -274,20 +282,19 @@ static void TestHeaderGroup() {
               Num(oldNextL - oldPrevR));
     }
 
-    // ── 아주 좁은 창 — 오늘은 가운데 빈 곳, 그래도 겹치지 않는다 ──
+    // ── 아주 좁은 창 — 왼쪽 차례로 물러서고, 오늘은 그래도 오른쪽 끝 ──
     {
         const vc::Frame f = Build(doc, vc::DpAt(380, 144), vc::DpAt(620, 144), 144, 130);
+        Check(!f.navCentered, "아주 좁은 창에서는 왼쪽 차례로 물러선다");
         Check(!f.rToday.empty(), "좁은 창에서도 오늘 단추가 있다", Num(f.rToday.w()));
         Check(f.rNext.r <= f.rToday.l + 1, "좁은 창에서 오늘은 ▶ 오른쪽",
               Num(f.rNext.r) + " > " + Num(f.rToday.l));
         Check(f.rToday.r <= f.rSearch.l + 1, "좁은 창에서 오늘은 🔍 왼쪽",
               Num(f.rToday.r) + " > " + Num(f.rSearch.l));
-        if (!f.todayGrouped) {
-            const int mid = (f.rNext.r + f.rSearch.l - vc::DpAt(10, 144)) / 2;
-            const int want = f.rToday.cx();
-            Check(std::abs(want - mid) <= 4, "가운데로 보낸 오늘 단추가 빈 곳 가운데",
-                  Num(want) + " vs " + Num(mid));
-        }
+        const int limit = std::min(f.calPanel.r, f.rSearch.l - vc::DpAt(6, 144));
+        Check(f.rToday.r <= limit + 1 && f.rToday.r >= limit - vc::DpAt(4, 144) - 1,
+              "좁아도 오늘 단추는 달력 칸 오른쪽 끝",
+              Num(f.rToday.r) + " vs " + Num(limit));
     }
 
     // ── 분류 칩 줄·격자와 겹치지 않는다(머리말 높이 그대로) ──
@@ -314,7 +321,7 @@ static void TestHeaderGroup() {
                 if (items[k].rc.r > items[k + 1].rc.l + 1) ok = false;
             }
             Check(ok, "배치 " + Num(i) + " 에서도 머리말 단추가 겹치지 않는다");
-            Check(f.todayGrouped, "넓은 창(배치 " + Num(i) + ")에서는 오늘이 그룹 안");
+            Check(f.navCentered, "넓은 창(배치 " + Num(i) + ") 에서는 제목이 달력 가운데");
         }
     }
 }

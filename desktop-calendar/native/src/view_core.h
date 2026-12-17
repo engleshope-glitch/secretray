@@ -1209,7 +1209,7 @@ struct Frame {
     VRect card, header, catRow, week, grid, footer, footerTitle, list, addBtn;
     VRect rPrev, rNext, rTitle, rToday, rOpacity, rPin, rSettings, rSync, rTodo;
     VRect rSearch;            // v1.0.32 — 🔍 검색 단추(머리말 아이콘 줄)
-    bool todayGrouped = true;  // v1.0.32 — `오늘` 이 ◀ 제목 ▶ 과 한 그룹인가
+    bool navCentered = true;  // v1.0.36 — 제목이 달력 가운데인가(좁은 창은 왼쪽 차례)
     int cellW = 0, cellH = 0;
     int numSize = 20, numTop = 3, numLeft = 7;
     int barH = 16, barGap = 3, barInset = 5, barsTop = 25;
@@ -1320,108 +1320,129 @@ inline VRect ToastRect(const Frame& f, int toastH) {
 }
 
 // ══════════════════════════════════════════════════════════
-// v1.0.32 — 머리말의 **월 이동 그룹**(◀ · 2026년 12월 · ▶ · 오늘)
+// v1.0.36 — 머리말의 **월 이동 줄**(◀ · 2026년 12월 · ▶ … 오늘)
 // ══════════════════════════════════════════════════════════
 //
-//   실기기(2026-12-11 · 창 폭 1640 · 목록이 오른쪽 기둥): `◀` 는 창 왼쪽 끝,
-//   `2026년 12월 / 이 달 22건` 은 머리말의 62% 지점, `▶` 는 그 오른쪽, `오늘 11` 은 창 가운데 —
-//   **한 줄에 흩어져** 서로 멀리 떨어져 있었다. 원인은 제목 자리를 `leftW = 머리말 폭 × 62%` 로
-//   잡은 것 — 창이 넓어지면 그 62% 만큼 간격이 벌어졌다.
+//   김진현 님(2026-12-18 · 단톡방 674~675): `2026년 12월` 이 왼쪽에 너무 붙어 좁아 보이고,
+//   화살표·`오늘` 이 한쪽에 모여 있어 답답했다.
 //
-//   → 이제 넷을 **한 덩어리**로 머리말 왼쪽에 붙인다(간격은 Dp(5) · Dp(12) 로 고정).
-//     · 창이 좁아 덩어리가 다 들어가지 않으면 간격을 좁히고(`Dp(2)`·`Dp(6)`) `오늘` 을 줄인다.
-//     · 그래도 넘치면 `오늘` 만 가운데 빈 곳으로 보낸다(겹치지 않게 — v1.0.31 이 쓰던 자리).
-//     · 그래도 넘치면 제목을 줄여 **어떤 창 폭·DPI 에서도 겹치지 않는다**.
+//   → 이제 제목(`2026년 12월` + `이 달 N건`)은 **달력 칸의 가로 가운데**,
+//     양쪽 화살표(`◀`·`▶`)는 제목과 넉넉한 여백(Dp(18))을 두고 **좌우 대칭**으로,
+//     `오늘` 단추는 **달력 칸의 오른쪽 끝**(툴바 아이콘 줄은 넘지 않는다)에 선다.
+//   · 창이 좁아 가운데 정렬이 안 되면 제목을 줄여 보고, 그래도 안 되면 왼쪽 차례로 물러선다.
+//     (그때도 `오늘` 은 달력 오른쪽 끝에 둔다 — 겹치면 `오늘`·제목을 차례로 줄인다.)
 //   앱(DrawHeader·히트테스트) · 픽셀 미리보기 · 단위 테스트가 이 함수 하나를 쓴다.
 struct HeaderNavGroup {
     VRect prev, title, next, today;
-    bool todayGrouped = true;   // `오늘` 이 그룹 안에 있는가(아니면 가운데 빈 곳)
-    int gapNav = 0;             // ◀ · 제목 · ▶ 사이
+    bool centered = true;       // 제목이 달력 가운데 — 아니면 좁은 창의 왼쪽 차례
+    int gapNav = 0;             // ◀ · 제목 · ▶ 사이 (가운데일 때 양쪽 같다)
     int gapToday = 0;           // ▶ ↔ 오늘
-    int needW = 0;              // 그룹이 원래 필요로 한 폭
-    int availW = 0;             // 쓸 수 있던 폭(머리말 왼쪽 ~ 아이콘 줄 왼쪽)
+    int needW = 0;              // 가운데 정렬에 필요한 폭
+    int availW = 0;             // 달력 칸 ~ 툴바 아이콘 줄 왼쪽
 };
 
-inline HeaderNavGroup HeaderNav(int left, int right, int top, int bottom, int cy, int navW,
-                                int todaySize, int titleNeed, int dpi) {
+inline HeaderNavGroup HeaderNav(int calL, int calR, int iconLimit, int top, int bottom, int cy,
+                                int navW, int todaySize, int titleNeed, int compactNeed, int dpi) {
     HeaderNavGroup g;
     const int dp = dpi > 0 ? dpi : 96;
     auto D = [dp](int v) { return DpAt(v, dp); };
-    g.availW = std::max(0, right - left);
     if (navW <= 0) navW = D(30);
-    int gapNav = D(5);
-    int gapToday = D(12);
-    int todayW = todaySize > 0 ? todaySize : D(38);
-    int titleW = std::max(D(40), titleNeed);
-    auto need = [&](int tw, int gn, int gt, int td) {
-        return navW * 2 + tw + gn * 2 + gt + td;
-    };
-    g.needW = need(titleW, gapNav, gapToday, todayW);
-    g.todayGrouped = g.needW <= g.availW;
-    if (!g.todayGrouped) {
-        // 좁은 창 — 간격을 줄이고 `오늘` 은 가운데 빈 곳으로. **그 자리를 비워 두고** 제목을 줄인다.
-        gapNav = D(2);
-        gapToday = D(6);
-        todayW = std::max(D(30), todayW - D(8));
-    }
-    if (g.todayGrouped && need(titleW, gapNav, gapToday, todayW) > g.availW) {
-        // 사잇각은 그대로 두고 제목만 줄인다(그룹 유지)
-        g.todayGrouped = true;
-    }
-
-    const int fixed = navW * 2 + gapNav * 2;
-    int keep = titleW;
-    int todayRoom = todayW;
-    if (g.todayGrouped) {
-        const int room = g.availW - fixed - gapToday - todayW;
-        if (keep > room) keep = std::max(0, room);
-    } else {
-        // `오늘` 이 설 자리(오늘 단추 + 여백)를 먼저 떼어 둔다 — 그래야 겹치지 않는다.
-        int reserve = todayW + D(4);
-        int room = g.availW - fixed - reserve;
-        if (room < D(40) && g.availW - fixed > D(40)) {
-            // 제목에 Dp(40) 은 남기고 오늘 단추를 줄인다
-            room = D(40);
-            reserve = g.availW - fixed - room;
-        }
-        if (room < 0) room = 0;
-        if (keep > room) keep = room;
-        todayRoom = g.availW - fixed - keep - D(4);
-        if (todayRoom < D(26)) todayRoom = std::min(todayW, std::max(0, g.availW - fixed - keep));
-        if (todayRoom < 0) todayRoom = 0;
-    }
-    g.gapNav = gapNav;
-    g.gapToday = gapToday;
+    if (todaySize <= 0) todaySize = D(38);
+    const int rightLimit = std::min(calR, iconLimit);
+    g.availW = std::max(0, rightLimit - calL);
+    const int edge = D(4);
+    const int gapNavWant = D(18);
+    const int gapNavMin = D(6);
+    const int gapTodayMin = D(8);
+    const int titleWanted = std::max(D(40), titleNeed);
+    g.needW = navW * 2 + titleWanted + gapNavWant * 2 + todaySize + gapTodayMin;
 
     const int hNav = std::min(navW, std::max(D(12), bottom - top));
-    int x = left;
-    g.prev = VRect{x, cy - hNav / 2, x + navW, cy - hNav / 2 + hNav};
-    x = g.prev.r + gapNav;
-    g.title = VRect{x, top, x + keep, bottom};
-    x = g.title.r + gapNav;
-    g.next = VRect{x, cy - hNav / 2, x + navW, cy - hNav / 2 + hNav};
-    if (g.todayGrouped) {
-        int td = std::max(D(20), std::min(todayW, std::max(D(20), bottom - top)));
-        x = g.next.r + gapToday;
-        g.today = VRect{x, cy - td / 2, x + todayW, cy - td / 2 + td};
-        // 마지막 안전장치 — 아이콘 줄을 넘으면 `오늘` 은 가운데 빈 곳으로.
-        if (g.today.r > right) g.todayGrouped = false;
+    const int navY = cy - hNav / 2;
+    const int tdH = std::max(D(20), std::min(todaySize, std::max(D(20), bottom - top)));
+
+    // 오늘 단추 — 달력 칸의 오른쪽 끝 (툴바 아이콘 줄 왼쪽을 넘지 않는다)
+    int todayR = rightLimit - edge;
+    int todayL = todayR - todaySize;
+    if (todayL < calL + edge) {
+        todayL = calL + edge;
+        if (todayR < todayL) todayR = todayL;
     }
-    if (!g.todayGrouped) {
-        const int midL = g.next.r + D(4);
-        const int midR = right;
-        int size = std::min(todayRoom, std::max(D(20), bottom - top));
-        if (midR - midL < size) size = std::max(0, midR - midL);
-        if (size > 0) {
-            int tx = midL + (midR - midL - size) / 2;
-            if (tx < midL) tx = midL;
-            if (tx + size > midR) tx = std::max(midL, midR - size);
-            const int hd = std::min(size, std::max(D(20), bottom - top));
-            g.today = VRect{tx, cy - hd / 2, tx + size, cy - hd / 2 + hd};
-        } else {
-            // 자리가 없다 — 그래도 0 크기로 두어 겹치지 않게 한다(실기기 최소 창에서는 생기지 않는다)
-            g.today = VRect{right, cy, right, cy};
+    const int cx = (calL + calR) / 2;
+
+    // ── ① 달력 가운데 정렬 ─────────────────────────────
+    bool placed = false;
+    {
+        int tw = titleWanted;
+        const int halfL = (tw + 1) / 2;
+        const int halfR = tw - halfL;
+        int maxGapL = cx - (calL + edge) - navW - halfL;
+        int maxGapR = (todayL - gapTodayMin) - cx - halfR - navW;
+        int maxGap = std::min(maxGapL, maxGapR);
+        int gap = std::min(gapNavWant, maxGap);
+        if (gap < gapNavMin) {
+            // 제목을 조금 줄여 양쪽 여백을 지킨다
+            const int shrink = 2 * (gapNavMin - maxGap);
+            const int smaller = titleWanted - shrink;
+            if (smaller >= std::max(D(32), compactNeed)) {
+                tw = smaller;
+                const int hL = (tw + 1) / 2;
+                const int hR = tw - hL;
+                maxGapL = cx - (calL + edge) - navW - hL;
+                maxGapR = (todayL - gapTodayMin) - cx - hR - navW;
+                maxGap = std::min(maxGapL, maxGapR);
+                gap = std::min(gapNavWant, maxGap);
+                if (gap < gapNavMin) tw = 0;
+            } else {
+                tw = 0;
+            }
         }
+        if (tw > 0 && gap >= 0) {
+            placed = true;
+            g.centered = true;
+            g.gapNav = gap;
+            const int tl = cx - tw / 2;
+            g.title = VRect{tl, top, tl + tw, bottom};
+            g.prev = VRect{g.title.l - gap - navW, navY, g.title.l - gap, navY + hNav};
+            g.next = VRect{g.title.r + gap, navY, g.title.r + gap + navW, navY + hNav};
+            g.today = VRect{todayL, cy - tdH / 2, todayR, cy - tdH / 2 + tdH};
+            g.gapToday = g.today.l - g.next.r;
+        }
+    }
+
+    // ── ② 좁은 창 — 왼쪽 차례로 물러선다 (오늘은 그래도 오른쪽 끝) ──
+    if (!placed) {
+        g.centered = false;
+        struct Trial { int todayW; int gap; int ed; };
+        const Trial trials[] = {
+            {todaySize, D(4), D(2)},
+            {std::min(todaySize, D(30)), D(4), D(2)},
+            {std::min(todaySize, D(28)), D(2), D(1)},
+            {std::min(todaySize, D(24)), D(1), 0},
+        };
+        int chosen = 0;
+        for (int i = 0; i < 4; i++) {
+            const Trial& t = trials[i];
+            const int tR = rightLimit - t.ed;
+            const int tL = std::max(calL + t.ed, tR - t.todayW);
+            const int titleL = calL + t.ed + navW + t.gap;
+            const int room = (tL - gapTodayMin) - t.gap - navW - titleL;
+            chosen = i;
+            if (room >= compactNeed) break;
+        }
+        const Trial& t = trials[chosen];
+        int tR = rightLimit - t.ed;
+        int tL = std::max(calL + t.ed, tR - t.todayW);
+        if (tR < tL) tR = tL;
+        const int titleL = calL + t.ed + navW + t.gap;
+        const int room = std::max(0, (tL - gapTodayMin) - t.gap - navW - titleL);
+        const int tw = std::min(titleWanted, room);
+        g.gapNav = t.gap;
+        g.prev = VRect{calL + t.ed, navY, calL + t.ed + navW, navY + hNav};
+        g.title = VRect{titleL, top, titleL + tw, bottom};
+        g.next = VRect{g.title.r + t.gap, navY, g.title.r + t.gap + navW, navY + hNav};
+        g.today = VRect{tL, cy - tdH / 2, tR, cy - tdH / 2 + tdH};
+        g.gapToday = g.today.l - g.next.r;
     }
     return g;
 }
@@ -1878,21 +1899,23 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
     f.rSearch = VRect{f.rOpacity.l - iconGap - btnH, cy - btnH / 2, f.rOpacity.l - iconGap,
                       cy + btnH / 2};
 
-    // ── v1.0.32: ◀ · 2026년 12월 · ▶ · 오늘 — **한 그룹**으로 (vc::HeaderNav)
-    //   제목 자리를 머리말 폭의 62% 로 잡으면 창이 넓어질수록 간격만 벌어졌다(실기기 2026-12-11).
-    //   이제 제목은 **글자 폭**으로 자리를 잡고, 넷이 고정된 간격으로 한 덩어리로 선다.
+    // ── v1.0.36: ◀ · 2026년 12월 · ▶ … 오늘 — 제목은 **달력 가운데**, 오늘은 **달력 오른쪽 끝**
+    //   (vc::HeaderNav) — 달력 칸의 좌우 끝을 기준으로 재고, 툴바 아이콘 줄은 넘지 않는다.
     const int titleLabelW = MeasureTextPx(f.titleLabel, Dps(18));
     const int titleNeed = std::max(titleLabelW, MeasureTextPx(f.monthCountLabel, Dps(11))) + Dp(6);
-    const int navRight = f.rSearch.l - Dp(10);
+    const int compactNeed = MeasureTextPx(f.titleMonth, Dps(18)) + Dp(4);
+    const int navRight = f.rSearch.l - Dp(6);
+    const int calL = f.calShown ? f.calPanel.l : f.header.l;
+    const int calR = f.calShown ? f.calPanel.r : f.header.r;
     // v1.0.32 — `오늘` 단추도 글자 크기를 따른다(v1.0.26 부터 글자를 크게 쓰면 두 줄이 붙었다).
     const int todaySize = std::max(Dp(30), std::min(Dp(52), Dp(38) * fs / 100));
-    const HeaderNavGroup nav = HeaderNav(f.header.l, navRight, f.header.t, f.header.b, cy, navW,
-                                        todaySize, titleNeed, dpi);
+    const HeaderNavGroup nav = HeaderNav(calL, calR, navRight, f.header.t, f.header.b, cy, navW,
+                                        todaySize, titleNeed, compactNeed, dpi);
     f.rPrev = nav.prev;
     f.rTitle = nav.title;
     f.rNext = nav.next;
     f.rToday = nav.today;
-    f.todayGrouped = nav.todayGrouped;
+    f.navCentered = nav.centered;
     // v1.0.32 — 자리가 모자라면 `2026년 12월` 대신 `12월` (달 이름이 먼저다 — 연도보다 급하다)
     if (nav.title.w() < titleLabelW) f.titleCompact = f.titleMonth;
     f.monthW = MeasureTextPx(L"00월", Dps(18));
