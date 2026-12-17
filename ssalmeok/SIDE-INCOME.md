@@ -2,7 +2,7 @@
 
 쌀먹 대시보드 v1.1.0 부터 홈의 **부수입 파이프라인** 카드와 **부수입** 탭이 이 파일 하나를 읽습니다.
 v1.3.0 부터는 자동 적립 3개 파이프라인 외에 **운영·유입 채널**도 같은 파일에 등록됩니다.
-(v1.3.2에서 텔레그램 뉴스 브리핑 채널을, v1.3.3에서 라쿠텐 인사이트를 제외해 현재 **운영·유입 채널 4개**: 스레드·핀터레스트·네이버 클립·쿠팡 파트너스입니다.)
+(v1.3.2에서 텔레그램 뉴스 브리핑 채널을, v1.3.3에서 라쿠텐 인사이트를 제외한 데 이어, v1.3.7에서 김진현 님이 개설한 단잠 연구소 3채널(인스타그램·틱톡·네이버 블로그)을 더해 현재 **운영·유입 채널 7개**: 스레드·핀터레스트·네이버 클립·쿠팡 파트너스·인스타그램·틱톡·네이버 블로그입니다.)
 
 v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경품 응모·루틴)이고, 파이프라인 상태는 헤더의 작은 상태 칩(정상 가동/점검 N건)으로 표시합니다. 별도 **설문 패널 탭은 제거**했으며, 부수입 탭의 `surveys`("설문 패널 3종") 카드는 자동 적립 파이프라인으로 그대로 유지합니다.
 
@@ -41,7 +41,12 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
     "threads":   { "label": "스레드", "healthCheck": "external", "handle": "@lolofifimusic2026", "schedule": "화·금 10:00 자동 발행" },
     "pinterest": { "label": "핀터레스트", "healthCheck": "growth", "handle": "misiclofi", "schedule": "화·목·토 15:00 핀 업로드", "pins": 1 },
     "naverclip": { "label": "네이버 클립", "healthCheck": "setup", "handle": "@parwen11", "schedule": "숏폼 업로드 연동 진행 중" },
-    "coupang":   { "label": "쿠팡 파트너스", "healthCheck": "growth", "partnerId": "AF3119591", "schedule": "상시 · 제휴 링크 연계" }
+    "coupang":   { "label": "쿠팡 파트너스", "healthCheck": "growth", "partnerId": "AF3119591", "schedule": "상시 · 제휴 링크 연계" },
+
+    // v1.3.7 · 단잠 연구소 3채널 (2026-12-17 개설 · 첫 업로드 전이라 growth)
+    "instagram": { "label": "인스타그램", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.instagram.com/danjam_lab", "schedule": "주 1회 릴스 · 요일 조율 중" },
+    "tiktok":    { "label": "틱톡", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.tiktok.com/@danjam_lab", "schedule": "주 1회 숏폼 · 요일 조율 중" },
+    "naverblog": { "label": "네이버 블로그", "healthCheck": "growth", "handle": "danjam_lab", "url": "https://blog.naver.com/danjam_lab", "schedule": "주 1회 포스팅 · 요일 조율 중" }
   },
   "daily": [                          // 채널별 일별 집계 — '2026-12-14' 또는 '12-14' 둘 다 허용
     { "date": "2026-12-15", "naverPay": 0, "surveys": 700, "youtube": 0 }
@@ -139,6 +144,16 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
   숨겨도 합계·차트·탭 전환 계산은 그대로 도므로 값이 달라지지 않고, 채널 카드는 다시 그릴 때 저장된 순서를 따릅니다.
   채널 카드를 모두 숨기면 안내 문구가 나오고 설정에서 다시 켤 수 있습니다.
 - 데이터·합계·차트·다크 모드·모바일 360px 레이아웃은 그대로입니다(홈 화면 세로 길이 변화 없음).
+
+## v1.3.7 — 단잠 연구소 3채널(인스타그램·틱톡·네이버 블로그) 추가
+
+- **카드 3장 추가**: 부수입 탭의 **운영·유입 채널** 묶음 끝에 `instagram`·`tiktok`·`naverblog` 카드를 붙였습니다.
+  - 인스타그램 `@danjam_lab` — https://www.instagram.com/danjam_lab (담당: 방울 S23 릴스 업로드 · 소재 4번피클)
+  - 틱톡 `@danjam_lab` — https://www.tiktok.com/@danjam_lab (담당: 방울 S23 업로드 · 소재 4번피클)
+  - 네이버 블로그 `단잠 연구소` — https://blog.naver.com/danjam_lab (담당: 4번피클 웹 발행)
+- **이상 감지**: 3채널 모두 `healthCheck: "growth"`(신규 채널)입니다. 첫 기록 전에는 경고하지 않고, 기록이 생긴 뒤 `GROWTH_GRACE_DAYS`(14일, 기기 기준이 더 길면 그 값)까지 유예합니다.
+- **기록 연결**: `channelKeyOf` 에 `인스타·instagram·릴스` → `instagram`, `틱톡·tiktok` → `tiktok`, `블로그·blog·단잠` → `naverblog` 규칙을 넣었습니다. `'네이버 블로그'` 가 `네이버페이` 로 잘못 잡히지 않게 `naverPay` 규칙보다 앞에 둡니다.
+- **표시**: 카드 아이콘 색은 인스타(--pink-soft)·틱톡(--teal-soft)·블로그(--accent-soft)로 구분하고, `rows` 로 계정·주소·담당을 보여 줍니다. 누적 수익은 0원에서 시작하므로 합계·차트(자동 적립 3종 기준)에는 영향이 없습니다.
 
 ## 갱신 규칙
 

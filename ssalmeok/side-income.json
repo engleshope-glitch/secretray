@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-17 19:24",
+  "updatedAt": "2026-12-17 21:47",
   "totalEarned": 2400,
   "channels": {
     "naverPay": {
@@ -144,6 +144,87 @@
       ],
       "tasks": [
         "핀터레스트·스레드 제휴 링크 연계"
+      ]
+    },
+    "instagram": {
+      "label": "인스타그램",
+      "handle": "@danjam_lab",
+      "url": "https://www.instagram.com/danjam_lab",
+      "schedule": "주 1회 릴스 · 요일 조율 중",
+      "earned": 0,
+      "status": "계정 개설 · 첫 업로드 전",
+      "healthCheck": "growth",
+      "short": "주 1회",
+      "rows": [
+        [
+          "계정",
+          "@danjam_lab"
+        ],
+        [
+          "주소",
+          "instagram.com/danjam_lab"
+        ],
+        [
+          "담당",
+          "방울 S23 릴스 · 소재 4번피클"
+        ]
+      ],
+      "tasks": [
+        "S23 로그인 후 첫 릴스 업로드"
+      ]
+    },
+    "tiktok": {
+      "label": "틱톡",
+      "handle": "@danjam_lab",
+      "url": "https://www.tiktok.com/@danjam_lab",
+      "schedule": "주 1회 숏폼 · 요일 조율 중",
+      "earned": 0,
+      "status": "계정 개설 · 첫 업로드 전",
+      "healthCheck": "growth",
+      "short": "주 1회",
+      "rows": [
+        [
+          "계정",
+          "@danjam_lab"
+        ],
+        [
+          "주소",
+          "tiktok.com/@danjam_lab"
+        ],
+        [
+          "담당",
+          "방울 S23 업로드 · 소재 4번피클"
+        ]
+      ],
+      "tasks": [
+        "S23 로그인 후 첫 숏폼 업로드"
+      ]
+    },
+    "naverblog": {
+      "label": "네이버 블로그",
+      "handle": "danjam_lab",
+      "url": "https://blog.naver.com/danjam_lab",
+      "schedule": "주 1회 포스팅 · 요일 조율 중",
+      "earned": 0,
+      "status": "블로그 개설 · 첫 글 전",
+      "healthCheck": "growth",
+      "short": "주 1회",
+      "rows": [
+        [
+          "블로그",
+          "단잠 연구소"
+        ],
+        [
+          "주소",
+          "blog.naver.com/danjam_lab"
+        ],
+        [
+          "담당",
+          "4번피클 웹 발행"
+        ]
+      ],
+      "tasks": [
+        "첫 정보글 + 유튜브 빗소리 임베드"
       ]
     }
   },
