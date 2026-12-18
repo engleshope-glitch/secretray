@@ -1139,6 +1139,7 @@ void HandleMenuCommand(int id) {
                             L"로그아웃", MB_YESNO | MB_ICONQUESTION) == IDYES) {
                 dc::SessionClear(g_app.sessionPath);
                 g_app.session = dc::Session();
+                dc::RtPublishSession();   // v1.0.37 — 실시간 연결도 끊는다
                 g_app.st.syncEmail.clear();
                 SettingsSave();
                 g_app.syncState = 0;
@@ -1619,6 +1620,19 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
         case WM_DC_SYNC_DONE: {
             SyncHandleOutcome(reinterpret_cast<SyncOutcome*>(lParam));
+            return 0;
+        }
+
+        case WM_DC_RT_SYNC: {
+            // v1.0.37 — 실시간(WebSocket)으로 서버 행이 바뀌었다 → 곧바로 pull & 화면 갱신.
+            //   동기화 중이면 끝나는 대로 한 번 더 받도록 표시만 해 둔다.
+            if (app.session.valid() && !app.exiting) {
+                if (app.syncBusy) {
+                    app.rtSyncPending = true;
+                } else {
+                    SyncStart(false);
+                }
+            }
             return 0;
         }
 

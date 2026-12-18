@@ -3432,6 +3432,7 @@ LRESULT CALLBACK SetProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                                 L"로그아웃", MB_YESNO | MB_ICONQUESTION) == IDYES) {
                     dc::SessionClear(g_app.sessionPath);
                     g_app.session = dc::Session();
+                    dc::RtPublishSession();   // v1.0.37 — 실시간 연결도 끊는다
                     g_app.st.syncEmail.clear();
                     SettingsSave();
                     g_app.syncState = 0;
@@ -3885,6 +3886,7 @@ void LoginSubmit() {
         return;
     }
     g_app.session = s;
+    dc::RtPublishSession();   // v1.0.37 — 실시간 연결도 새 로그인으로 다시 붙는다
     g_app.st.syncEmail = s.email;
     SettingsSave();
     if (!dc::SessionSave(g_app.sessionPath, s)) {

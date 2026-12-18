@@ -59,7 +59,8 @@ bool AuthRefresh(Session* s, std::string* error);
 // 행이 없으면 hasRow=false, 오류면 false 를 돌려주고 error 를 채운다.
 bool PullDoc(const Session& s, Json* data, bool* hasRow, std::string* rowUpdatedAt,
              std::string* error);
-bool PushDoc(const Session& s, const Json& data, std::string* error);
+// v1.0.37 — sentUpdatedAt(선택): 실제로 올린 행의 updated_at — 실시간 에코를 거르는 데 쓴다.
+bool PushDoc(const Session& s, const Json& data, std::string* error, std::string* sentUpdatedAt = nullptr);
 
 // 서버가 준 오류를 사용자에게 보여 줄 한 줄로 바꾼다.
 std::string ExplainAuthError(int status, const std::string& body);

@@ -204,6 +204,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR cmdLine, int showCm
     } else {
         g_app.session = dc::Session();
     }
+    dc::RtPublishSession();   // v1.0.37 — 실시간 수신 스레드가 볼 로그인 사본
 
     if (!WindowCreate()) {
         // 부팅 자동 실행에서는 조용히 실패한다 — 로그만 남긴다(아무도 없는 화면에 팝업을 띄우지 않는다).
@@ -264,12 +265,16 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR cmdLine, int showCm
         SettingsSave();
         SetTimer(g_app.hwnd, DC_TIMER_FIRSTLOGIN, 1200, nullptr);
     }
+    // v1.0.37 — 실시간(WebSocket) 수신 스레드. 로그인 전이면 로그인을 기다렸다가 붙는다.
+    dc::RtStart();
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0)) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    // v1.0.37 — 실시간 수신 스레드부터 정리하고 끝낸다.
+    dc::RtStop();
     LogLine(L"프로그램 종료");
     if (once) CloseHandle(once);
     CoUninitialize();

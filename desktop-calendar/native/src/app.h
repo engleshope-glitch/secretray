@@ -56,6 +56,7 @@
 #include "canvas.h"
 #include "core.h"
 #include "json.h"
+#include "realtime.h"
 #include "settings_core.h"
 #include "startup_core.h"
 #include "sync.h"
@@ -64,7 +65,7 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.36"
+#define DC_APP_VERSION L"1.0.37"
 #define DC_APP_NAME L"바탕화면 달력"
 #define DC_CONFIG_VERSION 129
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준
@@ -76,6 +77,7 @@ static_assert(DC_VISIBLE_RESET_VERSION == stc::kVisibleResetVersion, "일회성 
 #define WM_DC_TOAST (WM_APP + 3)       // 잠깐 뜨는 알림 지우기
 #define WM_DC_RESCUE (WM_APP + 7)      // Ctrl+Alt+R·트레이 — 보이게 복구(설정을 기본값으로 되돌린다)
 #define WM_DC_SHOW (WM_APP + 8)        // v1.0.33 — 두 번 실행: 창만 앞으로. **설정은 건드리지 않는다**
+#define WM_DC_RT_SYNC (WM_APP + 9)     // v1.0.37 — 실시간(WebSocket)으로 서버 행이 바뀜 → 곧바로 내려받는다
 
 // ── 타이머 ───────────────────────────────────────────
 #define DC_TIMER_CLOCK 1      // 1분마다 시계·날짜 갱신
@@ -250,6 +252,7 @@ struct AppState {
     bool syncManual = false;
     DWORD lastSyncTick = 0;
     DWORD syncRequestedTick = 0;
+    bool rtSyncPending = false;     // v1.0.37 — 동기화 중에 온 실시간 알림: 끝나면 곧바로 한 번 더
 
     // 바탕화면 고정 상태 (v1.0.14 — 자식 창이 아니라 **소유자 + 맨 아래 정렬**)
     HWND pinParent = nullptr;      // 소유자(Progman/WorkerW) — GWLP_HWNDPARENT
@@ -439,6 +442,7 @@ struct SyncOutcome {
     std::string todosAtStart;
     bool changed = false;           // v1.0.17: 서버에서 받은 내용이 화면과 달랐는가
     bool clearChanged = false;      // v1.0.23: 올리기/받기 뒤 '이 PC 에서 고친 id' 기록을 비운다
+    std::string rowUpdatedAt;       // v1.0.37: 이번에 올린 행의 updated_at — 실시간 에코를 거르는 데 쓴다
     std::string message;
     std::string stamp;
     std::string accessToken, refreshToken, userId;

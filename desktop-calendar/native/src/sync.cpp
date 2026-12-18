@@ -388,11 +388,12 @@ bool PullDoc(const Session& s, Json* data, bool* hasRow, std::string* rowUpdated
     return true;
 }
 
-bool PushDoc(const Session& s, const Json& data, std::string* error) {
+bool PushDoc(const Session& s, const Json& data, std::string* error, std::string* sentUpdatedAt) {
+    const std::string stamp = NowIso();
     Json body = Json::Object();
     body.set("user_id", Json(s.userId));
     body.set("data", data);
-    body.set("updated_at", Json(NowIso()));
+    body.set("updated_at", Json(stamp));
     std::string url = std::string(SupabaseUrl()) + "/rest/v1/secretary_state?on_conflict=user_id";
     HttpResult r = HttpRequest(L"POST", url,
                                {{"apikey", SupabaseKey()},
@@ -413,6 +414,7 @@ bool PushDoc(const Session& s, const Json& data, std::string* error) {
         }
         return false;
     }
+    if (sentUpdatedAt) *sentUpdatedAt = stamp;
     return true;
 }
 

@@ -11,8 +11,8 @@ IDR_FONT_PRETENDARD_B RCDATA "assets/Pretendard-Bold.otf"
 1 24 "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
-  FILEVERSION 1,0,36,0
-  PRODUCTVERSION 1,0,36,0
+  FILEVERSION 1,0,37,0
+  PRODUCTVERSION 1,0,37,0
   FILEFLAGSMASK 0x3fL
   FILEFLAGS 0x0L
   FILEOS 0x40004L
@@ -25,11 +25,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Pickle"
       VALUE "FileDescription", "Desktop Calendar"
-      VALUE "FileVersion", "1.0.36.0"
+      VALUE "FileVersion", "1.0.37.0"
       VALUE "InternalName", "DesktopCalendar"
       VALUE "OriginalFilename", "DesktopCalendar.exe"
       VALUE "ProductName", "DesktopCalendar"
-      VALUE "ProductVersion", "1.0.36.0"
+      VALUE "ProductVersion", "1.0.37.0"
     END
   END
   BLOCK "VarFileInfo"

@@ -1,6 +1,14 @@
-# 🖥️ 바탕화면 달력 (DesktopCalendar) v1.0.36
+# 🖥️ 바탕화면 달력 (DesktopCalendar) v1.0.37
 
 Windows 10/11 (64비트) 바탕화면 **달력·일정·할 일 위젯** — **단일 실행 파일 7.7MB**, .NET/VC++ 런타임·설치 없음.
+
+**v1.0.37 (2026-12-18)** — **실시간 동기화(WebSocket)** 를 넣었습니다. 로그인한 동안 백그라운드에서
+Supabase Realtime WebSocket에 붙어(`postgres_changes`) **서버의 `secretary_state` 행이 바뀌면 곧바로 내려받아
+화면을 갱신**합니다(고정 20초를 기다리지 않음). Phoenix 채널 `realtime:public:secretary_state:user_id=eq.<uid>`
+가입 + **25초 하트비트**, WinHTTP WebSocket API 사용. 이 PC 가 방금 올린 행의 **에코는 건너뛰어** 불필요한
+재요청·깜빡임을 막았고, 끊기면 **2.5s → 5s → 10s → 20s → 30s 백오프**로 다시 붙습니다. 그동안 기존 **20초 주기
+동기화는 백업**으로 계속 듭니다. WebSocket 함수가 없는 예전 `winhttp.dll` 이면 20초 주기 동기화만으로 동작합니다.
+자세한 내용은 `변경사항-v1.0.37.md`.
 
 **v1.0.36 (2026-12-18)** — 상단 헤더의 월 이동 줄을 정리했습니다. `2026년 12월 / 이 달 N건` 제목은
 **달력 칸의 가로 가운데**로, 양쪽 화살표(`◀`·`▶`)는 제목과 **넉넉한 여백**(`Dp(18)`)을 두고 좌우 대칭으로,
@@ -167,6 +175,7 @@ v1.0.32 는 2026-12-11 김진현 님 피클 요청 두 건을 담은 판입니�
 | `settings.cpp` | `settings.ini` — 창 사각형·투명도·테마·글자색·글자 크기·세 패널의 자리·경계 너비 |
 | `todo_core.h` · `event_cat_core.h` | 할 일 · 일정 분류의 순수 계산(추가·수정·순서·tombstone, **v1.0.28 표시 우선순위 top/normal/bottom · v1.0.30 하단고정 bottomFixed**, 색 이름 검사는 `palette_core.h`) |
 | `sync_core.h` · `sync.cpp` · `sync_job.cpp` | Supabase 인증/내려받기/올리기 — **영역별로 따로 판단**, **기념일 매년 펼침** |
+| `realtime_core.h` · `realtime.cpp` · `realtime.h` | **v1.0.37 실시간(WebSocket) 수신** — Supabase Realtime `postgres_changes`(WinHTTP WebSocket · 25초 하트비트 · 에코 무시 · 재연결 백오프) → 메인 창 `WM_DC_RT_SYNC` → 즉시 pull. 규칙 계산은 `realtime_core.h`(Win32 비의존) |
 | `search_core.h` | **v1.0.32 일정 검색(Win32 비의존)** — 제목·메모·분류·날짜·시각 매칭, 띄어 쓴 말 AND, 점수·차례, **가장 가까운 회차**, 검색 창 자리·줄 계산 |
 | `store.cpp` · `json.cpp` | `document.json` 보관 · 손실 없는 작은 JSON |
 

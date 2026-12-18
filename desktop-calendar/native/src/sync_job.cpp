@@ -146,7 +146,7 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
             push.eventsStamp = dc::NowIso();
             dc::Json merged = dc::MergeDomainsIntoRemote(remote, adopted, push);
             std::string pushError;
-            if (dc::PushDoc(session, merged, &pushError)) {
+            if (dc::PushDoc(session, merged, &pushError, &out->rowUpdatedAt)) {
                 out->doc = merged;
                 out->pushed = true;
                 out->eventsPushed = true;
@@ -177,7 +177,7 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
     opt.localNewer = dc::StampCompare(localStamp, remoteStamp) > 0;
     opt.changedIds = &ctx->changedIds;
     dc::Json merged = dc::MergeDomainsIntoRemote(remote, ctx->doc, push, &stat, opt);
-    if (!dc::PushDoc(session, merged, &error)) return finish(false, error);
+    if (!dc::PushDoc(session, merged, &error, &out->rowUpdatedAt)) return finish(false, error);
     out->doc = merged;
     out->pushed = true;
     out->eventsPushed = pushEvents;
@@ -268,9 +268,12 @@ void SyncHandleOutcome(SyncOutcome* outcome) {
         if (!outcome->userId.empty()) g_app.session.userId = outcome->userId;
         if (outcome->expiresAtMs > 0) g_app.session.expiresAtMs = outcome->expiresAtMs;
         if (tokenChanged && g_app.session.valid()) dc::SessionSave(g_app.sessionPath, g_app.session);
+        // v1.0.37 — 토큰이 새로 고쳐졌으면 실시간 연결도 새 토큰으로 다시 붙게 한다.
+        if (tokenChanged) dc::RtPublishSession();
     }
 
     if (!outcome->ok) {
+        g_app.rtSyncPending = false;
         g_app.syncState = 3;
         g_app.syncMessage = Utf8ToWide(outcome->message);
         LogLine(L"동기화 실패: %s", g_app.syncMessage.c_str());
@@ -323,9 +326,16 @@ void SyncHandleOutcome(SyncOutcome* outcome) {
     g_app.syncMessage = Utf8ToWide(outcome->message);
     LogLine(L"동기화 완료: %s", g_app.syncMessage.c_str());
     if (g_app.syncManual) SetStatus(L"동기화했습니다", 2200);
+    // v1.0.37 — 이 PC 가 올린 행이 실시간으로 되돌아올 때는 곧바로 다시 받지 않는다(에코 무시).
+    if (outcome->pushed && !outcome->rowUpdatedAt.empty()) dc::RtNoteOwnPush(outcome->rowUpdatedAt);
     delete outcome;
     TrayUpdateTip();
     WindowRepaint();
+    // v1.0.37 — 동기화 중에 실시간 알림이 와서 미뤄 둔 것이 있으면 곧바로 한 번 더 받는다.
+    if (g_app.rtSyncPending) {
+        g_app.rtSyncPending = false;
+        if (g_app.session.valid() && !g_app.exiting && !g_app.syncBusy) SyncStart(false);
+    }
 }
 
 void SyncMaybeRefreshToken() {
