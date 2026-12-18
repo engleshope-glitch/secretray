@@ -16,6 +16,7 @@ import com.todomanager.todo.core.SyncOutcome
 import com.todomanager.todo.core.TodoSessionSeed
 import com.todomanager.todo.core.TodoSync
 import com.todomanager.todo.core.TodoTrash
+import com.todomanager.todo.core.RealtimeState
 import com.todomanager.todo.core.Todos
 import java.time.LocalDate
 import com.todomanager.todo.core.TrashedTodo
@@ -49,7 +50,7 @@ import java.util.concurrent.TimeUnit
  *
  * - 할 일을 고치면 즉시 기기에 저장하고 `meta.domains.todos` 만 새 시각으로 표시한다.
  * - 계정마다 문서를 따로 둔다(같은 기기에서 다른 계정으로 로그인해도 할 일이 섞이지 않음).
- * - 로그인해 있으면 0.8초 뒤 자동으로 올린다.
+ * - 로그인해 있으면 0.3초 뒤 자동으로 올린다(v1.0.18).
  * - 올릴 때는 원격 문서를 먼저 받아 `todos` 만 갈아 끼운다 → 일정·메모 등 다른 영역은 그대로.
  * - 홈 화면 위젯의 체크박스도 이 저장소를 거쳐 같은 방식으로 저장·동기화한다.
  */
@@ -73,6 +74,12 @@ class TodoRepository(
     private var dirty = false
     private var changeCount = 0L
     private var pushJob: Job? = null
+
+    /* v1.0.18: 실시간(WebSocket). 화면이 보이는 동안만 붙고, 이벤트가 오면 즉시 pull 한다. */
+    private var realtime: TodoRealtime? = null
+    private var foreground = false
+    private val _realtimeState: MutableStateFlow<RealtimeState>
+    val realtimeState: StateFlow<RealtimeState>
 
     /** 위젯에서 누른 완료를 클라우드까지 이어 갈 때 쓰는 한 줄 스레드. */
     private val widgetSync = Executors.newSingleThreadExecutor { r ->
@@ -118,6 +125,8 @@ class TodoRepository(
         trash = _trash.asStateFlow()
         _sync = MutableStateFlow(initialSyncState())
         sync = _sync.asStateFlow()
+        _realtimeState = MutableStateFlow(RealtimeState.OFF)
+        realtimeState = _realtimeState.asStateFlow()
     }
 
     private fun initialSyncState(): SyncState {
@@ -438,6 +447,70 @@ class TodoRepository(
             runCatching { task.get(WIDGET_SYNC_WAIT_MS, TimeUnit.MILLISECONDS) }
         }
         return changed
+    }
+
+    // ------------------------------ v1.0.18: 실시간(WebSocket) ------------------------------
+
+    /**
+     * 화면이 보이기 시작하면 `true`, 가려지면 `false`.
+     *
+     * 실시간 연결은 **화면이 보이는 동안에만** 연다(배터리). 앱이 뒤로 가면 소켓을 닫고
+     * 15초 폴링도 멈추며, 30분 WorkManager 만 남는다.
+     */
+    fun setForeground(active: Boolean) {
+        foreground = active
+        if (active) startRealtime() else stopRealtime()
+    }
+
+    /** 지금 실시간으로 붙어 있는가(화면은 폴링 주기를 이 값으로 고른다). */
+    fun isRealtimeLive(): Boolean = _realtimeState.value == RealtimeState.LIVE
+
+    private fun startRealtime() {
+        if (!foreground) return
+        if (sessionState == null) return
+        if (realtime != null) return
+        val client = TodoRealtime(
+            baseUrl = SupabaseApi.DEFAULT_URL,
+            apiKey = SupabaseApi.DEFAULT_KEY,
+            table = SupabaseApi.DEFAULT_TABLE,
+            tokenProvider = { sessionState?.accessToken?.takeIf { it.isNotEmpty() } },
+            userIdProvider = { sessionState?.userId?.takeIf { it.isNotEmpty() } },
+            listener = object : TodoRealtime.Listener {
+                override fun onChanged() {
+                    onRealtimeChanged()
+                }
+
+                override fun onState(state: RealtimeState) {
+                    _realtimeState.value = state
+                }
+            },
+        )
+        realtime = client
+        _realtimeState.value = RealtimeState.CONNECTING
+        client.start()
+    }
+
+    private fun stopRealtime() {
+        realtime?.shutdown()
+        realtime = null
+        _realtimeState.value = RealtimeState.OFF
+    }
+
+    /**
+     * 서버가 "이 계정 줄이 바뀌었다"고 알려 왔다 — 잠깐 모아(120ms) 한 번 pull 한다.
+     *
+     * 이 기기에서 고친 것이 아직 안 올라갔으면(dirty) pull 하지 않는다. 그대로 pull 하면
+     * `TodoSync.decide` 가 이 기기 것을 올리려다 남의 최신 변경을 덮을 수 있다.
+     * pull 이 끝나면 [applyDoc] 이 위젯·알림까지 함께 새로 그린다.
+     */
+    private fun onRealtimeChanged() {
+        if (sessionState == null) return
+        scope.launch {
+            delay(REALTIME_PULL_DELAY_MS)
+            val pending = synchronized(lock) { dirty }
+            if (pending) return@launch
+            runSync()
+        }
     }
 
     // ------------------------------ 동기화 ------------------------------
@@ -782,6 +855,8 @@ class TodoRepository(
     fun signOut() = signOutInternal("로그아웃했어요. 계정의 할 일은 다시 로그인하면 그대로 보입니다.")
 
     private fun signOutInternal(message: String) {
+        stopRealtime()
+        foreground = false
         activeUserId?.let { prefs.saveDocFor(it, docState) }
         sessionState = null
         prefs.clearSession()
@@ -877,10 +952,16 @@ class TodoRepository(
         refreshReminders()
         // 로그인했으니 앱이 닫혀 있어도 30분마다 서버와 맞추도록 예약한다.
         runCatching { TodoSyncScheduler.ensure(appContext) }
+        // 화면이 보이는 중에 로그인했으면 바로 실시간 연결도 연다.
+        startRealtime()
     }
 
     companion object {
-        const val PUSH_DELAY_MS = 800L
+        /** v1.0.18: 800 → 300ms — 고친 것이 거의 바로 올라가고, 연달아 고쳐도 한 번에 올라간다. */
+        const val PUSH_DELAY_MS = 300L
+
+        /** 실시간 이벤트가 몰려도 pull 은 이만큼 모아 한 번. */
+        const val REALTIME_PULL_DELAY_MS = 120L
 
         /** 위젯 완료 뒤 클라우드까지 기다려 주는 시간(방송 리시버의 작업 한도 안). */
         const val WIDGET_SYNC_WAIT_MS = 8_000L

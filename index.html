@@ -1383,7 +1383,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.37</span>
+      <span class="page-sub">v1.38</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1452,7 +1452,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.37</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.38</span></div>
       </section>
     </div>
   </section>
@@ -1489,7 +1489,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.37',
+  APP_VERSION: 'v1.38',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -5382,9 +5382,18 @@ var SYNC = {
   KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
   TABLE: 'secretary_state',
   AUTH_KEY: 'jinhyun.secretary.auth.v1',
-  DELAY: 800,
+  /* v1.38: 저장 디바운스 800 → 300ms — 고친 것이 거의 바로 올라간다(연달아 고쳐도 한 번에). */
+  DELAY: 300,
   PULL_EVERY: 15000,
-  PUSH_SLACK: 1500
+  PUSH_SLACK: 1500,
+  /* v1.38: Supabase Realtime(WebSocket · postgres_changes) — 다른 기기의 변경을 즉시 당긴다.
+     연결이 끊기거나 붙기 전이면 아래 PULL_EVERY 폴링이 백업으로 돈다. */
+  WS_HEARTBEAT: 25000,      /* phoenix heartbeat 간격 */
+  WS_BACKOFF_BASE: 2500,    /* 재연결 2.5s → 5s → 10s → 20s → 30s → 30s */
+  WS_BACKOFF_MAX: 30000,
+  WS_RETRY_LIMIT: 6,
+  WS_PULL_DEBOUNCE: 120,    /* 이벤트가 몰려도 pull 은 한 번 */
+  WS_BACKUP_PULL: 90000     /* 실시간이 살아 있을 때 폴링은 90초에 한 번(백업) */
 };
 
 var DEFAULT_AI_IDS = { ai_pickle: 1, ai_gemini: 1, ai_chatgpt: 1, ai_claude: 1 };
@@ -5474,6 +5483,18 @@ function sCreateSyncEngine(options){
   var timer = null;
   var lastPullAt = 0;
   var session = null;
+
+  /* v1.38: 실시간(WebSocket) 상태 — off · connecting · live · error */
+  var ws = null;
+  var wsRef = 0;
+  var hbTimer = null;
+  var retryTimer = null;
+  var wsAttempt = 0;
+  var rtState = 'off';
+  var rtError = '';
+  var rtLastEventAt = null;
+  var rtPullTimer = null;
+  var rtPullRetry = 0;
 
   function box(){
     if (cfg.storage) return cfg.storage;
@@ -5690,6 +5711,9 @@ function sCreateSyncEngine(options){
       var next = sAuthSessionFrom(res.data, null);
       if (!next) { setStatus('local'); cb({ code:'bad-response' }); return; }
       session = next; dirty = false; saveSession();
+      /* v1.38: 로그인하면 곧바로 실시간 연결을 열어 다른 기기의 변경을 받을 준비를 한다 */
+      wsAttempt = 0;
+      openWs();
       runSync(function(err){
         cb(null, { email: session.email, syncError: err || null });
       });
@@ -5698,6 +5722,7 @@ function sCreateSyncEngine(options){
 
   function signOut(){
     if (timer){ unschedule(timer); timer = null; }
+    stopRealtime();
     session = null; dirty = false;
     dropKey(authKey);
     setStatus('local');
@@ -5729,12 +5754,194 @@ function sCreateSyncEngine(options){
   function autoSync(force){
     if (!isLoggedIn()) { setStatus('local'); return; }
     if (busy) return;
-    if (!force && nowMs() - lastPullAt < pullEvery) return;
+    /* v1.38: 실시간이 살아 있으면 폴링은 백업만 — 90초에 한 번(부하·배터리 절약) */
+    var gap = (!force && rtState === 'live') ? SYNC.WS_BACKUP_PULL : pullEvery;
+    if (!force && nowMs() - lastPullAt < gap) return;
     syncNow(function(){});
   }
 
+  /* ==================== v1.38: 실시간(Realtime WebSocket) ====================
+     로그인해 있으면 Supabase Realtime 에 붙어 `secretary_state` 의 이 계정 줄
+     (user_id=eq.<uid>)에 INSERT·UPDATE·DELETE 가 생길 때마다 알림을 받는다.
+     - 이벤트가 오면 120ms 디바운스로 한 번만 pull 한다(이벤트가 몰려도 요청은 하나).
+     - 이 기기에서 방금 올린 변경이 되돌아오면(자기 메아리) 시각이 같아 아무것도 바꾸지
+       않는다(sPlanSync → none). 그래서 깜빡임·덮어쓰기가 없다.
+     - 연결이 끊기거나 붙기 전·실패하면 기존 폴링(30초 tick → autoSync)이 그대로 백업으로 돈다.
+     - 서버가 publication 에 이 테이블을 넣지 않았으면 system 오류가 오고, 몇 번 다시
+       시도한 뒤 스스로 포기한다(그때도 폴링으로 정상 동작 — 상태만 '폴링'이 된다).
+     ============================================================================ */
+  function wsClass(){
+    if (cfg.realtime === false) return null;
+    if (cfg.webSocket) return cfg.webSocket;
+    try { if (typeof WebSocket !== 'undefined' && WebSocket) return WebSocket; } catch (e) {}
+    return null;
+  }
+  function wsUrl(token){
+    var base = String(baseUrl).replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:').replace(/\/+$/, '');
+    return base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(apiKey) +
+      '&vsn=1.0.0&access_token=' + encodeURIComponent(token);
+  }
+  function wsTopic(){ return 'realtime:public:' + table + ':user_id=eq.' + (session ? session.user_id : ''); }
+  function setRt(s, err){
+    if (err !== undefined) rtError = String(err || '');
+    if (rtState === s) return;
+    rtState = s;
+    try { if (cfg.onStatus) cfg.onStatus(status); } catch (e) {}
+  }
+  function wsSend(obj){
+    if (!ws || ws.readyState !== 1) return;
+    try { ws.send(JSON.stringify(obj)); } catch (e) {}
+  }
+  function closeWs(){
+    if (hbTimer){ unschedule(hbTimer); hbTimer = null; }
+    if (retryTimer){ unschedule(retryTimer); retryTimer = null; }
+    if (rtPullTimer){ unschedule(rtPullTimer); rtPullTimer = null; }
+    var sock = ws;
+    ws = null;
+    if (sock){
+      try { sock.onopen = null; sock.onmessage = null; sock.onerror = null; sock.onclose = null; sock.close(); } catch (e) {}
+    }
+  }
+  function stopRealtime(){
+    wsAttempt = 0;
+    closeWs();
+    rtState = 'off';
+  }
+  function scheduleWsRetry(){
+    if (cfg.realtime === false) return;
+    if (!isLoggedIn()){ stopRealtime(); return; }
+    wsAttempt += 1;
+    if (wsAttempt > SYNC.WS_RETRY_LIMIT){ setRt('off'); return; }
+    closeWs();
+    setRt('error');
+    var wait = Math.min(SYNC.WS_BACKOFF_MAX, SYNC.WS_BACKOFF_BASE * Math.pow(2, wsAttempt - 1));
+    retryTimer = schedule(function(){ retryTimer = null; openWs(); }, wait);
+  }
+  /* 이벤트가 오면 잠깐 모아 pull 한 번 */
+  function scheduleRealtimePull(){
+    if (rtPullTimer){ unschedule(rtPullTimer); rtPullTimer = null; }
+    rtPullTimer = schedule(function(){ rtPullTimer = null; realtimePull(); }, SYNC.WS_PULL_DEBOUNCE);
+  }
+  function realtimePull(){
+    if (!isLoggedIn()) return;
+    if (applying || busy){
+      /* 다른 동기화가 진행 중이면 조금 뒤 다시 본다(이벤트를 버리지 않게 · 최대 4번) */
+      if (rtPullRetry < 4){
+        rtPullRetry += 1;
+        if (rtPullTimer) unschedule(rtPullTimer);
+        rtPullTimer = schedule(function(){ rtPullTimer = null; realtimePull(); }, 500);
+      }
+      return;
+    }
+    /* 이 기기에서 고친 것이 아직 안 올라갔으면 그 올리기가 이긴다(되돌아오는 메아리로 덮지 않는다) */
+    if (dirty){ rtPullRetry = 0; return; }
+    rtPullRetry = 0;
+    busy = true;
+    runSync(function(){ busy = false; });
+  }
+  function onRealtimeChange(msg){
+    var pl = (msg && msg.payload) || {};
+    var rec = pl.record || (pl.data && pl.data.record) || null;
+    var old = pl.old_record || (pl.data && pl.data.old_record) || null;
+    var uid = session ? String(session.user_id || '') : '';
+    var rowUid = rec ? String(rec.user_id || '') : (old ? String(old.user_id || '') : '');
+    if (uid && rowUid && rowUid !== uid) return;   /* 다른 계정 줄은 무시(방어) */
+    rtLastEventAt = nowIso();
+    scheduleRealtimePull();
+  }
+  function openWs(){
+    var W = wsClass();
+    if (!W || !isLoggedIn()){ rtState = 'off'; return; }
+    if (ws) closeWs();
+    /* 토큰이 만료 가까우면 먼저 갱신한다(실시간 연결도 같은 세션을 쓴다) */
+    withToken(function(err, token){
+      if (err || !token){ setRt('off'); scheduleWsRetry(); return; }
+      var sock;
+      try { sock = new W(wsUrl(token)); } catch (e2) { setRt('off'); scheduleWsRetry(); return; }
+      ws = sock;
+      setRt('connecting', '');
+      sock.onopen = function(){
+        if (ws !== sock) return;
+        wsRef += 1;
+        var joinRef = String(wsRef);
+        var uid = session ? session.user_id : '';
+        wsSend({
+          topic: wsTopic(),
+          event: 'phx_join',
+          payload: {
+            access_token: token,
+            config: {
+              postgres_changes: [{
+                event: '*', schema: 'public', table: table,
+                filter: 'user_id=eq.' + uid
+              }]
+            }
+          },
+          ref: joinRef,
+          join_ref: joinRef
+        });
+        /* heartbeat — 25초마다. 답이 없으면 연결이 죽은 것이므로 다시 붙는다. */
+        function beat(){
+          hbTimer = null;
+          if (ws !== sock) return;
+          wsRef += 1;
+          wsSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(wsRef) });
+          hbTimer = schedule(beat, SYNC.WS_HEARTBEAT);
+        }
+        if (hbTimer) unschedule(hbTimer);
+        beat();
+      };
+      sock.onmessage = function(ev){
+        if (ws !== sock) return;
+        var msg = null;
+        try { msg = JSON.parse(ev.data); } catch (e3) { return; }
+        if (!msg) return;
+        if (msg.event === 'phx_reply'){
+          var st = msg.payload && msg.payload.status;
+          if (st === 'ok'){ wsAttempt = 0; setRt('live', ''); }
+          else if (st === 'error'){ setRt('error', msg.payload && msg.payload.response); scheduleWsRetry(); }
+          return;
+        }
+        if (msg.event === 'system'){
+          var p = msg.payload || {};
+          if (p.status === 'ok'){ wsAttempt = 0; setRt('live', ''); return; }
+          if (p.status === 'error'){ setRt('error', p.message || ''); scheduleWsRetry(); return; }
+          return;
+        }
+        if (msg.event === 'phx_error'){ setRt('error', 'phx_error'); scheduleWsRetry(); return; }
+        if (msg.event === 'postgres_changes'){ onRealtimeChange(msg); return; }
+      };
+      sock.onerror = function(){ if (ws === sock) setRt('error', rtError || 'socket error'); };
+      sock.onclose = function(){
+        if (ws !== sock) return;
+        ws = null;
+        if (hbTimer){ unschedule(hbTimer); hbTimer = null; }
+        scheduleWsRetry();
+      };
+    });
+  }
+  /* 이미 붙어 있거나 붙는 중이면 그대로 둔다(화면으로 돌아올 때·로그인 직후에 부른다) */
+  function ensureWs(){
+    if (cfg.realtime === false) return;
+    if (!isLoggedIn()){ stopRealtime(); return; }
+    if (ws) return;
+    if (retryTimer) return;   /* 이미 다시 붙기로 예약돼 있다 — 두 번 열지 않는다 */
+    if (rtState === 'live' || rtState === 'connecting') return;
+    wsAttempt = 0;
+    openWs();
+  }
+
   return {
-    start: function(){ if (isLoggedIn()) autoSync(true); else setStatus('local'); },
+    start: function(){
+      if (isLoggedIn()){ autoSync(true); wsAttempt = 0; openWs(); }
+      else { setStatus('local'); rtState = 'off'; }
+    },
+    /* v1.38: 실시간 연결 상태 — 'off' · 'connecting' · 'live' · 'error' */
+    openRealtime: ensureWs,
+    stopRealtime: stopRealtime,
+    realtimeState: function(){ return rtState; },
+    realtimeError: function(){ return rtError; },
+    realtimeLastEventAt: function(){ return rtLastEventAt; },
     touch: touch,
     autoSync: autoSync,
     syncNow: syncNow,
@@ -8417,6 +8624,15 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function syncState(){ return sync ? sync.getStatus() : 'local'; }
   function syncLogged(){ return !!(sync && sync.isLoggedIn()); }
   function syncLabel(){ return SYNC_LABEL[syncState()] || '로컬 저장'; }
+  /* v1.38: 실시간(WebSocket)이 붙어 있으면 '실시간 연결' — 끊기면 예전처럼 '동기화됨 ✓' */
+  function syncLive(){
+    try { return !!(sync && sync.realtimeState && sync.realtimeState() === 'live'); } catch (e) { return false; }
+  }
+  function syncPillLabel(){
+    if (!syncLogged()) return '로컬 저장';
+    if (syncLive()) return '실시간 연결';
+    return syncLabel();
+  }
   function syncTone(){
     var s = syncState();
     if (!syncLogged() && s !== 'error') return '';
@@ -8436,12 +8652,12 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var pill = byId('syncPill');
     var pillText = byId('syncPillText');
     var tone = syncTone();
-    if (pillText) pillText.textContent = syncLogged() ? syncLabel() : '로컬 저장';
+    if (pillText) pillText.textContent = syncPillLabel();
     if (pill) pill.className = 'sync-pill' + (tone ? ' ' + tone : '');
 
     var stateEl = byId('syncCardState');
     if (stateEl){
-      stateEl.textContent = syncLabel();
+      stateEl.textContent = syncLive() ? '실시간 연결' : syncLabel();
       stateEl.className = 'sync-state' + (tone ? ' ' + tone : '');
     }
 
@@ -10823,6 +11039,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (C.dateKey(new Date()) !== state.lastToday) renderAll();
     else tick();
     if (sync) sync.autoSync();
+    /* v1.38: 화면으로 돌아오면 실시간 연결도 다시 붙여 본다(끊겼거나 포기했을 때) */
+    if (sync) sync.openRealtime();
     gcalAutoSync(20000);
   }
 
@@ -10930,6 +11148,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     setText('homeClock', two(now.getHours()) + ':' + two(now.getMinutes()));
     setText('homeGreeting', C.greeting(now.getHours()));
     if (C.dateKey(now) !== state.lastToday) renderAll();
+    /* v1.38: 30초마다 클라우드를 확인하는 폴링 — 실시간이 살아 있으면 엔진이 90초에 한 번으로 줄인다.
+       (실시간이 끊기거나 publication 이 꺼져 있어도 이 폴링이 백업으로 돈다.) */
+    if (sync) sync.autoSync();
   }
 
   /* ==========================================================================

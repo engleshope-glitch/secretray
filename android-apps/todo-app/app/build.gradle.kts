@@ -33,8 +33,8 @@ android {
         applicationId = "com.todomanager.todo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.0.17"
+        versionCode = 19
+        versionName = "1.0.18"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -132,6 +132,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // v1.0.18: Supabase Realtime(WebSocket) — 다른 기기·웹에서 고친 할 일을 즉시 당긴다.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // 앱이 닫혀 있어도 30분마다 서버와 맞추는 백그라운드 주기 동기화.
     implementation("androidx.work:work-runtime-ktx:2.9.1")

@@ -96,6 +96,7 @@ import com.todomanager.todo.core.TodoDue
 import com.todomanager.todo.core.TodoFilter
 import com.todomanager.todo.core.TodoRepeat
 import com.todomanager.todo.core.TodoSections
+import com.todomanager.todo.core.SyncPolling
 import com.todomanager.todo.core.TodoSearch
 import com.todomanager.todo.core.TodoSort
 import com.todomanager.todo.core.Todos
@@ -113,17 +114,25 @@ fun TodoApp(viewModel: TodoViewModel) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
     val sync by viewModel.sync.collectAsStateWithLifecycle()
+    val realtime by viewModel.realtime.collectAsStateWithLifecycle()
     val widgetStyle by viewModel.widgetStyle.collectAsStateWithLifecycle()
     val trash by viewModel.trash.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // 화면이 보이는 동안 15초마다 클라우드를 확인한다(웹 일정수첩과 같은 주기).
+    // 화면이 보이는 동안 클라우드를 확인한다.
+    //  v1.0.18: 실시간(WebSocket)을 함께 열고, 붙어 있으면 폴링은 30초 백업으로만 돌린다
+    //  (연결 전·끊김·서버가 publication 을 안 켠 경우에는 예전처럼 15초).
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                viewModel.autoSync()
-                delay(15_000)
+            viewModel.setForeground(true)
+            try {
+                while (true) {
+                    viewModel.autoSync()
+                    delay(SyncPolling.intervalMs(viewModel.isRealtimeLive()))
+                }
+            } finally {
+                viewModel.setForeground(false)
             }
         }
     }
@@ -145,6 +154,7 @@ fun TodoApp(viewModel: TodoViewModel) {
             BackHandler { showSettings = false }
             SettingsScreen(
                 sync = sync,
+                realtime = realtime,
                 widgetStyle = widgetStyle,
                 trashCount = trash.size,
                 onWidgetStyleChange = viewModel::setWidgetStyle,

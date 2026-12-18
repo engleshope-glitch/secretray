@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.todomanager.todo.BuildConfig
 import com.todomanager.todo.R
+import com.todomanager.todo.core.RealtimeState
 import com.todomanager.todo.core.Todos
 import com.todomanager.todo.core.WebVersion
 import com.todomanager.todo.core.WidgetStyle
@@ -86,6 +87,7 @@ import com.todomanager.todo.reminder.TodoNotifications
 @Composable
 fun SettingsScreen(
     sync: SyncState,
+    realtime: RealtimeState,
     widgetStyle: WidgetStyle.Style,
     trashCount: Int,
     onWidgetStyleChange: (WidgetStyle.Style) -> Unit,
@@ -245,6 +247,9 @@ fun SettingsScreen(
                 } else {
                     InfoRow("계정", sync.email.ifBlank { "알 수 없음" })
                     InfoRow("상태", sync.statusLabel)
+                    /* v1.0.18: 실시간(WebSocket)이 붙어 있으면 '실시간', 아니면 '폴링(15초)' —
+                       어느 쪽이든 같은 내용이 오가고, 실시간일 때는 폴링이 30초 백업으로만 돈다. */
+                    InfoRow("연결", if (realtime == RealtimeState.LIVE) "실시간" else "폴링(15초)")
                     InfoRow("마지막 동기화", Todos.friendlyTime(sync.lastSyncedAt))
                     if (sync.message.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))

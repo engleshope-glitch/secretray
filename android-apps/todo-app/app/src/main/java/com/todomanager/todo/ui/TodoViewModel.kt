@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.todomanager.todo.core.Categories
+import com.todomanager.todo.core.RealtimeState
 import com.todomanager.todo.core.CategoryColor
 import com.todomanager.todo.core.CategoryEdits
 import com.todomanager.todo.core.Todo
@@ -31,6 +32,9 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
 
     /** 보관함(휴지통) — 최근에 지운 것이 먼저. */
     val trash: StateFlow<List<TrashedTodo>> = repo.trash
+
+    /** v1.0.18: 실시간(WebSocket) 연결 상태 — 설정의 '연결' 줄이 본다. */
+    val realtime: StateFlow<RealtimeState> = repo.realtimeState
 
     private val _filter = MutableStateFlow(repo.filter)
     val filter: StateFlow<TodoFilter> = _filter.asStateFlow()
@@ -145,6 +149,12 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
     fun syncNow() = repo.syncNow()
 
     fun autoSync() = repo.autoSync()
+
+    /** 화면이 보이기 시작/가려질 때 — 실시간 연결을 열고 닫는다(배터리). */
+    fun setForeground(active: Boolean) = repo.setForeground(active)
+
+    /** 지금 실시간으로 붙어 있는가 — 화면의 폴링 주기를 이 값으로 고른다. */
+    fun isRealtimeLive(): Boolean = repo.isRealtimeLive()
 
     fun signIn(email: String, password: String) {
         viewModelScope.launch { repo.signIn(email, password) }
