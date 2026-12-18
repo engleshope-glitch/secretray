@@ -85,6 +85,8 @@ import com.memomanager.memo.core.WidgetTextColor
 import com.memomanager.memo.core.WidgetTextSize
 import com.memomanager.memo.core.WidgetTheme
 import com.memomanager.memo.core.WidgetTransparency
+import com.memomanager.memo.data.RealtimeState
+import com.memomanager.memo.data.RealtimeStatus
 import com.memomanager.memo.data.SupabaseApi
 import com.memomanager.memo.data.SyncState
 import com.memomanager.memo.data.SyncStatus
@@ -95,6 +97,7 @@ import com.memomanager.memo.widget.WallpaperContrast
 @Composable
 fun SettingsScreen(
     sync: SyncState,
+    realtime: RealtimeState,
     widgetStyle: WidgetStyle,
     trashCount: Int,
     memoCount: Int,
@@ -309,6 +312,17 @@ fun SettingsScreen(
                     InfoRow("계정", sync.email.ifBlank { "알 수 없음" })
                     InfoRow("상태", sync.statusLabel)
                     InfoRow("마지막 동기화", Memos.friendlyTime(sync.lastSyncedAt))
+                    // v1.1.1 — 실시간(WebSocket) 구독이 붙었는지 보여 준다. 붙지 않으면 15초 폴링이 맡는다.
+                    InfoRow("실시간 연결", realtime.label)
+                    if (realtime.status == RealtimeStatus.ERROR && realtime.message.isNotBlank()) {
+                        Text(
+                            text = realtime.message +
+                                " — 그동안은 15초마다 자동으로 맞추고, 위젯은 30분마다 새로 그립니다.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
                     if (sync.message.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
                         SyncMessage(sync)

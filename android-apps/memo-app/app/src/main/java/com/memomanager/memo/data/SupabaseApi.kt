@@ -213,6 +213,12 @@ class SupabaseApi(
     suspend fun ensureFresh(session: AuthSession): AuthSession =
         if (session.needsRefresh(nowMillis())) refresh(session) else session
 
+    /** 실시간(WebSocket) 주소 — `wss://{프로젝트}/realtime/v1/websocket?...` (v1.1.1). */
+    fun realtimeSocketUrl(accessToken: String?): String = RealtimeProtocol.socketUrl(baseUrl, apiKey, accessToken)
+
+    /** 구독할 표 이름(`secretary_state`). */
+    val tableName: String get() = table
+
     suspend fun fetchState(session: AuthSession): RemoteState? {
         val res = send(pullRequest(session.userId, session.accessToken))
         if (!res.ok) throw ApiException(friendlyMessage(res.code, res.body, false), code = res.code)

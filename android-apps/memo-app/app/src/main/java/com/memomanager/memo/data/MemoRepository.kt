@@ -80,6 +80,13 @@ class MemoRepository(
     private var dirty = false
     private var changeCount = 0L
 
+    /** v1.1.1 실시간(WebSocket) — 앱이 포그라운드이고 로그인해 있을 때만 돈다. */
+    private var foreground = false
+    private var realtimeJob: Job? = null
+    private var realtimeConn: RealtimeConnection? = null
+    private var realtimeSyncJob: Job? = null
+    private var lastRealtimePullAt = 0L
+
     /** 마지막 동기화가 실제로 무엇인가를 받아 왔거나 올렸는가(위젯 `↻` 문구 판단). */
     @Volatile
     private var lastSyncChanged = false
@@ -98,6 +105,10 @@ class MemoRepository(
 
     private val _sync: MutableStateFlow<SyncState>
     val sync: StateFlow<SyncState>
+
+    /** 실시간 연결 상태(설정 화면 표시용) — v1.1.1. */
+    private val _realtime: MutableStateFlow<RealtimeState>
+    val realtime: StateFlow<RealtimeState>
 
     init {
         prefs.setActiveUserId(activeUserId)
@@ -123,6 +134,8 @@ class MemoRepository(
         trash = _trash.asStateFlow()
         _sync = MutableStateFlow(initialSyncState())
         sync = _sync.asStateFlow()
+        _realtime = MutableStateFlow(RealtimeState())
+        realtime = _realtime.asStateFlow()
 
         // 이미 로그인된 상태로 앱이 열리면 주기 동기화를 (중복 없이) 다시 걸어 둔다.
         if (sessionState != null) widgetSync.onSignedIn()
@@ -446,6 +459,107 @@ class MemoRepository(
         scope.launch { runSync() }
     }
 
+    // ------------------------------ 실시간(WebSocket) — v1.1.1 ------------------------------
+
+    /**
+     * 앱이 화면에 보이는 동안 Supabase Realtime 구독을 연다 — v1.1.1.
+     *
+     * 일정·할일 앱과 같은 `postgres_changes` 중계를 쓰므로, 다른 기기(웹 메모·두 번째 폰)가
+     * 메모를 고치면 **곧바로** 서버에서 당겨 화면·위젯을 다시 그린다(15초 폴링·30분 위젯 작업은 백업).
+     * 로그인 전이면 아무것도 하지 않고, 로그인하면 [adoptSession] 이 다시 부른다.
+     */
+    fun startRealtime() {
+        foreground = true
+        ensureRealtimeJob()
+    }
+
+    /** 화면에서 벗어나면 구독을 닫는다(배터리·통신 절약). */
+    fun stopRealtime() {
+        foreground = false
+        cancelRealtimeJob()
+        _realtime.value = RealtimeState()
+    }
+
+    private fun ensureRealtimeJob() {
+        if (!foreground || sessionState == null) return
+        if (realtimeJob?.isActive == true) return
+        val client = RealtimeClient(
+            table = api.tableName,
+            url = { token -> api.realtimeSocketUrl(token) },
+            connector = { socketUrl ->
+                RealtimeConnector().connect(socketUrl).also { realtimeConn = it }
+            },
+            onMessage = { message ->
+                if (message is RealtimeProtocol.Message.Change) onRealtimeChange(message)
+            },
+            onStatus = { state -> _realtime.value = state },
+        )
+        _realtime.value = RealtimeState(RealtimeStatus.CONNECTING)
+        realtimeJob = scope.launch {
+            try {
+                client.run(
+                    shouldStop = { !foreground || sessionState == null },
+                    credentials = { freshSessionForRealtime() },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 예상 밖 종료 — 연결 상태(ERROR)는 이미 알려 두었다. 그동안은 15초 폴링이 맞춘다.
+            } finally {
+                if (!foreground || sessionState == null) _realtime.value = RealtimeState()
+            }
+        }
+    }
+
+    private fun cancelRealtimeJob() {
+        realtimeSyncJob?.cancel()
+        realtimeSyncJob = null
+        realtimeJob?.cancel()
+        realtimeJob = null
+        runCatching { realtimeConn?.close() }
+        realtimeConn = null
+    }
+
+    /**
+     * 실시간용 세션 — 만료가 가까우면 미리 갱신해 붙인다.
+     * 갱신마저 실패하면 있는 토큰으로 한 번 시도한다(실패하면 그냥 재연결 대기).
+     */
+    private suspend fun freshSessionForRealtime(): AuthSession? {
+        val current = sessionState ?: return null
+        return try {
+            val fresh = api.ensureFresh(current)
+            if (fresh !== current) {
+                sessionState = fresh
+                prefs.saveSession(fresh)
+            }
+            fresh
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            current
+        }
+    }
+
+    /**
+     * 서버가 "이 계정 행이 바뀌었다"고 알려 왔다 — 서버에서 문서를 당긴다.
+     *
+     * 내가 방금 올린 변경의 메아리(`updated_at` 이 마지막 동기화 값과 같음)는 건너뛰고,
+     * 여러 건이 몰려 와도 한 번만 돈다(120ms 합치기).
+     */
+    private fun onRealtimeChange(change: RealtimeProtocol.Message.Change) {
+        val me = activeUserId ?: return
+        if (!RealtimeProtocol.shouldPull(change.userId, change.updatedAt, me, sessionState?.lastSyncedAt)) return
+        realtimeSyncJob?.cancel()
+        realtimeSyncJob = scope.launch {
+            delay(REALTIME_COALESCE_MS)
+            lastRealtimePullAt = System.currentTimeMillis()
+            runSync()
+        }
+    }
+
+    /** 마지막 실시간 당김이 있었는가 — 진단용. */
+    fun lastRealtimePull(): Long = lastRealtimePullAt
+
     /**
      * 동기화 한 번.
      * @return 이번 동기화의 결과 — 위젯 `↻` 토스트 문구를 고르는 데 쓴다(자동 동기화 등은 무시).
@@ -765,6 +879,8 @@ class MemoRepository(
             dirty = false
         }
         MemoWidgetProvider.updateAll(appContext)
+        cancelRealtimeJob()
+        _realtime.value = RealtimeState()
         _sync.value = SyncState(loggedIn = false, status = SyncStatus.LOCAL, message = message)
     }
 
@@ -853,10 +969,16 @@ class MemoRepository(
         MemoWidgetProvider.updateAll(appContext)
         // 로그인했으니 백그라운드 위젯 동기화를 건다.
         widgetSync.onSignedIn()
+        // 화면이 보이는 중이면 실시간 구독도 다시 연다(로그아웃 때 닫았던 것).
+        ensureRealtimeJob()
     }
 
     companion object {
-        const val PUSH_DELAY_MS = 800L
+        /** 메모를 고친 뒤 올리기까지 기다리는 시간 — v1.1.1에서 800ms → 300ms. */
+        const val PUSH_DELAY_MS = 300L
+
+        /** 몰려온 실시간 알림을 한 번의 당김으로 합치는 시간. */
+        const val REALTIME_COALESCE_MS = 120L
 
         /** 다른 동기화가 이미 돌고 있을 때 `↻` 가 그 결과를 기다리는 한도. */
         private const val WAIT_FOR_RUNNING_SYNC_MS = 3_000L
@@ -887,5 +1009,39 @@ data class SyncState(
             SyncStatus.SYNCED -> "동기화됨"
             SyncStatus.ERROR -> "동기화 오류"
             SyncStatus.OFFLINE -> "오프라인"
+        }
+}
+
+/**
+ * 실시간(WebSocket) 연결 상태 — v1.1.1.
+ *
+ * 15초 폴링은 그대로 도는 **백업**이고, 실시간이 붙어 있으면 다른 기기의 변경이 곧바로 당겨진다.
+ */
+enum class RealtimeStatus {
+    /** 앱이 뒤에 있거나 로그인 전 — 연결하지 않는다. */
+    OFF,
+
+    /** 붙는 중. */
+    CONNECTING,
+
+    /** 구독됨(`phx_reply ok`) — 변경이 오면 바로 당긴다. */
+    LIVE,
+
+    /** 붙지 못했거나 끊겨 다시 붙는 중 — 그동안은 15초 폴링이 맡는다. */
+    ERROR,
+}
+
+data class RealtimeState(
+    val status: RealtimeStatus = RealtimeStatus.OFF,
+    val message: String = "",
+    /** 구독이 붙은 시각(epoch millis). */
+    val liveSince: Long? = null,
+) {
+    val label: String
+        get() = when (status) {
+            RealtimeStatus.OFF -> "꺼짐"
+            RealtimeStatus.CONNECTING -> "연결 중…"
+            RealtimeStatus.LIVE -> "실시간 연결됨"
+            RealtimeStatus.ERROR -> "폴링으로 동작 중"
         }
 }

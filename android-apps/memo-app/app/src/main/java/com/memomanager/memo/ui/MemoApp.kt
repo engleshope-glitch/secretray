@@ -109,6 +109,7 @@ fun MemoApp(viewModel: MemoViewModel) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
     val sync by viewModel.sync.collectAsStateWithLifecycle()
+    val realtime by viewModel.realtime.collectAsStateWithLifecycle()
     val widgetStyle by viewModel.widgetStyle.collectAsStateWithLifecycle()
     val trash by viewModel.trash.collectAsStateWithLifecycle()
     val kinds by viewModel.kinds.collectAsStateWithLifecycle()
@@ -118,9 +119,16 @@ fun MemoApp(viewModel: MemoViewModel) {
     // 화면이 보이는 동안 15초마다 클라우드를 확인한다(웹 일정수첩과 같은 주기).
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                viewModel.autoSync()
-                delay(15_000)
+            // v1.1.1 — 화면에 보이는 동안 실시간(WebSocket)으로 상대 기기 변경을 바로 당긴다.
+            // 15초 폴링은 그대로 두어 실시간이 끊겨도 동기화가 멈추지 않게 한다(백업).
+            viewModel.startRealtime()
+            try {
+                while (true) {
+                    viewModel.autoSync()
+                    delay(15_000)
+                }
+            } finally {
+                viewModel.stopRealtime()
             }
         }
     }
@@ -142,6 +150,7 @@ fun MemoApp(viewModel: MemoViewModel) {
             BackHandler { showSettings = false }
             SettingsScreen(
                 sync = sync,
+                realtime = realtime,
                 widgetStyle = widgetStyle,
                 trashCount = trash.size,
                 memoCount = allMemos.size,

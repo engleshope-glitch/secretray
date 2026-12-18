@@ -11,6 +11,7 @@ import com.memomanager.memo.core.MemoKinds
 import com.memomanager.memo.core.TrashedMemo
 import com.memomanager.memo.core.WidgetStyle
 import com.memomanager.memo.data.MemoRepository
+import com.memomanager.memo.data.RealtimeState
 import com.memomanager.memo.data.SyncState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,9 @@ class MemoViewModel(private val repo: MemoRepository) : ViewModel() {
 
     val memos: StateFlow<List<Memo>> = repo.memos
     val sync: StateFlow<SyncState> = repo.sync
+
+    /** 실시간(WebSocket) 연결 상태 — 설정 화면 표시용(v1.1.1). */
+    val realtime: StateFlow<RealtimeState> = repo.realtime
 
     /** 기본 `업무`·`개인` + 사용자가 만든 분류. */
     val kinds: StateFlow<List<MemoKindDef>> = repo.kinds
@@ -127,6 +131,12 @@ class MemoViewModel(private val repo: MemoRepository) : ViewModel() {
     fun syncNow() = repo.syncNow()
 
     fun autoSync() = repo.autoSync()
+
+    /** 화면이 보이는 동안 실시간 구독을 연다(v1.1.1). */
+    fun startRealtime() = repo.startRealtime()
+
+    /** 화면을 벗어나면 구독을 닫는다. */
+    fun stopRealtime() = repo.stopRealtime()
 
     fun signIn(email: String, password: String) {
         viewModelScope.launch { guarded("로그인") { repo.signIn(email, password) } }
