@@ -5,6 +5,22 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Android 11+ 패키지 가시성: 알림을 보낸 앱의 한국어 이름(라벨)을 읽어 카드사·월렛·메시지 앱인지 판별한다.
+         (이게 없으면 getApplicationInfo 가 NameNotFoundException 을 내고 패키지 이름만 남아 앱 라벨 기반 판별이 실패한다) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="com.samsung.android.spay" />
+        <package android:name="com.samsung.android.spaylite" />
+        <package android:name="com.google.android.apps.walletnfcrel" />
+        <package android:name="com.naverfin.payapp" />
+        <package android:name="com.samsung.android.messaging" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.kakao.talk" />
+    </queries>
+
     <application
         android:name=".LedgerApplication"
         android:allowBackup="false"

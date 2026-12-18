@@ -55,22 +55,27 @@ object CardAlertParser {
     private val KST = ZoneOffset.ofHours(9)
 
     private val AMOUNT_RE = Regex("(\\d{1,3}(?:,\\d{3})+|\\d{3,})\\s*원")
-    private val PAY_RE = Regex("(승인|결제|출금|사용|충전|구매)")
+
+    /** 삼성월렛 등 `₩19,800` 처럼 원 표시 대신 통화 기호를 붙인 금액. */
+    private val AMOUNT_WON_SYMBOL_RE = Regex("[₩￦]\\s*(\\d{1,3}(?:,\\d{3})+|\\d{3,})")
+
+    /** `일시불`처럼 승인·결제라는 말 없이 결제임을 나타내는 문구까지 포함한다(예: `현대백화점 32,000원 일시불`). */
+    private val PAY_RE = Regex("(승인|결제|출금|사용|이용|충전|구매|일시불|할부)")
     private val INCOME_RE = Regex("(입금|수입|급여|이자\\s*입금|배당\\s*지급)")
     private val DECLINE_RE = Regex("(거절|한도\\s*초과|잔액\\s*부족|사용\\s*정지|분실|도난|승인\\s*실패|결제\\s*실패|비밀번호\\s*오류)")
     private val CANCEL_RE = Regex("(승인\\s*취소|결제\\s*취소|취소\\s*승인|매입\\s*취소|부분\\s*취소|전액\\s*취소|환불|취소)")
-    private val NOTICE_RE = Regex("(청구|명세서|결제\\s*예정|이벤트|혜택|당첨|안내|공지|광고|쿠폰|포인트\\s*소멸)")
+    private val NOTICE_RE = Regex("(청구|명세서|결제\\s*예정|이용\\s*내역|이벤트|혜택|당첨|안내|공지|광고|쿠폰|포인트\\s*소멸)")
     private val AMOUNT_NOISE_RE = Regex("(잔액|잔여|누적|한도|포인트|캐시백|마일리지|할인|예상|이후|잔금|합계|총\\s*금액)")
 
     private data class Brand(val name: String, val re: Regex)
 
     private val BRANDS = listOf(
-        Brand("KB국민카드", Regex("KB\\s*국민\\s*카드|국민\\s*카드|KB\\s*카드", RegexOption.IGNORE_CASE)),
+        Brand("KB국민카드", Regex("KB\\s*국민\\s*카드|국민\\s*카드|KB\\s*카드|KB\\s*Pay", RegexOption.IGNORE_CASE)),
         Brand("현대카드", Regex("현대\\s*카드")),
         Brand("삼성카드", Regex("삼성\\s*카드")),
         Brand("롯데카드", Regex("롯데\\s*카드")),
-        Brand("신한카드", Regex("신한\\s*카드")),
-        Brand("하나카드", Regex("하나\\s*카드")),
+        Brand("신한카드", Regex("신한\\s*카드|신한\\s*SOL|SOL\\s*Pay", RegexOption.IGNORE_CASE)),
+        Brand("하나카드", Regex("하나\\s*카드|하나\\s*Pay", RegexOption.IGNORE_CASE)),
         Brand("우리카드", Regex("우리\\s*카드")),
         Brand("NH농협카드", Regex("NH\\s*(?:농협)?\\s*카드|농협\\s*카드", RegexOption.IGNORE_CASE)),
         Brand("BC카드", Regex("BC\\s*카드|비씨\\s*카드", RegexOption.IGNORE_CASE)),
@@ -78,7 +83,7 @@ object CardAlertParser {
         Brand("카카오페이", Regex("카카오\\s*페이")),
         Brand("토스", Regex("토스")),
         Brand("네이버페이", Regex("네이버\\s*페이")),
-        Brand("삼성월렛", Regex("삼성\\s*월렛|삼성\\s*페이")),
+        Brand("삼성월렛", Regex("삼성\\s*월렛|삼성\\s*페이|Samsung\\s*Wallet", RegexOption.IGNORE_CASE)),
     )
 
     private data class CategoryRule(val label: String, val re: Regex)
@@ -103,22 +108,62 @@ object CardAlertParser {
     fun isCardSource(appLabel: String, packageName: String, title: String, body: String): Boolean {
         val hay = (appLabel + " " + title + " " + body).trim()
         if (methodIn(hay).isNotEmpty()) return true
-        if (Regex("카드|페이|월렛|뱅크").containsMatchIn(appLabel)) return true
+        if (Regex("카드|페이|월렛|뱅크|card|pay|wallet", RegexOption.IGNORE_CASE).containsMatchIn(appLabel)) return true
         val pkg = packageName.lowercase()
-        return listOf("card", "kakaobank", "kakaopay", "toss", "naverpay", "samsungcard", "shinhan", "hyundai", "lottecard", "hanacard", "wooricard", "nonghyup", "kbcard", "bccard")
-            .any { pkg.contains(it) }
+        if (listOf(
+            "card", "kakaobank", "kakaopay", "toss", "naverpay", "naverfin", "samsungcard",
+            "shinhan", "hyundai", "lottecard", "hanacard", "hanaskcard", "wooricard", "nonghyup",
+            "kbcard", "bccard", "spay", "wallet", "kbpay", "hanapay",
+        ).any { pkg.contains(it) }) return true
+        // 문자 앱이 띄운 카드 승인 문자([Web발신] …)도 읽는다. 개인 문자·은행 입출금 문자는 승인/일시불/할부가 없어 걸러진다.
+        val smsApp = Regex("메시지|문자|messages?|sms", RegexOption.IGNORE_CASE).containsMatchIn(appLabel)
+        val webSend = Regex("\\[?\\s*(?:web|웹)\\s*발신\\s*\\]?", RegexOption.IGNORE_CASE).containsMatchIn(hay)
+        if (smsApp && webSend && Regex("(승인|일시불|할부)").containsMatchIn(hay)) return true
+        return false
     }
 
-    /** 금액 — '잔액·누적·한도·포인트' 앞에 붙은 숫자는 건너뛰고 결제 금액을 고른다. */
-    fun amountIn(text: String): Long {
-        val matches = AMOUNT_RE.findAll(text).toList()
-        for (m in matches) {
-            val before = text.substring(maxOf(0, m.range.first - 12), m.range.first)
-            if (!AMOUNT_NOISE_RE.containsMatchIn(before)) {
-                return m.groupValues[1].replace(",", "").toLongOrNull() ?: 0L
-            }
+    /**
+     * 알림 extras 여러 칸(본문·큰 본문·요약·줄 목록)을 하나로 합친다.
+     * 카드 앱에 따라 본문이 잘린 EXTRA_TEXT 에 요약만 오고 전체 문구는 EXTRA_BIG_TEXT·줄 목록에 있는 경우가 있어
+     * 긴 쪽을 남기고, 이미 들어 있는 문구는 한 번만 남긴다.
+     */
+    fun notificationText(
+        text: String?,
+        bigText: String? = null,
+        summaryText: String? = null,
+        subText: String? = null,
+        lines: List<String>? = null,
+    ): String {
+        val kept = mutableListOf<String>()
+        fun add(raw: String?) {
+            val t = raw?.trim().orEmpty()
+            if (t.isEmpty()) return
+            if (kept.any { it.contains(t) }) return
+            kept.removeAll { t.contains(it) }
+            kept.add(t)
         }
-        return matches.firstOrNull()?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull() ?: 0L
+        add(text); add(bigText); add(summaryText); add(subText)
+        lines?.forEach { add(it) }
+        return kept.joinToString("\n")
+    }
+
+    /** 금액 — '잔액·누적·한도·포인트' 앞에 붙은 숫자는 건너뛰고 결제 금액을 고른다. (`12,500원` · `₩19,800` 둘 다) */
+    fun amountIn(text: String): Long {
+        val hits = mutableListOf<Pair<Long, Int>>()
+        for (m in AMOUNT_RE.findAll(text)) {
+            val v = m.groupValues[1].replace(",", "").toLongOrNull() ?: continue
+            hits.add(v to m.range.first)
+        }
+        for (m in AMOUNT_WON_SYMBOL_RE.findAll(text)) {
+            val v = m.groupValues[1].replace(",", "").toLongOrNull() ?: continue
+            hits.add(v to m.range.first)
+        }
+        hits.sortBy { it.second }
+        for ((value, index) in hits) {
+            val before = text.substring(maxOf(0, index - 12), index)
+            if (!AMOUNT_NOISE_RE.containsMatchIn(before)) return value
+        }
+        return hits.firstOrNull()?.first ?: 0L
     }
 
     fun installmentMonthsIn(text: String): Int {
@@ -141,6 +186,8 @@ object CardAlertParser {
         s = Regex("오전|오후").replace(s, " ")
         s = Regex("(\\d{1,3}(?:,\\d{3})+|\\d{1,10})\\s*원").replace(s, " ")
         s = Regex("\\d{1,2}\\s*개월").replace(s, " ")
+        s = Regex("[₩￦]\\s*(\\d{1,3}(?:,\\d{3})+|\\d{1,10})").replace(s, " ")
+        s = Regex("승인\\s*번호\\s*[\\d-]+").replace(s, " ")
         s = Regex("(일시불|승인취소|승인|결제취소|취소|거절|결제|사용|출금|입금|충전|구매|누적|잔액|한도|포인트|캐시백|할인|무이자|할부|정상|완료|안내|알림|승인번호)").replace(s, " ")
         s = Regex("[A-Za-z]{2,5}\\s*발신", RegexOption.IGNORE_CASE).replace(s, " ")
         if (method.isNotEmpty()) s = Regex(Regex.escape(method)).replace(s, " ")

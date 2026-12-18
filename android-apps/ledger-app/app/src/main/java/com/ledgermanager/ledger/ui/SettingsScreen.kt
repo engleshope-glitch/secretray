@@ -2,8 +2,11 @@ package com.ledgermanager.ledger.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -95,6 +98,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     val hasAccess = remember(tick) { CardNotificationListenerService.isNotificationAccessEnabled(context) }
+    val connected = remember(tick) { CardNotificationListenerService.connected }
+    val lastPostedAt = remember(tick) { CardNotificationListenerService.lastPostedAt }
     val session = remember(tick) { prefs.loadSession() }
     val queueCount = remember(tick, enabled) { prefs.loadQueue().size }
     val logs = remember(tick) { prefs.loadLogs().sortedByDescending { it.atMillis }.take(20) }
@@ -161,6 +166,32 @@ fun SettingsScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            Text(
+                                "Android 13 이상에서는 직접 설치한 APK의 알림 접근이 '제한된 설정'으로 막힐 수 있어요. " +
+                                    "아래 '앱 정보 · 제한된 설정'을 열어 오른쪽 위 ⋮ › 제한된 설정 허용 을 누른 뒤 다시 켜 주세요.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else if (!connected) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text(
+                            "권한은 허용돼 있지만 아직 알림 서비스에 연결되지 않았어요. 권한을 껐다가 다시 켜거나 앱을 다시 열어 주세요.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+
+                    if (lastPostedAt > 0L) {
+                        val hm = remember(lastPostedAt) {
+                            SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(Date(lastPostedAt))
+                        }
+                        Text(
+                            "최근에 받은 알림 시각: " + hm + " · 알림 접근 권한이 동작하고 있어요",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
 
                     if (session == null) {
@@ -183,6 +214,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(if (hasAccess) "알림 접근 권한 (허용됨)" else "알림 접근 권한 설정")
+                        }
+                        if (!hasAccess) {
+                            OutlinedButton(
+                                onClick = { openAppInfo(context) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("앱 정보 · 제한된 설정")
+                            }
                         }
                     }
 
@@ -350,6 +389,21 @@ private fun LogRow(log: CardLogEntry) {
 }
 
 private fun openNotificationAccessSettings(context: Context) {
+    // Android 11+ 에서는 이 앱의 리스너 항목으로 바로 데려간다(없으면 아래 목록 화면으로).
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        try {
+            val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
+                putExtra(
+                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    ComponentName(context, CardNotificationListenerService::class.java).flattenToString(),
+                )
+            }
+            context.startActivity(detail)
+            return
+        } catch (e: Exception) {
+            // 일부 제조사는 상세 화면을 지원하지 않는다 — 아래 목록 화면으로 내려간다.
+        }
+    }
     val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     try {
         context.startActivity(intent)
@@ -359,5 +413,16 @@ private fun openNotificationAccessSettings(context: Context) {
         } catch (e2: Exception) {
             Toast.makeText(context, "설정 화면을 열지 못했어요", Toast.LENGTH_SHORT).show()
         }
+    }
+}
+
+/** Android 13+ '제한된 설정 허용'은 앱 정보 화면의 오른쪽 위 메뉴에 있다. */
+private fun openAppInfo(context: Context) {
+    try {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)),
+        )
+    } catch (e: Exception) {
+        Toast.makeText(context, "앱 정보 화면을 열지 못했어요", Toast.LENGTH_SHORT).show()
     }
 }

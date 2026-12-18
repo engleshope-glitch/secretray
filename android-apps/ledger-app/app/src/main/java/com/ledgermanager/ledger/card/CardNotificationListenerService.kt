@@ -16,6 +16,7 @@ import com.ledgermanager.ledger.work.CardDrainScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -34,8 +35,25 @@ class CardNotificationListenerService : NotificationListenerService() {
     private val prefs by lazy { CardPrefs(this) }
     private val gateway by lazy { CardGateway(prefs) }
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        connected = true
+    }
+
+    override fun onListenerDisconnected() {
+        connected = false
+        super.onListenerDisconnected()
+    }
+
+    override fun onDestroy() {
+        connected = false
+        scope.cancel()
+        super.onDestroy()
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val posted = sbn ?: return
+        lastPostedAt = System.currentTimeMillis()
         try {
             handle(posted)
         } catch (t: Throwable) {
@@ -53,11 +71,14 @@ class CardNotificationListenerService : NotificationListenerService() {
 
         val extras = notification.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim()
-        val text = (
-            extras.getCharSequence(Notification.EXTRA_TEXT)
-                ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-                ?: extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)
-            )?.toString().orEmpty().trim()
+        // 카드 앱에 따라 본문이 잘린 EXTRA_TEXT 에 요약만 오고 전체 문구는 EXTRA_BIG_TEXT·줄 목록에 있다.
+        val text = CardAlertParser.notificationText(
+            text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),
+            bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString(),
+            summaryText = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString(),
+            subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
+            lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() },
+        )
         if (title.isEmpty() && text.isEmpty()) return
 
         val appLabel = appLabel(sbn.packageName)
@@ -156,6 +177,16 @@ class CardNotificationListenerService : NotificationListenerService() {
 
     companion object {
         private const val TAG = "CardAlertService"
+
+        /** 알림 서비스가 시스템에 연결돼 있는지 — 설정 화면 진단 표시용. */
+        @Volatile
+        var connected: Boolean = false
+            private set
+
+        /** 마지막으로 아무 알림이든 받은 시각(내용은 남기지 않는다) — 설정 화면 진단 표시용. */
+        @Volatile
+        var lastPostedAt: Long = 0L
+            private set
 
         /** 알림 접근 권한이 켜져 있는지(설정 화면에서도 같은 방법으로 확인한다). */
         fun isNotificationAccessEnabled(context: android.content.Context): Boolean {
