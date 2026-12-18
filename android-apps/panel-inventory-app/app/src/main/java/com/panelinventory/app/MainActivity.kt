@@ -55,7 +55,7 @@ import java.io.IOException
 import java.util.Locale
 
 /**
- * 복합판넬 원판 재고 관리 웹앱(v1.0.4)을 앱 안의 WebView 로 띄우는 화면.
+ * 복합판넬 원판 재고 관리 웹앱(v1.0.5)을 앱 안의 WebView 로 띄우는 화면.
  *
  * - 페이지는 `assets/www/index.html` 에 **웹 버전과 같은 파일**이 들어 있고,
  *   `https://appassets.androidplatform.net/` 로 가로채서 연다. https 출처라서

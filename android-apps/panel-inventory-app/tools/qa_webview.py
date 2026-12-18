@@ -600,6 +600,101 @@ def main() -> int:
               page.eval_on_selector_all('#histBody .tl', 'e => e.length') > 0 and '초기' in page.inner_text('#histBody'))
         page.evaluate("__PANEL.closeModal()")
 
+        # ---------- 11. v1.0.5 — 출고 비고(메인 카드·표·검색) · 출고 현황 바로가기 ----------
+        # 앞선 검사로 바뀐 데이터를 버리고 초기 14건 상태에서 출고 비고 표시를 확인한다.
+        page.evaluate("localStorage.clear()")
+        page.reload(wait_until='load')
+        page.wait_for_function('window.__PANEL_READY === true', timeout=15000)
+        page.wait_for_selector('#list article.card', timeout=10000)
+        page.evaluate(export_hook)
+
+        OUT_MEMO_A = '외벽 2장 특이메모'
+        OUT_MEMO_B = '샘플 제작 출고'
+
+        # A. 비고가 비어 있는 원판(seed-7, 3장) — 1장 출고하며 비고 입력
+        page.click('#list article.card[data-id="seed-7"]')
+        page.wait_for_selector('[data-act="ship"]', timeout=5000)
+        page.click('#modal [data-act="ship"]')
+        page.wait_for_selector('#shipForm', timeout=5000)
+        page.fill('#shipForm [name="qty"]', '1')
+        page.fill('#shipForm [name="memo"]', OUT_MEMO_A)
+        page.click('#shipForm button[type="submit"]')
+        page.wait_for_function("JSON.parse(localStorage.getItem('panel.inventory.doc.v1')).items.find(i => i.id === 'seed-7').qty === 2", timeout=10000)
+
+        doc_a = doc_now()
+        out_hist = [h for h in doc_a['history'] if h.get('type') == 'out' and h.get('memo') == OUT_MEMO_A]
+        check('출고 기록에 사용 비고가 저장된다', len(out_hist) == 1 and out_hist[0]['itemId'] == 'seed-7', out_hist[:1])
+
+        card_a = page.eval_on_selector('#list article.card[data-id="seed-7"]', 'e => e.textContent')
+        check('메인 카드 비고에 출고 비고가 보인다', ('출고: ' + OUT_MEMO_A) in card_a, card_a.strip().replace('\n', ' ')[:120])
+        check('메인 카드에 출고 비고 전용 표시(.out-note)가 붙는다',
+              page.eval_on_selector('#list article.card[data-id="seed-7"] .note.out-note', 'e => e.textContent') == ('출고: ' + OUT_MEMO_A))
+        cell_a = page.eval_on_selector('#list tr[data-id="seed-7"] td.note-cell', 'e => e.textContent')
+        check('표의 비고란에도 출고 비고가 보인다', ('출고: ' + OUT_MEMO_A) in cell_a, cell_a)
+        check('표 비고란 제목(title)에 전체 비고가 들어간다',
+              OUT_MEMO_A in (page.eval_on_selector('#list tr[data-id="seed-7"] td.note-cell span', 'e => e.getAttribute("title")') or ''))
+
+        # 검색 — 출고 메모(글자·초성)로도 찾는다
+        search('특이메모')
+        check('출고 비고 글자 검색으로 그 원판을 찾는다',
+              card_count() == 1 and page.eval_on_selector('#list article.card', 'e => e.getAttribute("data-id")') == 'seed-7',
+              f'{card_count()}건')
+        search('ㅇㅂ2ㅈㅌㅇㅁ')
+        check('출고 비고를 초성으로도 찾는다',
+              card_count() == 1 and page.eval_on_selector('#list article.card', 'e => e.getAttribute("data-id")') == 'seed-7',
+              f'{card_count()}건')
+        search('')
+
+        # B. 기존 비고가 있는 원판(seed-3, '샘플제작 사용', 1장) — 0장이 되어도 '사용 완료 포함'에서 함께 보인다
+        page.evaluate("__PANEL.openShip('seed-3')")
+        page.wait_for_selector('#shipForm', timeout=5000)
+        page.fill('#shipForm [name="memo"]', OUT_MEMO_B)
+        page.click('#shipForm button[type="submit"]')
+        page.wait_for_function("JSON.parse(localStorage.getItem('panel.inventory.doc.v1')).items.find(i => i.id === 'seed-3').qty === 0", timeout=10000)
+        check('사용 완료된 원판은 기본 목록에서 숨는다',
+              page.evaluate("!document.querySelector('#list article.card[data-id=\"seed-3\"]')") is True)
+        page.evaluate("__PANEL.S.ui.includeDone = true; __PANEL.renderAll();")
+        page.wait_for_timeout(200)
+        card_b = page.eval_on_selector('#list article.card[data-id="seed-3"]', 'e => e.textContent')
+        check('사용 완료 포함 카드에 기존 비고와 출고 비고가 함께 보인다',
+              ('출고: ' + OUT_MEMO_B) in card_b and '샘플제작 사용' in card_b, card_b.strip().replace('\n', ' ')[:120])
+        cell_b = page.eval_on_selector('#list tr[data-id="seed-3"] td.note-cell', 'e => e.textContent')
+        check('표 비고란에도 기존 비고와 출고 비고가 함께 보인다',
+              ('출고: ' + OUT_MEMO_B) in cell_b and '샘플제작 사용' in cell_b, cell_b)
+        page.evaluate("__PANEL.S.ui.includeDone = false; __PANEL.renderAll();")
+        page.wait_for_timeout(150)
+
+        # 출고 현황 바로가기 — 메뉴를 거치지 않고 한 번에 출고 기록+비고
+        check('상단 툴바에 출고 현황 버튼이 있다', page.inner_text('#btnOutHistory').strip() == '출고 현황')
+        page.click('#btnOutHistory')
+        page.wait_for_selector('#histBody .tl', timeout=5000)
+        check('출고 현황 버튼이 출고 필터 상태로 사용 내역을 연다',
+              page.inner_text('#modal .modal-head h2').strip() == '출고 현황'
+              and page.eval_on_selector('[data-htype="out"]', 'e => e.classList.contains("on")') is True,
+              page.inner_text('#modal .modal-head').replace('\n', ' ')[:80])
+        out_rows = page.eval_on_selector_all('#histBody .tl', 'els => els.length')
+        check('출고 현황에 출고 기록 2건만 보인다', out_rows == 2, f'{out_rows}건')
+        memos = page.eval_on_selector_all('#histBody .tl.out .memo.out-memo',
+                                          'els => els.map(e => ({txt: e.textContent.trim(), cls: e.className, fs: parseFloat(getComputedStyle(e).fontSize), w: e.getBoundingClientRect().width}))')
+        check('출고 현황 각 건에 비고가 라벨과 함께 보인다',
+              len(memos) == 2 and all(m['txt'].startswith('비고:') for m in memos)
+              and any(OUT_MEMO_A in m['txt'] for m in memos) and any(OUT_MEMO_B in m['txt'] for m in memos),
+              memos)
+        check('출고 비고 글자가 작게 묻히지 않는다(13px 이상)',
+              len(memos) == 2 and all('out-memo' in m['cls'] and m['fs'] >= 12.5 and m['w'] > 40 for m in memos),
+              [(m['fs'], round(m['w'])) for m in memos])
+        page.evaluate("__PANEL.closeModal()")
+
+        # 메뉴의 사용 내역은 그대로 '전체'로 열린다
+        page.click('#btnMenu')
+        page.wait_for_selector('[data-act="history"]')
+        page.click('[data-act="history"]')
+        page.wait_for_selector('#histBody .tl', timeout=5000)
+        check('메뉴의 사용 내역은 전체 필터로 열린다',
+              page.inner_text('#modal .modal-head h2').strip() == '사용 내역'
+              and page.eval_on_selector('[data-htype="all"]', 'e => e.classList.contains("on")') is True)
+        page.evaluate("__PANEL.closeModal()")
+
         # 예전 저장분(프리셋 칸 없음) 호환
         legacy = {
             'v': 1,
@@ -618,7 +713,7 @@ def main() -> int:
               len(ld['items']) == 1 and ld['items'][0]['vendor'] == '옛판넬', f"{len(ld['items'])}건")
         check('예전 저장분에 자주 쓰는 값이 자동으로 채워진다', len(ld.get('presets') or []) > 0,
               len(ld.get('presets') or []))
-        check('화면 버전이 v1.0.4 로 보인다', page.inner_text('#verLabel').strip() == 'v1.0.4', page.inner_text('#verLabel'))
+        check('화면 버전이 v1.0.5 로 보인다', page.inner_text('#verLabel').strip() == 'v1.0.5', page.inner_text('#verLabel'))
 
         # 배너 — 3일 뒤로 미루기
         page.evaluate("localStorage.removeItem('panel.inventory.backup.v1');"

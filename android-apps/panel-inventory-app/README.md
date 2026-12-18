@@ -1,11 +1,11 @@
 # 원판재고 관리 — Android APK
 
-복합판넬 원판 재고 관리 웹앱(`panel-inventory/index.html`, v1.0.4)을 그대로 품은 안드로이드 앱.
+복합판넬 원판 재고 관리 웹앱(`panel-inventory/index.html`, v1.0.5)을 그대로 품은 안드로이드 앱.
 
-- **패키지** `com.panelinventory.app` · **버전** 1.1.0 (versionCode 3) · minSdk 26 / targetSdk 35
+- **패키지** `com.panelinventory.app` · **버전** 1.1.1 (versionCode 4) · minSdk 26 / targetSdk 35
 - **APK** `app-release.apk` (설치용)
 - **구조** WebView + `assets/www` · Compose 미사용 · 페이지 무수정(주입 스크립트 3개)
-- **문서** `변경사항-v1.1.0.md` · `변경사항-v1.0.1.md` · `변경사항-v1.0.0.md` · `사용안내.md` · `docs/테스트-결과.md` · `docs/qa-webview-report.txt`
+- **문서** `변경사항-v1.1.1.md` · `변경사항-v1.1.0.md` · `변경사항-v1.0.1.md` · `변경사항-v1.0.0.md` · `사용안내.md` · `docs/테스트-결과.md` · `docs/qa-webview-report.txt`
 
 ## 빌드
 
