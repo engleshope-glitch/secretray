@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 17:12",
+  "updatedAt": "2026-12-18 17:45",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -230,7 +230,7 @@
       "url": "https://blog.naver.com/danjam_lab",
       "schedule": "화·금 11:00 포스팅",
       "earned": 0,
-      "status": "1호 정보성 글 게시",
+      "status": "꿀잠노트 리브랜딩 완료 · 1호 게시",
       "healthCheck": "growth",
       "short": "화·금 11:00",
       "rows": [
@@ -253,6 +253,10 @@
         [
           "담당",
           "방울 S23 발행 · 원고 제미나이"
+        ],
+        [
+          "리브랜딩",
+          "블로그명·별명 꿀잠노트 · 프로필 ✓ · 주제 음악"
         ]
       ],
       "tasks": [
@@ -606,6 +610,14 @@
       "title": "힐링 클립 3호 게시 · 노을 바다 파도 (15초)",
       "amount": 0,
       "note": "https://naver.me/GhwOxzRU · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 3) · 본문 '노을빛 바다의 파도소리에 하루의 피로를 잠시 내려놓아요 🌅 …' · 해시태그 #꿀잠노트 #노을바다 #파도소리 #힐링 #수면 · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep03.mp4 · 15초 VOD 공개 재생 확인 · 수익화 전"
+    },
+    {
+      "date": "2026-12-18",
+      "channel": "naverblog",
+      "source": "네이버 블로그",
+      "title": "꿀잠노트 리브랜딩 — 블로그명·별명·프로필 사진·소개글·주제(음악)",
+      "amount": 0,
+      "note": "S23 삼성브라우저 네이버 관리 admin.blog.naver.com/danjam_lab → 블로그 정보에서 변경: 블로그명·별명 '꿀잠노트', 소개글 '🌙 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다 | 수면·빗소리·힐링 루틴', 프로필 이미지 danjam_lab_profile-1.png(달·구름), 내 블로그 주제 '음악'. 비로그인 RSS(rss.blog.naver.com/danjam_lab.xml)·모바일(m.blog.naver.com/danjam_lab)에서 반영 확인."
     }
   ]
 }
