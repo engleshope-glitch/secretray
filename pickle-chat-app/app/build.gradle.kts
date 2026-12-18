@@ -21,8 +21,14 @@ val keystoreProperties = Properties().apply {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null
+
+/** keystore.properties 값을 먼저 보고, 없으면 환경변수(금고 비밀값)에서 읽는다. 비밀번호를 파일에 쓰지 않게. */
+fun signingValue(prop: String, env: String): String? =
+    keystoreProperties.getProperty(prop)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("storeFile", "PICKLE_CHAT_KEYSTORE_FILE")
+val hasReleaseSigning = releaseStoreFile != null
 
 android {
     namespace = "com.picklechat.app"
@@ -32,8 +38,8 @@ android {
         applicationId = "com.picklechat.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.3.2"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -41,10 +47,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = signingValue("storePassword", "KEYSTORE_PASSWORD_PICKLE_CHAT")
+                keyAlias = signingValue("keyAlias", "PICKLE_CHAT_KEYSTORE_ALIAS")
+                keyPassword = signingValue("keyPassword", "KEYSTORE_PASSWORD_PICKLE_CHAT")
                 // v2/v3 를 함께 넣는다(설치 기기 어디서나 같은 키로 덮어쓰기 업데이트).
                 enableV1Signing = false
                 enableV2Signing = true

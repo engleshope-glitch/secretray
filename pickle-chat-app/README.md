@@ -1,4 +1,4 @@
-# 🥒 피클 단톡방 Android 앱 v1.3.1
+# 🥒 피클 단톡방 Android 앱 v1.3.2
 
 배포된 단톡방 웹앱(<https://engleshope-glitch.github.io/secretray/pickle-chat/>)을 폰에 앱으로 설치해
 쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고, 앱은 폰에만 있는 것들을 붙입니다.
@@ -6,18 +6,18 @@
 | 항목 | 값 |
 |---|---|
 | 패키지 | `com.picklechat.app` (범용 — 특정인·회사명 없음) |
-| 버전 | versionCode `5` / versionName `1.3.1` |
+| 버전 | versionCode `6` / versionName `1.3.2` |
 | 최소·대상 SDK | minSdk 26 (Android 8.0) / targetSdk 35 |
 | 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager + Firebase Messaging |
-| APK | `pickle-chat-app-v1.3.1-release.apk` (2,967,399 bytes) |
-| SHA-256 | `9d547844b00b6ce17f87c354675be292954e7236a45c6a803962878d090aed3e` |
+| APK | `pickle-chat-app-v1.3.2-release.apk` (2,967,787 bytes) |
+| SHA-256 | `3d8934349d943f6797b1b734726174017d91017c659e8b6b26a75a3fb310bfa3` |
 | 서명 | v2 · v3 (`keystore/picklechat-release.keystore`, 인증서 SHA-256 `bb68bda2…f2493f`) |
 
 ## 앱이 더하는 것
 
 | 기능 | 내용 |
 |---|---|
-| 풀스크린 WebView | 상태 바·내비게이션 바·키보드 인셋을 직접 계산. 주소창 없이 웹앱 전체 화면 |
+| 풀스크린 WebView | 상태 바·내비게이션 바·키보드 인셋을 직접 계산. 주소창 없이 웹앱 전체 화면. 처리한 시스템 바·컷아웃 인셋은 웹뷰에 0으로 내려 이중 여백을 막음 |
 | 세션 유지 | `localStorage`·DOM Storage 를 켜서 발신자 칩·마지막 화면이 앱을 껐다 켜도 남음 |
 | 당겨서 새로고침 | 대화 목록이 **맨 위일 때만** 동작(대화 중간에서 끌어도 걸리지 않음). 웹앱의 [지금 동기화] 버튼도 그대로 |
 | 뒤로가기 | 열린 시트를 먼저 닫고, 없으면 히스토리 뒤로, 그것도 없으면 앱 종료 |
@@ -64,7 +64,7 @@
 ```
 
 `build.sh` 는 작은 빌드 환경용입니다(JDK 17 · Android SDK 35 · Gradle 8.9, 데몬 없이 1워커).
-서명 정보는 `keystore.properties`(로컬 보관)에 있고, 없으면 서명 없이 빌드됩니다.
+서명 정보는 `keystore.properties`(로컬 보관)에 있거나, 없으면 환경변수 `KEYSTORE_PASSWORD_PICKLE_CHAT`(비밀번호) · `PICKLE_CHAT_KEYSTORE_FILE`(키스토어 경로) · `PICKLE_CHAT_KEYSTORE_ALIAS`(alias)에서 읽습니다. 둘 다 없으면 서명 없이 빌드됩니다.
 FCM 을 쓰는 빌드는 `app/google-services.json` 을 두고 빌드합니다(없으면 FCM 없는 APK).
 
 ## 폴더

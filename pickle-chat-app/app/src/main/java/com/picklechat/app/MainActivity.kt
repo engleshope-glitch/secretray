@@ -186,7 +186,9 @@ class MainActivity : ComponentActivity() {
             applyPageSafeArea(
                 InsetsPolicy.pageSafeAreaBottom(resources.displayMetrics.density, ime.bottom, bars.bottom),
             )
-            insets
+            // 위·좌우 시스템 바·컷아웃은 위 패딩으로 이미 비웠다. WebView 에 그대로 내려보내면
+            // 페이지의 env(safe-area-inset-top) 이 상태 바 높이를 한 번 더 비워 이중 여백이 된다.
+            InsetsPolicy.withoutSystemBars(insets)
         }
 
         applyBarAppearance()

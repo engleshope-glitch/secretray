@@ -183,12 +183,17 @@ object WebBridgeScript {
 })();
 """
 
-    /** 페이지의 하단 안전영역(`--safe-b`)을 앱이 계산한 값으로 고정한다(위·아래 두 번 비우지 않게). */
+    /**
+     * 페이지의 안전영역(`--safe-b`·`--safe-t`)을 앱이 계산한 값으로 고정한다(위·아래 두 번 비우지 않게).
+     * - `--safe-b`: 앱이 계산한 내비게이션 바 높이(키보드가 올라오면 0).
+     * - `--safe-t`: 항상 0 — 상태 바·컷아웃은 앱이 WebView 위쪽 패딩으로 이미 내렸다.
+     */
     fun safeAreaJs(bottomCss: Int): String = """
 (function () {
   try {
     var r = document.documentElement;
     r.style.setProperty('--safe-b', '$bottomCss' + 'px');
+    r.style.setProperty('--safe-t', '0px');
     return $bottomCss;
   } catch (e) { return -1; }
 })();

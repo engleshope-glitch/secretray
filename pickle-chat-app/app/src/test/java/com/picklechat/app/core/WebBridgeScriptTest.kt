@@ -71,11 +71,13 @@ class WebBridgeScriptTest {
     }
 
     @Test
-    fun `안전영역은 --safe-b 로 넣는다`() {
+    fun `안전영역은 --safe-b 로 넣고 위쪽 --safe-t 는 0으로 고정한다`() {
         val js = WebBridgeScript.safeAreaJs(48)
         assertTrue(js.contains("--safe-b"))
         assertTrue(js.contains("'48'"))
         assertTrue(js.contains("'px'"))
+        assertTrue(js.contains("--safe-t"))
+        assertTrue(js.contains("'0px'"))
         assertTrue(WebBridgeScript.safeAreaJs(0).contains("'0'"))
     }
 
