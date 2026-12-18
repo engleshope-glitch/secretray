@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 17:45",
+  "updatedAt": "2026-12-18 22:01",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -264,6 +264,66 @@
       ],
       "posts": 1,
       "lastPost": "https://blog.naver.com/danjam_lab/224521384509"
+    },
+    "miricanvas": {
+      "label": "미리캔버스 디자인허브",
+      "schedule": "프로필 마무리 · 첫 업로드 테스트",
+      "earned": 0,
+      "status": "준비 중 · 첫 업로드 테스트",
+      "healthCheck": "setup",
+      "short": "준비 중",
+      "rows": [
+        [
+          "계정",
+          "로그인 완료"
+        ],
+        [
+          "진행",
+          "프로필 마무리 · 첫 AI 스톡 업로드 테스트"
+        ],
+        [
+          "정산",
+          "매월 25일 · 누적 10만 원 이상 원화 정산"
+        ],
+        [
+          "규칙",
+          "AI 생성 표시 · 프리미엄 선택 필수"
+        ]
+      ],
+      "tasks": [
+        "프로필 마무리",
+        "첫 AI 스톡 소재 생성 · 업로드 테스트"
+      ]
+    },
+    "adobestock": {
+      "label": "어도비 스톡",
+      "schedule": "프로필 마무리 · 첫 업로드 테스트",
+      "earned": 0,
+      "status": "준비 중 · 첫 업로드 테스트",
+      "healthCheck": "setup",
+      "short": "준비 중",
+      "rows": [
+        [
+          "계정",
+          "로그인 완료"
+        ],
+        [
+          "진행",
+          "프로필 마무리 · 첫 AI 스톡 업로드 테스트"
+        ],
+        [
+          "정산",
+          "Payoneer · $25 이상 (첫 판매 45일 후)"
+        ],
+        [
+          "규칙",
+          "AI 생성 표시 체크 · 최소 4MP · 로열티 33%"
+        ]
+      ],
+      "tasks": [
+        "프로필 마무리",
+        "첫 AI 스톡 소재 생성 · 업로드 테스트"
+      ]
     }
   },
   "daily": [

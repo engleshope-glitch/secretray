@@ -252,6 +252,18 @@ svg{display:block}
 .tab{flex:1;text-align:center;font-size:13px;font-weight:700;color:#6b7482;padding:9px 0;border-radius:10px;white-space:nowrap}
 .tab.on{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(16,24,40,.14)}
 
+/* v2.0.7 — 백업 권유 배너 · 설정의 마지막 백업 기록 */
+.backup-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--amber-l);border:1px solid #f0dcc0;font-size:12px;color:var(--tx2);line-height:1.45}
+.backup-banner[hidden]{display:none}
+.backup-banner .bb-t{flex:1;min-width:150px}
+.backup-banner .bb-t b{color:var(--tx);font-weight:800}
+.backup-banner .bb-acts{display:flex;gap:6px;flex:none;align-items:center}
+.backup-banner .btn.sm{height:32px;padding:0 11px;font-size:12px}
+.backup-banner .bb-x{padding:0 6px;height:32px;color:var(--tx3);background:transparent;border:0;font-size:11.5px;font-weight:700}
+.bkbox{margin:0 0 10px;padding:9px 11px;border-radius:11px;background:#f8fafc;border:1px solid var(--line2)}
+.bkbox .bk-t{font-size:12px;font-weight:800;color:var(--tx)}
+.bkbox .bk-s{font-size:11px;color:var(--tx3);line-height:1.5;margin-top:3px}
+
 main{padding-top:14px}
 .section{display:none}
 .section.on{display:block}
@@ -876,8 +888,13 @@ table.agg td.pn{min-width:0}
   .aggcards{display:block}
   .aggwrap{padding-bottom:6px}
   .live{display:none}
-  .page-head{align-items:center;margin-top:2px}
+  /* v2.0.7 — 모바일 머리줄: 제목 아래로 버튼줄을 내리고 버튼줄이 줄어들 수 있게 해 가로 넘침을 없앤다.
+     (flex:none 이라 버튼줄이 max-content 로 굳어 390px 화면에서 +224px 넘치던 출고현황 탭 수정) */
+  .page-head{flex-direction:column;align-items:stretch;gap:8px;margin-top:2px}
+  .page-head > div:first-child{min-width:0}
   .page-head h2{font-size:17px}
+  .ph-r{flex:0 0 auto;width:100%;max-width:100%;min-width:0;justify-content:flex-start}
+  .ph-r .seg2{max-width:100%}
   .ph-r .btn.sm.lg{height:38px;font-size:12.5px;padding:0 12px}
 }
 @media (max-width:560px){
@@ -1513,7 +1530,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.6</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.7</div>
       </div>
     </div>
     <div class="top-r">
@@ -1530,6 +1547,8 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
     <button class="tab" data-tab="agg" data-testid="tab-agg" role="tab">집계판</button>
     <button class="tab" data-tab="consign" data-testid="tab-consign" role="tab">사급재고</button>
   </nav>
+
+  <div id="backupBanner" class="backup-banner" data-testid="backup-banner" hidden></div>
 
   <main>
     <section class="section on" id="view-input">
@@ -1929,7 +1948,7 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.6 — 자재 재고 + 완성자재 출고현황 통합판 (출고현황 길이 표시 추가)
+   자재관리 v2.0.7 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1941,14 +1960,18 @@ table.agg td .sm{display:block;font-size:9.5px;color:var(--tx3);font-weight:600;
    - v2.0.4 — 입·출고 기록 없이 실사로만 등록된 품목도 현재고 · 집계 · 필터 · 엑셀에 나온다
      - v2.0.5 — PC(860px 이상) 화면 글자 크기 확대 · 현재고 표 우측 재고량 잘림/밀착 수정(모바일 그대로)
      - v2.0.6 — 출고현황 전표별 목록에 길이(m) 열 추가 · 상단 KPI 에 길이 합계 카드 분리 · 모바일 전표 카드에도 무게 · 면적 · 길이를 함께 표시
+     - v2.0.7 — 모바일 출고현황 머리줄 가로 넘침 수정 · 검색 초성(ㄷㅎ→대호) · 오프라인/동기화 대기 표시 · 마지막 백업 기록과 백업 권유 안내
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.6';
+const APP_VERSION = '2.0.7';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
 const LS_UI = 'material-inventory:ui:v1';
+/* v2.0.7: 백업 기록·권유 안내 — 기기에만 두는 값(동기화 문서 밖). */
+const LS_BACKUP = 'material-inventory:backup:v1';
+const LS_BACKUP_NOTICE = 'material-inventory:backup-notice:v1';
 /* v1.x 분리 앱의 저장 키 — 첫 실행 때 한 번만 읽어 병합 이관한다. */
 const LS_LEGACY_FO = 'finished-outbound:data:v1';
 const LEGACY_FO_TABLE = 'finished_outbound_state';
@@ -1961,6 +1984,23 @@ const r3 = n => { const v = Math.round((+n || 0) * 1000) / 1000; return Object.i
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const nowISO = () => new Date().toISOString();
 const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* v2.0.7 — 한글 초성(첫소리) 검색: 'ㄷㅎ' → '대호'. panel-inventory 와 같은 규칙. */
+const CHO_LIST = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+function chosung(s) {
+  const str = String(s == null ? '' : s);
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    if (c >= 0xAC00 && c <= 0xD7A3) out += CHO_LIST[Math.floor((c - 0xAC00) / 588)];
+    else out += str.charAt(i);
+  }
+  return out.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function chosungHit(hay, q) {
+  if (!/[ㄱ-ㅎ]/.test(q)) return false;
+  return chosung(hay).replace(/\s+/g, '').includes(String(q).replace(/\s+/g, ''));
+}
 
 /* 삭제 표시(tombstone) — 클라우드 동기화에서 지운 항목이 되살아나지 않게 한다. */
 function markDeleted() {
@@ -2275,7 +2315,7 @@ function saveDB(immediate) {
       localStorage.setItem(LS_KEY, JSON.stringify(db));
       if (window.__MATCLOUD) window.__MATCLOUD.schedulePush();
       if (matBC) { try { matBC.postMessage({ type: 'db', at: Date.now() }); } catch (e) { } }
-      if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장됨'; }
+      if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = (typeof navigator !== 'undefined' && navigator.onLine === false) ? '오프라인 · 저장됨' : '저장됨'; }
     } catch (e) {
       if (pill) { pill.classList.remove('busy'); pill.querySelector('span').textContent = '저장 실패'; }
       toast('저장 공간이 부족합니다. JSON으로 백업한 뒤 정리해 주세요.');
@@ -2783,7 +2823,11 @@ function openProductPicker(onPick, currentId) {
         const ps = db.products.filter(p => p.enabled !== false)
           .map(p => ({ p: p, m: matById(p.materialId) }))
           .filter(x => x.m && x.m.enabled !== false)
-          .filter(x => !k || (x.p.name + ' ' + x.m.name + ' ' + x.p.colors.join(' ')).toLowerCase().includes(k))
+          .filter(x => {
+            if (!k) return true;
+            const hay = (x.p.name + ' ' + x.m.name + ' ' + x.p.colors.join(' ')).toLowerCase();
+            return hay.includes(k) || chosungHit(hay, k);
+          })
           .sort((a, b) => (a.m.code + a.p.name).localeCompare(b.m.code + b.p.name, 'ko'));
         list.innerHTML = ps.length ? ps.map(({ p, m }) =>
           '<button class="opt' + (p.id === selId ? ' on' : '') + '" data-prod="' + esc(p.id) + '" data-testid="prod-opt-' + esc(p.name) + '">' +
@@ -2828,6 +2872,99 @@ function scrollToInputTop() {
 }
 
 /* ========================================================================
+   v2.0.7 · 백업 기록 · 권유 배너
+   - 마지막 백업 시각·건수는 이 기기에만 둔다(동기화 문서를 건드리지 않는다).
+   ======================================================================== */
+function backupCounts() {
+  const c = {
+    materials: (db.materials || []).length, products: (db.products || []).length,
+    inbounds: (db.inbounds || []).length, outbounds: (db.outbounds || []).length,
+    stocktakes: (db.stocktakes || []).length, rackAudits: (db.rackAudits || []).length,
+    consignmentEntries: (db.consignmentEntries || []).length,
+    docs: (db.docs || []).length, foProducts: (db.foProducts || []).length, freeProducts: (db.freeProducts || []).length
+  };
+  c.total = Object.keys(c).reduce((n, k) => n + (c[k] || 0), 0);
+  return c;
+}
+/* 사용자가 쌓은 기록 수 — 기본 재질·기본 출고전용 품목은 빼고 센다. */
+function backupRecordCount(c) {
+  c = c || backupCounts();
+  return (c.inbounds || 0) + (c.outbounds || 0) + (c.stocktakes || 0) + (c.rackAudits || 0) +
+    (c.consignmentEntries || 0) + (c.docs || 0) + (c.foProducts || 0);
+}
+function readBackupInfo() {
+  try { const b = JSON.parse(localStorage.getItem(LS_BACKUP) || 'null'); return (b && b.at) ? b : null; } catch (e) { return null; }
+}
+function backupStampLabel(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function lastBackupText() {
+  const b = readBackupInfo();
+  if (!b) return '아직 백업한 적이 없어요';
+  const total = backupRecordCount(b.counts || {});
+  return '마지막 백업 ' + backupStampLabel(b.at) + (total ? ' · 기록 ' + total + '건' : '');
+}
+function backupChanged() {
+  const b = readBackupInfo();
+  if (!b) return true;
+  return JSON.stringify(b.counts || {}) !== JSON.stringify(backupCounts());
+}
+function backupAdviceText() {
+  const c = backupCounts();
+  if (!backupRecordCount(c)) return '아직 저장된 입 · 출고 기록이 없어요. 기록이 쌓이면 가끔 JSON으로 백업해 두세요.';
+  if (!readBackupInfo()) return '아직 JSON 백업한 적이 없어요 — 폰을 바꾸거나 브라우저를 정리하면 기록이 사라질 수 있어요. 가끔 파일로 백업해 두세요.';
+  if (backupChanged()) return '마지막 백업 뒤 데이터가 바뀌었어요 — 지금 백업해 두면 안전해요.';
+  return '백업이 최신이에요. 데이터가 바뀌면 다시 권해 드려요.';
+}
+function backupSnoozed() {
+  try { const n = JSON.parse(localStorage.getItem(LS_BACKUP_NOTICE) || 'null'); return !!(n && n.snoozeUntil && n.snoozeUntil > nowISO()); } catch (e) { return false; }
+}
+function markBackup() {
+  try { localStorage.setItem(LS_BACKUP, JSON.stringify({ at: nowISO(), counts: backupCounts() })); } catch (e) { }
+}
+function refreshBackupUI() {
+  const lt = $('#lastBackupText');
+  if (lt) lt.textContent = lastBackupText();
+  const la = $('#backupAdvice');
+  if (la) la.textContent = backupAdviceText();
+  updateBackupBanner();
+}
+function doJsonBackup() {
+  const payload = { app: APP_ID, version: APP_VERSION, schemaVersion: SCHEMA_VERSION, exportedAt: nowISO(), data: db };
+  downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), '자재재고-백업-' + todayStr() + '.json');
+  markBackup();
+  refreshBackupUI();
+  toast('JSON 백업 파일을 내려받았습니다.');
+}
+function snoozeBackup(days) {
+  const until = new Date(Date.now() + (days || 3) * 86400000).toISOString();
+  try { localStorage.setItem(LS_BACKUP_NOTICE, JSON.stringify({ snoozeUntil: until })); } catch (e) { }
+  updateBackupBanner();
+  toast('백업 안내를 ' + (days || 3) + '일 뒤에 다시 보여 드릴게요.');
+}
+function updateBackupBanner() {
+  const el = $('#backupBanner');
+  if (!el) return;
+  const counts = backupCounts();
+  if (!backupRecordCount(counts)) { el.hidden = true; return; }
+  if (backupSnoozed()) { el.hidden = true; return; }
+  const info = readBackupInfo();
+  if (info && !backupChanged()) { el.hidden = true; return; }
+  /* 오늘 이미 백업했다면 그날은 조용히 — 다음에 바뀐 뒤에 다시 권한다. */
+  if (info && (Date.now() - new Date(info.at).getTime()) < 24 * 3600 * 1000) { el.hidden = true; return; }
+  const n = backupRecordCount(counts);
+  const text = info
+    ? '<span class="bb-t">마지막 백업 <b>' + esc(backupStampLabel(info.at)) + '</b> · 그 뒤로 바뀐 내용이 있어요.</span>'
+    : '<span class="bb-t">아직 JSON 백업한 적이 없어요 — 기록 <b>' + n + '건</b>을 파일로 저장해 두세요. 폰을 바꾸면 사라져요.</span>';
+  el.innerHTML = text +
+    '<span class="bb-acts"><button class="btn sm" type="button" data-backup-now="1" data-testid="backup-banner-now">지금 백업</button>' +
+    '<button class="bb-x" type="button" data-backup-snooze="1">3일 뒤</button></span>';
+  el.hidden = false;
+}
+
+/* ========================================================================
    기준 관리 — 1차 재질
    ======================================================================== */
 function openSettings() {
@@ -2867,6 +3004,8 @@ function openSettings() {
       '</div>' +
       '<div style="margin-top:16px">' +
         '<div class="lbl"><span>데이터 · 백업</span><span class="rt">이 기기 자동 저장</span></div>' +
+        '<div class="bkbox" data-testid="backup-info"><div class="bk-t" id="lastBackupText" data-testid="last-backup">' + esc(lastBackupText()) + '</div>' +
+          '<div class="bk-s" id="backupAdvice" data-testid="backup-advice">' + esc(backupAdviceText()) + '</div></div>' +
         '<dl class="kv" style="margin-bottom:10px"><dt>재질</dt><dd id="stMat">' + counts.mat + '개</dd><dt>제품</dt><dd id="stPrd">' + counts.prd + '개</dd>' +
           '<dt>입고 기록</dt><dd id="stInb">' + counts.inb + '건</dd><dt>출고 기록</dt><dd id="stOutb">' + counts.outb + '건</dd>' +
           '<dt>실사 기록</dt><dd>' + counts.stk + '건</dd><dt>적재대 실사</dt><dd>' + counts.rack + '건</dd>' +
@@ -2963,11 +3102,7 @@ function openSettings() {
         if (window.__FO && window.__FO.openProductsSheet) window.__FO.openProductsSheet();
         else toast('출고 품목 관리를 열 수 없습니다.');
       });
-      node.querySelector('#btnBackup').addEventListener('click', () => {
-        const payload = { app: APP_ID, version: APP_VERSION, schemaVersion: SCHEMA_VERSION, exportedAt: nowISO(), data: db };
-        downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), '자재재고-백업-' + todayStr() + '.json');
-        toast('JSON 백업 파일을 내려받았습니다.');
-      });
+      node.querySelector('#btnBackup').addEventListener('click', () => { doJsonBackup(); });
       node.querySelector('#btnRestore').addEventListener('click', () => {
         $('#restoreInput').value = '';
         $('#restoreInput').click();
@@ -3282,7 +3417,7 @@ function boardRows(type) {
     if (!matchFilter(r, f)) return false;
     if (!q) return true;
     const hay = (r.partner + ' ' + r.productName + ' ' + r.materialName + ' ' + r.color + ' ' + (r.memo || '')).toLowerCase();
-    return hay.includes(q);
+    return hay.includes(q) || chosungHit(hay, q);
   }).sort((a, b) => (a.date === b.date ? (b.createdAt || '').localeCompare(a.createdAt || '') : b.date.localeCompare(a.date)));
 }
 
@@ -3747,7 +3882,7 @@ function consignFilteredRows() {
     if (!q) return true;
     const hay = [r.partner, r.productName, r.materialName, r.color, r.memo, r.type === 'out' ? '사용 출고' : '입고',
       r.source === 'finished-outbound' ? '출고관리 연동' : '사급'].join(' ').toLowerCase();
-    return hay.includes(q);
+    return hay.includes(q) || chosungHit(hay, q);
   }).sort((a, b) => (a.date === b.date ? String(b.createdAt || '').localeCompare(String(a.createdAt || '')) : String(b.date).localeCompare(String(a.date))));
 }
 
@@ -3762,7 +3897,7 @@ function consignBalanceRows() {
     if (ui.consignPartner && r.partner !== ui.consignPartner) return;
     if (q) {
       const hay = [r.partner, r.productName, r.materialName, r.color].join(' ').toLowerCase();
-      if (!hay.includes(q)) return;
+      if (!hay.includes(q) && !chosungHit(hay, q)) return;
     }
     const key = (r.partner || '') + '\u0001' + consignKeyOf(r);
     let e = map.get(key);
@@ -6908,6 +7043,7 @@ function renderAll() {
   renderAuditHistory();
   renderRackHistory();
   renderConsign();
+  try { updateBackupBanner(); } catch (e) { }
   if (window.__FO && window.__FO.refreshViews) { try { window.__FO.refreshViews(); } catch (e) { console.warn(e); } }
 }
 
@@ -6916,6 +7052,11 @@ function bindEvents() {
     const b = e.target.closest('.tab'); if (!b) return;
     if (b.dataset.tab === 'sliplist') { ui.scope = 'doc'; ui.view = 'doc'; }
     setTab(b.dataset.tab);
+  });
+  const bkBanner = $('#backupBanner');
+  if (bkBanner) bkBanner.addEventListener('click', e => {
+    if (e.target.closest('[data-backup-now]')) { doJsonBackup(); return; }
+    if (e.target.closest('[data-backup-snooze]')) { snoozeBackup(3); return; }
   });
   $('#pickProduct').addEventListener('click', openProductPicker);
 
@@ -7126,7 +7267,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.6 — 출고(전표) 모듈
+   자재관리 v2.0.7 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -7136,7 +7277,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.6';
+const APP_VERSION = '2.0.7';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
@@ -7150,6 +7291,22 @@ const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const nowISO = () => new Date().toISOString();
 const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const norm = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
+/* v2.0.7 — 한글 초성(첫소리) 검색: 'ㄷㅎ' → '대호'. panel-inventory 와 같은 규칙. */
+const CHO_LIST = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+function chosung(s) {
+  const str = String(s == null ? '' : s);
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    if (c >= 0xAC00 && c <= 0xD7A3) out += CHO_LIST[Math.floor((c - 0xAC00) / 588)];
+    else out += str.charAt(i);
+  }
+  return out.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function chosungHit(hay, q) {
+  if (!/[ㄱ-ㅎ]/.test(q)) return false;
+  return chosung(hay).replace(/\s+/g, '').includes(String(q).replace(/\s+/g, ''));
+}
 
 function todayStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function monthStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
@@ -8610,7 +8767,8 @@ function openProductPicker(lineId) {
       search.addEventListener('input', () => {
         const q = norm(search.value);
         node.querySelectorAll('[data-pick-product]').forEach(el => {
-          el.style.display = (!q || (el.dataset.hay || '').includes(q)) ? '' : 'none';
+          const hay = el.dataset.hay || '';
+          el.style.display = (!q || hay.includes(q) || chosungHit(hay, q)) ? '' : 'none';
         });
         node.querySelectorAll('.grouplbl').forEach(gl => {
           let n = 0; let sib = gl.nextElementSibling;
@@ -8867,7 +9025,7 @@ function docsFiltered() {
     if (q) {
       const hay = norm([doc.company, doc.memo, doc.slipNo, doc.orderDate, doc.date].join(' ') + ' ' +
         lines.map(l => l.productName + ' ' + l.color + ' ' + l.materialName + ' ' + fmtT(l.thickness)).join(' '));
-      if (!hay.includes(q)) return;
+      if (!hay.includes(q) && !chosungHit(hay, q)) return;
     }
     out.push({ doc: doc, lines: lines });
   });
@@ -10205,13 +10363,26 @@ else boot();
     var host = root || document;
     var slots = host.querySelectorAll ? host.querySelectorAll('[data-cloud-slot]') : [];
     for (var i = 0; i < slots.length; i++) slots[i].innerHTML = html();
+    /* v2.0.7: 상단 저장 배지도 오프라인이면 '오프라인 · 저장됨'으로 보여 준다. */
+    var pill = document.getElementById('saveState');
+    if (pill && !pill.classList.contains('busy')) {
+      var sp = pill.querySelector('span');
+      if (sp) sp.textContent = isOnline() ? '저장됨' : '오프라인 · 저장됨';
+    }
+  }
+  /* v2.0.7 — 오프라인/동기화 대기 상태를 구분해 보여 준다. */
+  function isOnline() {
+    try { return typeof navigator === 'undefined' || navigator.onLine !== false; } catch (e) { return true; }
   }
   function statusLine() {
-    if (!Cloud.auth) return '로그인 전 · 이 기기에만 저장';
+    var online = isOnline();
+    if (!Cloud.auth) return online ? '로그인 전 · 이 기기에만 저장' : '오프라인 · 이 기기에만 저장';
+    if (!online) return '오프라인 — 기기에 저장 중(연결되면 자동 전송)';
     if (Cloud.busy) return '동기화 중…';
     if (Cloud.tableMissing) return '테이블 준비 필요 · SQL을 한 번 실행해 주세요';
     if (Cloud.permErr) return '테이블 권한(GRANT) 필요';
-    if (Cloud.err) return Cloud.err;
+    if (Cloud.err) return (Cloud.dirty ? '동기화 대기 · ' : '') + Cloud.err;
+    if (Cloud.dirty) return '동기화 대기 · 기기에 저장됨(곧 전송)';
     if (Cloud.lastPull) return (Cloud.rt && Cloud.rt.joined ? '실시간 동기화 · ' : '자동 동기화 · ') + new Date(Cloud.lastPull).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     return '로그인됨 · 동기화 대기';
   }
@@ -10230,7 +10401,10 @@ else boot();
           ' <button type="button" data-cloud-act="mode" style="border:0;background:none;color:#2563eb;font-weight:800;font-size:11px;cursor:pointer;padding:0">' + (su ? '로그인' : '회원가입') + '</button>' +
         '</div>';
     }
-    return '<div style="font-size:12px;color:' + (Cloud.err || Cloud.permErr || Cloud.tableMissing ? '#b42318' : '#4b5563') + '" data-testid="cloud-status">' + MAT.esc(statusLine()) + '</div>' +
+    var off = !isOnline();
+    var state = off ? 'offline' : (Cloud.dirty ? 'pending' : (Cloud.err ? 'error' : 'ok'));
+    var col = (Cloud.err || Cloud.permErr || Cloud.tableMissing) ? '#b42318' : ((off || Cloud.dirty) ? '#a4600c' : '#4b5563');
+    return '<div style="font-size:12px;color:' + col + '" data-testid="cloud-status" data-cloud-state="' + state + '">' + MAT.esc(statusLine()) + '</div>' +
       '<div class="hintline" style="margin-top:4px">' + MAT.esc(Cloud.auth.email || '') + ' · 자재 · 출고 한 벌의 자료</div>' +
       (Cloud.tableMissing || Cloud.permErr
         ? '<div class="hintline" style="margin-top:6px;color:#b45309">Supabase SQL Editor에서 <b>' + SQL_FILE + '</b>을 한 번 실행해 주세요.</div>'
@@ -10479,6 +10653,7 @@ else boot();
     Cloud.started = true;
     Cloud.pollTimer = setInterval(function () {
       if (!Cloud.auth || document.visibilityState === 'hidden') return;
+      if (!isOnline()) return;   /* v2.0.7: 오프라인이면 요청하지 않고 기기에만 저장 */
       if (Date.now() < (Cloud.nextPollAt || 0)) return;
       pull({ silent: true, light: true });
     }, 3500);
@@ -10495,7 +10670,17 @@ else boot();
       else flushPush();
     });
     window.addEventListener('focus', function () { if (Cloud.auth) pull({ silent: true }); });
-    window.addEventListener('online', function () { if (Cloud.auth) { pull({ silent: true }); rtConnect(); } });
+    window.addEventListener('offline', function () {
+      /* v2.0.7: 오프라인 진입 — 상태줄·배지를 바로 오프라인으로 바꾼다. */
+      Cloud.nextPollAt = Date.now() + 5000;
+      paint();
+    });
+    window.addEventListener('online', function () {
+      /* v2.0.7: 연결이 돌아오면 바로 다시 받아오고 실시간 소켓도 다시 붙인다. */
+      Cloud.nextPollAt = 0;
+      if (Cloud.auth) { pull({ silent: true }); rtConnect(); }
+      paint();
+    });
     window.addEventListener('pagehide', flushPush);
     window.addEventListener('beforeunload', flushPush);
   }

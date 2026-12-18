@@ -1383,7 +1383,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.38</span>
+      <span class="page-sub">v1.39</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1452,7 +1452,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.38</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.39</span></div>
       </section>
     </div>
   </section>
@@ -1489,7 +1489,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.38',
+  APP_VERSION: 'v1.39',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -4259,7 +4259,7 @@ function sNormalizeData(raw){
     var date = (typeof e.date === 'string' && sParseDateKey(e.date)) ? e.date : '';
     var title = sClean(e.title, 120);
     if (!date || !title) continue;
-    out.events.push({
+    var evOut = {
       id: takeId(e.id, 'ev'),
       date: date,
       time: sIsTime(e.time) ? e.time : '',
@@ -4285,7 +4285,11 @@ function sNormalizeData(raw){
       googleRruleSig: sClean(e.googleRruleSig, 300),
       /* v1.12: 구글이 PATCH 를 거절하는 일정(birthday·workingLocation·focusTime 등) 표시 */
       gcalEventType: sClean(e.gcalEventType, 30)
-    });
+    };
+    /* v1.39: 종료 시각(endTime) — 바탕화면 달력이 적은 `HH:MM` 값을 보존한다(할 일의 startDate·dueDate 와 같은 원칙).
+       예전에는 정규화 때 아는 필드만 새 객체로 만들어 웹이 문서를 저장·병합하면 종료 시각이 사라졌다. */
+    if (sIsTime(e.endTime)) evOut.endTime = e.endTime;
+    out.events.push(evOut);
   }
   /* v1.14: 일정관리 v1.1.6 의 맞춤 분류 목록. 문서에 있을 때만 남긴다(예전 저장분에 새 키를 더하지 않는다). */
   if (raw.eventCategories !== undefined){
@@ -5389,9 +5393,8 @@ var SYNC = {
   /* v1.38: Supabase Realtime(WebSocket · postgres_changes) — 다른 기기의 변경을 즉시 당긴다.
      연결이 끊기거나 붙기 전이면 아래 PULL_EVERY 폴링이 백업으로 돈다. */
   WS_HEARTBEAT: 25000,      /* phoenix heartbeat 간격 */
-  WS_BACKOFF_BASE: 2500,    /* 재연결 2.5s → 5s → 10s → 20s → 30s → 30s */
-  WS_BACKOFF_MAX: 30000,
-  WS_RETRY_LIMIT: 6,
+  WS_BACKOFF_BASE: 2500,    /* v1.39: 재연결 2.5s → 5s → 10s → 20s → 40s → 60s(상한) … 포기하지 않고 계속 */
+  WS_BACKOFF_MAX: 60000,
   WS_PULL_DEBOUNCE: 120,    /* 이벤트가 몰려도 pull 은 한 번 */
   WS_BACKUP_PULL: 90000     /* 실시간이 살아 있을 때 폴링은 90초에 한 번(백업) */
 };
@@ -5811,10 +5814,11 @@ function sCreateSyncEngine(options){
     if (cfg.realtime === false) return;
     if (!isLoggedIn()){ stopRealtime(); return; }
     wsAttempt += 1;
-    if (wsAttempt > SYNC.WS_RETRY_LIMIT){ setRt('off'); return; }
+    /* v1.39: 6회 영구 포기 한도 제거 — 지하철·엘리베이터처럼 오래 끊겨도 상한 60초 백오프로 계속 다시 붙는다. */
     closeWs();
     setRt('error');
-    var wait = Math.min(SYNC.WS_BACKOFF_MAX, SYNC.WS_BACKOFF_BASE * Math.pow(2, wsAttempt - 1));
+    var exp = Math.min(wsAttempt - 1, 10);
+    var wait = Math.min(SYNC.WS_BACKOFF_MAX, SYNC.WS_BACKOFF_BASE * Math.pow(2, exp));
     retryTimer = schedule(function(){ retryTimer = null; openWs(); }, wait);
   }
   /* 이벤트가 오면 잠깐 모아 pull 한 번 */
@@ -5920,14 +5924,14 @@ function sCreateSyncEngine(options){
       };
     });
   }
-  /* 이미 붙어 있거나 붙는 중이면 그대로 둔다(화면으로 돌아올 때·로그인 직후에 부른다) */
+  /* 이미 붙어 있거나 붙는 중이면 그대로 둔다(화면으로 돌아올 때·로그인 직후·online 때 부른다).
+     v1.39: 대기 중인 재연결 예약이 있어도 지금 바로 다시 붙는다 — online 이벤트에서는 60초 백오프를 기다리지 않는다. */
   function ensureWs(){
     if (cfg.realtime === false) return;
     if (!isLoggedIn()){ stopRealtime(); return; }
-    if (ws) return;
-    if (retryTimer) return;   /* 이미 다시 붙기로 예약돼 있다 — 두 번 열지 않는다 */
-    if (rtState === 'live' || rtState === 'connecting') return;
+    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
     wsAttempt = 0;
+    closeWs();   /* 예약된 retryTimer 정리 */
     openWs();
   }
 
@@ -10487,6 +10491,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       else if (t.parentNode && t.parentNode.id === 'eventList') state.pastOpenEvents = open;
     }, true);
     document.addEventListener('visibilitychange', onVisible);
+    /* v1.39: online 이벤트 — 끊김/백오프 대기 중이어도 연결이 돌아오면 즉시 재연결 */
+    if (window.addEventListener) window.addEventListener('online', onOnline);
     var file = byId('importFile');
     if (file) file.addEventListener('change', onFileChosen);
     if (window.matchMedia){
@@ -11044,6 +11050,16 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     /* v1.38: 화면으로 돌아오면 실시간 연결도 다시 붙여 본다(끊겼거나 포기했을 때) */
     if (sync) sync.openRealtime();
     gcalAutoSync(20000);
+  }
+
+  /* v1.39: 인터넷이 돌아오면(online) 곧바로 다시 동기화하고, 끊겨 있는 WebSocket 도 즉시 다시 붙인다. */
+  function onOnline(){
+    if (!sync) return;
+    if (sync.isLoggedIn()){
+      sync.autoSync(true);
+      if (sync.openRealtime) sync.openRealtime();
+    }
+    renderSync();
   }
 
   /* =============================== 화면 =============================== */
@@ -13470,7 +13486,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (draft.alertOn){
       html += '<div class="todoe-alert"><input class="input at" type="time" id="todoExtraTime" step="60" value="' +
         C.esc(draft.alertAt) + '" aria-label="알림 시각"></div>' +
-        '<div class="hint">1분 단위로 맞출 수 있어요 — 마감일 그날 이 시각에 울립니다.</div>' +
+        '<div class="hint">1분 단위로 맞출 수 있어요 — 할일관리 앱에서 마감일 그날 이 시각에 폰 알림으로 알려 줍니다.</div>' +
         (todoExtraPast() ? '<div class="hint" style="color:var(--neg)">이미 지난 시각이라 알림이 울리지 않아요 — 시각을 늦추거나 마감을 뒤로 옮겨 주세요.</div>' : '');
     } else {
       html += '<div class="hint">꺼짐 — 울리지 않아요.</div>';

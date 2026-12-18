@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.11</title>
+<title>쌀먹 대시보드 v1.3.12</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -497,6 +497,9 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 .ch-card.ig .ch-ico{background:var(--pink-soft)}
 .ch-card.tt .ch-ico{background:var(--teal-soft)}
 .ch-card.nb .ch-ico{background:var(--accent-soft)}
+/* v1.3.12 · AI 스톡 2채널(미리캔버스·어도비 스톡) 아이콘 색 */
+.ch-card.mc .ch-ico{background:var(--pink-soft)}
+.ch-card.as .ch-ico{background:var(--gold-soft)}
 .ch-card.managed{background:linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 55%, var(--surface)),var(--surface) 70%)}
 .ch-name{font-size:12.5px;font-weight:800;letter-spacing:-.025em;line-height:1.25;word-break:keep-all;min-width:0}
 .ch-sched{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -512,6 +515,41 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
    좁은 화면(<640px)은 카드 여백 안에서 1열 가로 행(왼쪽 채널명·@핸들 / 오른쪽 27회·첫 기록·영상 N편 우측 정렬)이라
    2+1로 남던 빈칸이 없고, 640px 이상은 3열 균등 그리드에 카드 내부를 세로 flex로 두고 수치 줄을 margin-top:auto로
    바닥에 붙여 세 카드의 숫자·배지 높이가 수평으로 맞는다. */
+/* v1.3.12 · 주간 리포트 카드 */
+.wk-card{margin-bottom:12px;padding:14px 13px 12px}
+.wk-card .card-head{align-items:center;gap:9px;margin-bottom:10px}
+.wk-card .card-head > div{min-width:0}
+.wk-card .card-head h2{font-size:13.5px;line-height:1.3;margin:0}
+.wk-range{font-size:11px;line-height:1.4;color:var(--muted);margin:4px 0 0;font-variant-numeric:tabular-nums}
+.wk-badge{flex:0 0 auto}
+.wk-top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 10px;flex-wrap:wrap}
+.wk-sum{min-width:0}
+.wk-sum .k{font-size:10.5px;font-weight:800;color:var(--muted)}
+.wk-sum .v{font-size:26px;font-weight:800;letter-spacing:-.045em;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:2px}
+.wk-delta{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wk-delta.up{background:var(--accent-soft);color:var(--accent-text)}
+.wk-delta.down{background:var(--danger-soft);color:var(--danger)}
+.wk-delta.flat{background:var(--surface-2);color:var(--muted)}
+.wk-goal{margin-top:11px}
+.wk-goal-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;font-size:11px;color:var(--muted);flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.wk-goal-top b{color:var(--text-2);font-weight:800}
+.wk-bar{height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin-top:6px}
+.wk-bar > i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.wk-list{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:9px}
+.wk-ch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;min-width:0}
+.wk-ch .nm{font-size:11.5px;font-weight:800;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wk-ch .nm .ic{margin-right:3px}
+.wk-ch .am{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.wk-ch .am span{font-size:10.5px;color:var(--muted);font-weight:700;margin-left:4px}
+.wk-ch .bar{grid-column:1/-1;height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.wk-ch .bar > i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.wk-ch .bar > i.sv{background:var(--blue)}
+.wk-ch .bar > i.yt{background:#ef4444}
+.wk-ch .bar > i.mc{background:#ec4899}
+.wk-ch .bar > i.as{background:var(--gold)}
+html[data-theme="dark"] .wk-ch .bar > i.yt{background:#f87171}
+.wk-ch .meta{grid-column:1/-1;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wk-empty{font-size:11.5px;color:var(--muted);padding:4px 2px;line-height:1.5;margin:0}
 .yt-card{margin-bottom:12px;padding:14px 13px 12px}
 .yt-card .card-head{align-items:center;gap:9px;margin-bottom:11px}
 .yt-card .card-head > div{min-width:0}
@@ -793,7 +831,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.11</span>
+      <span class="ver">v1.3.12</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -937,6 +975,16 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       <button class="btn" id="btn-side-reload" type="button">↻ 새로고침</button>
     </div>
     <div class="stats" id="side-stats"></div>
+    <article class="card wk-card" id="side-weekly-card" aria-labelledby="weekly-title">
+      <div class="card-head">
+        <div>
+          <h2 id="weekly-title">주간 리포트</h2>
+          <p class="wk-range" id="weekly-range">이번 주 · 불러오는 중…</p>
+        </div>
+        <span class="badge gray wk-badge" id="weekly-pct">—</span>
+      </div>
+      <div id="weekly-body"><p class="wk-empty">부수입 데이터를 불러오고 있어요.</p></div>
+    </article>
     <article class="card yt-card" id="yt-views-card" aria-labelledby="yt-views-title">
       <div class="card-head">
         <div>
@@ -1048,7 +1096,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.11';
+  const APP_VERSION = '1.3.12';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1088,10 +1136,15 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     /* v1.3.8 · 꿀잠노트(gguljam_note) 3채널 — 2026-12-17 김진현 님이 개설(구 단잠 연구소), 첫 업로드 전이라 growth(신규 채널) 유예
        v1.3.9 · 틱톡 핸들은 30일 1회 변경 제한(2027-01-16 이후 변경 가능)으로 @danjam_lab 유지 — side-income.json 과 일치시킨다.
        v1.3.10 · 네이버 클립 주기를 월~금 16:00(평일 매일)으로 확대 — side-income.json 과 일치시킨다.
-       v1.3.11 · 첫 화면 기본 탭을 수익 내역 → 부수입 파이프라인(side)으로 변경(김진현 님 요청, 2026-12-18). */
+       v1.3.11 · 첫 화면 기본 탭을 수익 내역 → 부수입 파이프라인(side)으로 변경(김진현 님 요청, 2026-12-18).
+       v1.3.12 · AI 스톡 2채널(미리캔버스 디자인허브·어도비 스톡, 3번피클 담당) 추가 — 로그인 완료·첫 업로드 테스트 중이라 setup 유예,
+                 주간 리포트 카드(이번 주 합계·전주 대비·채널별 주간 달성률) 추가. */
     { key:'instagram', label:'인스타그램', full:'인스타그램 @gguljam_note', icon:'📸', cls:'ig', group:'channel', check:'growth' },
     { key:'tiktok',    label:'틱톡',       full:'틱톡 @danjam_lab',         icon:'🎵', cls:'tt', group:'channel', check:'growth' },
-    { key:'naverblog', label:'네이버 블로그', full:'네이버 블로그 꿀잠노트', icon:'📝', cls:'nb', group:'channel', check:'growth' }
+    { key:'naverblog', label:'네이버 블로그', full:'네이버 블로그 꿀잠노트', icon:'📝', cls:'nb', group:'channel', check:'growth' },
+    /* v1.3.12 · AI 스톡 2곳 — 2026-12-18 3번피클이 로그인·보안 인증을 마치고 프로필 마무리·첫 업로드 테스트 중 */
+    { key:'miricanvas', label:'미리캔버스', full:'미리캔버스 디자인허브', icon:'🎨', cls:'mc', group:'channel', check:'setup', report:true },
+    { key:'adobestock', label:'어도비 스톡', full:'어도비 스톡', icon:'🖼️', cls:'as', group:'channel', check:'setup', report:true }
   ];
   const SIDE_GROUPS = [
     { key:'income', label:'수익 파이프라인', sub:'루틴이 자동으로 적립하는 채널' },
@@ -1208,6 +1261,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     { id:'home-side',     box:'home-tiles', el:'#side-quick',       label:'부수입 파이프라인 요약' },
     { id:'income-block',  box:'tab-income', el:'#income-block',     label:'일별 수익·내역', hint:'필터·검색·목록' },
     { id:'side-stats',    box:'tab-side', el:'#side-stats',         label:'부수입 요약 칩' },
+    { id:'side-weekly',   box:'tab-side', el:'#side-weekly-card',   label:'주간 리포트', hint:'이번 주 합계 · 전주 대비 · 채널별 주간 달성률' },
     { id:'side-yt',       box:'tab-side', el:'#yt-views-card',      label:'유튜브 3채널 조회수' },
     { id:'side-cards',    box:'tab-side', el:'#side-channels',      label:'부수입 채널 카드 묶음', hint:'카드별 순서는 아래 채널 카드에서' },
     { id:'side-chart',    box:'tab-side', el:'#side-chart-card',    label:'부수입 일별 추이 차트' },
@@ -2916,6 +2970,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const s = String(source || '').toLowerCase();
     if(/유튜브|youtube|misic/.test(s)) return 'youtube';
     if(/클립|clip/.test(s)) return 'naverclip';
+    /* v1.3.12 · AI 스톡 2채널 — '어도비 스톡'·'미리캔버스 디자인허브' */
+    if(/미리캔버스|miricanvas|디자인허브/.test(s)) return 'miricanvas';
+    if(/어도비|adobe|adobestock/.test(s)) return 'adobestock';
     /* v1.3.8 · 꿀잠노트 3채널 — '네이버 블로그'가 아래 naverPay 규칙에 먼저 잡히지 않게 앞에 둔다. */
     if(/인스타|instagram|릴스|reels/.test(s)) return 'instagram';
     if(/틱톡|tiktok/.test(s)) return 'tiktok';
@@ -3027,6 +3084,108 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(v > 0) s.days++;
     }
     return s;
+  }
+
+  /* ── v1.3.12 · 주간 리포트 ──────────────────────────────
+     · 이번 주 = 월요일~일요일(weekStart 기준) / 지난주 = 그 전 7일
+     · 주간 목표 = 월간 목표 ÷ 4 (한 달 4주 기준). 채널별 weeklyGoal 이 있으면 그 값 우선.
+     · 채널별 주간 달성률 = 이번 주 그 채널 금액 ÷ 채널 주간 목표 */
+  function weeklyReport(){
+    const t = todayKey();
+    const ws = weekStart(t), we = addDays(ws, 6);
+    const lws = addDays(ws, -7), lwe = addDays(ws, -1);
+    const cur = {}, prev = {};
+    if(side){
+      for(const d of side.daily){
+        if(!isDateKey(d.date)) continue;
+        const box = (d.date >= ws && d.date <= we) ? cur : ((d.date >= lws && d.date <= lwe) ? prev : null);
+        if(!box) continue;
+        for(const c of SIDE_CHANNELS){
+          const v = Math.max(0, Math.round(numOr(d[c.key], 0)));
+          if(v) box[c.key] = (box[c.key] || 0) + v;
+        }
+      }
+    }
+    const sumOf = o => Object.keys(o).reduce((a, k) => a + (o[k] || 0), 0);
+    const curTotal = sumOf(cur), prevTotal = sumOf(prev);
+    const goal = Math.max(0, Math.round(goalAmount()));
+    const weekGoal = Math.max(0, Math.round(goal / 4));
+    const pct = weekGoal > 0 ? Math.round((curTotal / weekGoal) * 1000) / 10 : 0;
+    const delta = curTotal - prevTotal;
+    const deltaPct = prevTotal > 0 ? Math.round((delta / prevTotal) * 1000) / 10 : null;
+    const elapsedDays = Math.min(7, Math.max(1, diffDays(t, ws) + 1));
+    const paceGoal = weekGoal > 0 ? Math.round(weekGoal * elapsedDays / 7) : 0;
+    const pacePct = paceGoal > 0 ? Math.round((curTotal / paceGoal) * 1000) / 10 : 0;
+    const rows = SIDE_CHANNELS
+      .filter(c => c.group === 'income' || c.report === true || (cur[c.key] || 0) > 0 || (prev[c.key] || 0) > 0)
+      .map(c => {
+        const ch = (side && side.channels[c.key]) || {};
+        const amount = cur[c.key] || 0;
+        const last = prev[c.key] || 0;
+        const ownGoal = Math.max(0, Math.round(numOr(ch.weeklyGoal, 0))) || weekGoal;
+        const rate = ownGoal > 0 ? Math.round((amount / ownGoal) * 1000) / 10 : 0;
+        return { key:c.key, label:ch.label || c.label || c.full, icon:c.icon, cls:c.cls, amount, last, goal:ownGoal, rate };
+      });
+    return { t, ws, we, lws, lwe, cur, prev, curTotal, prevTotal, goal, weekGoal, pct, delta, deltaPct, elapsedDays, paceGoal, pacePct, rows };
+  }
+
+  function fmtPctShort(p){
+    if(p >= 1000) return '999%+';
+    return (Number.isInteger(p) ? String(p) : p.toFixed(1)) + '%';
+  }
+
+  function renderWeeklyReport(){
+    const body = $('#weekly-body');
+    const rangeEl = $('#weekly-range');
+    const pctEl = $('#weekly-pct');
+    if(!body) return;
+    if(!side){
+      if(rangeEl) rangeEl.textContent = sideSync.status === 'fail' ? '이번 주 · 부수입 데이터를 못 읽었어요' : '이번 주 · 불러오는 중…';
+      if(pctEl){ pctEl.className = 'badge gray wk-badge'; pctEl.textContent = '—'; }
+      body.innerHTML = '<p class="wk-empty">' + (sideSync.status === 'fail' ? 'side-income.json 을 읽지 못해 주간 리포트를 만들 수 없어요. 부수입 탭에서 새로고침을 눌러 주세요.' : '부수입 데이터를 불러오고 있어요.') + '</p>';
+      return;
+    }
+    const w = weeklyReport();
+    const pctStr = fmtPctShort(w.pct);
+    if(rangeEl) rangeEl.textContent = `이번 주 ${fmtShort(w.ws)}~${fmtShort(w.we)} · ${w.elapsedDays}일째`;
+    if(pctEl){
+      pctEl.className = 'badge wk-badge ' + (w.pct >= 100 ? 'ok' : (w.pct > 0 ? 'info' : 'gray'));
+      pctEl.textContent = '달성률 ' + pctStr;
+    }
+    let dCls = 'flat', dTxt = '지난주 기록 없음';
+    if(w.prevTotal > 0){
+      const sign = w.delta > 0 ? '▲' : (w.delta < 0 ? '▼' : '–');
+      const p = Math.abs(w.deltaPct);
+      dCls = w.delta > 0 ? 'up' : (w.delta < 0 ? 'down' : 'flat');
+      dTxt = `전주 대비 ${sign} ${fmtWon(Math.abs(w.delta))} (${w.delta > 0 ? '+' : (w.delta < 0 ? '−' : '')}${Number.isInteger(p) ? p : p.toFixed(1)}%)`;
+    }else if(w.curTotal > 0){
+      dTxt = '첫 기록 주 · 지난주 기록 없음';
+    }else{
+      dTxt = '이번 주 기록 없음';
+    }
+    const barW = Math.min(100, Math.max(0, w.pct));
+    const paceStr = w.paceGoal > 0 ? `오늘까지 페이스 ${fmtWon(w.paceGoal)} · ${fmtPctShort(w.pacePct)}` : '';
+    const rowsHtml = w.rows.length ? w.rows.map(r => {
+      const rateW = Math.min(100, Math.max(0, r.rate));
+      const rTxt = fmtPctShort(r.rate);
+      const lastTxt = r.last > 0 ? `지난주 ${fmtWon(r.last)}` : '지난주 기록 없음';
+      return `<li class="wk-ch" data-ch="${esc(r.key)}">
+        <span class="nm"><span class="ic" aria-hidden="true">${r.icon || '•'}</span>${esc(r.label)}</span>
+        <span class="am">${fmtWon(r.amount)}<span>${rTxt}</span></span>
+        <span class="bar" aria-hidden="true"><i class="${esc(r.cls || '')}" style="width:${rateW}%"></i></span>
+        <span class="meta"><span>${lastTxt}</span><span>목표 ${fmtWon(r.goal)}</span></span>
+      </li>`;
+    }).join('') : '<li class="wk-empty">표시할 채널이 없어요.</li>';
+    body.innerHTML =
+      `<div class="wk-top">
+        <div class="wk-sum"><div class="k">이번 주 합계</div><div class="v" data-testid="weekly-total">${fmtWon(w.curTotal)}</div></div>
+        <span class="wk-delta ${dCls}" data-testid="weekly-delta">${esc(dTxt)}</span>
+      </div>
+      <div class="wk-goal">
+        <div class="wk-goal-top"><span>주간 목표 <b>${fmtWon(w.weekGoal)}</b> <span>(월간 목표 ÷ 4)</span></span><span>${w.pct > 0 ? pctStr : '0%'}${paceStr ? ' · ' + paceStr : ''}</span></div>
+        <div class="wk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(w.pct))}" aria-label="주간 목표 ${fmtWon(w.weekGoal)} 대비 ${fmtWon(w.curTotal)}"><i style="width:${barW}%"></i></div>
+      </div>
+      <ul class="wk-list" data-testid="weekly-channels">${rowsHtml}</ul>`;
   }
 
   /* ---- 홈 요약 카드 ---- */
@@ -3294,6 +3453,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     if(channel === 'instagram') return 'info';
     if(channel === 'tiktok') return 'gray';
     if(channel === 'naverblog') return 'ok';
+    if(channel === 'miricanvas') return 'info';
+    if(channel === 'adobestock') return 'gold';
     return 'gray';
   }
 
@@ -3356,6 +3517,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   function renderSide(){
     renderSideQuick();
     renderSideStats();
+    renderWeeklyReport();
     renderYtViews();
     renderSideChannels();
     renderSideChart();
@@ -3903,6 +4065,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     getSideSync: () => Object.assign({}, sideSync),
     getGoal: () => goalInfo(),
     getPipeline: () => pipelineStatus(),
+    getWeekly: () => weeklyReport(),
     renderSide: () => renderSide(),
     todayKey: () => todayKey(),
     getLayout: () => JSON.parse(JSON.stringify(layout)),
