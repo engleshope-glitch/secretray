@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 16:13",
+  "updatedAt": "2026-12-18 17:12",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -100,11 +100,11 @@
       "label": "네이버 클립",
       "handle": "@parwen11",
       "url": "https://clip.naver.com/@parwen11",
-      "schedule": "월·수·금 16:00 정기 업로드",
+      "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
       "status": "3편 게시 · 정기 업로드 가동 중",
       "healthCheck": "growth",
-      "short": "월·수·금 16:00",
+      "short": "월~금 16:00",
       "rows": [
         [
           "프로필",
@@ -120,7 +120,7 @@
         ]
       ],
       "tasks": [
-        "월·수·금 16:00 힐링 클립 자동 업로드"
+        "월~금 16:00 힐링 클립 자동 업로드"
       ],
       "videos": 3
     },
