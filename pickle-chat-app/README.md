@@ -1,16 +1,16 @@
-# 🥒 피클 단톡방 Android 앱 v1.3.3
+# 🥒 피클 단톡방 Android 앱 v1.3.4
 
 배포된 단톡방 웹앱(<https://engleshope-glitch.github.io/secretray/pickle-chat/>)을 폰에 앱으로 설치해
-쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고(현재 웹앱 v1.3.8 — 이전 대화 불러오기·검색·안읽음 유지), 앱은 폰에만 있는 것들을 붙입니다.
+쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고(현재 웹앱 v1.3.9 — 1차 정렬 다듬기), 앱은 폰에만 있는 것들을 붙입니다.
 
 | 항목 | 값 |
 |---|---|
 | 패키지 | `com.picklechat.app` (범용 — 특정인·회사명 없음) |
-| 버전 | versionCode `7` / versionName `1.3.3` |
+| 버전 | versionCode `8` / versionName `1.3.4` |
 | 최소·대상 SDK | minSdk 26 (Android 8.0) / targetSdk 35 |
 | 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager + Firebase Messaging |
-| APK | `pickle-chat-app-v1.3.3-release.apk` (2,967,787 bytes) |
-| SHA-256 | `eda56612bde165379d36e97d450bf957e31c7c20365c96a6f292affc1d76decf` |
+| APK | `pickle-chat-app-v1.3.4-release.apk` (2,967,787 bytes) |
+| SHA-256 | `6d2728ee0c350d7f6d96037b853563a4d55182e4290009a337da73eee9783785` |
 | 서명 | v2 · v3 (`keystore/picklechat-release.keystore`, 인증서 SHA-256 `bb68bda2…f2493f`) |
 
 ## 앱이 더하는 것

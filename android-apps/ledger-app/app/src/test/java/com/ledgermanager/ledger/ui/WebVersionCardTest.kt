@@ -114,13 +114,27 @@ class WebVersionCardTest {
     }
 
     @Test
-    fun `버전은 1_0_19`() {
+    fun `버전은 1_0_20`() {
         val source = appGradle().readText()
-        assertTrue("versionCode 20", source.contains("versionCode = 20"))
-        assertTrue("versionName 1.0.19", source.contains("versionName = \"1.0.19\""))
-        // 웹 자산도 v2.41(실시간 WebSocket 동기화)로 올라갔다.
-        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.41';"))
-        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.41';"))
+        assertTrue("versionCode 21", source.contains("versionCode = 21"))
+        assertTrue("versionName 1.0.20", source.contains("versionName = \"1.0.20\""))
+        // 웹 자산도 v2.42(1차 정렬 다듬기)로 올라갔다.
+        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.42';"))
+        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.42';"))
+    }
+
+    /**
+     * v1.0.20 — 가계부 웹앱 **v2.42 1차 정렬 다듬기**가 앱 자산에 그대로 들어 있는지 고정한다.
+     * (좌우 16px 기준선 · 카드 패딩 16/20px · .card-h 가운데 정렬 · icon-btn.xs 40px · muted #6B7684)
+     */
+    @Test
+    fun `웹앱에 v2_42 1차 정렬 다듬기가 들어 있다`() {
+        val html = text(htmlPath)
+        assertTrue("라이트 보조 글자색 #6B7684", html.contains("--muted:#6B7684"))
+        assertTrue("카드 패딩 16px", html.contains(".card{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius);padding:16px"))
+        assertTrue("PC 카드 패딩 20px", html.contains(".card{padding:20px}"))
+        assertTrue("card-h 가운데 정렬", html.contains(".card-h{display:flex;align-items:center;justify-content:space-between"))
+        assertTrue("icon-btn.xs 40px", html.contains(".icon-btn.xs{width:40px;height:40px;border-radius:12px"))
     }
 
     /**
@@ -159,8 +173,9 @@ class WebVersionCardTest {
         ).forEach { assertTrue("배지 규칙에 $it 이 없습니다", badgeRule.contains(it)) }
 
         // (2) 할부 카드는 `.inst-card` — `.inst` 라는 이름은 배지만 쓴다
+        // v1.0.20(웹 v2.42) — 카드 패딩 16px 통일에 맞춰 15px → 16px
         assertTrue("할부 카드 규칙(.inst-card)이 없습니다",
-            html.contains(".inst-card{border:1pxsolidvar(--card-line);border-radius:18px;padding:15px"))
+            html.contains(".inst-card{border:1pxsolidvar(--card-line);border-radius:18px;padding:16px"))
         assertFalse("`.inst{` 규칙이 남아 있으면 배지가 다시 커집니다",
             Regex("(?m)^\\.inst\\{").containsMatchIn(raw))
         assertFalse("할부 카드가 다시 `.inst` 클래스를 쓰면 안 됩니다", html.contains("class=\"inst'+"))

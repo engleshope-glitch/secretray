@@ -59,20 +59,20 @@ class WebAssetsTest {
     }
 
     /**
-     * 앱은 웹앱 **v1.1.16** 을 그대로 담는다 — 실시간 WebSocket 재연결 6회 한도 제거·online 즉시 재연결.
+     * 앱은 웹앱 **v1.1.17** 을 그대로 담는다 — 1차 정렬 다듬기(좌우 16px 기준선·카드 16/20px·탭바 11px·필터 칩 32px·이모지 고정폭).
      *
      * 기준본(`repos/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
-     * 기준본이 아직 v1.1.16 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
-     * 내장본은 **고정된 v1.1.16 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     * 기준본이 아직 v1.1.17 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.17 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
      */
     @Test
-    fun `index_html 은 v1_1_16 기준본과 같은 파일이다`() {
+    fun `index_html 은 v1_1_17 기준본과 같은 파일이다`() {
         val mine = File(root(), "www/index.html")
         val hash = sha256(mine)
         val baseline = webAppDir()
         val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
         val baselineIsSame = baselineHtml != null &&
-            baselineHtml.readText().contains("var APP_VERSION = '1.1.16'")
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.17'")
         if (baselineIsSame) {
             assertEquals(
                 "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
@@ -81,8 +81,8 @@ class WebAssetsTest {
             )
         } else {
             assertEquals(
-                "내장 웹앱은 v1.1.16 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
-                "0680141824e37fc68f58aa05c08280c4fb8cf91b9f1217a09f252d01eda514b9",
+                "내장 웹앱은 v1.1.17 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "60a4474ba169adb9ebb82bb92e218aab6dca201357c0489e5dad220633bf2372",
                 hash,
             )
         }
@@ -90,11 +90,11 @@ class WebAssetsTest {
 
     /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
     @Test
-    fun `sw_js 는 v1_1_16 캐시본이다`() {
+    fun `sw_js 는 v1_1_17 캐시본이다`() {
         val mine = File(root(), "www/sw.js")
         val js = mine.readText()
-        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.16'"))
-        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.15'"))
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.17'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.16'"))
         val baseline = webAppDir()
         val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
         if (baselineSw != null) {
@@ -124,7 +124,7 @@ class WebAssetsTest {
         assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
         assertTrue("couple_state 테이블", html.contains("couple_state"))
         assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
-        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.16'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
+        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.17'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
         assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
         assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
         assertTrue("변경 요약 이름", html.contains("changeSummary"))
@@ -224,6 +224,11 @@ class WebAssetsTest {
         assertFalse("재연결 6회 한도가 남아 있습니다", html.contains("attempt > 6"))
         assertTrue("재연결 한도 없음 주석", html.contains("재연결 횟수 제한을 두지 않는다"))
         assertTrue("online 즉시 재연결", html.contains("function reconnectWsIfClosed") && html.contains("window.addEventListener('online'"))
+        // v1.1.17 — 1차 정렬 다듬기: 좌우 16px 기준선 · 카드 패딩 16/20px · 탭바 라벨 11px · 이모지 고정폭 .em
+        assertTrue("본문 좌우 16px 기준선", html.contains(".app-main{max-width:1080px;margin:0 auto;padding:12px 16px"))
+        assertTrue("이모지 고정폭 span", html.contains(".em{display:inline-block;width:1.3em;min-width:1.3em;text-align:center;line-height:1;font-style:normal;flex:none}"))
+        assertTrue("이모지 헬퍼", html.contains("function emIcon(e)") && html.contains("function emLabel(e, label)"))
+        assertTrue("탭바 라벨 11px", html.contains("border-radius:14px;font-size:11px;font-weight:700;color:var(--muted)"))
     }
 
     @Test

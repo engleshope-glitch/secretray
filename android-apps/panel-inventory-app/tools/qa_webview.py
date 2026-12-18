@@ -70,7 +70,7 @@ window.__active = {};
 window.__chunkSeq = 0;
 window.__failChunkAt = 0;
 window.PanelInventoryAndroid = {
-  version: function () { return '1.1.2'; },
+  version: function () { return '1.1.3'; },
   toast: function (m) { window.__toasts.push(String(m)); },
   beginSave: function (name) {
     window.__chunkSeq += 1;
@@ -190,7 +190,8 @@ def main() -> int:
         safe_b = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--safe-b').trim()")
         fab_bottom = page.evaluate("getComputedStyle(document.querySelector('.fab')).bottom")
         check('--safe-b 가 앱이 준 48px 로 고정된다', safe_b == '48px', safe_b)
-        check('입고 버튼이 안전영역 위로 올라간다', fab_bottom.startswith('66'), fab_bottom)
+        # v1.0.6 간격 스케일(4·8·12·16) — .fab bottom 18px → 16px, + 안전영역 48px = 64px
+        check('입고 버튼이 안전영역 위로 올라간다(16px + 48px)', fab_bottom.startswith('64'), fab_bottom)
 
         # 4. 엑셀 내보내기 → 다리 → 파일
         page.click('#btnMenu')
@@ -782,7 +783,7 @@ def main() -> int:
               len(ld['items']) == 1 and ld['items'][0]['vendor'] == '옛판넬', f"{len(ld['items'])}건")
         check('예전 저장분에 자주 쓰는 값이 자동으로 채워진다', len(ld.get('presets') or []) > 0,
               len(ld.get('presets') or []))
-        check('화면 버전이 v1.0.5 로 보인다', page.inner_text('#verLabel').strip() == 'v1.0.5', page.inner_text('#verLabel'))
+        check('화면 버전이 v1.0.6 로 보인다', page.inner_text('#verLabel').strip() == 'v1.0.6', page.inner_text('#verLabel'))
 
         # 배너 — 3일 뒤로 미루기
         page.evaluate("localStorage.removeItem('panel.inventory.backup.v1');"
