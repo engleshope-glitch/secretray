@@ -40,7 +40,7 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
     // v1.3.0 · 운영·유입 채널 (v1.3.3 · 라쿠텐 인사이트 제외)
     "threads":   { "label": "스레드", "healthCheck": "external", "handle": "@lolofifimusic2026", "schedule": "화·금 10:00 자동 발행" },
     "pinterest": { "label": "핀터레스트", "healthCheck": "growth", "handle": "misiclofi", "schedule": "화·목·토 15:00 핀 업로드", "pins": 1 },
-    "naverclip": { "label": "네이버 클립", "healthCheck": "setup", "handle": "@parwen11", "schedule": "숏폼 업로드 연동 진행 중" },
+    "naverclip": { "label": "네이버 클립", "healthCheck": "growth", "handle": "@parwen11", "url": "https://clip.naver.com/@parwen11", "schedule": "월~금 16:00 정기 업로드" },
     "coupang":   { "label": "쿠팡 파트너스", "healthCheck": "growth", "partnerId": "AF3119591", "schedule": "상시 · 제휴 링크 연계" },
 
     // v1.3.7 · 꿀잠노트 3채널 (2026-12-17 개설 · 첫 업로드 전이라 growth · v1.3.8에서 단잠 연구소에서 이름 변경 · 틱톡 핸들은 @danjam_lab 유지)
@@ -172,6 +172,13 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
 - **틱톡**: 브랜드명/소개만 `꿀잠노트` 로 변경되고, 표시 이름(닉네임)은 **7일 1회 제한**으로 2026-12-24 이후 변경 가능합니다. `rows` 비고는 `꿀잠노트로 소개 변경 · 핸들 @gguljam_note는 2027-01-16 이후, 표시 이름은 12/24 이후 변경 가능` 이고 계정·주소 행은 `@danjam_lab` · `tiktok.com/@danjam_lab` 입니다.
 - **인스타그램**은 `@gguljam_note` — https://www.instagram.com/gguljam_note/, **네이버 블로그**는 주소 https://blog.naver.com/danjam_lab 유지(블로그명 `꿀잠노트`)입니다.
 - `index.html` 의 `SIDE_CHANNELS.full` 틱톡 표기를 `틱톡 @danjam_lab` 로 고치고, 화면·서비스 워커 버전(`v1.3.9`, 캐시 `ssalmeok-dashboard-v1.3.9`)을 올렸습니다.
+
+## v1.3.10 — 네이버 클립 평일 매일(월~금 16:00) 확대
+
+- 김진현 님 지시(2026-12-18, 단톡방 id 817 · 1번피클 확정 id 823)로 **숏폼은 평일 매일, 긴 영상은 평일 격일** 주기로 정리했습니다. 이에 맞춰 **네이버 클립**만 기존 `월·수·금 16:00` → **`월~금 16:00`(평일 매일)** 로 늘렸습니다.
+- `side-income.json` 의 `naverclip` 항목: `schedule` `월~금 16:00 정기 업로드`, `short` `월~금 16:00`, `tasks` `월~금 16:00 힐링 클립 자동 업로드` 로 갱신하고 `updatedAt` 을 최신 시각으로 바꿨습니다.
+- 숏폼 3채널 주기: 유튜브 쇼츠 `월~금 14:30` · 인스타그램 릴스·틱톡 `월~금 15:15` · 네이버 클립 `월~금 16:00`. 긴 영상은 유튜브 로파이 `월·수·금 14:00` · 유튜브 빗소리 `화·목 14:00` 로 유지합니다.
+- `index.html` 의 `SIDE_CHANNELS` 주석을 맞추고 화면·서비스 워커 버전(`v1.3.10`, 캐시 `ssalmeok-dashboard-v1.3.10`)을 올렸습니다.
 
 ## 갱신 규칙
 
