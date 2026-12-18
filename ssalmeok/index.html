@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.10</title>
+<title>쌀먹 대시보드 v1.3.11</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -793,7 +793,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.10</span>
+      <span class="ver">v1.3.11</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -883,14 +883,14 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   </section>
 
   <div class="tabs" role="tablist" aria-label="쌀먹 대시보드 메뉴">
-    <button class="tab" id="tabbtn-income" role="tab" data-tab="income" aria-selected="true" aria-controls="tab-income"><span class="ic" aria-hidden="true">💰</span>수익 내역</button>
-    <button class="tab" id="tabbtn-side" role="tab" data-tab="side" aria-selected="false" aria-controls="tab-side"><span class="ic" aria-hidden="true">💸</span>부수입</button>
+    <button class="tab" id="tabbtn-income" role="tab" data-tab="income" aria-selected="false" aria-controls="tab-income"><span class="ic" aria-hidden="true">💰</span>수익 내역</button>
+    <button class="tab" id="tabbtn-side" role="tab" data-tab="side" aria-selected="true" aria-controls="tab-side"><span class="ic" aria-hidden="true">💸</span>부수입</button>
     <button class="tab" id="tabbtn-giveaway" role="tab" data-tab="giveaway" aria-selected="false" aria-controls="tab-giveaway"><span class="ic" aria-hidden="true">🎁</span>경품 응모</button>
     <button class="tab" id="tabbtn-routine" role="tab" data-tab="routine" aria-selected="false" aria-controls="tab-routine"><span class="ic" aria-hidden="true">✅</span>루틴</button>
   </div>
 
   <!-- ① 수익 내역 -->
-  <section class="tab-panel tile-col" id="tab-income" role="tabpanel" aria-labelledby="tabbtn-income">
+  <section class="tab-panel tile-col" id="tab-income" role="tabpanel" aria-labelledby="tabbtn-income" hidden>
     <div class="panel-head">
       <div>
         <h2 class="panel-title">일별 수익·내역</h2>
@@ -928,7 +928,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   </section>
 
   <!-- ② 부수입 파이프라인 -->
-  <section class="tab-panel tile-col" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side" hidden>
+  <section class="tab-panel tile-col" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side">
     <div class="panel-head">
       <div>
         <h2 class="panel-title">부수입 파이프라인</h2>
@@ -1048,7 +1048,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.10';
+  const APP_VERSION = '1.3.11';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1087,7 +1087,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     { key:'coupang', label:'쿠팡 파트너스', full:'쿠팡 파트너스 AF3119591', icon:'🛒', cls:'cp', group:'channel', check:'growth' },
     /* v1.3.8 · 꿀잠노트(gguljam_note) 3채널 — 2026-12-17 김진현 님이 개설(구 단잠 연구소), 첫 업로드 전이라 growth(신규 채널) 유예
        v1.3.9 · 틱톡 핸들은 30일 1회 변경 제한(2027-01-16 이후 변경 가능)으로 @danjam_lab 유지 — side-income.json 과 일치시킨다.
-       v1.3.10 · 네이버 클립 주기를 월~금 16:00(평일 매일)으로 확대 — side-income.json 과 일치시킨다. */
+       v1.3.10 · 네이버 클립 주기를 월~금 16:00(평일 매일)으로 확대 — side-income.json 과 일치시킨다.
+       v1.3.11 · 첫 화면 기본 탭을 수익 내역 → 부수입 파이프라인(side)으로 변경(김진현 님 요청, 2026-12-18). */
     { key:'instagram', label:'인스타그램', full:'인스타그램 @gguljam_note', icon:'📸', cls:'ig', group:'channel', check:'growth' },
     { key:'tiktok',    label:'틱톡',       full:'틱톡 @danjam_lab',         icon:'🎵', cls:'tt', group:'channel', check:'growth' },
     { key:'naverblog', label:'네이버 블로그', full:'네이버 블로그 꿀잠노트', icon:'📝', cls:'nb', group:'channel', check:'growth' }
@@ -3655,14 +3656,14 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      13. UI 상태 / 이벤트
      ============================================================ */
   const ui = {
-    tab:'income',
+    tab:'side',
     income: { period:'all', from:'', to:'', cat:'all', q:'' },
     giveaway: { status:'all', sort:'announce' }
   };
   const TAB_NAMES = ['income','side','giveaway','routine'];
 
   function switchTab(name, opts){
-    if(!TAB_NAMES.includes(name)) name = 'income';
+    if(!TAB_NAMES.includes(name)) name = 'side';
     ui.tab = name;
     $$('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
     TAB_NAMES.forEach(n => {
@@ -3883,7 +3884,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     bindEvents();
     renderAll();
     applyLayout();
-    switchTab('income', { skipScroll: true });
+    switchTab('side', { skipScroll: true });
     registerSW();
     renderPwaBar();
     window.addEventListener('pwa-available', pwaRefreshUi);
