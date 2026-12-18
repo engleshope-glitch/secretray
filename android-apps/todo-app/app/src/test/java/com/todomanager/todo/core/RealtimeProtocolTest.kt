@@ -14,7 +14,7 @@ import org.junit.Test
  *   · 주소: `wss://…/realtime/v1/websocket?apikey=…&vsn=1.0.0&access_token=…`
  *   · 채널: `realtime:public:secretary_state:user_id=eq.{uid}` + postgres_changes 필터
  *   · 하트비트: `{ topic: phoenix, event: heartbeat }`
- *   · 재연결: 2.5s → 5s → 10s → 20s → 30s → 30s (6번까지)
+ *   · 재연결: 2.5s → 5s → 10s → 20s → 40s → 60s → 60s … (상한 60초, 횟수 제한 없음 — v1.0.19)
  *   · 서버 메시지 해석: 붙음(ok) · 거부(error) · 이 계정 줄 변경(INSERT/UPDATE/DELETE)
  */
 class RealtimeProtocolTest {
@@ -80,15 +80,23 @@ class RealtimeProtocolTest {
     // ------------------------------ 재연결 ------------------------------
 
     @Test
-    fun `백오프는 2_5초에서 두 배씩 늘어 30초에서 멈춘다`() {
+    fun `백오프는 2_5초에서 두 배씩 늘어 60초에서 멈춘다`() {
         assertEquals(0L, RealtimeProtocol.backoffMs(0))
         assertEquals(2_500L, RealtimeProtocol.backoffMs(1))
         assertEquals(5_000L, RealtimeProtocol.backoffMs(2))
         assertEquals(10_000L, RealtimeProtocol.backoffMs(3))
         assertEquals(20_000L, RealtimeProtocol.backoffMs(4))
-        assertEquals(30_000L, RealtimeProtocol.backoffMs(5))
-        assertEquals(30_000L, RealtimeProtocol.backoffMs(6))
-        assertEquals(30_000L, RealtimeProtocol.backoffMs(20))
+        assertEquals(40_000L, RealtimeProtocol.backoffMs(5))
+        assertEquals(60_000L, RealtimeProtocol.backoffMs(6))
+        assertEquals(60_000L, RealtimeProtocol.backoffMs(7))
+        assertEquals(60_000L, RealtimeProtocol.backoffMs(20))
+    }
+
+    @Test
+    fun `재연결 횟수 한도가 없다 - 아주 큰 시도 번호에도 60초 간격을 돌려준다`() {
+        assertEquals(60_000L, RealtimeProtocol.backoffMs(100))
+        assertEquals(60_000L, RealtimeProtocol.backoffMs(1_000_000))
+        assertEquals(60_000L, RealtimeProtocol.BACKOFF_MAX_MS)
     }
 
     @Test
@@ -192,7 +200,7 @@ class RealtimeProtocolTest {
     fun `하트비트 간격은 25초이고 조용함 기준은 그 두 배 남짓`() {
         assertEquals(25_000L, RealtimeProtocol.HEARTBEAT_MS)
         assertTrue(RealtimeProtocol.SILENCE_MS > RealtimeProtocol.HEARTBEAT_MS * 2)
-        assertEquals(6, RealtimeProtocol.RETRY_LIMIT)
+        assertEquals(60_000L, RealtimeProtocol.BACKOFF_MAX_MS)
     }
 
     @Test

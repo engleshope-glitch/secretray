@@ -165,6 +165,8 @@ fun TodoApp(viewModel: TodoViewModel) {
                 onSignOut = viewModel::signOut,
                 onSyncNow = viewModel::syncNow,
                 onRefreshWidget = viewModel::refreshWidget,
+                onExportBackup = viewModel::backupJson,
+                onImportBackup = viewModel::importBackup,
             )
         }
 

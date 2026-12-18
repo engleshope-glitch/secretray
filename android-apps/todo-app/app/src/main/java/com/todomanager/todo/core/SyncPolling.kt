@@ -32,7 +32,7 @@ enum class RealtimeState {
     /** 붙었고 이벤트를 받고 있음. */
     LIVE,
 
-    /** 끊겨서 다시 붙어 보는 중(그동안은 폴링이 백업). */
+    /** 끊겨서 다시 붙어 보는 중(그동안은 폴링이 백업). 횟수 제한 없이 백오프로 계속 시도한다. */
     RETRYING;
 
     val label: String

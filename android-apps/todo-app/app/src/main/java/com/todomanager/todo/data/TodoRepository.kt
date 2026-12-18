@@ -1,10 +1,13 @@
 package com.todomanager.todo.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import com.todomanager.todo.core.Categories
 import com.todomanager.todo.core.CategoryColor
 import com.todomanager.todo.core.CategoryEdits
 import com.todomanager.todo.core.Todo
+import com.todomanager.todo.core.TodoBackup
 import com.todomanager.todo.core.TodoCategory
 import com.todomanager.todo.core.TodoDocument
 import com.todomanager.todo.core.TodoDue
@@ -78,6 +81,8 @@ class TodoRepository(
     /* v1.0.18: 실시간(WebSocket). 화면이 보이는 동안만 붙고, 이벤트가 오면 즉시 pull 한다. */
     private var realtime: TodoRealtime? = null
     private var foreground = false
+    /* v1.0.19: 네트워크가 돌아오면 곧바로 다시 붙도록 ConnectivityManager 콜백을 단다. */
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private val _realtimeState: MutableStateFlow<RealtimeState>
     val realtimeState: StateFlow<RealtimeState>
 
@@ -488,12 +493,41 @@ class TodoRepository(
         realtime = client
         _realtimeState.value = RealtimeState.CONNECTING
         client.start()
+        registerNetworkCallback()
     }
 
     private fun stopRealtime() {
+        unregisterNetworkCallback()
         realtime?.shutdown()
         realtime = null
         _realtimeState.value = RealtimeState.OFF
+    }
+
+    /**
+     * v1.0.19 — 네트워크가 돌아오면(`onAvailable`) 백오프를 기다리지 않고 즉시 다시 붙는다.
+     * 비행기 모드·와이파이↔LTE 전환 뒤에도 실시간 연결이 스스로 살아나게 한다.
+     * ACCESS_NETWORK_STATE 는 매니페스트에 선언된 일반 권한이다.
+     */
+    private fun registerNetworkCallback() {
+        if (networkCallback != null) return
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                realtime?.reconnectNow()
+                onRealtimeChanged()
+            }
+        }
+        runCatching {
+            cm.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        runCatching { cm.unregisterNetworkCallback(callback) }
     }
 
     /**
@@ -511,6 +545,45 @@ class TodoRepository(
             if (pending) return@launch
             runSync()
         }
+    }
+
+    // ------------------------------ v1.0.19: JSON 백업 · 복원 ------------------------------
+
+    /** 설정 → 백업 내보내기에 쓸 JSON 글 — 할 일·분류·보관함. */
+    fun exportBackup(now: String = Todos.nowIso()): String = synchronized(lock) {
+        TodoBackup.export(Todos.fromDocument(docState), effectiveCategories(docState), trashState, now)
+    }
+
+    /**
+     * 백업 JSON 을 이 기기에 합친다 — 없는 할 일·분류·보관함 항목만 더하고 기존 데이터는 그대로 둔다.
+     * 형식이 잘못됐으면 null. 바뀐 것이 있으면 저장·동기화·위젯·알람까지 반영한다.
+     */
+    fun importBackup(text: String, now: String = Todos.nowIso()): TodoBackup.MergeResult? {
+        val data = TodoBackup.parse(text) ?: return null
+        var result: TodoBackup.MergeResult? = null
+        synchronized(lock) {
+            val merged = TodoBackup.merge(
+                Todos.fromDocument(docState),
+                effectiveCategories(docState),
+                trashState,
+                data,
+            )
+            result = merged
+            if (!merged.changed) return result
+            var doc = TodoDocument.withTodos(docState, merged.todos, now)
+            doc = Categories.withCategories(doc, merged.categories, now)
+            doc = TodoTrash.put(doc, merged.trash)
+            docState = doc
+            trashState = merged.trash
+            prefs.saveDoc(docState)
+            _todos.value = Todos.sort(Todos.fromDocument(docState))
+            _categories.value = effectiveCategories(docState)
+            _trash.value = trashState
+            dirty = true
+            changeCount++
+        }
+        if (result?.changed == true) afterChange()
+        return result
     }
 
     // ------------------------------ 동기화 ------------------------------

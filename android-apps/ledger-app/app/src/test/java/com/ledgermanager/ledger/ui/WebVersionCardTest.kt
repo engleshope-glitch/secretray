@@ -114,12 +114,27 @@ class WebVersionCardTest {
     }
 
     @Test
-    fun `버전은 1_0_18`() {
+    fun `버전은 1_0_19`() {
         val source = appGradle().readText()
-        assertTrue("versionCode 19", source.contains("versionCode = 19"))
-        assertTrue("versionName 1.0.18", source.contains("versionName = \"1.0.18\""))
-        // 웹 자산도 v2.40 로 올라갔다.
-        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.40';"))
+        assertTrue("versionCode 20", source.contains("versionCode = 20"))
+        assertTrue("versionName 1.0.19", source.contains("versionName = \"1.0.19\""))
+        // 웹 자산도 v2.41(실시간 WebSocket 동기화)로 올라갔다.
+        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.41';"))
+        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.41';"))
+    }
+
+    /**
+     * v1.0.19 — 가계부 웹앱 **v2.41 실시간 WebSocket 동기화**가 앱 자산에 그대로 들어 있는지 고정한다.
+     * (WebSocket 구독·자기 메아리 무시·online 즉시 재연결 마커)
+     */
+    @Test
+    fun `웹앱에 v2_41 실시간 WebSocket 동기화가 들어 있다`() {
+        val html = text(htmlPath)
+        assertTrue("WebSocket 주소", html.contains("/realtime/v1/websocket?apikey="))
+        assertTrue("phx_join", html.contains("event: 'phx_join'"))
+        assertTrue("postgres_changes", html.contains("postgres_changes"))
+        assertTrue("자기 메아리 무시", html.contains("updated_at"))
+        assertTrue("online 즉시 재연결", html.contains("window.addEventListener('online'"))
     }
 
     /**

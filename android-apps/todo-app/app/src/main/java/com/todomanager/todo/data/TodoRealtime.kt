@@ -13,7 +13,7 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * Supabase Realtime WebSocket 클라이언트(v1.0.18).
+ * Supabase Realtime WebSocket 클라이언트(v1.0.18 → v1.0.19).
  *
  * 웹 일정수첩 v1.38 과 같은 채널을 구독해, 같은 계정 문서가 바뀌면 **즉시 pull** 하도록 알린다.
  * 규격(주소·참여 메시지·백오프·메시지 해석)은 [RealtimeProtocol] 에 있고, 여기서는 소켓·
@@ -22,8 +22,10 @@ import java.util.concurrent.TimeUnit
  * - 화면이 보일 때만 [start], 뒤로 가면 [stop] 한다(배터리). 15초 폴링과 30분 WorkManager 는
  *   그대로 백업으로 남는다.
  * - 토큰은 부를 때마다 [tokenProvider] 로 새로 읽는다 — HTTP 쪽에서 갱신한 토큰을 그대로 쓴다.
- * - 서버가 publication 에 테이블을 넣지 않았으면 `system` 오류가 오고, 6번까지 다시 붙어 본 뒤
- *   [RealtimeState.OFF] 로 포기한다(그때도 폴링으로 정상 동작).
+ * - v1.0.19 — 재연결 **횟수 제한을 없앴다**. 서버가 publication 에 테이블을 넣지 않았거나
+ *   네트워크가 잠시 끊겨도, 2.5초에서 시작해 최대 60초까지 늘어나는 지수 백오프로
+ *   **멈추지 않고** 다시 붙어 본다. [reconnectNow] 를 부르면(네트워크 복귀) 기다리지 않고
+ *   곧바로 다시 붙는다.
  */
 class TodoRealtime(
     private val baseUrl: String,
@@ -32,6 +34,10 @@ class TodoRealtime(
     private val tokenProvider: () -> String?,
     private val userIdProvider: () -> String?,
     private val listener: Listener,
+    /** 재연결 간격 — 기본은 2.5초→60초 지수 백오프(테스트에서 짧게 바꿔 끼운다). */
+    private val backoffMs: (Int) -> Long = RealtimeProtocol::backoffMs,
+    /** 소켓 클라이언트 — 기본은 앱에서 나눠 쓰는 하나(테스트에서 따로 만들어 정리한다). */
+    private val client: OkHttpClient = sharedClient,
 ) {
 
     interface Listener {
@@ -57,6 +63,8 @@ class TodoRealtime(
     private val lock = Any()
     private var ref = 0L
     private var attempt = 0
+    /** 지금 살아 있는 소켓 세대 — 취소된 옛 소켓의 늦은 콜백을 거르는 데 쓴다. */
+    private var generation = 0
     private var heartbeat: ScheduledFuture<*>? = null
     private var retry: ScheduledFuture<*>? = null
     private var retryPending = false
@@ -66,6 +74,25 @@ class TodoRealtime(
         synchronized(lock) {
             stopped = false
             if (socket != null) return
+            cancelTimersLocked()
+            retryPending = false
+            attempt = 0
+        }
+        open()
+    }
+
+    /**
+     * 네트워크가 돌아왔을 때 — 백오프를 기다리지 않고 곧바로 다시 붙는다(v1.0.19).
+     *
+     * 이미 붙어 있거나 붙는 중이면(socket != null) 중복 연결하지 않는다.
+     * 재시도 대기 중이면 그 타이머를 취소하고 attempt 를 0으로 되돌려 바로 연다.
+     */
+    fun reconnectNow() {
+        synchronized(lock) {
+            if (stopped || socket != null) return
+            retry?.cancel(false)
+            retry = null
+            retryPending = false
             attempt = 0
         }
         open()
@@ -75,6 +102,7 @@ class TodoRealtime(
     fun stop() {
         synchronized(lock) {
             stopped = true
+            generation += 1
             cancelTimersLocked()
             socket?.cancel()
             socket = null
@@ -96,10 +124,16 @@ class TodoRealtime(
         val request = Request.Builder()
             .url(RealtimeProtocol.websocketUrl(baseUrl, apiKey, token))
             .build()
-        listener.onState(if (attempt == 0) RealtimeState.CONNECTING else RealtimeState.RETRYING)
-        val created = sharedClient.newWebSocket(request, Client(token, userId))
+        val gen: Int
         synchronized(lock) {
-            if (stopped) {
+            if (stopped) return
+            generation += 1
+            gen = generation
+        }
+        listener.onState(if (attempt == 0) RealtimeState.CONNECTING else RealtimeState.RETRYING)
+        val created = client.newWebSocket(request, Client(token, userId, gen))
+        synchronized(lock) {
+            if (stopped || generation != gen) {
                 created.cancel()
                 return
             }
@@ -107,13 +141,16 @@ class TodoRealtime(
         }
     }
 
+    private fun isStale(gen: Int): Boolean = synchronized(lock) { stopped || gen != generation }
+
     private inner class Client(
         private val token: String,
         private val userId: String,
+        private val gen: Int,
     ) : WebSocketListener() {
 
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            if (stopped) {
+            if (isStale(gen)) {
                 webSocket.cancel()
                 return
             }
@@ -124,7 +161,7 @@ class TodoRealtime(
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            if (stopped) return
+            if (isStale(gen)) return
             lastInboundMs = System.currentTimeMillis()
             when (val message = RealtimeProtocol.classify(text)) {
                 is RealtimeProtocol.Message.Live -> {
@@ -148,14 +185,17 @@ class TodoRealtime(
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            if (isStale(gen)) return
             retryLater(t.message ?: t.javaClass.simpleName)
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+            if (isStale(gen)) return
             webSocket.close(1000, null)
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+            if (isStale(gen)) return
             retryLater(reason.ifEmpty { "closed:$code" })
         }
     }
@@ -182,19 +222,15 @@ class TodoRealtime(
         val wait: Long
         synchronized(lock) {
             if (stopped || retryPending) return
+            // v1.0.19 — 횟수 제한 없이 계속 다시 붙는다(간격은 최대 60초 상한의 지수 백오프).
             attempt += 1
-            if (attempt > RealtimeProtocol.RETRY_LIMIT) {
-                socket?.cancel()
-                socket = null
-                listener.onState(RealtimeState.OFF)
-                return
-            }
             retryPending = true
+            generation += 1
             heartbeat?.cancel(false)
             heartbeat = null
             socket?.cancel()
             socket = null
-            wait = RealtimeProtocol.backoffMs(attempt)
+            wait = backoffMs(attempt)
             retry = scheduler.schedule(Runnable {
                 synchronized(lock) {
                     retryPending = false

@@ -1,19 +1,19 @@
 # 가계부 (Android)
 
-`repos/ledger/index.html`(가계부 v2.40)을 앱 안에 그대로 담고, 안드로이드에서만 되는 것들을 네이티브로 붙인 앱입니다.
+`repos/ledger/index.html`(가계부 v2.41)을 앱 안에 그대로 담고, 안드로이드에서만 되는 것들을 네이티브로 붙인 앱입니다.
 
 | 항목 | 값 |
 | --- | --- |
 | 패키지 | `com.ledgermanager.ledger` |
 | 라벨 | 가계부 |
-| 버전 | 1.0.18 (versionCode 19) |
+| 버전 | 1.0.19 (versionCode 20) |
 | minSdk / targetSdk | 26 / 35 |
 | 서명 | 범용 키스토어 `keystore/ledger-manager.jks` · `CN=Ledger Manager, O=Ledger Manager, C=KR` (인증서 SHA-256 `f7a4ecae…911e6994`) |
 | 산출물 | `app-release.apk` |
 
 ## 무엇이 들어 있나
 
-1. **가계부 본체** — `app/src/main/assets/www/index.html`(v2.40, `repos/ledger/index.html` = 배포본과 바이트 동일). 앱은 이 파일을 `https://appassets.androidplatform.net/` 로 가로채서 연다.
+1. **가계부 본체** — `app/src/main/assets/www/index.html`(v2.41, `repos/ledger/index.html` = 배포본과 바이트 동일). 앱은 이 파일을 `https://appassets.androidplatform.net/` 로 가로채서 연다.
    - https 출처라 `localStorage`·클립보드·Supabase 통신이 PC 브라우저와 같게 동작한다.
    - `SUPABASE_URL`·`SUPABASE_ANON_KEY`(publishable), 테이블 `ledger_state`, RPC `ingest_card_notification`,
      `ledger_inbox` 폴링·`ledger_webhook_tokens` 토큰 등 **모두 원본 index.html 코드에서 그대로 확인해 맞췄다**.
@@ -41,8 +41,8 @@
 
 ```
 app/src/main/
-  assets/www/index.html            가계부 v2.40 (⚙ 설정 › 클라우드 동기화 아래 🎨 위젯 설정 → 🌐 웹 버전 + 앱 브리지)
-  assets/www/sw.js·manifest.webmanifest·icon*.png·apple-touch-icon.png   웹 배포본과 같은 PWA 자산(v2.36)
+  assets/www/index.html            가계부 v2.41 (⚙ 설정 › 클라우드 동기화 아래 🎨 위젯 설정 → 🌐 웹 버전 + 앱 브리지)
+  assets/www/sw.js·manifest.webmanifest·icon*.png·apple-touch-icon.png   웹 배포본과 같은 PWA 자산(v2.41)
   assets/www/quotes.json           빈 시세 파일(앱은 배포본 시세를 쓴다)
   res/drawable-*dpi/ic_launcher_foreground.png·ic_launcher_monochrome.png   v1.0.5 플랫 런처 아이콘(tools/make_launcher_icon.py)
   java/com/ledgermanager/ledger/
@@ -82,6 +82,7 @@ cp app/build/outputs/apk/release/app-release.apk app-release.apk
 
 ## 변경 이력
 
+- **v1.0.19** — 가계부 v2.41 반영(**실시간 WebSocket 동기화**): 로그인하면 Supabase Realtime(`wss://…/realtime/v1/websocket`, `phx_join` + `postgres_changes` `user_id` 필터)에 붙어 다른 기기의 `ledger_state` 변경을 즉시 pull, `updated_at` 에코 무시(깜빡임 없음), 저장 디바운스 800→300ms, 끊기면 지수 백오프(상한 60초) 재연결, `online` 이벤트 시 즉시 재연결, 실시간 중 폴링 90초 백업, 설정 카드에 실시간 연결 상태 표시. `repos/ledger/index.html`·`sw.js`(`ledger-v2.41`)를 자산에 바이트 동일로 복사. 네이티브 변경 없음 · 테스트 133건(신규 1) · lint 오류 0. `docs/변경사항-v1.0.19.md` · `docs/테스트-결과-v1.0.19.md`
 - **v1.0.18** — 카드 자동 등록 수정: ① **Android 11+ 패키지 가시성 `<queries>`** — `getApplicationInfo` 가 실패해 알림을 보낸 앱의 한국어 라벨(카드사·월렛·메시지)을 읽지 못하던 문제 수정(삼성월렛 등 패키지 이름만으로 남던 앱이 필터에 걸리지 않던 것 포함). ② **알림 본문 extras 합치기** — 잘린 `EXTRA_TEXT` 대신 `EXTRA_BIG_TEXT`·`EXTRA_TEXT_LINES`·`EXTRA_SUMMARY_TEXT` 를 합쳐 전체 문구로 파싱. ③ **파서 보강(네이티브+웹 동일)** — 삼성월렛 `₩19,800` 금액, `일시불`·`할부`만 적힌 알림, KB Pay·하나Pay·신한 SOL 앱 이름, 승인번호 숫자 제거, `이용내역` 안내 제외. ④ **Android 13+ 제한된 설정 안내** — 설정 화면에 앱 정보(제한된 설정 허용) 버튼·리스너 상세 설정 바로가기·서비스 연결 상태·마지막 알림 수신 시각 표시. ⑤ 웹앱에 `⚡ 새 결제 지금 확인` 버튼 추가. 테스트 264건(debug 132 + release 132, +26) · 웹 카드 파서 9건(신규) · 웹 순수 로직 47건 · lint 오류 0. `docs/변경사항-v1.0.18.md` · `docs/테스트-결과-v1.0.18.md`
 - **v1.0.17** — 가계부 v2.39 반영(요청 id 254·255): ① **구독·고정지출은 결제일 당일부터 적용** — 날짜가 지난 뒤가 아니라 결제일 `당일`부터 달력(결산주기·월간)의 하루 금액·그날 내역·합계에 들어갑니다(`due <= 오늘`). 판정을 순수 함수 `recurringAppliedBy(date, today)` 하나로 모으고 달력 도래 필터(`onlyDueBy`)와 내역 목록의 `due` 표시가 같은 함수를 쓰도록 정리했습니다. 결산 탭은 주기 전체 예정분까지 더하는 기존 규칙 그대로. ② **내역 확인은 달력이 기본** — 앱을 열면 내역 탭이 달력 보기로 열리고 `목록 | 달력` 으로 목록 전환 가능(다음에 열면 다시 달력). 달력 안내 문구도 `결제일 당일부터 표시돼요` 로 다듬었습니다. 테스트 238건(+10) · 웹 순수 로직 47건(+6) · 화면 검증 4건(신규) · lint 오류 0. `docs/변경사항-v1.0.17.md` · `docs/테스트-결과-v1.0.17.md`
 - **v1.0.16** — 가계부 v2.38 반영(요청 id 246·248): **입력란을 기록 탭으로 분리** — 하단 탭이 `결산 · 내역 · ＋기록 · 고정 · 구독 · 할부` 6개가 되고, 내역 탭은 기간·목록/달력·검색·필터만 남습니다. **내역·달력에서 바로 기록** — 내역 탭의 `＋ 기록` 단추가 빠른 기록 시트를 열고(금액칸 포커스), 달력의 `＋ 이 날짜로 기록 추가` 는 고른 날짜가 채워진 시트를 엽니다. 저장하면 시트가 닫히고 목록에 바로 반영되며, 시트를 닫아도 적던 값이 남습니다. 폼은 **하나**(`#entryForm`)를 시트로 옮겨 담았다 되돌리는 방식이라 저장·수정·삭제·할부·카드 붙여넣기 흐름이 그대로 동작합니다. 설정 › 시작 화면에 `기록` 추가, 위젯·`?quick=1` 도 기록 탭. 테스트 228건(+16) · 화면 검증 23건 · lint 오류 0. `docs/변경사항-v1.0.16.md` · `docs/테스트-결과-v1.0.16.md`

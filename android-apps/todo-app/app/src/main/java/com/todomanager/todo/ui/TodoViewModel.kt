@@ -166,6 +166,26 @@ class TodoViewModel(private val repo: TodoRepository) : ViewModel() {
 
     fun signOut() = repo.signOut()
 
+    // ------------------------------ JSON 백업 · 복원 (v1.0.19) ------------------------------
+
+    /** 설정 → 백업 내보내기 — 지금 할 일·분류·보관함을 JSON 한 장으로. */
+    fun backupJson(): String = repo.exportBackup()
+
+    /** 백업 파일 내용을 받아 없는 것만 더하고, 화면에 보여 줄 한국어 결과를 돌려준다. */
+    fun importBackup(text: String): String {
+        val result = repo.importBackup(text)
+        return when {
+            result == null -> "백업 파일을 읽지 못했어요. 할일관리 백업 JSON인지 확인해 주세요."
+            !result.changed -> "가져올 새 할 일이 없어요" +
+                if (result.skippedTodos > 0) " (이미 있는 ${result.skippedTodos}건은 그대로 두었어요)" else ""
+            else -> "백업에서 할 일 ${result.addedTodos}건" +
+                (if (result.addedTrash > 0) " · 보관함 ${result.addedTrash}개" else "") +
+                (if (result.addedCategories > 0) " · 분류 ${result.addedCategories}개" else "") +
+                "를 가져왔어요" +
+                (if (result.skippedTodos > 0) " (이미 있던 ${result.skippedTodos}건은 유지)" else "")
+        }
+    }
+
     fun refreshWidget() = repo.refreshWidget()
 
     class Factory(private val repo: TodoRepository) : ViewModelProvider.Factory {

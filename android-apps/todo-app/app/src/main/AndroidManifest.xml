@@ -3,6 +3,8 @@
 
     <!-- 클라우드(일정수첩과 같은 Supabase) 동기화에만 씁니다. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- v1.0.19: 네트워크가 돌아오면 실시간 WebSocket 을 즉시 다시 붙이기 위한 ConnectivityManager 콜백용. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- 마감 알림(v1.0.12) — 알림 권한(Android 13+), 재부팅 뒤 예약 복구, 정확한 알람.
          정확한 알람을 허용하지 않은 기기에서는 조금 늦을 수 있는 알람으로 물러난다. -->

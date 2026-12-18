@@ -13,11 +13,12 @@ import java.net.URLEncoder
  *    payload.config.postgres_changes = [{ event: `*`, schema: `public`, table, filter: `user_id=eq.{uid}` }]
  *  - 25초마다 `{ topic: phoenix, event: heartbeat }` 를 보낸다(서버가 살아 있는지).
  *  - `postgres_changes` 가 오면 그 계정 줄이 바뀐 것이므로 **즉시 pull** 한다.
- *  - 끊기면 2.5s → 5s → 10s → 20s → 30s → 30s 로 다시 붙어 본다(6번까지).
+ *  - 끊기면 2.5s → 5s → 10s → 20s → 40s → 60s → 60s … 로 **횟수 제한 없이** 다시 붙어 본다(상한 60초).
+ *  - 네트워크가 돌아오면(ConnectivityManager 콜백) 백오프를 기다리지 않고 즉시 다시 붙는다.
  *
  * 서버 쪽(Supabase 대시보드 → Database → Publications)의 `supabase_realtime` 에 이 테이블이
  * 들어 있지 않으면 붙은 직후 `system` 오류가 온다. 그때는 [Message.Rejected] 로 읽고
- * 몇 번 다시 시도한 뒤 스스로 포기한다 — 그동안에도 15초 폴링이 그대로 동작한다.
+ * 백오프를 두며 계속 다시 시도한다 — 그동안에도 15초 폴링이 그대로 동작한다.
  *
  * 여기에는 화면·소켓·타이머가 없다. 규격(문자열·시각 계산·메시지 해석)만 두어 단위 테스트한다.
  */
@@ -30,10 +31,9 @@ object RealtimeProtocol {
     const val SILENCE_MS = 65_000L
 
     const val BACKOFF_BASE_MS = 2_500L
-    const val BACKOFF_MAX_MS = 30_000L
 
-    /** 이만큼 다시 붙어도 안 되면 그만 시도한다(그 뒤로는 폴링만). */
-    const val RETRY_LIMIT = 6
+    /** 재연결 간격 상한 — 이보다 오래는 기다리지 않는다(횟수 제한은 없다). */
+    const val BACKOFF_MAX_MS = 60_000L
 
     /** `https://…` → `wss://…` 로 바꾸고 realtime websocket 주소를 만든다. */
     fun websocketUrl(baseUrl: String, apiKey: String, accessToken: String): String {
@@ -80,7 +80,7 @@ object RealtimeProtocol {
         ),
     )
 
-    /** n번째 재연결까지 기다릴 시간 — 2.5s · 5s · 10s · 20s · 30s · 30s. */
+    /** n번째 재연결까지 기다릴 시간 — 2.5s · 5s · 10s · 20s · 40s · 60s · 60s … (상한 60초, 횟수 제한 없음). */
     fun backoffMs(attempt: Int): Long {
         if (attempt <= 0) return 0L
         var wait = BACKOFF_BASE_MS

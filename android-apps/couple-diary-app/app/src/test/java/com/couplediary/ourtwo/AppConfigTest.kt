@@ -56,7 +56,7 @@ class AppConfigTest {
     @Test
     fun `브리지는 웹앱 설정 카드에 붙는다`() {
         val js = File(src(), "assets/android/bridge.js").readText()
-        assertTrue("앱 버전 표기", js.contains("app v1.1.19"))
+        assertTrue("앱 버전 표기", js.contains("app v1.1.20"))
         // 웹앱 설정 시트의 '홈 화면에 추가' 카드를 웹 버전·앱 정보 카드로 바꾼다.
         assertTrue("설정 카드 위치", js.contains("홈 화면에 추가"))
         assertTrue("설정 본문 id", js.contains("settingsBody"))
@@ -97,13 +97,13 @@ class AppConfigTest {
     }
 
     @Test
-    fun `앱 버전은 v1_1_19 versionCode 20`() {
+    fun `앱 버전은 v1_1_20 versionCode 21`() {
         val candidates = listOf(File("build.gradle.kts"), File("../build.gradle.kts"), File("app/build.gradle.kts"))
         val gradleFile = candidates.firstOrNull { it.isFile }
             ?: throw AssertionError("build.gradle.kts 를 찾지 못했어요: " + File(".").absolutePath)
         val gradle = gradleFile.readText()
-        assertTrue("versionCode 20", gradle.contains("versionCode = 20"))
-        assertTrue("versionName 1.1.19", gradle.contains("versionName = \"1.1.19\""))
+        assertTrue("versionCode 21", gradle.contains("versionCode = 21"))
+        assertTrue("versionName 1.1.20", gradle.contains("versionName = \"1.1.20\""))
         assertTrue("패키지", gradle.contains("applicationId = \"com.couplediary.ourtwo\""))
         assertTrue("minSdk 26", gradle.contains("minSdk = 26"))
         assertTrue("targetSdk 35", gradle.contains("targetSdk = 35"))
