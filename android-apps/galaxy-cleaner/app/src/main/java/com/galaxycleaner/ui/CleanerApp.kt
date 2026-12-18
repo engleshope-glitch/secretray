@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -54,6 +55,7 @@ import com.galaxycleaner.core.logic.SizeFormatter
 import com.galaxycleaner.data.PermissionHelper
 import com.galaxycleaner.ui.components.ActionBar
 import com.galaxycleaner.ui.components.BulkDeleteGuideDialog
+import com.galaxycleaner.ui.components.CleanupHistoryCard
 import com.galaxycleaner.ui.components.ConfirmActionDialog
 import com.galaxycleaner.ui.components.DeleteProgressDialog
 import com.galaxycleaner.ui.components.DeleteSummaryDialog
@@ -86,6 +88,8 @@ fun CleanerApp(viewModel: CleanerViewModel = viewModel()) {
     val screenshotState by viewModel.screenshotState.collectAsStateWithLifecycle()
     val junkState by viewModel.junkState.collectAsStateWithLifecycle()
     val recordingState by viewModel.recordingState.collectAsStateWithLifecycle()
+    val customFilter by viewModel.customFilter.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
     val deleteState by viewModel.deleteState.collectAsStateWithLifecycle()
     val previewState by viewModel.audioPreview.state.collectAsStateWithLifecycle()
 
@@ -173,14 +177,17 @@ fun CleanerApp(viewModel: CleanerViewModel = viewModel()) {
     }
 
     // 선택 현황(하단 바)
-    val screenshotVisible = remember(screenshotState.items, screenshotState.filter, screenshotState.scannedAt) {
-        FileGrouper.filter(screenshotState.items, screenshotState.filter, screenshotState.scannedAt)
+    val screenshotVisible = remember(screenshotState.items, screenshotState.filter, screenshotState.scannedAt, customFilter) {
+        FileGrouper.filter(screenshotState.items, screenshotState.filter, screenshotState.scannedAt, custom = customFilter)
     }
     val screenshotSelected = remember(screenshotVisible, screenshotState.deselected) {
         screenshotVisible.filterNot { it.id in screenshotState.deselected }
     }
-    val recordingVisible = remember(recordingState.items, recordingState.bucket, recordingState.scannedAt) {
-        recordingState.items.filter { recordingState.bucket.matches(it.lastModified, recordingState.scannedAt) }
+    val recordingVisible = remember(recordingState.items, recordingState.bucket, recordingState.scannedAt, customFilter) {
+        recordingState.items.filter {
+            recordingState.bucket.matches(it.lastModified, recordingState.scannedAt) &&
+                customFilter.matches(it, recordingState.scannedAt)
+        }.sortedByDescending { it.lastModified }
     }
     val recordingSelected = remember(recordingVisible, recordingState.deselected) {
         recordingVisible.filterNot { it.id in recordingState.deselected }
@@ -333,44 +340,53 @@ fun CleanerApp(viewModel: CleanerViewModel = viewModel()) {
                 }
             }
 
-            when (tab) {
-                CleanerSection.SCREENSHOTS -> ScreenshotsScreen(
-                    state = screenshotState,
-                    permissions = permissions,
-                    loader = viewModel.thumbnailLoader(),
-                    onRequestMedia = requestMedia,
-                    onOpenAllFiles = openAllFilesSettings,
-                    onToggleFolder = viewModel::toggleScreenshotFolder,
-                    onFilterChange = viewModel::setScreenshotFilter,
-                    onToggleSelection = viewModel::toggleScreenshotSelection,
-                    onSelectAll = viewModel::selectAllScreenshots,
-                    onClearSelection = viewModel::clearScreenshotSelection,
-                )
-                CleanerSection.JUNK -> JunkScreen(
-                    state = junkState,
-                    permissions = permissions,
-                    loader = viewModel.thumbnailLoader(),
-                    onRequestMedia = requestMedia,
-                    onOpenAllFiles = openAllFilesSettings,
-                    onToggleFile = viewModel::toggleJunkChecked,
-                    onToggleCategory = viewModel::toggleJunkCategory,
-                    onToggleFolder = viewModel::toggleEmptyFolder,
-                    onSelectAll = viewModel::selectAllJunk,
-                    onClearSelection = viewModel::clearJunkSelection,
-                )
-                CleanerSection.RECORDINGS -> RecordingsScreen(
-                    state = recordingState,
-                    permissions = permissions,
-                    preview = previewState,
-                    loader = viewModel.thumbnailLoader(),
-                    onRequestMedia = requestMedia,
-                    onOpenAllFiles = openAllFilesSettings,
-                    onBucketChange = viewModel::setRecordingBucket,
-                    onToggleSelection = viewModel::toggleRecordingSelection,
-                    onSelectAll = viewModel::selectAllRecordings,
-                    onClearSelection = viewModel::clearRecordingSelection,
-                    onTogglePreview = { file -> viewModel.audioPreview.toggle(file) },
-                )
+            // v1.0.3 — 상단에 최근 정리 기록(일시·확보 용량·건수)을 항상 보여 준다.
+            CleanupHistoryCard(history = history, onClear = viewModel::clearHistory)
+
+            Box(modifier = Modifier.weight(1f)) {
+                when (tab) {
+                    CleanerSection.SCREENSHOTS -> ScreenshotsScreen(
+                        state = screenshotState,
+                        permissions = permissions,
+                        loader = viewModel.thumbnailLoader(),
+                        customFilter = customFilter,
+                        onRequestMedia = requestMedia,
+                        onOpenAllFiles = openAllFilesSettings,
+                        onToggleFolder = viewModel::toggleScreenshotFolder,
+                        onFilterChange = viewModel::setScreenshotFilter,
+                        onCustomFilterChange = viewModel::updateCustomFilter,
+                        onToggleSelection = viewModel::toggleScreenshotSelection,
+                        onSelectAll = viewModel::selectAllScreenshots,
+                        onClearSelection = viewModel::clearScreenshotSelection,
+                    )
+                    CleanerSection.JUNK -> JunkScreen(
+                        state = junkState,
+                        permissions = permissions,
+                        loader = viewModel.thumbnailLoader(),
+                        onRequestMedia = requestMedia,
+                        onOpenAllFiles = openAllFilesSettings,
+                        onToggleFile = viewModel::toggleJunkChecked,
+                        onToggleCategory = viewModel::toggleJunkCategory,
+                        onToggleFolder = viewModel::toggleEmptyFolder,
+                        onSelectAll = viewModel::selectAllJunk,
+                        onClearSelection = viewModel::clearJunkSelection,
+                    )
+                    CleanerSection.RECORDINGS -> RecordingsScreen(
+                        state = recordingState,
+                        permissions = permissions,
+                        preview = previewState,
+                        loader = viewModel.thumbnailLoader(),
+                        customFilter = customFilter,
+                        onRequestMedia = requestMedia,
+                        onOpenAllFiles = openAllFilesSettings,
+                        onBucketChange = viewModel::setRecordingBucket,
+                        onCustomFilterChange = viewModel::updateCustomFilter,
+                        onToggleSelection = viewModel::toggleRecordingSelection,
+                        onSelectAll = viewModel::selectAllRecordings,
+                        onClearSelection = viewModel::clearRecordingSelection,
+                        onTogglePreview = { file -> viewModel.audioPreview.toggle(file) },
+                    )
+                }
             }
         }
     }

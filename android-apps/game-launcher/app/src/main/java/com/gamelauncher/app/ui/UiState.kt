@@ -3,6 +3,7 @@ package com.gamelauncher.app.ui
 import com.gamelauncher.app.core.game.DefaultGame
 import com.gamelauncher.app.core.game.InstalledGame
 import com.gamelauncher.app.core.options.LaunchOptions
+import com.gamelauncher.app.core.profile.GameProfile
 import com.gamelauncher.app.core.snapshot.SettingsSnapshot
 import com.gamelauncher.app.core.status.DeviceStatus
 
@@ -14,6 +15,8 @@ data class UiState(
     val targetPackage: String = DefaultGame.PACKAGE,
     val targetLabel: String = DefaultGame.LABEL,
     val targetInstalled: Boolean = false,
+    /** 등록한 게임별 프로필 목록(v1.0.1). */
+    val profiles: List<GameProfile> = emptyList(),
     val games: List<InstalledGame> = emptyList(),
     val excludedPackages: Set<String> = emptySet(),
     val snapshot: SettingsSnapshot? = null,
@@ -28,4 +31,8 @@ data class UiState(
 ) {
     val usingAccessibilityOnly: Boolean
         get() = options.cleanBackgroundEnabled && !accessibilityEnabled
+
+    /** 지금 선택된 게임의 프로필. */
+    val activeProfile: GameProfile?
+        get() = profiles.firstOrNull { it.packageName == targetPackage } ?: profiles.firstOrNull()
 }

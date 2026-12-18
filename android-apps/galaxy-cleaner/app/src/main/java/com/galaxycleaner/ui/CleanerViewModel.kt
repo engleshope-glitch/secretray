@@ -14,14 +14,17 @@ import com.galaxycleaner.core.logic.ChunkedDeleteSession
 import com.galaxycleaner.core.logic.DeleteChunking
 import com.galaxycleaner.core.logic.DeletePolicy
 import com.galaxycleaner.core.logic.DeleteSummary
+import com.galaxycleaner.core.logic.CustomFilter
 import com.galaxycleaner.core.logic.FileGrouper
 import com.galaxycleaner.core.logic.Selection
 import com.galaxycleaner.core.logic.SizeFormatter
+import com.galaxycleaner.core.model.CleanupRecord
 import com.galaxycleaner.core.model.JunkCategory
 import com.galaxycleaner.core.model.MediaFile
 import com.galaxycleaner.core.model.PeriodFilter
 import com.galaxycleaner.core.model.RecordingBucket
 import com.galaxycleaner.core.model.ScanFolder
+import com.galaxycleaner.data.CleanerPrefs
 import com.galaxycleaner.data.DeleteResult
 import com.galaxycleaner.data.FolderDeleteResult
 import com.galaxycleaner.data.JunkScanResult
@@ -44,19 +47,37 @@ class CleanerViewModel(application: Application) : AndroidViewModel(application)
     private val trash = TrashController(application)
     private val thumbnails = ThumbnailLoader(scanner)
 
+    /** v1.0.3 — 기간·폴더·추가 필터·최근 정리 기록을 재시작 뒤에도 유지한다. */
+    private val prefs = CleanerPrefs(application)
+
     val audioPreview: AudioPreviewPlayer = AudioPreviewPlayer(application).also { it.attach(viewModelScope) }
 
     private val _permissions = MutableStateFlow(PermissionHelper.current(application))
     val permissions: StateFlow<PermissionState> = _permissions
 
-    private val _screenshotState = MutableStateFlow(ScreenshotState())
+    private val _screenshotState = MutableStateFlow(
+        ScreenshotState(
+            folders = prefs.screenshotFolders,
+            filter = prefs.screenshotFilter,
+        ),
+    )
     val screenshotState: StateFlow<ScreenshotState> = _screenshotState
 
     private val _junkState = MutableStateFlow(JunkState())
     val junkState: StateFlow<JunkState> = _junkState
 
-    private val _recordingState = MutableStateFlow(RecordingState())
+    private val _recordingState = MutableStateFlow(
+        RecordingState(bucket = prefs.recordingBucket),
+    )
     val recordingState: StateFlow<RecordingState> = _recordingState
+
+    /** 사용자가 직접 정하는 추가 필터(최소 크기·제외 확장자·최소 경과 일수). */
+    private val _customFilter = MutableStateFlow(prefs.customFilter)
+    val customFilter: StateFlow<CustomFilter> = _customFilter
+
+    /** 최근 정리 기록(일시·확보 용량·건수). */
+    private val _history = MutableStateFlow(prefs.history)
+    val history: StateFlow<List<CleanupRecord>> = _history
 
     private val _deleteState = MutableStateFlow(DeleteUiState())
     val deleteState: StateFlow<DeleteUiState> = _deleteState
@@ -103,6 +124,7 @@ class CleanerViewModel(application: Application) : AndroidViewModel(application)
 
     fun setScreenshotFilter(filter: PeriodFilter) {
         _screenshotState.update { it.copy(filter = filter) }
+        prefs.screenshotFilter = filter
     }
 
     fun toggleScreenshotFolder(folder: ScanFolder) {
@@ -110,8 +132,27 @@ class CleanerViewModel(application: Application) : AndroidViewModel(application)
         val updated = if (folder in current) current - folder else current + folder
         if (updated.isEmpty()) return
         _screenshotState.update { it.copy(folders = updated) }
+        prefs.screenshotFolders = updated
         _screenshotState.update { it.copy(hasScanned = false) }
         rescanScreenshots()
+    }
+
+    /** 추가 필터를 바꾸고 즉시 저장한다. */
+    fun updateCustomFilter(transform: (CustomFilter) -> CustomFilter) {
+        val updated = transform(_customFilter.value).normalized()
+        _customFilter.value = updated
+        prefs.customFilter = updated
+    }
+
+    fun resetCustomFilter() {
+        _customFilter.value = CustomFilter.DEFAULT
+        prefs.customFilter = CustomFilter.DEFAULT
+    }
+
+    /** 최근 정리 기록을 모두 지운다. */
+    fun clearHistory() {
+        prefs.clearHistory()
+        _history.value = emptyList()
     }
 
     fun toggleScreenshotSelection(id: String) {
@@ -129,7 +170,12 @@ class CleanerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun visibleScreenshots(state: ScreenshotState = _screenshotState.value): List<MediaFile> =
-        FileGrouper.filter(state.items, state.filter, state.scannedAt)
+        FileGrouper.filter(
+            files = state.items,
+            filter = state.filter,
+            now = state.scannedAt,
+            custom = _customFilter.value,
+        )
 
     fun selectedScreenshots(): List<MediaFile> {
         val state = _screenshotState.value
@@ -175,11 +221,14 @@ class CleanerViewModel(application: Application) : AndroidViewModel(application)
 
     fun setRecordingBucket(bucket: RecordingBucket) {
         _recordingState.update { it.copy(bucket = bucket) }
+        prefs.recordingBucket = bucket
     }
 
     fun visibleRecordings(state: RecordingState = _recordingState.value): List<MediaFile> =
-        state.items.filter { state.bucket.matches(it.lastModified, state.scannedAt) }
-            .sortedByDescending { it.lastModified }
+        state.items.filter {
+            state.bucket.matches(it.lastModified, state.scannedAt) &&
+                _customFilter.value.matches(it, state.scannedAt)
+        }.sortedByDescending { it.lastModified }
 
     fun selectedRecordings(): List<MediaFile> {
         val state = _recordingState.value
@@ -376,6 +425,17 @@ class CleanerViewModel(application: Application) : AndroidViewModel(application)
                     "삭제한 빈 폴더가 없습니다."
                 } else {
                     "빈 폴더 ${result.deleted.size}개를 삭제했습니다."
+                }
+                if (result.deleted.isNotEmpty()) {
+                    recordCleanup(
+                        CleanupRecord(
+                            finishedAt = System.currentTimeMillis(),
+                            freedBytes = 0L,
+                            removedCount = result.deleted.size,
+                            sectionLabel = sectionLabel(section) + " · 빈 폴더",
+                            trash = false,
+                        ),
+                    )
                 }
                 setNotice(section, message)
             } catch (cancelled: CancellationException) {
@@ -642,6 +702,28 @@ class CleanerViewModel(application: Application) : AndroidViewModel(application)
                 summary = summary,
             )
         }
+
+        if (removedCount > 0 || (folderResult?.deleted?.isNotEmpty() == true)) {
+            recordCleanup(
+                CleanupRecord(
+                    finishedAt = System.currentTimeMillis(),
+                    freedBytes = removedBytes,
+                    removedCount = removedCount,
+                    sectionLabel = sectionLabel(section),
+                    trash = toTrash,
+                ),
+            )
+        }
+    }
+
+    private fun recordCleanup(record: CleanupRecord) {
+        _history.value = prefs.addHistory(record)
+    }
+
+    private fun sectionLabel(section: CleanerSection): String = when (section) {
+        CleanerSection.SCREENSHOTS -> "스크린샷·다운로드"
+        CleanerSection.JUNK -> "찌꺼기"
+        CleanerSection.RECORDINGS -> "통화 녹음"
     }
 
     private suspend fun finishWithError(

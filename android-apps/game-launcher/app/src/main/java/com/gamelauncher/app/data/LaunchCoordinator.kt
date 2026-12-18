@@ -36,9 +36,10 @@ class LaunchCoordinator(private val context: Context) {
     private val notifier = RestoreNotifier(context)
 
     fun launchNow(settingOverrides: LaunchOptions? = null): LaunchOutcome {
-        val options = (settingOverrides ?: prefs.options).normalized()
-        val targetPackage = prefs.targetPackage
-        val targetLabel = prefs.targetLabel
+        val profile = prefs.activeProfile()
+        val options = (settingOverrides ?: profile.options).normalized()
+        val targetPackage = profile.packageName
+        val targetLabel = profile.label
 
         if (!catalog.isInstalled(targetPackage)) {
             return LaunchOutcome(
@@ -155,6 +156,7 @@ class LaunchCoordinator(private val context: Context) {
             parts += "설정 변경 없이 실행"
         }
         cleanup?.let { parts += it.summary }
+        options.launchGuide()?.let { guide -> parts += "권장 $guide" }
         val head = "${targetLabel} 실행"
         val body = if (parts.isEmpty()) "" else " · " + parts.joinToString(" · ")
         val blockedNote = if (applied.blocked.isEmpty()) "" else

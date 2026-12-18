@@ -9,14 +9,25 @@ plugins {
 
 // 릴리스 서명 정보는 keystore.properties 에 둡니다(저장소에는 올리지 않음).
 // 파일이 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
+// v1.0.1 — 비밀번호를 파일에 남기지 않으려고 환경 변수로도 받는다(빌드 로그에 찍지 않음).
+//   GAME_LAUNCHER_KEYSTORE_FILE · GAME_LAUNCHER_KEYSTORE_PASSWORD · GAME_LAUNCHER_KEYSTORE_ALIAS(선택)
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
 }
-val hasReleaseSigning = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null
+val envStoreFile = System.getenv("GAME_LAUNCHER_KEYSTORE_FILE")
+val envStorePassword = System.getenv("GAME_LAUNCHER_KEYSTORE_PASSWORD")
+val envKeyAlias = System.getenv("GAME_LAUNCHER_KEYSTORE_ALIAS")
+val useEnvSigning = !envStoreFile.isNullOrBlank() && !envStorePassword.isNullOrBlank()
+val hasReleaseSigning = useEnvSigning ||
+    (keystorePropertiesFile.exists() && keystoreProperties.getProperty("storeFile") != null)
+
+val signingStoreFile = if (useEnvSigning) envStoreFile!! else keystoreProperties.getProperty("storeFile")
+val signingStorePassword = if (useEnvSigning) envStorePassword!! else keystoreProperties.getProperty("storePassword")
+val signingKeyAlias = if (useEnvSigning) (envKeyAlias ?: "gamelauncher") else keystoreProperties.getProperty("keyAlias")
+val signingKeyPassword = if (useEnvSigning) envStorePassword!! else keystoreProperties.getProperty("keyPassword")
 
 android {
     namespace = "com.gamelauncher.app"
@@ -26,8 +37,8 @@ android {
         applicationId = "com.gamelauncher.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -36,10 +47,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = if (useEnvSigning) file(signingStoreFile) else rootProject.file(signingStoreFile)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
             }
         }
     }

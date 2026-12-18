@@ -23,23 +23,25 @@ data class FileGroup(
 
 object FileGrouper {
 
-    /** 선택한 기간 필터에 맞는 파일만, 최신순으로. */
+    /** 선택한 기간 필터(와 사용자 추가 필터)에 맞는 파일만, 최신순으로. */
     fun filter(
         files: List<MediaFile>,
         filter: PeriodFilter,
         now: Long,
         zone: ZoneId = ZoneId.systemDefault(),
+        custom: CustomFilter = CustomFilter.DEFAULT,
     ): List<MediaFile> = files
-        .filter { filter.matches(it.lastModified, now, zone) }
+        .filter { filter.matches(it.lastModified, now, zone) && custom.matches(it, now) }
         .sortedByDescending { it.lastModified }
 
-    /** 기간별 그룹(개수·용량 표시용). */
+    /** 기간별 그룹(개수·용량 표시용). 추가 필터가 켜져 있으면 그 기준도 함께 적용한다. */
     fun groups(
         files: List<MediaFile>,
         now: Long,
         zone: ZoneId = ZoneId.systemDefault(),
+        custom: CustomFilter = CustomFilter.DEFAULT,
     ): List<FileGroup> = PeriodFilter.entries.map { filter ->
-        FileGroup(filter, filter(files, filter, now, zone))
+        FileGroup(filter, filter(files, filter, now, zone, custom))
     }
 
     /** 현재 목록의 총 개수/용량과 선택된 개수/용량. */

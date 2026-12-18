@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gamelauncher.app.core.game.InstalledGame
 import com.gamelauncher.app.core.options.LaunchOptions
+import com.gamelauncher.app.core.profile.GameProfile
 import com.gamelauncher.app.data.AppCatalog
 import com.gamelauncher.app.data.DeviceStatusReader
 import com.gamelauncher.app.data.GameLauncherPrefs
@@ -40,10 +41,13 @@ class GameLauncherViewModel(application: Application) : AndroidViewModel(applica
     fun refresh() {
         viewModelScope.launch {
             val snapshot = withContext(Dispatchers.IO) {
+                val active = prefs.activeProfile()
                 RunSnapshot(
                     status = statusReader.read(),
-                    games = catalog.installedGames(prefs.favorites, prefs.targetPackage),
-                    targetInstalled = catalog.isInstalled(prefs.targetPackage),
+                    games = catalog.installedGames(prefs.favorites, active.packageName),
+                    targetInstalled = catalog.isInstalled(active.packageName),
+                    active = active,
+                    profiles = prefs.profiles(),
                 )
             }
             _state.update {
@@ -52,9 +56,10 @@ class GameLauncherViewModel(application: Application) : AndroidViewModel(applica
                     status = snapshot.status,
                     games = snapshot.games,
                     targetInstalled = snapshot.targetInstalled,
-                    options = prefs.options,
-                    targetPackage = prefs.targetPackage,
-                    targetLabel = prefs.targetLabel,
+                    options = snapshot.active.options,
+                    profiles = snapshot.profiles,
+                    targetPackage = snapshot.active.packageName,
+                    targetLabel = snapshot.active.label,
                     excludedPackages = prefs.excludedPackages,
                     snapshot = prefs.snapshot,
                     sessionActive = prefs.sessionActive,
@@ -68,15 +73,34 @@ class GameLauncherViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    /** 활성 게임 프로필의 옵션을 바꾸고 저장한다. */
     fun updateOptions(transform: (LaunchOptions) -> LaunchOptions) {
-        val updated = transform(prefs.options).normalized()
-        prefs.options = updated
-        _state.update { it.copy(options = updated) }
+        prefs.updateActiveOptions(transform)
+        val active = prefs.activeProfile()
+        _state.update {
+            it.copy(
+                options = active.options,
+                profiles = prefs.profiles(),
+            )
+        }
     }
 
+    /** 게임을 새로 등록하거나(없으면) 이미 있으면 그 프로필로 전환한다. */
     fun selectGame(game: InstalledGame) {
-        prefs.targetPackage = game.packageName
-        prefs.targetLabel = game.label
+        val existing = prefs.profiles().firstOrNull { it.packageName == game.packageName }
+        if (existing == null) {
+            prefs.upsertProfile(
+                GameProfile(
+                    packageName = game.packageName,
+                    label = game.label,
+                    options = LaunchOptions.DEFAULT,
+                    updatedAtMillis = System.currentTimeMillis(),
+                ),
+            )
+            prefs.setActive(game.packageName)
+        } else {
+            prefs.setActive(game.packageName)
+        }
         HomeScreenHelper.refreshDynamicShortcut(getApplication())
         WidgetUpdater.updateAll(getApplication())
         _state.update {
@@ -84,8 +108,54 @@ class GameLauncherViewModel(application: Application) : AndroidViewModel(applica
                 targetPackage = game.packageName,
                 targetLabel = game.label,
                 targetInstalled = true,
-                message = "${game.label} 을(를) 실행 대상으로 정했습니다.",
+                message = if (existing == null) {
+                    "${game.label} 프로필을 추가하고 선택했습니다."
+                } else {
+                    "${game.label} 프로필로 전환했습니다."
+                },
             )
+        }
+        refresh()
+    }
+
+    /** 이미 등록된 다른 게임의 프로필로 전환한다. */
+    fun selectProfile(packageName: String) {
+        val target = prefs.profiles().firstOrNull { it.packageName == packageName } ?: return
+        if (packageName == prefs.activePackage) return
+        prefs.setActive(packageName)
+        HomeScreenHelper.refreshDynamicShortcut(getApplication())
+        WidgetUpdater.updateAll(getApplication())
+        _state.update {
+            it.copy(message = "${target.displayName} 프로필로 전환했습니다.")
+        }
+        refresh()
+    }
+
+    /** 활성 프로필의 이름을 바꾼다(예: 기본 → 고성능). */
+    fun renameProfile(name: String) {
+        prefs.renameActiveProfile(name)
+        val active = prefs.activeProfile()
+        _state.update {
+            it.copy(
+                profiles = prefs.profiles(),
+                message = "프로필 이름을 '${active.profileName}' 로 바꿨습니다.",
+            )
+        }
+        refresh()
+    }
+
+    /** 등록한 프로필을 지운다. 마지막 하나는 지우지 않는다. */
+    fun removeProfile(packageName: String) {
+        val target = prefs.profiles().firstOrNull { it.packageName == packageName } ?: return
+        val ok = prefs.removeProfile(packageName)
+        if (!ok) {
+            _state.update { it.copy(message = "프로필은 최소 1개는 남겨야 합니다.") }
+            return
+        }
+        HomeScreenHelper.refreshDynamicShortcut(getApplication())
+        WidgetUpdater.updateAll(getApplication())
+        _state.update {
+            it.copy(message = "${target.displayName} 프로필을 삭제했습니다.")
         }
         refresh()
     }
@@ -169,5 +239,7 @@ class GameLauncherViewModel(application: Application) : AndroidViewModel(applica
         val status: com.gamelauncher.app.core.status.DeviceStatus,
         val games: List<InstalledGame>,
         val targetInstalled: Boolean,
+        val active: GameProfile,
+        val profiles: List<GameProfile>,
     )
 }

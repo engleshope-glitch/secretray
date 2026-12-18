@@ -2,6 +2,7 @@ package com.gamelauncher.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,8 +60,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gamelauncher.app.core.game.GameSearch
 import com.gamelauncher.app.core.game.InstalledGame
+import com.gamelauncher.app.core.options.DndMode
+import com.gamelauncher.app.core.options.FrameLimit
 import com.gamelauncher.app.core.options.LaunchOptions
+import com.gamelauncher.app.core.options.PerformanceMode
+import com.gamelauncher.app.core.options.ResolutionMode
 import com.gamelauncher.app.core.options.RotationMode
+import com.gamelauncher.app.core.profile.GameProfile
 import com.gamelauncher.app.core.snapshot.SettingsSnapshot
 import com.gamelauncher.app.core.snapshot.SnapshotSummary
 import com.gamelauncher.app.core.status.DeviceStatus
@@ -80,6 +86,9 @@ fun GameLauncherScreen(
     onLaunch: () -> Unit,
     onRestore: () -> Unit,
     onSelectGame: (InstalledGame) -> Unit,
+    onSelectProfile: (String) -> Unit,
+    onRemoveProfile: (String) -> Unit,
+    onRenameProfile: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onToggleExcluded: (String) -> Unit,
     onAddWidget: (Boolean) -> Unit,
@@ -91,6 +100,8 @@ fun GameLauncherScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showPicker by remember { mutableStateOf(false) }
     var showExcluded by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    var pendingRemove by remember { mutableStateOf<String?>(null) }
     var bannerHidden by remember(state.snapshot?.capturedAtMillis) { mutableStateOf(false) }
 
     LaunchedEffect(state.message) {
@@ -123,6 +134,13 @@ fun GameLauncherScreen(
                     onDismiss = { bannerHidden = true },
                 )
             }
+            ProfilesSection(
+                state = state,
+                onSelectProfile = onSelectProfile,
+                onRename = { showRename = true },
+                onRemove = { state.activeProfile?.packageName?.let { pendingRemove = it } },
+                onAddGame = { showPicker = true },
+            )
             LaunchPanel(state = state, onLaunch = onLaunch)
             OptionsSection(
                 state = state,
@@ -143,6 +161,7 @@ fun GameLauncherScreen(
         GamePickerSheet(
             games = state.games,
             targetPackage = state.targetPackage,
+            registered = state.profiles.map { it.packageName }.toSet(),
             onSelect = { game ->
                 onSelectGame(game)
                 showPicker = false
@@ -159,6 +178,39 @@ fun GameLauncherScreen(
             targetPackage = state.targetPackage,
             onToggle = onToggleExcluded,
             onDismiss = { showExcluded = false },
+        )
+    }
+
+    if (showRename) {
+        RenameProfileDialog(
+            initial = state.activeProfile?.profileName ?: GameProfile.DEFAULT_PROFILE_NAME,
+            onConfirm = { name ->
+                onRenameProfile(name)
+                showRename = false
+            },
+            onDismiss = { showRename = false },
+        )
+    }
+
+    val removeTarget = pendingRemove
+    if (removeTarget != null) {
+        val targetProfile = state.profiles.firstOrNull { it.packageName == removeTarget }
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            title = { Text("프로필을 삭제할까요?", fontSize = 16.sp) },
+            text = {
+                Text(
+                    "${targetProfile?.displayName ?: removeTarget} 프로필과 그 설정이 삭제됩니다.",
+                    fontSize = 13.sp,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRemoveProfile(removeTarget)
+                    pendingRemove = null
+                }) { Text("삭제", color = DangerRed) }
+            },
+            dismissButton = { TextButton(onClick = { pendingRemove = null }) { Text("취소") } },
         )
     }
 }
@@ -179,12 +231,12 @@ private fun Header(state: UiState, onOpenPicker: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "대상 · ${state.targetLabel}",
+                text = "활성 프로필 · ${state.activeProfile?.displayName ?: state.targetLabel}",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = onOpenPicker) { Text("게임 선택") }
+        TextButton(onClick = onOpenPicker) { Text("게임 추가") }
     }
 }
 
@@ -349,6 +401,114 @@ private fun RestoreBanner(
     }
 }
 
+// ------------------------------------------------------------------ 게임 프로필
+
+@Composable
+private fun ProfilesSection(
+    state: UiState,
+    onSelectProfile: (String) -> Unit,
+    onRename: () -> Unit,
+    onRemove: () -> Unit,
+    onAddGame: () -> Unit,
+) {
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "게임 프로필",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "등록한 게임 ${state.profiles.size}개 · 게임마다 설정을 따로 저장합니다. 눌러서 전환하세요.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onAddGame) { Text("+ 게임 추가", fontSize = 12.sp) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            state.profiles.forEach { profile ->
+                FilterChip(
+                    selected = profile.packageName == state.targetPackage,
+                    onClick = { onSelectProfile(profile.packageName) },
+                    label = { Text(profile.displayName, fontSize = 12.sp) },
+                )
+            }
+        }
+        val active = state.activeProfile
+        if (active != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "이 프로필의 설정 · ${active.options.profileSummary()}",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            active.options.recommendationSummary()?.let { recommended ->
+                Text(
+                    text = "권장 설정(게임 내에서 맞추기) · $recommended",
+                    fontSize = 11.sp,
+                    color = MintPrimary,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "프로필 이름 · ${active.profileName}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onRename) { Text("이름 바꾸기", fontSize = 12.sp) }
+                TextButton(onClick = onRemove, enabled = state.profiles.size > 1) {
+                    Text("프로필 삭제", fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RenameProfileDialog(
+    initial: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("프로필 이름 바꾸기", fontSize = 16.sp) },
+        text = {
+            Column {
+                Text(
+                    text = "예: 고성능, 절전, 주말용",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(GameProfile.MAX_NAME_LENGTH) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(text) }) { Text("저장") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("취소") }
+        },
+    )
+}
+
 // ------------------------------------------------------------------ 실행 버튼
 
 @Composable
@@ -379,13 +539,22 @@ private fun LaunchPanel(state: UiState, onLaunch: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = if (state.targetInstalled) {
-                        "${state.targetLabel} · ${state.options.summary()}"
+                        "${state.targetLabel} · ${state.options.profileSummary()}"
                     } else {
                         "${state.targetLabel} 이(가) 설치되어 있지 않습니다"
                     },
                     fontSize = 12.sp,
                     color = Color(0xFF06121A).copy(alpha = 0.8f),
                 )
+                val guide = state.options.launchGuide()
+                if (state.targetInstalled && guide != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "권장 설정 · $guide",
+                        fontSize = 11.sp,
+                        color = Color(0xFF06121A).copy(alpha = 0.9f),
+                    )
+                }
                 if (!state.targetInstalled) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -434,10 +603,23 @@ private fun OptionsSection(
 
         OptionSwitchRow(
             title = "방해 금지 모드",
-            subtitle = if (state.dndAccess) "실행 시 우선 순위 알림만 남깁니다" else "권한이 필요합니다 · 아래 권한 안내 참고",
+            subtitle = if (state.dndAccess) {
+                if (options.dndEnabled) "실행 시 ${options.dndMode.label}" else "실행 시 알림을 정리합니다"
+            } else {
+                "권한이 필요합니다 · 아래 권한 안내 참고"
+            },
             checked = options.dndEnabled,
             onCheckedChange = { checked -> onOptionsChange { it.copy(dndEnabled = checked) } },
         )
+        if (options.dndEnabled) {
+            ChoiceChipsRow(
+                title = "방해 금지 강도",
+                choices = DndMode.entries,
+                selected = options.dndMode,
+                label = { it.label },
+                onSelect = { mode -> onOptionsChange { it.copy(dndMode = mode) } },
+            )
+        }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
@@ -549,6 +731,51 @@ private fun OptionsSection(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
+        Text(
+            text = "게임 권장 설정 (게임 내에서 맞추기)",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = "안드로이드는 다른 앱의 해상도·프레임·성능을 직접 바꿀 수 없습니다. 여기 저장한 값을 프로필과 실행 안내에 보여 줍니다.",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ChoiceChipsRow(
+            title = "해상도",
+            choices = ResolutionMode.entries,
+            selected = options.resolution,
+            label = { it.label },
+            onSelect = { mode -> onOptionsChange { it.copy(resolution = mode) } },
+        )
+        ChoiceChipsRow(
+            title = "프레임 상한",
+            choices = FrameLimit.entries,
+            selected = options.frameLimit,
+            label = { it.label },
+            onSelect = { limit -> onOptionsChange { it.copy(frameLimit = limit) } },
+        )
+        ChoiceChipsRow(
+            title = "성능 모드",
+            choices = PerformanceMode.entries,
+            selected = options.performanceMode,
+            label = { it.label },
+            onSelect = { mode -> onOptionsChange { it.copy(performanceMode = mode) } },
+        )
+        OptionSwitchRow(
+            title = "실행 시 권장 설정 안내",
+            subtitle = if (options.showGuideOnLaunch) {
+                "실행 메시지에 권장 설정을 함께 보여 줍니다"
+            } else {
+                "꺼짐 · 실행 메시지에 넣지 않습니다"
+            },
+            checked = options.showGuideOnLaunch,
+            onCheckedChange = { checked -> onOptionsChange { it.copy(showGuideOnLaunch = checked) } },
+        )
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+
         OptionSwitchRow(
             title = "게임 종료 후 설정 복원",
             subtitle = if (options.restoreAfterGame) {
@@ -563,6 +790,37 @@ private fun OptionsSection(
             checked = options.restoreAfterGame,
             onCheckedChange = { checked -> onOptionsChange { it.copy(restoreAfterGame = checked) } },
         )
+    }
+}
+
+@Composable
+private fun <T> ChoiceChipsRow(
+    title: String,
+    choices: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+        Text(
+            text = title,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            choices.forEach { choice ->
+                FilterChip(
+                    selected = choice == selected,
+                    onClick = { onSelect(choice) },
+                    label = { Text(label(choice), fontSize = 12.sp) },
+                )
+            }
+        }
     }
 }
 
@@ -762,6 +1020,7 @@ private fun HomeScreenSection(onAddWidget: (Boolean) -> Unit, onAddShortcut: () 
 private fun GamePickerSheet(
     games: List<InstalledGame>,
     targetPackage: String,
+    registered: Set<String>,
     onSelect: (InstalledGame) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -772,13 +1031,13 @@ private fun GamePickerSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(
-                text = "게임 선택",
+                text = "게임 추가 · 프로필 전환",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "설치된 실행 앱 ${games.size}개 · 별을 누르면 즐겨찾기에 남습니다",
+                text = "설치된 실행 앱 ${games.size}개 · 앱을 탭하면 프로필을 추가하고 선택합니다(이미 있으면 전환). 별을 누르면 즐겨찾기에 남습니다",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -810,6 +1069,7 @@ private fun GamePickerSheet(
                             GamePickerRow(
                                 game = game,
                                 isTarget = game.packageName == targetPackage,
+                                isRegistered = game.packageName in registered,
                                 onSelect = { onSelect(game) },
                                 onToggleFavorite = { onToggleFavorite(game.packageName) },
                             )
@@ -826,6 +1086,7 @@ private fun GamePickerSheet(
 private fun GamePickerRow(
     game: InstalledGame,
     isTarget: Boolean,
+    isRegistered: Boolean,
     onSelect: () -> Unit,
     onToggleFavorite: () -> Unit,
 ) {
@@ -847,12 +1108,23 @@ private fun GamePickerRow(
                 if (isTarget) {
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "실행 대상",
+                        text = "사용 중",
                         fontSize = 10.sp,
                         color = MintPrimary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .background(MintPrimary.copy(alpha = 0.12f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                } else if (isRegistered) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "등록됨",
+                        fontSize = 10.sp,
+                        color = SkySecondary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(SkySecondary.copy(alpha = 0.12f))
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }

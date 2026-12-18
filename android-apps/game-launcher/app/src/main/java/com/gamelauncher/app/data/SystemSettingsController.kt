@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.Surface
 import androidx.core.content.ContextCompat
+import com.gamelauncher.app.core.options.DndMode
 import com.gamelauncher.app.core.options.LaunchAction
 import com.gamelauncher.app.core.options.LaunchOptions
 import com.gamelauncher.app.core.snapshot.SettingsSnapshot
@@ -143,9 +144,7 @@ class SystemSettingsController(context: Context) {
                     "방해 금지 접근 권한이 없어 적용하지 못했습니다.",
                 )
                 else -> try {
-                    notificationManager?.setInterruptionFilter(
-                        NotificationManager.INTERRUPTION_FILTER_PRIORITY,
-                    )
+                    notificationManager?.setInterruptionFilter(dndFilter(safe.dndMode))
                     applied += LaunchAction.DND
                 } catch (e: SecurityException) {
                     blocked += BlockedAction(LaunchAction.DND, "방해 금지 설정이 거부되었습니다.")
@@ -223,6 +222,18 @@ class SystemSettingsController(context: Context) {
     }
 
     // ---------------------------------------------------------------- 복원
+
+    /** 방해 금지 강도(프로필의 [DndMode])를 안드로이드 필터 값으로 바꿉니다. */
+    private fun dndFilter(mode: DndMode): Int = when (mode) {
+        DndMode.PRIORITY -> NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        DndMode.TOTAL_SILENCE -> NotificationManager.INTERRUPTION_FILTER_NONE
+        // INTERRUPTION_FILTER_ALARMS 는 API 28 부터 있습니다. 그 아래에서는 우선 순위 알림으로 대신합니다.
+        DndMode.ALARMS -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            NotificationManager.INTERRUPTION_FILTER_ALARMS
+        } else {
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        }
+    }
 
     fun restore(snapshot: SettingsSnapshot): RestoreReport {
         val restored = mutableListOf<String>()
