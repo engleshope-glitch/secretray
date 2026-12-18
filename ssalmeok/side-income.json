@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 11:31",
+  "updatedAt": "2026-12-18 11:37",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -224,11 +224,11 @@
       "label": "네이버 블로그",
       "handle": "danjam_lab",
       "url": "https://blog.naver.com/danjam_lab",
-      "schedule": "주 1회 포스팅 · 요일 조율 중",
+      "schedule": "화·금 11:00 포스팅",
       "earned": 0,
       "status": "1호 정보성 글 게시",
       "healthCheck": "growth",
-      "short": "주 1회",
+      "short": "화·금 11:00",
       "rows": [
         [
           "블로그",
@@ -252,7 +252,7 @@
         ]
       ],
       "tasks": [
-        "주 1회 정보성 글 발행(요일 확정)"
+        "화·금 11:00 정보성 글 정기 발행"
       ],
       "posts": 1,
       "lastPost": "https://blog.naver.com/danjam_lab/224521384509"
