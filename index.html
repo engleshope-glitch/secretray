@@ -8684,6 +8684,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       '<div class="kv"><span class="k">계정</span><span class="v">' + C.esc(s.email || '-') + '</span></div>' +
       '<div class="kv"><span class="k">마지막 동기화</span><span class="v num">' + C.esc(fmtSaved(s.last_synced_at)) + '</span></div>' +
       '<div class="kv"><span class="k">상태</span><span class="v">' + C.esc(syncLabel()) + '</span></div>' +
+      /* v1.38: 실시간으로 붙어 있는지 — 폴링이면 30초마다 확인한다는 뜻(실시간이 끊긴 상태) */
+      '<div class="kv"><span class="k">연결</span><span class="v">' + (syncLive() ? '실시간' : '폴링(30초)') + '</span></div>' +
       '<div class="btn-row">' +
         '<button class="btn btn-primary" type="button" data-action="sync-now">지금 동기화</button>' +
         '<button class="btn btn-danger-ghost" type="button" data-action="sync-logout">로그아웃</button>' +
