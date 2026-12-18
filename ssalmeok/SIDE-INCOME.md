@@ -2,7 +2,7 @@
 
 쌀먹 대시보드 v1.1.0 부터 홈의 **부수입 파이프라인** 카드와 **부수입** 탭이 이 파일 하나를 읽습니다.
 v1.3.0 부터는 자동 적립 3개 파이프라인 외에 **운영·유입 채널**도 같은 파일에 등록됩니다.
-(v1.3.2에서 텔레그램 뉴스 브리핑 채널을, v1.3.3에서 라쿠텐 인사이트를 제외한 데 이어, v1.3.7에서 김진현 님이 개설한 3채널(인스타그램·틱톡·네이버 블로그)을 더해 현재 **운영·유입 채널 7개**: 스레드·핀터레스트·네이버 클립·쿠팡 파트너스·인스타그램·틱톡·네이버 블로그입니다. v1.3.8에서 이 3채널의 브랜드명을 `단잠 연구소 (danjam_lab)`에서 `꿀잠노트 (gguljam_note)`로 바꿨습니다.)
+(v1.3.2에서 텔레그램 뉴스 브리핑 채널을, v1.3.3에서 라쿠텐 인사이트를 제외한 데 이어, v1.3.7에서 김진현 님이 개설한 3채널(인스타그램·틱톡·네이버 블로그)을 더해 현재 **운영·유입 채널 7개**: 스레드·핀터레스트·네이버 클립·쿠팡 파트너스·인스타그램·틱톡·네이버 블로그입니다. v1.3.8에서 이 3채널의 브랜드명을 `단잠 연구소 (danjam_lab)`에서 `꿀잠노트 (gguljam_note)`로 바꿨습니다. 틱톡은 핸들 변경 30일 1회 제한(2027-01-16 이후 가능) 때문에 핸들을 `@danjam_lab` 로 유지하고, v1.3.9에서 화면·문서 표기를 `@danjam_lab` 으로 맞췄습니다.)
 
 v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경품 응모·루틴)이고, 파이프라인 상태는 헤더의 작은 상태 칩(정상 가동/점검 N건)으로 표시합니다. 별도 **설문 패널 탭은 제거**했으며, 부수입 탭의 `surveys`("설문 패널 3종") 카드는 자동 적립 파이프라인으로 그대로 유지합니다.
 
@@ -43,9 +43,9 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
     "naverclip": { "label": "네이버 클립", "healthCheck": "setup", "handle": "@parwen11", "schedule": "숏폼 업로드 연동 진행 중" },
     "coupang":   { "label": "쿠팡 파트너스", "healthCheck": "growth", "partnerId": "AF3119591", "schedule": "상시 · 제휴 링크 연계" },
 
-    // v1.3.7 · 꿀잠노트 3채널 (2026-12-17 개설 · 첫 업로드 전이라 growth · v1.3.8에서 단잠 연구소에서 이름 변경)
+    // v1.3.7 · 꿀잠노트 3채널 (2026-12-17 개설 · 첫 업로드 전이라 growth · v1.3.8에서 단잠 연구소에서 이름 변경 · 틱톡 핸들은 @danjam_lab 유지)
     "instagram": { "label": "인스타그램", "healthCheck": "growth", "handle": "@gguljam_note", "url": "https://www.instagram.com/gguljam_note/", "schedule": "월~금 15:15 릴스 업로드" },
-    "tiktok":    { "label": "틱톡", "healthCheck": "growth", "handle": "@gguljam_note", "url": "https://www.tiktok.com/@gguljam_note", "schedule": "월~금 15:15 숏폼 업로드" },
+    "tiktok":    { "label": "틱톡", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.tiktok.com/@danjam_lab", "schedule": "월~금 15:15 숏폼 업로드" },
     "naverblog": { "label": "네이버 블로그", "healthCheck": "growth", "handle": "danjam_lab", "url": "https://blog.naver.com/danjam_lab", "schedule": "화·금 11:00 포스팅" }
   },
   "daily": [                          // 채널별 일별 집계 — '2026-12-14' 또는 '12-14' 둘 다 허용
@@ -149,7 +149,7 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
 
 - **카드 3장 추가**: 부수입 탭의 **운영·유입 채널** 묶음 끝에 `instagram`·`tiktok`·`naverblog` 카드를 붙였습니다.
   - 인스타그램 `@gguljam_note` — https://www.instagram.com/gguljam_note/ (담당: 방울 S23 릴스 업로드 · 소재 4번피클)
-  - 틱톡 `@gguljam_note` — https://www.tiktok.com/@gguljam_note (담당: 방울 S23 업로드 · 소재 4번피클)
+  - 틱톡 `@danjam_lab` — https://www.tiktok.com/@danjam_lab (담당: 방울 S23 업로드 · 소재 4번피클)
   - 네이버 블로그 `꿀잠노트` — https://blog.naver.com/danjam_lab (담당: 4번피클 웹 발행)
 - **이상 감지**: 3채널 모두 `healthCheck: "growth"`(신규 채널)입니다. 첫 기록 전에는 경고하지 않고, 기록이 생긴 뒤 `GROWTH_GRACE_DAYS`(14일, 기기 기준이 더 길면 그 값)까지 유예합니다.
 - **기록 연결**: `channelKeyOf` 에 `인스타·instagram·릴스` → `instagram`, `틱톡·tiktok` → `tiktok`, `블로그·blog·단잠·꿀잠` → `naverblog` 규칙을 넣었습니다. `'네이버 블로그'` 가 `네이버페이` 로 잘못 잡히지 않게 `naverPay` 규칙보다 앞에 둡니다.
@@ -161,10 +161,17 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
 
 - 기존 `단잠 연구소 (danjam_lab)` 이 실제 침구·수면 브랜드(단잠연구소)와 겹쳐, 김진현 님이 2026-12-18 **`꿀잠노트 (gguljam_note)`** 로 브랜드명을 확정했습니다.
 - **인스타그램**: 브랜드명 `꿀잠노트`, 핸들 `@gguljam_note`, 주소 https://www.instagram.com/gguljam_note/
-- **틱톡**: 브랜드명 `꿀잠노트`, 핸들 `@gguljam_note`, 주소 https://www.tiktok.com/@gguljam_note — 표시 이름은 7일 1회 변경 제한으로 12/24 이후 `꿀잠노트` 로 변경 예정이라 `rows` 에 `비고 · 표시 이름은 12/24 이후 변경 예정` 을 남겼습니다.
+- **틱톡**: 브랜드명/소개는 `꿀잠노트` 로 바꿨지만, 핸들은 **30일 1회 변경 제한(2027-01-16 이후 변경 가능)** 때문에 **`@danjam_lab` 유지** — https://www.tiktok.com/@danjam_lab. 표시 이름은 7일 1회 변경 제한으로 12/24 이후 `꿀잠노트` 로 변경 가능합니다. (v1.3.8에서 핸들을 `@gguljam_note` 로 적었던 표기는 v1.3.9에서 정정했습니다.)
 - **네이버 블로그**: 블로그명 `꿀잠노트`. 주소는 네이버 블로그 ID 특성상 기존 https://blog.naver.com/danjam_lab 를 그대로 유지합니다.
 - 발행 주기(인스타·틱톡 월~금 15:15, 블로그 화·금 11:00)와 기존 1호 게시 기록·게시물 URL 은 그대로 유지합니다.
 - `index.html` 의 채널 표시 이름(`SIDE_CHANNELS.full`), `channelKeyOf` 의 `꿀잠` 키워드, 화면·서비스 워커 버전(`v1.3.8`, 캐시 `ssalmeok-dashboard-v1.3.8`)을 함께 올렸습니다.
+
+## v1.3.9 — 틱톡 핸들 `@danjam_lab` 정합성 정정 (꿀잠노트 리브랜딩 후속)
+
+- 틱톡은 핸들 변경 **30일 1회 제한(2027-01-16 이후 변경 가능)** 때문에 실제 계정 핸들이 `@danjam_lab` 로 유지됩니다. `side-income.json`(커밋 `e536707`)의 틱톡 항목(`handle` `@danjam_lab`, https://www.tiktok.com/@danjam_lab)과 화면·문서 표기를 일치시켰습니다.
+- **틱톡**: 브랜드명/소개만 `꿀잠노트` 로 변경되고, 표시 이름(닉네임)은 **7일 1회 제한**으로 2026-12-24 이후 변경 가능합니다. `rows` 비고는 `꿀잠노트로 소개 변경 · 핸들 @gguljam_note는 2027-01-16 이후, 표시 이름은 12/24 이후 변경 가능` 이고 계정·주소 행은 `@danjam_lab` · `tiktok.com/@danjam_lab` 입니다.
+- **인스타그램**은 `@gguljam_note` — https://www.instagram.com/gguljam_note/, **네이버 블로그**는 주소 https://blog.naver.com/danjam_lab 유지(블로그명 `꿀잠노트`)입니다.
+- `index.html` 의 `SIDE_CHANNELS.full` 틱톡 표기를 `틱톡 @danjam_lab` 로 고치고, 화면·서비스 워커 버전(`v1.3.9`, 캐시 `ssalmeok-dashboard-v1.3.9`)을 올렸습니다.
 
 ## 갱신 규칙
 

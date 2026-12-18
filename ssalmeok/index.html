@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.8</title>
+<title>쌀먹 대시보드 v1.3.9</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -793,7 +793,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.8</span>
+      <span class="ver">v1.3.9</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1048,7 +1048,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.8';
+  const APP_VERSION = '1.3.9';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1085,9 +1085,10 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     { key:'pinterest', label:'핀터레스트', full:'핀터레스트 misiclofi', icon:'📌', cls:'pt', group:'channel', check:'growth' },
     { key:'naverclip', label:'네이버 클립', full:'네이버 클립 @parwen11', icon:'🎞️', cls:'cl', group:'channel', check:'setup' },
     { key:'coupang', label:'쿠팡 파트너스', full:'쿠팡 파트너스 AF3119591', icon:'🛒', cls:'cp', group:'channel', check:'growth' },
-    /* v1.3.8 · 꿀잠노트(gguljam_note) 3채널 — 2026-12-17 김진현 님이 개설(구 단잠 연구소), 첫 업로드 전이라 growth(신규 채널) 유예 */
+    /* v1.3.8 · 꿀잠노트(gguljam_note) 3채널 — 2026-12-17 김진현 님이 개설(구 단잠 연구소), 첫 업로드 전이라 growth(신규 채널) 유예
+       v1.3.9 · 틱톡 핸들은 30일 1회 변경 제한(2027-01-16 이후 변경 가능)으로 @danjam_lab 유지 — side-income.json 과 일치시킨다. */
     { key:'instagram', label:'인스타그램', full:'인스타그램 @gguljam_note', icon:'📸', cls:'ig', group:'channel', check:'growth' },
-    { key:'tiktok',    label:'틱톡',       full:'틱톡 @gguljam_note',       icon:'🎵', cls:'tt', group:'channel', check:'growth' },
+    { key:'tiktok',    label:'틱톡',       full:'틱톡 @danjam_lab',         icon:'🎵', cls:'tt', group:'channel', check:'growth' },
     { key:'naverblog', label:'네이버 블로그', full:'네이버 블로그 꿀잠노트', icon:'📝', cls:'nb', group:'channel', check:'growth' }
   ];
   const SIDE_GROUPS = [
