@@ -92,6 +92,8 @@ import com.calendarmanager.calendar.data.DuplicateCleanup
 import com.calendarmanager.calendar.data.GcalMode
 import com.calendarmanager.calendar.data.GcalState
 import com.calendarmanager.calendar.data.GcalStatus
+import com.calendarmanager.calendar.data.RealtimeState
+import com.calendarmanager.calendar.data.RealtimeStatus
 import com.calendarmanager.calendar.data.SupabaseApi
 import com.calendarmanager.calendar.data.SyncState
 import com.calendarmanager.calendar.data.SyncStatus
@@ -103,6 +105,7 @@ fun SettingsScreen(
     viewModel: CalendarViewModel,
     sync: SyncState,
     gcal: GcalState,
+    realtime: RealtimeState,
     onBack: () -> Unit,
     onOpenBrowser: (String) -> Unit,
 ) {
@@ -363,6 +366,17 @@ fun SettingsScreen(
                     InfoRow("계정", sync.email.ifBlank { "알 수 없음" })
                     InfoRow("상태", sync.statusLabel)
                     InfoRow("마지막 동기화", Events.friendlyTime(sync.lastSyncedAt))
+                    // v1.2.14 — 실시간(WebSocket) 구독이 붙었는지 보여 준다. 붙지 않으면 15초 폴링이 맡는다.
+                    InfoRow("실시간 연결", realtime.label)
+                    if (realtime.status == RealtimeStatus.ERROR && realtime.message.isNotBlank()) {
+                        Text(
+                            text = realtime.message +
+                                " — 그동안은 15초마다 자동으로 맞추고, 위젯은 30분마다 새로 고칩니다.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
                     if (sync.message.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
                         Text(

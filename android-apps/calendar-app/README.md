@@ -4,12 +4,18 @@
 할일관리·메모관리와 함께 세 번째로 분리된 앱이며, 이 앱은 `events`(일정)와 `eventCategories`(분류) 영역만 책임집니다.
 
 - 패키지 `com.calendarmanager.calendar` · 라벨 `일정관리`
-- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.13 (versionCode 25)**
-  - 이력용 사본: `app-release-v1.2.13.apk`(같은 파일) · 이전 버전 `app-release-v1.2.12.apk` · `app-release-v1.2.10.apk` · `app-release-v1.2.9.apk` · `app-release-v1.2.8.apk` · `app-release-v1.2.7.apk` · `app-release-v1.2.6.apk` · `app-release-v1.2.5.apk` · `app-release-v1.2.4.apk` · `app-release-v1.2.3.apk` · `app-release-v1.2.2.apk` · `app-release-v1.2.1.apk` · `app-release-v1.2.0.apk` · `app-release-v1.1.9.apk` · `app-release-v1.1.8.apk` · `app-release-v1.1.7.apk` · `app-release-v1.1.6.apk` · `app-release-v1.1.5.apk`
+- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.14 (versionCode 26)**
+  - 이력용 사본: `app-release-v1.2.14.apk`(같은 파일) · 이전 버전 `app-release-v1.2.13.apk` · 이전 버전 `app-release-v1.2.12.apk` · `app-release-v1.2.10.apk` · `app-release-v1.2.9.apk` · `app-release-v1.2.8.apk` · `app-release-v1.2.7.apk` · `app-release-v1.2.6.apk` · `app-release-v1.2.5.apk` · `app-release-v1.2.4.apk` · `app-release-v1.2.3.apk` · `app-release-v1.2.2.apk` · `app-release-v1.2.1.apk` · `app-release-v1.2.0.apk` · `app-release-v1.1.9.apk` · `app-release-v1.1.8.apk` · `app-release-v1.1.7.apk` · `app-release-v1.1.6.apk` · `app-release-v1.1.5.apk`
 - Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35
 
 ## 기능
 
+- **실시간 동기화 (WebSocket)**(v1.2.14): 앱이 화면에 보이는 동안 Supabase Realtime(`postgres_changes`) 구독을 열어, 다른 기기(일정수첩 웹·두 번째 폰)가 일정을 고치면 **곧바로** 서버에서 당겨 화면·위젯을 다시 그린다
+  - 주제 `realtime:public:secretary_state:user_id=eq.{내 id}` + 필터 `user_id=eq.{내 id}` · 25초 heartbeat · 끊기면 2.5→5→10→20→30초 지수 백오프로 재연결
+  - 내가 올린 변경의 메아리(`updated_at` 동일)는 거르고, 몰려온 알림은 120ms 합쳐 한 번만 당긴다
+  - **백업은 그대로** — 앱 15초 자동 동기화·위젯 30분 동기화가 계속 돌아 실시간이 끊겨도 멈추지 않는다
+  - 일정 수정 뒤 업로드 지연 0.8초 → **0.3초** · 설정에 `실시간 연결` 상태 표시(`실시간 연결됨`/`폴링으로 동작 중`)
+  - 라이브러리 없이 `SSLSocket` 위에 WebSocket(RFC 6455)을 직접 구현 — 단위 테스트 40건(프레임·핸드셰이크·메시지·재연결·배선)
 - **자연어 빠른 입력 · 일정 공유 · JSON 백업/복원**(v1.2.13): 시중 캘린더가 갖춘 편의 기능 세 가지를 더했다
   - **빠른 입력** — 새 일정 시트 맨 위의 `빠른 입력` 칸에 `내일 오후 3시 치과 10분 전`처럼 한 줄로 적고 **채우기**를 누르면 제목·날짜·시간·알림 칸이 한 번에 채워진다
     - 날짜: `오늘`·`내일`·`모레`·`글피`·`어제`·`엊그제`, `이번 주/다음 주/다다음 주 월요일`, `월요일`, `12/25`·`12.25`·`12월 25일`, `2027-03-01`, `3일 후`

@@ -57,6 +57,7 @@ fun CalendarApp(viewModel: CalendarViewModel) {
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val sync by viewModel.sync.collectAsStateWithLifecycle()
     val gcal by viewModel.gcal.collectAsStateWithLifecycle()
+    val realtime by viewModel.realtime.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -66,9 +67,16 @@ fun CalendarApp(viewModel: CalendarViewModel) {
 
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                viewModel.autoSync()
-                delay(15_000)
+            // v1.2.14 — 화면에 보이는 동안 실시간(WebSocket)으로 상대 기기 변경을 바로 당긴다.
+            // 15초 폴링은 그대로 두어 실시간이 끊겨도 동기화가 멈추지 않게 한다(백업).
+            viewModel.startRealtime()
+            try {
+                while (true) {
+                    viewModel.autoSync()
+                    delay(15_000)
+                }
+            } finally {
+                viewModel.stopRealtime()
             }
         }
     }
@@ -94,6 +102,7 @@ fun CalendarApp(viewModel: CalendarViewModel) {
             viewModel = viewModel,
             sync = sync,
             gcal = gcal,
+            realtime = realtime,
             onBack = viewModel::closeSettings,
             onOpenBrowser = { url ->
                 try {

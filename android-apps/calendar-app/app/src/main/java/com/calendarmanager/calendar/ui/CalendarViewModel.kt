@@ -27,6 +27,7 @@ import com.calendarmanager.calendar.data.DeletedEvents
 import com.calendarmanager.calendar.data.DuplicateCleanup
 import com.calendarmanager.calendar.data.EventFields
 import com.calendarmanager.calendar.data.GcalState
+import com.calendarmanager.calendar.data.RealtimeState
 import com.calendarmanager.calendar.data.SyncState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -566,6 +567,15 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
     }
 
     // ------------------------------ 동기화 ------------------------------
+
+    /** v1.2.14 — 실시간 연결 상태(설정 화면에 보여 준다). */
+    val realtime: StateFlow<RealtimeState> = repo.realtime
+
+    /** 앱이 화면에 보이는 동안 부른다 — 실시간 구독을 연다. */
+    fun startRealtime() = repo.startRealtime()
+
+    /** 화면에서 벗어날 때 부른다 — 구독을 닫는다. */
+    fun stopRealtime() = repo.stopRealtime()
 
     fun autoSync() = repo.autoSync()
 

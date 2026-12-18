@@ -88,6 +88,13 @@ class CalendarRepository(
     private var gcalJob: Job? = null
     private var lastGcalAt = 0L
 
+    /** v1.2.14 실시간(WebSocket) — 앱이 포그라운드이고 로그인해 있을 때만 돈다. */
+    private var foreground = false
+    private var realtimeJob: Job? = null
+    private var realtimeConn: RealtimeConnection? = null
+    private var realtimeSyncJob: Job? = null
+    private var lastRealtimePullAt = 0L
+
     /** 웹(일정수첩)에서 연결한 구글 승인을 마지막으로 확인한 시각 — 자동 연결 확인 간격을 두는 데 쓴다. */
     private var lastServerCheckAt = 0L
 
@@ -103,6 +110,10 @@ class CalendarRepository(
 
     private val _gcal: MutableStateFlow<GcalState>
     val gcal: StateFlow<GcalState>
+
+    /** 실시간 연결 상태(설정 화면 표시용) — v1.2.14. */
+    private val _realtime: MutableStateFlow<RealtimeState>
+    val realtime: StateFlow<RealtimeState>
 
     init {
         prefs.setActiveUserId(activeUserId)
@@ -135,6 +146,8 @@ class CalendarRepository(
         sync = _sync.asStateFlow()
         _gcal = MutableStateFlow(readGcalState(prefs.loadGcal()))
         gcal = _gcal.asStateFlow()
+        _realtime = MutableStateFlow(RealtimeState())
+        realtime = _realtime.asStateFlow()
     }
 
     private fun initialSyncState(): SyncState {
@@ -624,6 +637,107 @@ class CalendarRepository(
         return kotlinx.coroutines.runBlocking { syncNowSuspend(includeGcal) }
     }
 
+    // ------------------------------ 실시간(WebSocket) — v1.2.14 ------------------------------
+
+    /**
+     * 앱이 화면에 보이는 동안 Supabase Realtime 구독을 연다 — v1.2.14.
+     *
+     * 일정수첩(웹)과 같은 `postgres_changes` 중계를 쓰므로, 다른 기기가 올린 일정이
+     * 오면 화면·위젯이 **곧바로** 바뀐다(15초 폴링·30분 위젯 작업은 그대로 백업).
+     * 로그인 전이면 아무것도 하지 않고, 로그인하면 [adoptSession] 이 다시 부른다.
+     */
+    fun startRealtime() {
+        foreground = true
+        ensureRealtimeJob()
+    }
+
+    /** 화면에서 벗어나면 구독을 닫는다(배터리·통신 절약). */
+    fun stopRealtime() {
+        foreground = false
+        cancelRealtimeJob()
+        _realtime.value = RealtimeState()
+    }
+
+    private fun ensureRealtimeJob() {
+        if (!foreground || sessionState == null) return
+        if (realtimeJob?.isActive == true) return
+        val client = RealtimeClient(
+            table = api.tableName,
+            url = { token -> api.realtimeSocketUrl(token) },
+            connector = { socketUrl ->
+                RealtimeConnector().connect(socketUrl).also { realtimeConn = it }
+            },
+            onMessage = { message ->
+                if (message is RealtimeProtocol.Message.Change) onRealtimeChange(message)
+            },
+            onStatus = { state -> _realtime.value = state },
+        )
+        _realtime.value = RealtimeState(RealtimeStatus.CONNECTING)
+        realtimeJob = scope.launch {
+            try {
+                client.run(
+                    shouldStop = { !foreground || sessionState == null },
+                    credentials = { freshSessionForRealtime() },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "실시간 연결이 예상 밖으로 끊겼어요", e)
+            } finally {
+                if (!foreground || sessionState == null) _realtime.value = RealtimeState()
+            }
+        }
+    }
+
+    private fun cancelRealtimeJob() {
+        realtimeSyncJob?.cancel()
+        realtimeSyncJob = null
+        realtimeJob?.cancel()
+        realtimeJob = null
+        runCatching { realtimeConn?.close() }
+        realtimeConn = null
+    }
+
+    /**
+     * 실시간용 세션 — 만료가 가까우면 미리 갱신해 붙인다.
+     * 갱신마저 실패하면 있는 토큰으로 한 번 시도한다(실패하면 그냥 재연결 대기).
+     */
+    private suspend fun freshSessionForRealtime(): AuthSession? {
+        val current = sessionState ?: return null
+        return try {
+            val fresh = api.ensureFresh(current)
+            if (fresh !== current) {
+                sessionState = fresh
+                prefs.saveSession(fresh)
+            }
+            fresh
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            current
+        }
+    }
+
+    /**
+     * 서버가 "이 계정 행이 바뀌었다"고 알려 왔다 — 서버에서 문서를 당긴다.
+     *
+     * 내가 방금 올린 변경의 메아리(`updated_at` 이 마지막 동기화 값과 같음)는 건너뛰고,
+     * 여러 건이 몰려 와도 한 번만 돈다(120ms 합치기).
+     */
+    private fun onRealtimeChange(change: RealtimeProtocol.Message.Change) {
+        val me = activeUserId ?: return
+        if (!RealtimeProtocol.shouldPull(change.userId, change.updatedAt, me, sessionState?.lastSyncedAt)) return
+        realtimeSyncJob?.cancel()
+        realtimeSyncJob = scope.launch {
+            delay(REALTIME_COALESCE_MS)
+            lastRealtimePullAt = System.currentTimeMillis()
+            runSync()
+        }
+    }
+
+    /** 마지막 실시간 당김이 있었는가 — 진단용. */
+    fun lastRealtimePull(): Long = lastRealtimePullAt
+
     /** 구글 동기화만 뒤에서 시작한다(위젯 방송이 끝난 뒤에도 이어서 돈다). */
     fun syncGcalInBackground() {
         if (!prefs.loadGcal().connected) return
@@ -901,6 +1015,8 @@ class CalendarRepository(
         refreshWidgets()
         refreshAlarms()
         runCatching { WidgetSyncWorker.cancel(appContext) }
+        cancelRealtimeJob()
+        _realtime.value = RealtimeState()
         _sync.value = SyncState(loggedIn = false, status = SyncStatus.LOCAL, message = message)
     }
 
@@ -927,6 +1043,7 @@ class CalendarRepository(
         refreshWidgets()
         refreshAlarms()
         runCatching { WidgetSyncWorker.schedule(appContext) }
+        ensureRealtimeJob()
     }
 
     fun isLoggedIn(): Boolean = sessionState != null
@@ -1697,7 +1814,16 @@ class CalendarRepository(
     }
 
     companion object {
-        const val PUSH_DELAY_MS = 800L
+        /**
+         * 일정을 고친 뒤 올리기까지 기다리는 시간 — v1.2.14 에서 800ms → 300ms.
+         * 실시간 구독이 상대 기기의 변경을 바로 당기므로, 올리는 쪽도 빨라야 왕복이 짧아진다.
+         * (연속 편집은 이 타이머가 다시 시작해 한 번만 올라간다)
+         */
+        const val PUSH_DELAY_MS = 300L
+
+        /** 실시간 알림이 몰려 와도 한 번만 당기도록 합치는 시간. */
+        const val REALTIME_COALESCE_MS = 120L
+
         const val GCAL_MIN_INTERVAL_MS = 120_000L
 
         /** 웹에서 연결한 구글 승인을 자동으로 확인하는 간격 — 5분에 한 번이면 충분하다. */

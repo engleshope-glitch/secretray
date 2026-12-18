@@ -38,8 +38,8 @@ android {
         applicationId = "com.calendarmanager.calendar"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.2.13"
+        versionCode = 26
+        versionName = "1.2.14"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }

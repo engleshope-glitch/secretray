@@ -43,6 +43,40 @@ data class SyncState(
         }
 }
 
+/**
+ * 실시간(WebSocket) 연결 상태 — v1.2.14.
+ *
+ * 폴링은 그대로 도는 **백업**이고, 실시간이 붙어 있으면 다른 기기의 변경이 곧바로 당겨진다.
+ */
+enum class RealtimeStatus {
+    /** 앱이 뒤에 있거나 로그인 전 — 연결하지 않는다. */
+    OFF,
+
+    /** 붙는 중. */
+    CONNECTING,
+
+    /** 구독됨(`phx_reply ok`) — 변경이 오면 바로 당긴다. */
+    LIVE,
+
+    /** 붙지 못했거나 끊겨 다시 붙는 중 — 그동안은 15초 폴링이 맡는다. */
+    ERROR,
+}
+
+data class RealtimeState(
+    val status: RealtimeStatus = RealtimeStatus.OFF,
+    val message: String = "",
+    /** 구독이 붙은 시각(epoch millis). */
+    val liveSince: Long? = null,
+) {
+    val label: String
+        get() = when (status) {
+            RealtimeStatus.OFF -> "꺼짐"
+            RealtimeStatus.CONNECTING -> "연결 중…"
+            RealtimeStatus.LIVE -> "실시간 연결됨"
+            RealtimeStatus.ERROR -> "폴링으로 동작 중"
+        }
+}
+
 /** 구글 캘린더 동기화 상태. */
 enum class GcalStatus { OFF, READY, SYNCING, SYNCED, ERROR, NEED_AUTH }
 
