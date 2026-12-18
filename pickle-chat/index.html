@@ -15,8 +15,10 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <style>
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.7
+   🥒 피클 단톡방 v1.3.8
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.3.8 — 이전 대화 더 불러오기(300건 제한 해소) · 메시지 검색(로컬+원격 ilike)
+            · 안읽음(lastReadId) localStorage 유지 · 탭 제목 배지 · 웹 Notification
    ========================================================================== */
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -187,6 +189,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
   scroll-behavior:smooth;
 }
 .feed-inner{padding:14px 14px 12px;display:flex;flex-direction:column;gap:2px;min-height:100%;justify-content:flex-end}
+/* 검색 결과는 개수가 적어도 맨 위부터 보여 준다 (v1.3.8) */
+.feed-inner.searching{justify-content:flex-start}
 .day{display:flex;justify-content:center;margin:14px 0 10px}
 .day span{
   font-size:11px;font-weight:700;color:var(--muted);
@@ -317,6 +321,52 @@ button{cursor:pointer;border:0;background:none;padding:0}
 }
 @keyframes risein{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translateX(-50%)}}
 .jump b{background:var(--brand);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center}
+
+/* ---------- 이전 대화 불러오기 (v1.3.8) ---------- */
+.older-bar{display:flex;justify-content:center;align-items:center;padding:10px 12px 0;flex:0 0 auto}
+.older-bar[hidden]{display:none}
+.older-btn{
+  height:32px;padding:0 14px;border-radius:999px;
+  background:var(--surface);border:1px solid #BFD9CA;color:var(--brand-2);
+  font-size:12px;font-weight:800;box-shadow:var(--shadow-1);
+}
+.older-btn:hover{background:var(--brand-soft)}
+.older-btn:active{transform:scale(.97)}
+.older-btn[disabled]{opacity:.6;cursor:default}
+.older-btn[hidden]{display:none}
+.older-end{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);padding:6px 2px}
+.older-end[hidden]{display:none}
+
+/* ---------- 검색 (v1.3.8) ---------- */
+.searchbar{
+  display:flex;align-items:center;gap:6px;padding:7px 12px;
+  background:var(--surface);border-bottom:1px solid var(--line-2);flex:0 0 auto;
+}
+.searchbar[hidden]{display:none}
+.searchbar .sb-ico{font-size:14px;flex:0 0 auto}
+.searchbar input{
+  flex:1 1 0;min-width:0;width:1px;height:34px;
+  border:1px solid var(--line);border-radius:10px;background:var(--surface-2);
+  padding:0 10px;font-size:13.5px;font-weight:600;letter-spacing:-.1px;
+}
+.searchbar input:focus{outline:none;border-color:#BFD9CA;background:#fff;box-shadow:0 0 0 3px rgba(18,148,90,.08)}
+.sb-go{height:34px;padding:0 12px;border-radius:10px;background:var(--brand);color:#fff;font-size:12.5px;font-weight:800;flex:0 0 auto}
+.sb-go:hover{background:var(--brand-2)}
+.sb-x{width:34px;height:34px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:14px;font-weight:800;flex:0 0 auto}
+.search-status{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:7px 12px;
+  background:var(--brand-soft);border-bottom:1px solid #D6EDE0;
+  font-size:11.5px;font-weight:700;color:var(--ink-2);flex:0 0 auto;
+}
+.search-status[hidden]{display:none}
+.search-status .ss-txt{flex:1 1 auto;min-width:0;word-break:keep-all}
+.search-status .ss-btn{
+  height:28px;padding:0 10px;border-radius:9px;flex:0 0 auto;
+  background:#fff;border:1px solid #BFD9CA;color:var(--brand-2);font-size:11.5px;font-weight:800;
+}
+.search-status .ss-btn:hover{background:#F3FBF6}
+mark.hl{background:#FFE89A;color:inherit;border-radius:3px;padding:0 1px}
+.msg.me mark.hl{background:rgba(255,255,255,.72);color:var(--brand-2)}
 
 /* ---------- 입력줄 (v1.3.0 — 사진·입력칸·보내기가 360px에서도 한 줄) ---------- */
 .composer{
@@ -577,6 +627,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 }
 @media (max-width:520px){
   #input{font-size:16px}
+  #search-input{font-size:16px}
   .form input[type="text"],.form input:not([type]){font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -598,9 +649,18 @@ button{cursor:pointer;border:0;background:none;padding:0}
       <button class="status" id="conn" data-kind="connecting" data-testid="conn" title="연결 상태">
         <span class="dot" aria-hidden="true"></span><span id="conn-text">연결 중</span>
       </button>
+      <button class="icon-btn" id="btn-search" data-testid="btn-search" aria-label="메시지 검색" title="메시지 검색" aria-expanded="false">🔍</button>
       <button class="icon-btn" id="btn-members" data-testid="btn-members" aria-label="멤버 관리" title="멤버 관리">👥</button>
     </div>
   </header>
+
+  <div class="searchbar" id="searchbar" data-testid="searchbar" hidden>
+    <span class="sb-ico" aria-hidden="true">🔎</span>
+    <input type="search" id="search-input" data-testid="search-input" placeholder="메시지 검색 (과거 대화 포함)" autocomplete="off" enterkeyhint="search" aria-label="메시지 검색">
+    <button type="button" class="sb-go" id="btn-search-go" data-testid="btn-search-go">검색</button>
+    <button type="button" class="sb-x" id="btn-search-close" data-testid="btn-search-close" aria-label="검색 닫기">✕</button>
+  </div>
+  <div class="search-status" id="search-status" data-testid="search-status" hidden></div>
 
   <div class="notice" id="notice" data-testid="notice" hidden>
     <div class="notice-ico" id="notice-ico" aria-hidden="true">!</div>
@@ -614,6 +674,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
   <div class="filters" id="filters" data-testid="filters" hidden></div>
 
   <main class="feed" id="feed" data-testid="feed">
+    <div class="older-bar" id="older-bar" data-testid="older-bar" hidden>
+      <button type="button" class="older-btn" id="btn-older" data-testid="btn-older">⬆ 이전 대화 불러오기</button>
+      <span class="older-end" id="older-end" data-testid="older-end" hidden>여기가 대화의 시작이에요</span>
+    </div>
     <div class="feed-inner" id="feed-inner"></div>
   </main>
 
@@ -754,6 +818,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       <div class="info-list" id="info-list"></div>
       <div class="info-act">
         <button class="btn" id="btn-info-sync" data-testid="btn-info-sync">지금 동기화</button>
+        <button class="btn" id="btn-info-notify" data-testid="btn-info-notify">🔔 브라우저 알림 켜기</button>
         <button class="btn" id="btn-info-sql">SQL 보기</button>
         <button class="btn" id="btn-info-upload" data-testid="btn-info-upload" hidden>이 기기 메시지 올리기</button>
         <button class="btn danger" id="btn-info-clear">이 기기 기록 지우기</button>
@@ -789,7 +854,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.7';
+  var VERSION = '1.3.8';
+  var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -799,13 +865,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
     IMG_MAX: 1280,       /* 사진 긴 변 최대 길이(px) */
     IMG_Q: 0.8,          /* JPEG 품질 */
     POLL_MS: 3500,
-    PAGE: 300
+    PAGE: 300,
+    SEARCH_LIMIT: 100    /* 원격 검색(content.ilike) 한 번에 가져올 개수 */
   };
   var LS = {
     sender: 'picklechat.sender.v1',
     filter: 'picklechat.filter.v1',
     members: 'picklechat.local.members.v1',
-    msgs: 'picklechat.local.messages.v1'
+    msgs: 'picklechat.local.messages.v1',
+    lastRead: 'picklechat.lastRead.v1'
   };
   var PALETTE = ['#12945A', '#2F6FEB', '#7C5CFF', '#F59E0B', '#0EA5A5', '#E0559B', '#8A6A4B', '#5B7083', '#C4342F', '#0B7285', '#6D8B2E', '#9A6BD4'];
 
@@ -847,6 +915,17 @@ button{cursor:pointer;border:0;background:none;padding:0}
     formColor: PALETTE[0],
     unread: 0,
     nearBottom: true,
+    lastReadId: 0,          /* 마지막으로 읽은 메시지 id (localStorage 유지) */
+    autoScrolling: false,   /* 코드로 스크롤 중일 때는 읽음 처리하지 않음 */
+    hasMore: false,         /* 불러오지 않은 더 오래된 메시지가 있는지 */
+    loadingOlder: false,
+    search: '',             /* 진행 중인 검색어 */
+    searchRemote: [],       /* Supabase content.ilike 원격 검색 결과 */
+    searchRemoteDone: false,
+    searchRemoteMore: false,
+    searchRemoteMin: 0,
+    searchBusy: false,
+    searchErr: '',
     replyTo: null,          /* 답장 대상 { id, name, text } */
     img: null,              /* 보낼 사진 { blob, w, h, bytes, mime, name } */
     sending: false,         /* 사진 업로드 포함 전송 중 */
@@ -875,6 +954,54 @@ button{cursor:pointer;border:0;background:none;padding:0}
   }
   function writeJSON(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 저장 공간 부족 등은 무시 */ }
+  }
+
+  /* ---------- 안읽음(lastReadId) — v1.3.8 ---------- */
+  function readLastRead() {
+    try {
+      var raw = localStorage.getItem(LS.lastRead);
+      if (raw == null || raw === '') return null;
+      var n = Number(raw);
+      return isFinite(n) && n >= 0 ? n : null;
+    } catch (e) { return null; }
+  }
+  function saveLastRead(id) {
+    try { localStorage.setItem(LS.lastRead, String(id)); } catch (e) { /* 무시 */ }
+  }
+  function maxIdOf(list) {
+    var m = 0;
+    (list || []).forEach(function (x) { if (x && !x.local) { var id = Number(x.id) || 0; if (id > m) m = id; } });
+    return m;
+  }
+  function recountUnread() {
+    var lr = Number(st.lastReadId) || 0;
+    var n = 0;
+    st.msgs.forEach(function (m) { if (!m.local && (Number(m.id) || 0) > lr) n++; });
+    st.unread = n;
+    updateJump();
+  }
+  function markRead() {
+    var mx = maxIdOf(st.msgs);
+    if (mx > (Number(st.lastReadId) || 0)) { st.lastReadId = mx; saveLastRead(mx); }
+    st.unread = 0;
+    updateJump();
+  }
+  /* 처음 연결됐을 때: 저장된 lastReadId 가 있으면 그 뒤 메시지를 안읽음으로 되살리고,
+     한 번도 저장한 적이 없으면 지금까지 불러온 메시지를 모두 읽은 것으로 시작한다. */
+  function initReadState() {
+    var saved = readLastRead();
+    if (saved == null) {
+      st.lastReadId = maxIdOf(st.msgs);
+      saveLastRead(st.lastReadId);
+      st.unread = 0;
+      updateJump();
+    } else {
+      st.lastReadId = saved;
+      recountUnread();
+    }
+  }
+  function updateTitle() {
+    document.title = st.unread > 0 ? '(' + st.unread + ') 피클 단톡방' : BASE_TITLE;
   }
 
   /* =====================================================================
@@ -1015,7 +1142,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     });
     if (added) {
       st.msgs.sort(function (a, b) { return a.id - b.id; });
-      if (st.msgs.length > CFG.PAGE) st.msgs = st.msgs.slice(-CFG.PAGE);
+      /* v1.3.8 — 불러온 이전 대화는 300건으로 잘라 내지 않는다(버튼으로 계속 앞에 이어 붙임). */
     }
     return added;
   }
@@ -1051,9 +1178,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
         return api('/rest/v1/' + CFG.T_MESSAGES + '?select=*&order=id.desc&limit=' + CFG.PAGE).then(function (gr) {
           if (!gr.ok) return failed(gr);
           resetMessages();
-          mergeMsgs(Array.isArray(gr.data) ? gr.data.filter(function (x) { return x && x.id; }).sort(function (a, b) { return a.id - b.id; }) : []);
+          var rows0 = Array.isArray(gr.data) ? gr.data.filter(function (x) { return x && x.id; }) : [];
+          mergeMsgs(rows0.slice().sort(function (a, b) { return a.id - b.id; }));
+          /* v1.3.8 — 300건을 꽉 채워 받았으면 더 오래된 대화가 있을 수 있다 */
+          st.hasMore = rows0.length >= CFG.PAGE && st.msgs.length > 0 && st.msgs[0].id > 1;
+          st.loadingOlder = false;
           st.local = false;
           st.lastSync = Date.now();
+          initReadState();
           renderAll();
           settleScroll();
           startPolling();
@@ -1096,6 +1228,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     var list = localMsgs().map(function (m) { m.local = true; return m; });
     list.forEach(function (m) { if (m.id && !st.ids[m.id]) { st.ids[m.id] = 1; st.msgs.push(m); } });
     st.msgs.sort(function (a, b) { return a.id - b.id; });
+    st.hasMore = false; st.unread = 0;
     renderAll();
     settleScroll();
     setConn(reason === 'auth' ? 'auth' : 'missing');
@@ -1108,6 +1241,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     if (!st.members.length) setMembers(localMembers().length ? localMembers() : SEED.map(normMember));
     resetMessages();
     localMsgs().forEach(function (m) { m.local = true; if (m.id) { st.ids[m.id] = 1; st.msgs.push(m); } });
+    st.hasMore = false; st.unread = 0;
     renderAll();
   }
 
@@ -1123,7 +1257,12 @@ button{cursor:pointer;border:0;background:none;padding:0}
     if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; }
   }
   function onVisible() {
-    if (!document.hidden && st.ready) { tick(); }
+    if (!document.hidden && st.ready) {
+      tick();
+      /* 탭으로 돌아왔을 때 바닥을 보고 있으면 그 사이 쌓인 안읽음을 읽음 처리 */
+      if (!st.search && isNearBottom() && st.unread > 0) markRead();
+      updateTitle();
+    }
   }
 
   function messagesUrl() {
@@ -1134,7 +1273,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
   function tick() {
     if (!st.ready || st.local) return;
-    if (document.hidden) return;
     st.tickN++;
     api(messagesUrl()).then(function (r) {
       if (!r.ok) {
@@ -1145,8 +1283,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
       }
       st.lastSync = Date.now();
       var rows = Array.isArray(r.data) ? r.data : [];
+      var fresh = rows.filter(function (x) { return x && x.id && !st.ids[x.id]; });
       var added = mergeMsgs(rows.filter(function (x) { return x && x.id; }));
-      if (added) { afterIncoming(added); }
+      if (added) { afterIncoming(added, fresh); }
       if (st.mode !== 'live') setConn(st.sockOn ? 'live' : 'poll');
       if (st.tickN % 3 === 0) refreshMembers();
     });
@@ -1161,11 +1300,77 @@ button{cursor:pointer;border:0;background:none;padding:0}
     });
   }
 
-  function afterIncoming(n) {
+  function afterIncoming(n, fresh) {
     var near = isNearBottom();
     renderAll();
-    if (near) scrollToBottom(false);
-    else { st.unread = (st.unread || 0) + (n || 1); updateJump(); }
+    if (!st.search && near && !document.hidden) {
+      /* 보고 있는 화면(바닥)에 바로 들어온 메시지는 읽음 */
+      scrollToBottom(false);
+      markRead();
+    } else {
+      recountUnread();
+    }
+    notifyIncoming(fresh);
+    updateOlderBar();
+  }
+
+  /* ---------- 웹 Notification (v1.3.8) ---------- */
+  function notifySupported() { return typeof window.Notification === 'function'; }
+  function notifyPermission() {
+    try { return notifySupported() ? window.Notification.permission : 'unsupported'; }
+    catch (e) { return 'unsupported'; }
+  }
+  function textOfMsg(m) {
+    var t = String((m && m.content) || '').replace(/\s+/g, ' ').trim();
+    if (!t && m && m.image_url) t = '📷 사진';
+    return t;
+  }
+  function notifyIncoming(fresh) {
+    if (!document.hidden) return;
+    if (notifyPermission() !== 'granted') return;
+    var others = (fresh || []).filter(function (m) { return m && m.member_id !== st.sender; });
+    if (!others.length) return;
+    var last = others[others.length - 1];
+    var mem = memberOf(last.member_id);
+    var who = (mem && mem.name) || last.sender_name || last.member_id || '새 메시지';
+    var body = (others.length > 1 ? (who + ' 외 ' + (others.length - 1) + '건: ') : (who + ': ')) + textOfMsg(last);
+    try {
+      var n = new window.Notification('🥒 피클 단톡방', {
+        body: body.slice(0, 120),
+        tag: 'pickle-chat-' + last.id,
+        icon: './icons/icon-192.png'
+      });
+      n.onclick = function () {
+        try { window.focus(); n.close(); } catch (e) { /* 무시 */ }
+      };
+    } catch (e) { /* 알림 표시 실패는 조용히 넘어감 */ }
+  }
+  function renderNotifyButton() {
+    var b = $('btn-info-notify');
+    if (!b) return;
+    var p = notifyPermission();
+    if (p === 'unsupported') { b.textContent = '🔔 브라우저 알림 미지원'; b.disabled = true; return; }
+    b.disabled = false;
+    if (p === 'granted') b.textContent = '🔔 브라우저 알림 켜짐 ✓';
+    else if (p === 'denied') b.textContent = '🔕 브라우저 알림 차단됨';
+    else b.textContent = '🔔 브라우저 알림 켜기';
+  }
+  function askNotify() {
+    var p = notifyPermission();
+    if (p === 'unsupported') { toast('이 브라우저는 알림을 지원하지 않아요'); return; }
+    if (p === 'granted') { toast('브라우저 알림이 이미 켜져 있어요'); renderNotifyButton(); return; }
+    if (p === 'denied') { toast('브라우저 설정에서 이 사이트의 알림을 허용해 주세요'); renderNotifyButton(); return; }
+    var done = false;
+    var after = function (res) {
+      if (done) return;
+      done = true;
+      renderNotifyButton();
+      toast(res === 'granted' ? '새 메시지가 오면 알려 드려요' : '알림이 허용되지 않았어요');
+    };
+    try {
+      var ret = window.Notification.requestPermission(after);
+      if (ret && typeof ret.then === 'function') ret.then(after);
+    } catch (e) { toast('알림 권한을 요청하지 못했어요'); }
   }
 
   /* ---------- Realtime ---------- */
@@ -1249,7 +1454,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
         if (table === CFG.T_MEMBERS || (!table && rec.name && !rec.content)) {
           refreshMembers();
         } else {
-          if (mergeMsgs([rec])) { st.lastSync = Date.now(); afterIncoming(1); }
+          var wasNew = !st.ids[rec.id];
+          if (mergeMsgs([rec])) {
+            st.lastSync = Date.now();
+            afterIncoming(1, wasNew ? [normMsg(rec)] : []);
+          }
         }
       }
     };
@@ -1285,6 +1494,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
     renderSenderList();
     renderReplyBar();
     if (!$('m-info').hidden) renderInfo();
+    updateOlderBar();
+    if (st.search) renderSearchStatus();
   }
 
   function renderHeader() {
@@ -1370,8 +1581,19 @@ button{cursor:pointer;border:0;background:none;padding:0}
         if (hit) return '<button type="button" class="mention" data-mid="' + esc(hit.id) + '">' + esc(p) + '</button>';
         if (isAllToken(tok)) return '<span class="mention all" title="전체에게 보내는 멘션">' + esc(p) + '</span>';
       }
-      return esc(p);
+      return highlightEsc(p);
     }).join('').replace(/\n/g, '<br>');
+  }
+  /* 검색 중일 때만 일치하는 글자를 <mark> 로 표시한다 */
+  function highlightEsc(text) {
+    var s = esc(text);
+    if (!st.search) return s;
+    var qe = esc(st.search);
+    if (!qe) return s;
+    var re;
+    try { re = new RegExp(qe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); }
+    catch (e) { return s; }
+    return s.replace(re, function (m) { return '<mark class="hl">' + m + '</mark>'; });
   }
 
   /* @전체·@모두: 멤버 한 명이 아니라 방 전체를 부르는 멘션 */
@@ -1435,11 +1657,17 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
   function renderFeed(keepScroll) {
     var box = $('feed-inner');
-    var list = filtered();
+    var list = st.search ? searchList() : filtered();
+    box.classList.toggle('searching', !!st.search);
     var byId = {};
     st.msgs.forEach(function (m) { byId[m.id] = m; });
 
-    if (!list.length) { box.innerHTML = emptyHtml(); renderHeader(); return; }
+    if (!list.length) {
+      box.innerHTML = st.search ? searchEmptyHtml() : emptyHtml();
+      renderHeader();
+      updateOlderBar();
+      return;
+    }
 
     var html = '';
     var lastDay = '', lastSender = '', lastTs = 0;
@@ -1460,6 +1688,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     });
     box.innerHTML = html;
     renderHeader();
+    updateOlderBar();
     if (!keepScroll) scrollToBottom(false);
   }
 
@@ -1467,22 +1696,245 @@ button{cursor:pointer;border:0;background:none;padding:0}
     var f = $('feed');
     return (f.scrollHeight - f.scrollTop - f.clientHeight) < 90;
   }
-  function scrollToBottom(smooth) {
+  function scrollToBottom(smooth, keepUnread) {
     var f = $('feed');
+    st.autoScrolling = true;
     f.style.scrollBehavior = smooth ? 'smooth' : 'auto';
     if (smooth) f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' });
     else f.scrollTop = f.scrollHeight;
-    st.unread = 0; updateJump();
+    setTimeout(function () { st.autoScrolling = false; }, smooth ? 550 : 80);
+    if (!keepUnread) markRead();
+    else updateJump();
   }
   function settleScroll() {
-    /* 글꼴·레이아웃이 늦게 확정되면서 바닥이 밀리는 경우를 한 번 더 잡아 준다 */
-    scrollToBottom(false);
-    setTimeout(function () { if (isNearBottom()) scrollToBottom(false); }, 320);
+    /* 글꼴·레이아웃이 늦게 확정되면서 바닥이 밀리는 경우를 한 번 더 잡아 준다.
+       v1.3.8 — 첫 화면 스크롤로는 저장된 안읽음을 지우지 않는다(keepUnread). */
+    scrollToBottom(false, true);
+    setTimeout(function () { if (isNearBottom()) scrollToBottom(false, true); }, 320);
   }
   function updateJump() {
     var j = $('jump');
-    if (st.unread > 0 && !isNearBottom()) { $('jump-n').textContent = st.unread; j.hidden = false; }
+    if (st.unread > 0) { $('jump-n').textContent = st.unread; j.hidden = false; }
     else j.hidden = true;
+    updateTitle();
+  }
+
+  /* ---------- 이전 대화 불러오기 (v1.3.8) ---------- */
+  function updateOlderBar() {
+    var bar = $('older-bar');
+    if (!bar) return;
+    if (st.local || st.search || !st.msgs.length) { bar.hidden = true; return; }
+    bar.hidden = false;
+    var btn = $('btn-older'), end = $('older-end');
+    btn.hidden = !st.hasMore;
+    btn.disabled = !!st.loadingOlder;
+    btn.textContent = st.loadingOlder ? '이전 대화 불러오는 중…' : '⬆ 이전 대화 불러오기';
+    end.hidden = st.hasMore;
+  }
+
+  function loadOlder() {
+    if (st.loadingOlder || st.local || !st.ready || !st.hasMore || !st.msgs.length) return;
+    var oldest = st.msgs[0].id;
+    st.loadingOlder = true;
+    updateOlderBar();
+    api('/rest/v1/' + CFG.T_MESSAGES + '?select=*&id=lt.' + oldest + '&order=id.desc&limit=' + CFG.PAGE).then(function (r) {
+      st.loadingOlder = false;
+      if (!r.ok) {
+        toast('이전 대화를 불러오지 못했어요 · ' + (kindOf(r) === 'offline' ? '인터넷 연결을 확인해 주세요' : (errText(r) || '잠시 뒤 다시')));
+        updateOlderBar();
+        return;
+      }
+      var rows = Array.isArray(r.data) ? r.data.filter(function (x) { return x && x.id; }) : [];
+      var feed = $('feed');
+      var prevH = feed.scrollHeight, prevTop = feed.scrollTop;
+      /* 기준점: 지금 목록의 가장 오래된 메시지. 앞에 이어 붙인 뒤에도 화면에서 같은 자리에 있게 맞춘다.
+         (그룹 묶음·날짜 구분선 높이가 재렌더로 조금 달라져도 유지되도록 실제 위치를 기준으로 계산) */
+      var anchorId = st.msgs.length ? st.msgs[0].id : 0;
+      var anchorEl = anchorId ? $('feed-inner').querySelector('[data-id="' + anchorId + '"]') : null;
+      var anchorOff = anchorEl ? (anchorEl.getBoundingClientRect().top - feed.getBoundingClientRect().top) : null;
+      var added = mergeMsgs(rows);
+      if (rows.length < CFG.PAGE) st.hasMore = false;
+      if (!added && !rows.length) st.hasMore = false;
+      if (st.msgs.length && st.msgs[0].id <= 1) st.hasMore = false;
+      renderAll();
+      /* 앞쪽에 이어 붙인 높이만큼 스크롤을 내려 보던 위치를 유지한다 */
+      st.autoScrolling = true;
+      feed.style.scrollBehavior = 'auto';
+      var alive = true;
+      var keepAnchor = function () {
+        if (!alive || !anchorId || anchorOff == null) return;
+        var el2 = $('feed-inner').querySelector('[data-id="' + anchorId + '"]');
+        if (!el2) return;
+        var diff = (el2.getBoundingClientRect().top - feed.getBoundingClientRect().top) - anchorOff;
+        if (Math.abs(diff) > 0.5) feed.scrollTop = feed.scrollTop + diff;
+      };
+      var stopAnchor = function () { alive = false; };
+      if (anchorId && anchorOff != null) {
+        keepAnchor();
+        /* 사진·글꼴이 늦게 확정되며 위쪽 높이가 변하면 잠깐 동안 기준점을 다시 맞춘다.
+           (사용자가 직접 스크롤하거나 시간이 지나면 더 이상 개입하지 않는다) */
+        Array.prototype.forEach.call($('feed-inner').querySelectorAll('img'), function (im) {
+          if (im.complete) return;
+          im.addEventListener('load', keepAnchor, { once: true });
+          im.addEventListener('error', keepAnchor, { once: true });
+        });
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+          try { document.fonts.ready.then(keepAnchor).catch(function () {}); } catch (e) { /* 무시 */ }
+        }
+        feed.addEventListener('wheel', stopAnchor, { once: true, passive: true });
+        feed.addEventListener('touchstart', stopAnchor, { once: true, passive: true });
+        feed.addEventListener('pointerdown', stopAnchor, { once: true, passive: true });
+        feed.addEventListener('keydown', stopAnchor, { once: true });
+        setTimeout(keepAnchor, 100);
+        setTimeout(keepAnchor, 320);
+        setTimeout(function () { alive = false; }, 450);
+      } else {
+        feed.scrollTop = prevTop + Math.max(0, feed.scrollHeight - prevH);
+      }
+      setTimeout(function () { st.autoScrolling = false; }, 480);
+      if (added) toast(added + '개 이전 대화를 불러왔어요');
+      else toast('더 오래된 대화가 없어요');
+    });
+  }
+
+  /* ---------- 메시지 검색 (v1.3.8) ---------- */
+  function localSearchHits(q) {
+    var low = String(q || '').toLowerCase();
+    if (!low) return [];
+    return st.msgs.filter(function (m) { return String(m.content || '').toLowerCase().indexOf(low) >= 0; });
+  }
+  function searchList() {
+    var q = st.search;
+    if (!q) return [];
+    var low = q.toLowerCase();
+    var seen = {};
+    var out = [];
+    st.msgs.forEach(function (m) {
+      if (String(m.content || '').toLowerCase().indexOf(low) >= 0 && !seen[m.id]) { seen[m.id] = 1; out.push(m); }
+    });
+    st.searchRemote.forEach(function (m) {
+      if (!seen[m.id]) { seen[m.id] = 1; out.push(m); }
+    });
+    out.sort(function (a, b) { return a.id - b.id; });
+    return out;
+  }
+  function resetRemoteSearch() {
+    st.searchRemote = [];
+    st.searchRemoteDone = false;
+    st.searchRemoteMore = false;
+    st.searchRemoteMin = 0;
+    st.searchErr = '';
+  }
+  function searchEmptyHtml() {
+    var msg = st.searchBusy
+      ? '서버에서 과거 대화를 찾는 중…'
+      : (st.searchErr ? st.searchErr
+        : (st.searchRemoteDone ? '불러온 대화와 서버의 과거 대화 모두에서 찾지 못했어요.' : '불러온 대화에 없어요. [서버에서 과거 대화 더 찾기]를 눌러 보세요.'));
+    return '<div class="empty"><div class="big">🔎</div><b>' + esc("'" + st.search + "' 검색 결과가 없어요") + '</b>' +
+      '<p>' + esc(msg) + '</p></div>';
+  }
+  function renderSearchStatus() {
+    var box = $('search-status');
+    if (!box) return;
+    if (!st.search) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    var total = searchList().length;
+    var txt = '🔎 ' + "'" + st.search + "' 결과 " + total + '개';
+    if (st.searchRemote.length) txt += ' · 서버에서 ' + st.searchRemote.length + '개 찾음';
+    if (st.searchBusy) txt += ' · 서버 검색 중…';
+    else if (st.searchErr) txt += ' · ' + st.searchErr;
+    else if (st.searchRemoteDone && !st.searchRemote.length) txt += ' · 과거 대화에도 없음';
+    var btn = '';
+    if (st.ready && !st.local && !st.searchBusy) {
+      if (st.searchRemoteMore) btn = '<button type="button" class="ss-btn" data-search-remote="older" data-testid="search-remote-more">서버에서 더 찾기</button>';
+      else if (st.searchRemoteDone) btn = '<button type="button" class="ss-btn" data-search-remote="again" data-testid="search-remote">서버 다시 검색</button>';
+      else btn = '<button type="button" class="ss-btn" data-search-remote="go" data-testid="search-remote">서버에서 과거 대화 더 찾기</button>';
+    }
+    box.innerHTML = '<span class="ss-txt" data-testid="search-count">' + esc(txt) + '</span>' + btn;
+  }
+  function applySearch(q) {
+    q = String(q || '').trim();
+    if (q !== st.search) resetRemoteSearch();
+    st.search = q;
+    renderSearchStatus();
+    renderFeed(true);
+    updateOlderBar();
+    if (q) { try { $('feed').scrollTop = 0; } catch (e) { /* 무시 */ } }
+  }
+  function clearSearchState() {
+    st.search = '';
+    st.searchBusy = false;
+    resetRemoteSearch();
+    var inp = $('search-input');
+    if (inp) inp.value = '';
+  }
+  function openSearch() {
+    var bar = $('searchbar');
+    if (!bar) return;
+    bar.hidden = false;
+    $('btn-search').setAttribute('aria-expanded', 'true');
+    var inp = $('search-input');
+    try { inp.focus(); inp.select(); } catch (e) { /* 무시 */ }
+  }
+  function closeSearch() {
+    var bar = $('searchbar');
+    if (bar) bar.hidden = true;
+    $('btn-search').setAttribute('aria-expanded', 'false');
+    clearSearchState();
+    renderSearchStatus();
+    renderFeed(true);
+    updateOlderBar();
+  }
+  function searchRemote(q, older) {
+    q = String(q == null ? st.search : q).trim();
+    if (!q || !st.ready || st.local || st.searchBusy) return;
+    if (!older && st.searchRemoteDone && st.searchRemote.length) return;
+    st.searchBusy = true;
+    st.searchErr = '';
+    renderSearchStatus();
+    var pat = '*' + q.replace(/\*/g, ' ') + '*';
+    var url = '/rest/v1/' + CFG.T_MESSAGES + '?select=*&content=ilike.' + encodeURIComponent(pat) + '&order=id.desc&limit=' + CFG.SEARCH_LIMIT;
+    if (older && st.searchRemoteMin) url += '&id=lt.' + st.searchRemoteMin;
+    var sentFor = q;
+    api(url).then(function (r) {
+      if (sentFor !== st.search) return;   /* 도중에 검색어가 바뀌면 버린다 */
+      st.searchBusy = false;
+      if (!r.ok) {
+        st.searchErr = kindOf(r) === 'offline' ? '인터넷 연결을 확인해 주세요' : (errText(r) || '서버 검색에 실패했어요');
+        renderSearchStatus();
+        renderFeed(true);
+        return;
+      }
+      var rows = Array.isArray(r.data) ? r.data.filter(function (x) { return x && x.id; }) : [];
+      var seen = {};
+      st.msgs.forEach(function (m) { seen[m.id] = 1; });
+      st.searchRemote.forEach(function (m) { seen[m.id] = 1; });
+      rows.forEach(function (x) {
+        var m = normMsg(x);
+        if (!m.id || seen[m.id]) return;
+        seen[m.id] = 1;
+        st.searchRemote.push(m);
+      });
+      st.searchRemote.sort(function (a, b) { return a.id - b.id; });
+      if (rows.length) {
+        var mn = rows.reduce(function (a, x) { var id = Number(x.id) || 0; return (a && a < id) ? a : id; }, 0);
+        if (!st.searchRemoteMin || mn < st.searchRemoteMin) st.searchRemoteMin = mn;
+      }
+      st.searchRemoteMore = rows.length >= CFG.SEARCH_LIMIT;
+      st.searchRemoteDone = !st.searchRemoteMore;
+      renderSearchStatus();
+      renderFeed(true);
+    });
+  }
+  function doSearch() {
+    var inp = $('search-input');
+    var v = String((inp && inp.value) || '').trim();
+    if (!v) { applySearch(''); return; }
+    if (v !== st.search) { st.search = v; resetRemoteSearch(); }
+    renderSearchStatus();
+    renderFeed(true);
+    updateOlderBar();
+    searchRemote(v, false);
   }
 
   function renderSenderChip() {
@@ -1538,11 +1990,13 @@ button{cursor:pointer;border:0;background:none;padding:0}
       ['저장 위치', store],
       ['멤버', st.members.length + '명'],
       ['메시지', st.msgs.length + '개' + (st.local && localMsgs().length ? ' (이 기기 ' + localMsgs().length + '개)' : '')],
+      ['마지막 읽음', st.lastReadId ? ('#' + st.lastReadId) : '—'],
       ['버전', 'v' + VERSION]
     ];
     box.innerHTML = rows.map(function (r) {
       return '<div class="info-row"><span class="k">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>';
     }).join('');
+    renderNotifyButton();
     var up = $('btn-info-upload');
     var n = localMsgs().length;
     up.hidden = !(st.ready && !st.local && n > 0);
@@ -2261,6 +2715,32 @@ button{cursor:pointer;border:0;background:none;padding:0}
     $('btn-sender').addEventListener('click', function () { openModal('m-sender'); });
     $('btn-img').addEventListener('click', pickImage);
     $('img-pick').addEventListener('change', onPick);
+    $('btn-older').addEventListener('click', loadOlder);
+    $('btn-info-notify').addEventListener('click', askNotify);
+    $('btn-search').addEventListener('click', function () {
+      if ($('searchbar').hidden) openSearch(); else closeSearch();
+    });
+    $('btn-search-close').addEventListener('click', closeSearch);
+    $('btn-search-go').addEventListener('click', doSearch);
+    var searchTimer = null;
+    var searchInput = $('search-input');
+    searchInput.addEventListener('input', function () {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        var v = String(searchInput.value || '').trim();
+        if (v === st.search) return;
+        applySearch(v);
+        /* 불러온 대화에 없으면 과거 대화를 서버에서 바로 찾아 본다(2자 이상) */
+        if (v.length >= 2 && !localSearchHits(v).length && st.ready && !st.local) {
+          st.searchRemoteDone = false; st.searchRemoteMore = false;
+          searchRemote(v, false);
+        }
+      }, 260);
+    });
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doSearch(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSearch(); }
+    });
     $('btn-img-cancel').addEventListener('click', function () { clearImage(); $('btn-img').focus(); });
     $('zoom-x').addEventListener('click', closeZoom);
     $('zoom').addEventListener('click', function (e) { if (e.target === $('zoom')) closeZoom(); });
@@ -2286,6 +2766,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
       var all = t.closest && t.closest('[data-mention-all]');
       if (all) { insertAllMention(); return; }
+
+      var sr = t.closest && t.closest('[data-search-remote]');
+      if (sr) {
+        var mode = sr.getAttribute('data-search-remote');
+        if (mode === 'older') searchRemote(st.search, true);
+        else if (mode === 'again') { resetRemoteSearch(); st.searchRemoteDone = false; renderSearchStatus(); searchRemote(st.search, false); }
+        else searchRemote(st.search, false);
+        return;
+      }
 
       var rbtn = t.closest && t.closest('[data-reply]');
       if (rbtn) { startReply(rbtn.getAttribute('data-reply')); return; }
@@ -2369,7 +2858,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
     var feed = $('feed');
     feed.addEventListener('scroll', function () {
-      if (isNearBottom()) { st.unread = 0; }
+      /* 코드로 맨 아래에 내려 놓는 중(첫 화면·전송 후)이 아니라 사용자가 직접 바닥까지 내렸을 때만 읽음 처리 */
+      if (!st.autoScrolling && !document.hidden && isNearBottom()) markRead();
       updateJump();
     });
 
@@ -2434,7 +2924,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
     members: function () { return st.members.slice(); },
     messages: function () { return st.msgs.slice(); },
     image: function () { return st.img ? { w: st.img.w, h: st.img.h, bytes: st.img.bytes, mime: st.img.mime } : null; },
-    rerender: function () { renderFeed(true); }
+    rerender: function () { renderFeed(true); },
+    loadOlder: loadOlder,
+    searchRemote: searchRemote,
+    markRead: markRead
   };
 })();
 </script>

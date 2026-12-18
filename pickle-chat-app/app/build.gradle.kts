@@ -38,8 +38,8 @@ android {
         applicationId = "com.picklechat.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.3.2"
+        versionCode = 7
+        versionName = "1.3.3"
 
         vectorDrawables { useSupportLibrary = true }
     }
