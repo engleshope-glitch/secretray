@@ -1,0 +1,110 @@
+import java.io.FileInputStream
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// 릴리스 서명 정보는 두 곳에서 읽습니다.
+//  ① 환경변수 — KEYSTORE_PASSWORD_SUB_MATERIAL_INVENTORY, SUB_MATERIAL_INVENTORY_STORE_FILE (비밀번호를 파일에 남기지 않는다)
+//  ② keystore.properties — 저장소에는 올리지 않는 로컬 파일
+// 둘 다 없으면 릴리스 APK 는 서명 없이 빌드됩니다(app-release-unsigned.apk).
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        FileInputStream(keystorePropertiesFile).use { load(it) }
+    }
+}
+fun signingValue(property: String, env: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: keystoreProperties.getProperty(property)?.takeIf { it.isNotBlank() }
+
+val storeFilePath = signingValue("storeFile", "SUB_MATERIAL_INVENTORY_STORE_FILE")
+val storePasswordValue = signingValue("storePassword", "KEYSTORE_PASSWORD_SUB_MATERIAL_INVENTORY")
+val keyAliasValue = signingValue("keyAlias", "SUB_MATERIAL_INVENTORY_KEY_ALIAS")
+val keyPasswordValue = signingValue("keyPassword", "KEYSTORE_PASSWORD_SUB_MATERIAL_INVENTORY")
+val hasReleaseSigning = !storeFilePath.isNullOrBlank() && !storePasswordValue.isNullOrBlank()
+
+android {
+    namespace = "com.submaterialinventory.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.submaterialinventory.app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+
+        vectorDrawables { useSupportLibrary = true }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(storeFilePath!!)
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue ?: "submaterialinventory"
+                keyPassword = keyPasswordValue ?: storePasswordValue
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            isMinifyEnabled = false
+        }
+        release {
+            // 개인 배포용이라 축소(R8)는 켜지 않습니다. 빌드 재현성과 메모리 사용이 단순해집니다.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.all {
+            it.jvmArgs("-Xmx512m", "-Xss512k", "-XX:ActiveProcessorCount=1", "-XX:+UseSerialGC")
+            it.testLogging {
+                events("passed", "skipped", "failed")
+            }
+        }
+    }
+
+    lint {
+        // 오류는 0건이어야 릴리스가 만들어집니다.
+        abortOnError = true
+        checkReleaseBuilds = true
+        warningsAsErrors = false
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    testImplementation("junit:junit:4.13.2")
+}

@@ -1,6 +1,6 @@
-# Android 앱 소스 (11종)
+# Android 앱 소스 (12종)
 
-김진현 님 계정의 기존 Android 앱 11종 **빌드용 소스 전체**입니다. 서명 키·비밀번호·APK·빌드 산출물은
+김진현 님 계정의 기존 Android 앱 11종과 2026-12-19 신규 추가된 **부자재 재고관리**(`sub-material-inventory-app/`) **빌드용 소스 전체**입니다. 서명 키·비밀번호·APK·빌드 산출물은
 저장소 정책상 포함하지 않았습니다(`pickle-chat-app` 은 저장소 최상위 `../pickle-chat-app/` 에 있습니다).
 
 - 앱별 폴더에 Android 프로젝트가 그대로 들어 있습니다: `app/src`(main·test), `app/build.gradle.kts`,
@@ -53,10 +53,11 @@
 | 메모관리 | `memo-app/` | 메모관리 | `com.memomanager.memo` | 1.0.12 / 13 | 지정 없음 — AGP 기본(v2) | — |
 | 원판재고 관리 | `panel-inventory-app/` | 원판재고 관리 | `com.panelinventory.app` | 1.0.1 / 2 | 지정 없음 — AGP 기본(v2) | — |
 | 할일관리 | `todo-app/` | 할일관리 | `com.todomanager.todo` | 1.0.11 / 12 | 지정 없음 — AGP 기본(v2), 키스토어 형식 JKS | — |
+| 부자재 재고관리 (신규 2026-12-19) | `sub-material-inventory-app/` | 부자재 재고 | `com.submaterialinventory.app` | 1.0.0 / 1 | 지정 없음 — AGP 기본(v2), 새 키스토어 `submaterialinventory` · 금고 `KEYSTORE_PASSWORD_SUB_MATERIAL_INVENTORY` | — |
 
 - 디버그 빌드는 11종 모두 `applicationIdSuffix = ".debug"`, `versionNameSuffix = "-debug"` 입니다
   (단, `couple-diary-app` 은 Firebase 패키지 일치 때문에 suffix 를 두지 않고 `-debug` 이름만 붙입니다).
 - 키스토어 별칭: `calendarmanager`, `carlog`, `couplediary`, `dispatchsms`(파일 `dispatch-sms.jks`), `galaxycleaner`,
-  `gamelauncher`, `golfanalyzer`, `ledgermanager`, `memomanager`, `panelinventory`, `todomanager`.
+  `gamelauncher`, `golfanalyzer`, `ledgermanager`, `memomanager`, `panelinventory`, `todomanager`, `submaterialinventory`(2026-12-19 신규).
 - 서버 연결은 대부분 Supabase(`zzrgjdzybrjemkorrlmj` · publishable 키 앱 내장)이고, `couple-diary-app` 은 별도 프로젝트
   (`ltksbnrgvqwjfqdrcmjf`)를 씁니다. 두 키 모두 웹앱(`../index.html` 등)에 이미 공개된 **클라이언트용 publishable 키**입니다.
