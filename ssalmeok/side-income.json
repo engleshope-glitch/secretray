@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 14:50",
+  "updatedAt": "2026-12-18 15:24",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -148,8 +148,8 @@
     },
     "instagram": {
       "label": "인스타그램",
-      "handle": "@danjam_lab",
-      "url": "https://www.instagram.com/danjam_lab",
+      "handle": "@gguljam_note",
+      "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
       "status": "S23 로그인 확인 · 릴스 1호 게시",
@@ -158,11 +158,11 @@
       "rows": [
         [
           "계정",
-          "@danjam_lab"
+          "@gguljam_note"
         ],
         [
           "주소",
-          "instagram.com/danjam_lab"
+          "instagram.com/gguljam_note"
         ],
         [
           "게시 릴스",
@@ -185,8 +185,8 @@
     },
     "tiktok": {
       "label": "틱톡",
-      "handle": "@danjam_lab",
-      "url": "https://www.tiktok.com/@danjam_lab",
+      "handle": "@gguljam_note",
+      "url": "https://www.tiktok.com/@gguljam_note",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
       "status": "S23 로그인 확인 · 숏폼 1호 게시",
@@ -195,11 +195,15 @@
       "rows": [
         [
           "계정",
-          "@danjam_lab"
+          "@gguljam_note"
         ],
         [
           "주소",
-          "tiktok.com/@danjam_lab"
+          "tiktok.com/@gguljam_note"
+        ],
+        [
+          "비고",
+          "표시 이름은 12/24 이후 변경 예정"
         ],
         [
           "게시 영상",
@@ -232,7 +236,7 @@
       "rows": [
         [
           "블로그",
-          "단잠 연구소 · danjam_lab"
+          "꿀잠노트 · danjam_lab"
         ],
         [
           "주소",

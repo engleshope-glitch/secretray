@@ -2,7 +2,7 @@
 
 쌀먹 대시보드 v1.1.0 부터 홈의 **부수입 파이프라인** 카드와 **부수입** 탭이 이 파일 하나를 읽습니다.
 v1.3.0 부터는 자동 적립 3개 파이프라인 외에 **운영·유입 채널**도 같은 파일에 등록됩니다.
-(v1.3.2에서 텔레그램 뉴스 브리핑 채널을, v1.3.3에서 라쿠텐 인사이트를 제외한 데 이어, v1.3.7에서 김진현 님이 개설한 단잠 연구소 3채널(인스타그램·틱톡·네이버 블로그)을 더해 현재 **운영·유입 채널 7개**: 스레드·핀터레스트·네이버 클립·쿠팡 파트너스·인스타그램·틱톡·네이버 블로그입니다.)
+(v1.3.2에서 텔레그램 뉴스 브리핑 채널을, v1.3.3에서 라쿠텐 인사이트를 제외한 데 이어, v1.3.7에서 김진현 님이 개설한 3채널(인스타그램·틱톡·네이버 블로그)을 더해 현재 **운영·유입 채널 7개**: 스레드·핀터레스트·네이버 클립·쿠팡 파트너스·인스타그램·틱톡·네이버 블로그입니다. v1.3.8에서 이 3채널의 브랜드명을 `단잠 연구소 (danjam_lab)`에서 `꿀잠노트 (gguljam_note)`로 바꿨습니다.)
 
 v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경품 응모·루틴)이고, 파이프라인 상태는 헤더의 작은 상태 칩(정상 가동/점검 N건)으로 표시합니다. 별도 **설문 패널 탭은 제거**했으며, 부수입 탭의 `surveys`("설문 패널 3종") 카드는 자동 적립 파이프라인으로 그대로 유지합니다.
 
@@ -43,9 +43,9 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
     "naverclip": { "label": "네이버 클립", "healthCheck": "setup", "handle": "@parwen11", "schedule": "숏폼 업로드 연동 진행 중" },
     "coupang":   { "label": "쿠팡 파트너스", "healthCheck": "growth", "partnerId": "AF3119591", "schedule": "상시 · 제휴 링크 연계" },
 
-    // v1.3.7 · 단잠 연구소 3채널 (2026-12-17 개설 · 첫 업로드 전이라 growth)
-    "instagram": { "label": "인스타그램", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.instagram.com/danjam_lab", "schedule": "월~금 15:15 릴스 업로드" },
-    "tiktok":    { "label": "틱톡", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.tiktok.com/@danjam_lab", "schedule": "월~금 15:15 숏폼 업로드" },
+    // v1.3.7 · 꿀잠노트 3채널 (2026-12-17 개설 · 첫 업로드 전이라 growth · v1.3.8에서 단잠 연구소에서 이름 변경)
+    "instagram": { "label": "인스타그램", "healthCheck": "growth", "handle": "@gguljam_note", "url": "https://www.instagram.com/gguljam_note/", "schedule": "월~금 15:15 릴스 업로드" },
+    "tiktok":    { "label": "틱톡", "healthCheck": "growth", "handle": "@gguljam_note", "url": "https://www.tiktok.com/@gguljam_note", "schedule": "월~금 15:15 숏폼 업로드" },
     "naverblog": { "label": "네이버 블로그", "healthCheck": "growth", "handle": "danjam_lab", "url": "https://blog.naver.com/danjam_lab", "schedule": "화·금 11:00 포스팅" }
   },
   "daily": [                          // 채널별 일별 집계 — '2026-12-14' 또는 '12-14' 둘 다 허용
@@ -145,17 +145,26 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
   채널 카드를 모두 숨기면 안내 문구가 나오고 설정에서 다시 켤 수 있습니다.
 - 데이터·합계·차트·다크 모드·모바일 360px 레이아웃은 그대로입니다(홈 화면 세로 길이 변화 없음).
 
-## v1.3.7 — 단잠 연구소 3채널(인스타그램·틱톡·네이버 블로그) 추가
+## v1.3.7 — 꿀잠노트 3채널(인스타그램·틱톡·네이버 블로그) 추가 (구 단잠 연구소)
 
 - **카드 3장 추가**: 부수입 탭의 **운영·유입 채널** 묶음 끝에 `instagram`·`tiktok`·`naverblog` 카드를 붙였습니다.
-  - 인스타그램 `@danjam_lab` — https://www.instagram.com/danjam_lab (담당: 방울 S23 릴스 업로드 · 소재 4번피클)
-  - 틱톡 `@danjam_lab` — https://www.tiktok.com/@danjam_lab (담당: 방울 S23 업로드 · 소재 4번피클)
-  - 네이버 블로그 `단잠 연구소` — https://blog.naver.com/danjam_lab (담당: 4번피클 웹 발행)
+  - 인스타그램 `@gguljam_note` — https://www.instagram.com/gguljam_note/ (담당: 방울 S23 릴스 업로드 · 소재 4번피클)
+  - 틱톡 `@gguljam_note` — https://www.tiktok.com/@gguljam_note (담당: 방울 S23 업로드 · 소재 4번피클)
+  - 네이버 블로그 `꿀잠노트` — https://blog.naver.com/danjam_lab (담당: 4번피클 웹 발행)
 - **이상 감지**: 3채널 모두 `healthCheck: "growth"`(신규 채널)입니다. 첫 기록 전에는 경고하지 않고, 기록이 생긴 뒤 `GROWTH_GRACE_DAYS`(14일, 기기 기준이 더 길면 그 값)까지 유예합니다.
-- **기록 연결**: `channelKeyOf` 에 `인스타·instagram·릴스` → `instagram`, `틱톡·tiktok` → `tiktok`, `블로그·blog·단잠` → `naverblog` 규칙을 넣었습니다. `'네이버 블로그'` 가 `네이버페이` 로 잘못 잡히지 않게 `naverPay` 규칙보다 앞에 둡니다.
+- **기록 연결**: `channelKeyOf` 에 `인스타·instagram·릴스` → `instagram`, `틱톡·tiktok` → `tiktok`, `블로그·blog·단잠·꿀잠` → `naverblog` 규칙을 넣었습니다. `'네이버 블로그'` 가 `네이버페이` 로 잘못 잡히지 않게 `naverPay` 규칙보다 앞에 둡니다.
 - **표시**: 카드 아이콘 색은 인스타(--pink-soft)·틱톡(--teal-soft)·블로그(--accent-soft)로 구분하고, `rows` 로 계정·주소·담당을 보여 줍니다. 누적 수익은 0원에서 시작하므로 합계·차트(자동 적립 3종 기준)에는 영향이 없습니다.
 - **발행 주기 확정(2026-12-18)**: 인스타그램 릴스·틱톡 숏폼은 유튜브 힐링 쇼츠(월~금 14:30) 직후인 **월~금 15:15**에 발행합니다. `schedule` 을 `월~금 15:15 릴스 업로드`·`월~금 15:15 숏폼 업로드`, `short` 를 `월~금 15:15` 로 바꿨습니다. 네이버 블로그는 발행 요일 미확정이라 `주 1회 포스팅 · 요일 조율 중` 을 유지합니다.
-- **블로그 발행 주기 확정(2026-12-18 · 방울 S23 등록 완료)**: 네이버 블로그 `danjam_lab` 은 **화·금 11:00**(주 2회, 제미나이 원고 + S23 발행)에 정보성 글을 정기 발행합니다. `schedule` 을 `화·금 11:00 포스팅`, `short` 를 `화·금 11:00`, `tasks` 를 `화·금 11:00 정보성 글 정기 발행` 으로 바꿨습니다. 글 10~15편이 쌓이면 쿠팡 파트너스 링크를 연동합니다.
+- **블로그 발행 주기 확정(2026-12-18 · 방울 S23 등록 완료)**: 네이버 블로그 `꿀잠노트`(blog.naver.com/danjam_lab) 는 **화·금 11:00**(주 2회, 제미나이 원고 + S23 발행)에 정보성 글을 정기 발행합니다. `schedule` 을 `화·금 11:00 포스팅`, `short` 를 `화·금 11:00`, `tasks` 를 `화·금 11:00 정보성 글 정기 발행` 으로 바꿨습니다. 글 10~15편이 쌓이면 쿠팡 파트너스 링크를 연동합니다.
+
+## v1.3.8 — 꿀잠노트(gguljam_note) 리브랜딩 반영
+
+- 기존 `단잠 연구소 (danjam_lab)` 이 실제 침구·수면 브랜드(단잠연구소)와 겹쳐, 김진현 님이 2026-12-18 **`꿀잠노트 (gguljam_note)`** 로 브랜드명을 확정했습니다.
+- **인스타그램**: 브랜드명 `꿀잠노트`, 핸들 `@gguljam_note`, 주소 https://www.instagram.com/gguljam_note/
+- **틱톡**: 브랜드명 `꿀잠노트`, 핸들 `@gguljam_note`, 주소 https://www.tiktok.com/@gguljam_note — 표시 이름은 7일 1회 변경 제한으로 12/24 이후 `꿀잠노트` 로 변경 예정이라 `rows` 에 `비고 · 표시 이름은 12/24 이후 변경 예정` 을 남겼습니다.
+- **네이버 블로그**: 블로그명 `꿀잠노트`. 주소는 네이버 블로그 ID 특성상 기존 https://blog.naver.com/danjam_lab 를 그대로 유지합니다.
+- 발행 주기(인스타·틱톡 월~금 15:15, 블로그 화·금 11:00)와 기존 1호 게시 기록·게시물 URL 은 그대로 유지합니다.
+- `index.html` 의 채널 표시 이름(`SIDE_CHANNELS.full`), `channelKeyOf` 의 `꿀잠` 키워드, 화면·서비스 워커 버전(`v1.3.8`, 캐시 `ssalmeok-dashboard-v1.3.8`)을 함께 올렸습니다.
 
 ## 갱신 규칙
 
