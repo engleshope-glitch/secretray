@@ -135,7 +135,7 @@ fun EditTodoSheet(
             Spacer(Modifier.height(14.dp))
             SectionLabel("구분")
             Spacer(Modifier.height(6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categories, key = { "edit_${it.id}" }) { category ->
                     CategoryChip(
                         category = category,
@@ -227,7 +227,7 @@ fun EditTodoSheet(
                     enabled = text.isNotBlank() && !periodInvalid,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(vertical = 13.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
                     Text("저장", fontWeight = FontWeight.SemiBold)
                 }

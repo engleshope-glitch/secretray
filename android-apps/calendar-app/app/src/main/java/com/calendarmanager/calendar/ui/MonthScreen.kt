@@ -78,6 +78,7 @@ import com.calendarmanager.calendar.ui.theme.categoryColors
 import com.calendarmanager.calendar.ui.theme.darkKindColors
 import com.calendarmanager.calendar.ui.theme.kindBarColor
 import com.calendarmanager.calendar.ui.theme.lightKindColors
+import com.calendarmanager.calendar.ui.theme.tnum
 import kotlinx.coroutines.delay
 
 /**
@@ -187,7 +188,7 @@ fun MonthScreen(
             ) {
                 Text(
                     text = Dates.monthLabel(month),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.tnum(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -196,7 +197,7 @@ fun MonthScreen(
                 if (monthCount > 0) {
                     Text(
                         text = "일정 $monthCount",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tnum(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
@@ -239,17 +240,20 @@ fun MonthScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "오늘",
-                                fontSize = 8.sp,
-                                lineHeight = 9.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
                             )
                             Text(
                                 text = Dates.todayDayOfMonth().toString(),
-                                fontSize = 17.sp,
-                                lineHeight = 18.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 17.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum",
+                                ),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
                             )
@@ -318,8 +322,12 @@ fun MonthScreen(
                     onDayTap = { tapDay(it) },
                     onEventClick = { viewModel.startEdit(it.id) },
                 )
+                // v1.2.15 — 주 구분선을 날짜 칸 그리드와 같은 인셋에 맞춘다(주차 열을 켜면 그만큼 더 들인다).
                 HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 10.dp),
+                    modifier = Modifier.padding(
+                        start = if (display.showWeekNumbers) 10.dp + WEEK_COLUMN_DP.dp else 10.dp,
+                        end = 10.dp,
+                    ),
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 )
@@ -441,7 +449,7 @@ private fun WeekRow(
             ) {
                 Text(
                     text = weekLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp).tnum(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                     maxLines = 1,
                 )
@@ -512,7 +520,7 @@ private fun WeekRow(
                             if (holiday != null || term != null) {
                                 Text(
                                     text = holiday ?: term.orEmpty(),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     color = if (holiday != null) MaterialTheme.colorScheme.error
                                     else MaterialTheme.colorScheme.tertiary,
                                     maxLines = 1,
@@ -527,7 +535,7 @@ private fun WeekRow(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(15.dp),
+                        .height(16.dp),
                 ) {
                     var col = 0
                     while (col < 7) {
@@ -563,11 +571,11 @@ private fun WeekRow(
                                     Text(
                                         text = bar.event.title,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.sp,
-                                            lineHeight = 11.sp,
+                                            fontSize = 11.sp,
+                                            lineHeight = 13.sp,
                                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                                             textAlign = TextAlign.Center,
-                                        ),
+                                        ).tnum(),
                                         color = Color(BarStyle.PILL_TEXT).copy(alpha = DoneStyle.alpha(bar.event.done, 0.7f)),
                                         textDecoration = if (bar.event.done) TextDecoration.LineThrough else TextDecoration.None,
                                         maxLines = 1,
@@ -595,10 +603,10 @@ private fun WeekRow(
                                     Text(
                                         text = bar.event.title,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.sp,
-                                            lineHeight = 11.sp,
+                                            fontSize = 11.sp,
+                                            lineHeight = 13.sp,
                                             platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                        ),
+                                        ).tnum(),
                                         color = MaterialTheme.colorScheme.onSurface.copy(
                                             alpha = outsideAlpha * DoneStyle.alpha(bar.event.done, 0.7f),
                                         ),
@@ -624,7 +632,7 @@ private fun WeekRow(
                             if (n > 0) {
                                 Text(
                                     text = "+$n",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp).tnum(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(end = 2.dp),
                                 )
@@ -639,7 +647,7 @@ private fun WeekRow(
 }
 
 /** 주차 칸 폭 — 머리 요일 줄과 주차 줄이 같은 폭을 비운다. */
-private const val WEEK_COLUMN_DP = 22
+private const val WEEK_COLUMN_DP = 30   // v1.2.15 — 주차 글자 최소 10sp 에 맞춰 22 → 30dp
 
 @Composable
 private fun DayEventRow(
@@ -679,7 +687,7 @@ private fun DayEventRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (event.isTimed) Dates.formatTime(event.time) else "종일",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tnum(),
                     color = fadedFg,
                     modifier = Modifier.width(58.dp),
                 )
@@ -711,7 +719,7 @@ private fun DayEventRow(
             if (sub.isNotEmpty()) {
                 Text(
                     text = sub,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tnum(),
                     color = fadedSub,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -723,7 +731,7 @@ private fun DayEventRow(
         Checkbox(
             checked = event.done,
             onCheckedChange = { onToggleDone() },
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(48.dp),
             colors = CheckboxDefaults.colors(
                 checkedColor = MaterialTheme.colorScheme.tertiary,
                 checkmarkColor = MaterialTheme.colorScheme.onTertiary,

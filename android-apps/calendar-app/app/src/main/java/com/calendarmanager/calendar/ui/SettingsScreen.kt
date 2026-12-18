@@ -233,7 +233,7 @@ fun SettingsScreen(
                         onClick = { exportLauncher.launch("calendar-backup-${Dates.todayKey()}.json") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 11.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
                     ) {
                         Text("내보내기", fontWeight = FontWeight.SemiBold)
                     }
@@ -241,7 +241,7 @@ fun SettingsScreen(
                         onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 11.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
                     ) {
                         Text("가져오기")
                     }
@@ -395,7 +395,7 @@ fun SettingsScreen(
                             onClick = viewModel::syncNow,
                             enabled = !sync.busy,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                         ) {
                             if (sync.busy) {
                                 CircularProgressIndicator(
@@ -410,7 +410,7 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = viewModel::signOut,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
                             Text("로그아웃")
                         }
@@ -543,7 +543,7 @@ fun SettingsScreen(
                         enabled = !gcal.busy,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 13.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
                     ) {
                         if (gcal.busy) {
                             CircularProgressIndicator(
@@ -644,12 +644,12 @@ fun SettingsScreen(
                             onClick = viewModel::syncGcalNow,
                             enabled = !gcal.busy,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) { Text("구글 지금 동기화", fontWeight = FontWeight.SemiBold) }
                         OutlinedButton(
                             onClick = viewModel::disconnectGcal,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                         ) { Text("연결 해제") }
                     }
                 }
@@ -845,7 +845,7 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = viewModel::refreshWidgets,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 ) { Text("위젯 새로고침") }
             }
 
@@ -867,7 +867,7 @@ fun SettingsScreen(
                         onClick = { onOpenBrowser(WEB_APP_URL) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     ) {
                         Text("🌐 웹 버전으로 열기", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -877,7 +877,7 @@ fun SettingsScreen(
                             Toast.makeText(appContext, "웹 주소를 복사했어요", Toast.LENGTH_SHORT).show()
                         },
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Text("주소 복사", maxLines = 1)
                     }
@@ -1178,7 +1178,7 @@ private fun DuplicateCleanupSection(gcal: GcalState, viewModel: CalendarViewMode
                 if (plan.removeCount == 0) showNone = true else preview = plan
             },
             shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         ) { Text("🧹 중복 일정 정리") }
         Spacer(Modifier.height(4.dp))
         Text(

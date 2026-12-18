@@ -54,8 +54,10 @@ class CategoryPaletteWiringTest {
     @Test
     fun `줄 수는 대화상자 폭에 맞춰 8 6 4칸 중에서 고른다`() {
         assertContains(management, "val columns = listOf(8, 6, 4).firstOrNull { n ->")
-        assertContains(management, "CategoryChipSize * n + gap * (n - 1) <= maxWidth")
+        // v1.2.15 — 보이는 동그라미는 30dp 그대로, 누르는 자리를 40dp 로 넓혀 그 폭으로 줄 수를 고른다.
+        assertContains(management, "CategoryChipTouch * n + gap * (n - 1) <= maxWidth")
         assertContains(management, "private val CategoryChipSize = 30.dp")
+        assertContains(management, "private val CategoryChipTouch = 40.dp")
         // 스물네 색이 8·6·4 로 나누어떨어져 마지막 줄이 어중간하게 남지 않는다.
         assertTrue(24 % 8 == 0 && 24 % 6 == 0 && 24 % 4 == 0)
     }

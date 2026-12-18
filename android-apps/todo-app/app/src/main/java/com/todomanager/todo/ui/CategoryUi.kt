@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.todomanager.todo.core.Categories
 import com.todomanager.todo.core.CategoryColor
 import com.todomanager.todo.core.TodoCategory
+import com.todomanager.todo.ui.theme.tnum
 
 /** 분류 색을 화면 색으로 — 라이트/다크 팔레트는 [CategoryColor.argb] 한 곳에서 정한다. */
 @Composable
@@ -247,7 +248,7 @@ fun CategorySheet(
                         )
                         Text(
                             text = "${countOf(category.id)}개",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.tnum(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.width(8.dp))

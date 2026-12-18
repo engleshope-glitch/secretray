@@ -48,6 +48,7 @@ import com.todomanager.todo.core.Categories
 import com.todomanager.todo.core.TodoCategory
 import com.todomanager.todo.core.TodoTrash
 import com.todomanager.todo.core.TrashedTodo
+import com.todomanager.todo.ui.theme.tnum
 import kotlinx.coroutines.launch
 
 /**
@@ -276,7 +277,7 @@ private fun TrashRow(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "삭제 ${TodoTrash.deletedLabel(entry.deletedAt)}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tnum(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

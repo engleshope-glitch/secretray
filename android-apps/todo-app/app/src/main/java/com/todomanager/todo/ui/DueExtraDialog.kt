@@ -166,7 +166,7 @@ fun DueExtraDialog(
                 // ── 반복 (맨 위) ────────────────────────────────────────────
                 Label("반복")
                 Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (option in RepeatChoices.OPTIONS) {
                         Chip(RepeatChoices.label(option), repeat == option) {
                             repeat = option
@@ -401,7 +401,8 @@ private fun DayToggle(
             color = if (selected) accent else MaterialTheme.colorScheme.outlineVariant,
         ),
         modifier = modifier
-            .height(34.dp)
+            // v1.0.20 — 터치 타깃 34dp → 40dp.
+            .height(40.dp)
             .clickable(onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center) {

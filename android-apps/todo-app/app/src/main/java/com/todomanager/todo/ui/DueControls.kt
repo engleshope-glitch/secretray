@@ -35,10 +35,10 @@ import com.todomanager.todo.core.TodoDue
  *
  * 기간 칩·`⏰` 칩이 **같은 높이([CHIP_HEIGHT])** 를 쓰므로 한 줄에 나란히 서도 위아래가 어긋나지 않습니다.
  */
-internal val CHIP_HEIGHT = 34.dp
+internal val CHIP_HEIGHT = 40.dp   // v1.0.20 — 34dp → 40dp (터치 타깃 최소 40dp)
 
 /** 체크박스를 누르는 자리(보이는 네모 16dp + 손가락 여유). */
-internal val CHECK_TOUCH = 30.dp
+internal val CHECK_TOUCH = 40.dp   // v1.0.20 — 30dp → 40dp (보이는 네모 16dp 는 그대로)
 
 /** 체크박스와 글자 사이 간격. */
 internal val CHECK_GAP = 5.dp

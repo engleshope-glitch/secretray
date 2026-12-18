@@ -171,7 +171,7 @@ fun KindManagerSheet(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        IconButton(onClick = { startEdit(def) }, modifier = Modifier.size(38.dp)) {
+                        IconButton(onClick = { startEdit(def) }, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = "${def.name} 이름 바꾸기",
@@ -184,7 +184,7 @@ fun KindManagerSheet(
                                 pendingDelete = def
                                 error = ""
                             },
-                            modifier = Modifier.size(38.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -253,7 +253,7 @@ fun KindManagerSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (item in EMOJIS) {
                     val selected = emoji == item

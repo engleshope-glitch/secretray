@@ -293,7 +293,7 @@ fun EditEventSheet(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val live = Categories.live(categories)
                 val shown = if (Categories.find(live, kind.wire) != null) live else live + Categories.resolve(live, kind.wire)
@@ -350,7 +350,7 @@ fun EditEventSheet(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Reminders.PRESETS.forEachIndexed { index, (_, label) ->
                     FilterChip(
@@ -480,7 +480,7 @@ fun EditEventSheet(
                     Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     RepeatMode.entries.forEach { mode ->
                         FilterChip(
@@ -634,7 +634,7 @@ fun EditEventSheet(
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(vertical = 13.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
                     Text(if (event == null) "추가" else "저장", fontWeight = FontWeight.SemiBold)
                 }

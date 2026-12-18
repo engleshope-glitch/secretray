@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.calendarmanager.calendar.ui.theme.tnum
 import kotlin.math.pow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calendarmanager.calendar.core.AnniversaryDisplay
@@ -187,7 +188,7 @@ internal fun CategoryManageBody(
             onClick = { adding = true },
             enabled = Categories.customCount(categories) < Categories.MAX_CUSTOM,
             shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Text(
                 if (Categories.customCount(categories) >= Categories.MAX_CUSTOM) {
@@ -338,7 +339,8 @@ private fun OrderButton(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
     }
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
+    // v1.2.15 — 누르는 자리 40dp → 48dp(아이콘 22dp 는 그대로).
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
         Icon(
             imageVector = if (up) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
             contentDescription = if (up) "‘${category.name}’ 위로" else "‘${category.name}’ 아래로",
@@ -350,6 +352,9 @@ private fun OrderButton(
 
 /** 색 칩 한 칸의 지름 — 스물네 색이 여러 줄로 깔린다. */
 private val CategoryChipSize = 30.dp
+
+/** 색 칩을 누르는 자리 — 보이는 동그라미(30dp)는 그대로 두고 40dp 로 넓힌다(v1.2.15). */
+private val CategoryChipTouch = 40.dp
 
 /**
  * 색 칩 하나 — 누르면 그 색을 고른다.
@@ -367,17 +372,7 @@ private fun CategoryColorChip(
     val ink = if (relativeLuminance(fill) > 0.5f) Color(0xFF1B1B1F) else Color.White
     Box(
         modifier = Modifier
-            .size(CategoryChipSize)
-            .background(fill, CircleShape)
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant
-                },
-                shape = CircleShape,
-            )
+            .size(CategoryChipTouch)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -385,13 +380,29 @@ private fun CategoryColorChip(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = ink,
-                modifier = Modifier.size(18.dp),
-            )
+        Box(
+            modifier = Modifier
+                .size(CategoryChipSize)
+                .background(fill, CircleShape)
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    },
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
@@ -442,7 +453,7 @@ internal fun CategoryEditDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "색 (${CategoryColor.entries.size}가지)",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tnum(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.width(8.dp))
@@ -459,7 +470,7 @@ internal fun CategoryEditDialog(
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val gap = 8.dp
                     val columns = listOf(8, 6, 4).firstOrNull { n ->
-                        CategoryChipSize * n + gap * (n - 1) <= maxWidth
+                        CategoryChipTouch * n + gap * (n - 1) <= maxWidth
                     } ?: 4
                     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                         CategoryColor.entries.chunked(columns).forEach { rowColors ->

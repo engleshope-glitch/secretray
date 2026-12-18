@@ -151,7 +151,7 @@ fun EditMemoSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (def in kinds) {
                     KindChip(
@@ -190,7 +190,7 @@ fun EditMemoSheet(
                     enabled = title.isNotBlank() || body.isNotBlank(),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(vertical = 13.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
                     Text("저장", fontWeight = FontWeight.SemiBold)
                 }

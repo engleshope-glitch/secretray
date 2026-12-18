@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memomanager.memo.core.MemoKindDef
 import com.memomanager.memo.core.MemoTrash
+import com.memomanager.memo.ui.theme.tnum
 import com.memomanager.memo.core.TrashedMemo
 import kotlinx.coroutines.launch
 
@@ -284,7 +285,7 @@ private fun TrashRow(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "삭제 ${MemoTrash.deletedLabel(entry.deletedAt)}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tnum(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

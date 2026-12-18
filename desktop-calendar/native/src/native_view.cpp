@@ -116,7 +116,7 @@ void SyncFonts() {
     g_fonts.btn = MakeFont(12, FW_NORMAL);
     g_fonts.week = MakeFont(11, FW_NORMAL);
     g_fonts.daynum = MakeFont(15, FW_SEMIBOLD);
-    g_fonts.mark = MakeFont(9, FW_NORMAL);
+    g_fonts.mark = MakeFont(10, FW_NORMAL);   // v1.0.39 — 최소 글자 10px(9 → 10)
     g_fonts.bar = MakeFont(10, FW_NORMAL);
     g_fonts.list = MakeFont(13, FW_NORMAL);
     g_fonts.small = MakeFont(11, FW_NORMAL);
@@ -317,6 +317,61 @@ void DrawTxt(dc::Canvas& cv, const std::wstring& text, const VRect& rc, dc::Colo
     cv.DrawTextC(text, rc.l, rc.t, rc.w(), rc.h(), c, font, fmt, alpha);
 }
 
+// v1.0.39 — 숫자 고정폭(tabular numerals).
+//   GDI 는 OpenType `tnum` 기능을 켤 수 없어서, 숫자 하나하나를 **이 글꼴에서 가장 넓은 숫자(0~9)의 폭**에 맞춰
+//   칸을 나누고 그 칸의 왼쪽에 그린다. 그래서 "1"과 "8"의 자리 폭이 같아 목록·머리말 숫자가 줄마다 흔들리지 않는다.
+//   자리가 모자라면(말줄임이 필요한 경우) 그냥 원래 글꼴로 그린다.
+int MeasureTnum(dc::Canvas& cv, const std::wstring& text, HFONT font) {
+    if (text.empty()) return 0;
+    int digitW = 0;
+    for (wchar_t ch = L'0'; ch <= L'9'; ++ch) {
+        digitW = std::max(digitW, cv.MeasureText(std::wstring(1, ch), font));
+    }
+    int total = 0;
+    for (wchar_t ch : text) {
+        const bool digit = ch >= L'0' && ch <= L'9';
+        total += digit ? digitW : cv.MeasureText(std::wstring(1, ch), font);
+    }
+    return total;
+}
+
+void DrawTxtTnum(dc::Canvas& cv, const std::wstring& text, const VRect& rc, dc::Color c, HFONT font,
+                 UINT fmt, int alpha, bool shadow) {
+    if (text.empty()) return;
+    int digitW = 0;
+    for (wchar_t ch = L'0'; ch <= L'9'; ++ch) {
+        digitW = std::max(digitW, cv.MeasureText(std::wstring(1, ch), font));
+    }
+    if (digitW <= 0) {
+        DrawTxt(cv, text, rc, c, font, fmt, alpha, shadow);
+        return;
+    }
+    std::vector<int> widths(text.size());
+    int total = 0;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const bool digit = text[i] >= L'0' && text[i] <= L'9';
+        widths[i] = digit ? digitW : cv.MeasureText(std::wstring(1, text[i]), font);
+        total += widths[i];
+    }
+    if (total > rc.w()) {   // 자리가 모자라면 원래 규칙(말줄임 등)에 맡긴다
+        DrawTxt(cv, text, rc, c, font, fmt, alpha, shadow);
+        return;
+    }
+    int x = rc.l;
+    if ((fmt & DT_CENTER) == DT_CENTER) {
+        x = rc.l + (rc.w() - total) / 2;
+    } else if ((fmt & DT_RIGHT) == DT_RIGHT) {
+        x = rc.r - total;
+    }
+    const UINT charFmt = DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOCLIP | DT_NOPREFIX;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const std::wstring one(1, text[i]);
+        const VRect chRc{x, rc.t, x + widths[i], rc.b};
+        DrawTxt(cv, one, chRc, c, font, charFmt, alpha, shadow);
+        x += widths[i];
+    }
+}
+
 // v1.0.19 — 박스(종일 일정 막대) 안의 글자는 **잉크 상자**를 기준으로 세로 정중앙에 그린다.
 //   DT_VCENTER 로 그리면 한글이 박스 위쪽에 붙어 보였다(실기기 피드백: `12/2 관리감독자 교육` 등).
 void DrawTxtInk(dc::Canvas& cv, const std::wstring& text, const VRect& rc, dc::Color c, HFONT font,
@@ -508,11 +563,11 @@ void DrawHeader(dc::Canvas& cv, const vc::Frame& L) {
         VRect titleRc{L.rTitle.l, L.rTitle.t, L.rTitle.r, splitY};
         // v1.0.32 — 자리가 좁으면 `12월` (Frame.titleCompact)
         const std::wstring titleText = L.titleCompact.empty() ? L.titleLabel : L.titleCompact;
-        DrawTxt(cv, titleText, titleRc, ToC(p.text), g_fonts.title,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX, 255, true);
+        DrawTxtTnum(cv, titleText, titleRc, ToC(p.text), g_fonts.title,
+                    DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX, 255, true);
         VRect subRc{L.rTitle.l, splitY - Dp(1), L.rTitle.r, L.rTitle.b};
-        DrawTxt(cv, L.monthCountLabel, subRc, ToC(p.muted), g_fonts.chipN,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 215, true);
+        DrawTxtTnum(cv, L.monthCountLabel, subRc, ToC(p.muted), g_fonts.chipN,
+                    DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 215, true);
     }
     DrawChevron(cv, L.rNext, false, ToC(p.text), 230);
 
@@ -527,8 +582,8 @@ void DrawHeader(dc::Canvas& cv, const vc::Frame& L) {
         VRect num{L.rToday.l, L.rToday.t + th * 45 / 100, L.rToday.r, L.rToday.b - th * 8 / 100};
         DrawTxt(cv, L"오늘", top, ToC(p.muted), g_fonts.chipN,
                 DT_CENTER | DT_VCENTER | DT_SINGLELINE, 235, false);
-        DrawTxt(cv, std::to_wstring(L.todayNum), num, ToC(p.text), g_fonts.btn,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE, 255, false);
+        DrawTxtTnum(cv, std::to_wstring(L.todayNum), num, ToC(p.text), g_fonts.btn,
+                    DT_CENTER | DT_VCENTER | DT_SINGLELINE, 255, false);
     }
 
     // ◐ 0% — 아이콘 (+ 글자는 자리가 있을 때)
@@ -539,8 +594,8 @@ void DrawHeader(dc::Canvas& cv, const vc::Frame& L) {
             wchar_t opBuf[16];
             swprintf(opBuf, 16, L"%d%%", g_app.st.opacity);
             VRect opText{L.rOpacity.l + Dp(18), L.rOpacity.t, L.rOpacity.r, L.rOpacity.b};
-            DrawTxt(cv, opBuf, opText, ToC(p.muted), g_fonts.small,
-                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, 235, false);
+            DrawTxtTnum(cv, opBuf, opText, ToC(p.muted), g_fonts.small,
+                        DT_LEFT | DT_VCENTER | DT_SINGLELINE, 235, false);
         }
     }
 
@@ -633,14 +688,14 @@ void DrawChips(dc::Canvas& cv, const vc::Frame& L) {
         VRect nameRc{x, c.rc.t, c.rc.r - Dp(9), c.rc.b};
         wchar_t nb[16];
         swprintf(nb, 16, L"%d건", c.count);
-        const int countW = cv.MeasureText(nb, g_fonts.chipN);
+        const int countW = MeasureTnum(cv, nb, g_fonts.chipN);
         nameRc.r = c.rc.r - Dp(9) - countW - Dp(6);
         if (nameRc.r <= nameRc.l) nameRc.r = nameRc.l + Dp(4);
         DrawTxt(cv, c.name, nameRc, nameColor, g_fonts.chip,
                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 245, false);
         VRect nRc{c.rc.r - Dp(9) - countW, c.rc.t, c.rc.r - Dp(9), c.rc.b};
-        DrawTxt(cv, nb, nRc, c.on ? nameColor : ToC(p.muted), g_fonts.chipN,
-                DT_LEFT | DT_VCENTER | DT_SINGLELINE, c.on ? 235 : 190, false);
+        DrawTxtTnum(cv, nb, nRc, c.on ? nameColor : ToC(p.muted), g_fonts.chipN,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, c.on ? 235 : 190, false);
     }
     if (L.chipsHidden > 0) {
         // `…` 는 마지막 칩과 **같은 줄**(v1.0.19 — 두 줄로 접힐 수 있다).
@@ -751,8 +806,8 @@ void DrawGrid(dc::Canvas& cv, const vc::Frame& L) {
                     c.rc.t + L.numTop + L.numSize};
         wchar_t num[8];
         swprintf(num, 8, L"%d", c.date.d);
-        DrawTxt(cv, num, numRc, numColor, g_fonts.daynum,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE, fadeA, true);
+        DrawTxtTnum(cv, num, numRc, numColor, g_fonts.daynum,
+                    DT_CENTER | DT_VCENTER | DT_SINGLELINE, fadeA, true);
 
         // 공휴일·24절기 — 날짜 숫자 오른쪽(막대와 절대 겹치지 않는다)
         if (c.inMonth && !c.mark.empty()) {
@@ -803,8 +858,8 @@ void DrawGrid(dc::Canvas& cv, const vc::Frame& L) {
             wchar_t more[16];
             swprintf(more, 16, L"+%d", c.hiddenCount);
             VRect mr{c.rc.l + Dp(4), c.moreY, c.rc.r - Dp(5), c.moreY + Dp(11)};
-            DrawTxt(cv, more, mr, ToC(p.muted), g_fonts.mark,
-                    DT_RIGHT | DT_VCENTER | DT_SINGLELINE, 190, true);
+            DrawTxtTnum(cv, more, mr, ToC(p.muted), g_fonts.mark,
+                        DT_RIGHT | DT_VCENTER | DT_SINGLELINE, 190, true);
         }
     }
 }
@@ -820,8 +875,8 @@ void DrawFooter(dc::Canvas& cv, const vc::Frame& L) {
     }
 
     VRect headRc{L.footer.l + Dp(2), L.footerTitle.t, L.addBtn.l - Dp(8), L.footerTitle.b};
-    DrawTxt(cv, L.headline, headRc, ToC(p.text), g_fonts.list,
-            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 255, true);
+    DrawTxtTnum(cv, L.headline, headRc, ToC(p.text), g_fonts.list,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 255, true);
 
     // ＋ 일정 — 기둥이 좁으면 `+` 만(글자가 뭉개지지 않게)
     cv.FillRoundRectC(L.addBtn.l, L.addBtn.t, L.addBtn.w(), L.addBtn.h(),
@@ -857,8 +912,8 @@ void DrawFooter(dc::Canvas& cv, const vc::Frame& L) {
                               ToC(p.accent), 235);
         }
         VRect timeRc{r.dot.r + Dp(5), r.rc.t, r.rc.l + L.timeW, r.rc.b};
-        DrawTxt(cv, r.time, timeRc, ToC(p.muted), g_fonts.small,
-                DT_LEFT | DT_VCENTER | DT_SINGLELINE, r.done ? 130 : 220, true);
+        DrawTxtTnum(cv, r.time, timeRc, ToC(p.muted), g_fonts.small,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, r.done ? 130 : 220, true);
 
         // 분류 표시(시간 일정은 세로 막대, 종일은 점)
         if (r.timed) {
@@ -935,8 +990,8 @@ void DrawTodoPanel(dc::Canvas& cv, const vc::Frame& L) {
         const int titleW = cv.MeasureText(L.todoTitle, g_fonts.list);
         VRect cnt{L.panelTitle.l + titleW + Dp(6), L.panelTitle.t, L.panelTitle.r,
                   L.panelTitle.b};
-        DrawTxt(cv, L.todoCount, cnt, ToC(p.muted), g_fonts.chipN,
-                DT_LEFT | DT_VCENTER | DT_SINGLELINE, 230, true);
+        DrawTxtTnum(cv, L.todoCount, cnt, ToC(p.muted), g_fonts.chipN,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, 230, true);
     }
     cv.FillRoundRectC(L.panelAdd.l, L.panelAdd.t, L.panelAdd.w(), L.panelAdd.h(),
                       std::min(Dp(9), L.panelAdd.h() / 2), ToC(p.addBtn), 250);
@@ -990,14 +1045,14 @@ void DrawTodoPanel(dc::Canvas& cv, const vc::Frame& L) {
         }
         wchar_t nb[16];
         swprintf(nb, 16, L"%d", c.count);
-        const int countW = cv.MeasureText(nb, g_fonts.chipN);
+        const int countW = MeasureTnum(cv, nb, g_fonts.chipN);
         VRect nameRc{x, c.rc.t, c.rc.r - Dp(8) - countW - Dp(4), c.rc.b};
         if (nameRc.r <= nameRc.l) nameRc.r = nameRc.l + Dp(4);
         DrawTxt(cv, c.name, nameRc, nameColor, g_fonts.chipN,
                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 240, false);
         VRect nRc{c.rc.r - Dp(8) - countW, c.rc.t, c.rc.r - Dp(8), c.rc.b};
-        DrawTxt(cv, nb, nRc, c.on ? nameColor : ToC(p.muted), g_fonts.chipN,
-                DT_LEFT | DT_VCENTER | DT_SINGLELINE, c.on ? 230 : 185, false);
+        DrawTxtTnum(cv, nb, nRc, c.on ? nameColor : ToC(p.muted), g_fonts.chipN,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, c.on ? 230 : 185, false);
     }
     if (L.todoChipsHidden > 0) {
         // `…` 도 ＋ 단추를 침범하지 않는다(첫 줄이면 단추 왼쪽까지만) — v1.0.22.

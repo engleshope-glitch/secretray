@@ -69,6 +69,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -102,6 +104,7 @@ import com.todomanager.todo.core.TodoSort
 import com.todomanager.todo.core.Todos
 import com.todomanager.todo.data.SyncState
 import com.todomanager.todo.data.SyncStatus
+import com.todomanager.todo.ui.theme.tnum
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -433,6 +436,7 @@ private fun TodoScreen(
                                     onToggle = { toggleDone(todo) },
                                     onEdit = { editingId = todo.id },
                                     onTogglePin = { viewModel.togglePin(todo.id) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -451,6 +455,7 @@ private fun TodoScreen(
                                     onToggle = { toggleDone(todo) },
                                     onEdit = { editingId = todo.id },
                                     onTogglePin = { viewModel.togglePin(todo.id) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -468,6 +473,7 @@ private fun TodoScreen(
                                     onToggle = { toggleDone(todo) },
                                     onEdit = { editingId = todo.id },
                                     onTogglePin = { viewModel.togglePin(todo.id) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -489,6 +495,7 @@ private fun TodoScreen(
                                     onToggle = { toggleDone(todo) },
                                     onEdit = { editingId = todo.id },
                                     onTogglePin = { viewModel.togglePin(todo.id) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -637,7 +644,7 @@ private fun Header(
                     counts.all == 0 && counts.done == 0 -> "오늘 할 일을 한 줄씩"
                     else -> "남은 ${counts.all} · 완료 ${counts.done}"
                 },
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.tnum(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -660,7 +667,7 @@ private fun Header(
                     Spacer(Modifier.width(2.dp))
                     Text(
                         text = "$trashCount",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tnum(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -920,6 +927,7 @@ private fun SearchResults(
                         onToggle = { onToggle(hit.todo) },
                         onEdit = { onEdit(hit.todo) },
                         onTogglePin = { onTogglePin(hit.todo) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -950,7 +958,7 @@ private fun CategoryTabs(
     LazyRow(
         modifier = Modifier.weight(1f),
         contentPadding = PaddingValues(start = 22.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "tab_all") {
             CategoryTabPill(
@@ -1000,7 +1008,7 @@ private fun SortPill(sort: TodoSort, onToggle: () -> Unit) {
             },
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, end = 11.dp, top = 7.dp, bottom = 7.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1037,7 +1045,7 @@ private fun CategoryTabPill(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(start = 13.dp, end = 11.dp, top = 7.dp, bottom = 7.dp),
+            modifier = Modifier.padding(start = 14.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1050,7 +1058,7 @@ private fun CategoryTabPill(
             Spacer(Modifier.width(5.dp))
             Text(
                 text = count.toString(),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.tnum(),
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 color = if (selected) accent else MaterialTheme.colorScheme.outline,
             )
@@ -1067,7 +1075,7 @@ private fun ManageTabPill(onClick: () -> Unit) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(start = 11.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1140,7 +1148,7 @@ private fun QuickAdd(
             ) {
                 LazyRow(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(categories, key = { "add_${it.id}" }) { category ->
                         CategoryChip(
@@ -1153,12 +1161,12 @@ private fun QuickAdd(
                         PinFilterChip(pinned) { onPinnedChange(!pinned) }
                     }
                 }
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = onSubmit,
                     enabled = text.isNotBlank(),
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -1172,8 +1180,8 @@ private fun QuickAdd(
             Spacer(Modifier.height(8.dp))
             /* v1.0.16 — 세 칩이 **같은 높이(34dp)** 이고 세로 가운데를 맞춘다(체크박스도 16dp 로 작아졌다). */
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PeriodCheckChip(
                     label = "시작일",
@@ -1271,7 +1279,7 @@ private fun PeriodCheckChip(
                     Spacer(Modifier.width(5.dp))
                     Text(
                         text = DueFormat.short(chosen),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tnum(),
                         fontWeight = FontWeight.SemiBold,
                         color = if (chosen == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
@@ -1302,10 +1310,10 @@ private fun CategorySectionHeader(category: TodoCategory, remaining: Int, done: 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.width(7.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "남은 $remaining",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.tnum(),
                 fontWeight = FontWeight.SemiBold,
                 color = accent,
             )
@@ -1313,7 +1321,7 @@ private fun CategorySectionHeader(category: TodoCategory, remaining: Int, done: 
             if (done > 0) {
                 Text(
                     text = "완료 $done",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tnum(),
                     color = MaterialTheme.colorScheme.outline,
                 )
             }
@@ -1349,7 +1357,7 @@ private fun DoneHeader(count: Int, expanded: Boolean, onToggle: () -> Unit) {
     ) {
         Text(
             text = "완료 $count",
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.tnum(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(6.dp))
@@ -1376,8 +1384,10 @@ private fun TodoRow(
     onEdit: () -> Unit,
     onTogglePin: () -> Unit,
     hint: String? = null,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxWidth()) {
+    val haptic = LocalHapticFeedback.current
+    Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1387,8 +1397,12 @@ private fun TodoRow(
         ) {
             Checkbox(
                 checked = todo.done,
-                onCheckedChange = { onToggle() },
-                modifier = Modifier.size(40.dp),
+                // v1.0.20 — 터치 영역 48dp(보이는 네모는 그대로) + 완료 순간 가벼운 진동.
+                onCheckedChange = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onToggle()
+                },
+                modifier = Modifier.size(48.dp),
                 colors = CheckboxDefaults.colors(
                     checkedColor = MaterialTheme.colorScheme.primary,
                     uncheckedColor = MaterialTheme.colorScheme.outline,
@@ -1440,7 +1454,7 @@ private fun TodoRow(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = Todos.shortStamp(todo.createdAt),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tnum(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (hint != null) {
@@ -1462,7 +1476,8 @@ private fun TodoRow(
                     }
                 }
             }
-            IconButton(onClick = onTogglePin, modifier = Modifier.size(38.dp)) {
+            // v1.0.20 — 누르는 자리 48dp(아이콘 16dp 는 그대로).
+            IconButton(onClick = onTogglePin, modifier = Modifier.size(48.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_pin),
                     contentDescription = if (todo.pinned) "고정 해제" else "위에 고정",
@@ -1476,8 +1491,9 @@ private fun TodoRow(
             }
         }
         if (showDivider) {
+            // 체크박스(48dp) 오른쪽 글자 시작선(10 + 48 + 4 = 62dp)에 구분선을 맞춘다.
             HorizontalDivider(
-                modifier = Modifier.padding(start = 54.dp),
+                modifier = Modifier.padding(start = 62.dp),
                 thickness = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
@@ -1523,7 +1539,7 @@ private fun PeriodBadge(todo: Todo, nowMillis: Long) {
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.tnum(),
                 fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
                 color = color,
             )
@@ -1570,7 +1586,7 @@ private fun DueBadge(due: TodoDue, nowMillis: Long, done: Boolean, repeats: Bool
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.tnum(),
                 fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
                 color = color,
             )

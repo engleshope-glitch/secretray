@@ -2,7 +2,6 @@ package com.todomanager.todo.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -14,10 +13,11 @@ import androidx.compose.ui.graphics.Color
  * - tertiary: 초록(개인 배지)
  */
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF3D5AFE),
+    // 2026-12-18 디자인 1차 — 웹 일정수첩과 같은 인디고(#4F46E5)로 통일(보고서 ⑨).
+    primary = Color(0xFF4F46E5),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE4E9FF),
-    onPrimaryContainer = Color(0xFF0B1C63),
+    primaryContainer = Color(0xFFE0E7FF),
+    onPrimaryContainer = Color(0xFF1E1B4B),
     secondary = Color(0xFF5A5F72),
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFEDEFF5),
@@ -40,10 +40,10 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9DB1FF),
-    onPrimary = Color(0xFF0B1C63),
-    primaryContainer = Color(0xFF24357D),
-    onPrimaryContainer = Color(0xFFDDE3FF),
+    primary = Color(0xFFA5B4FC),
+    onPrimary = Color(0xFF1E1B4B),
+    primaryContainer = Color(0xFF3730A3),
+    onPrimaryContainer = Color(0xFFE0E7FF),
     secondary = Color(0xFFC3C7D6),
     onSecondary = Color(0xFF2A2E3A),
     secondaryContainer = Color(0xFF2C2F3A),
@@ -72,7 +72,8 @@ fun TodoTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = Typography(),
+        typography = AppTypography,
+        shapes = AppShapes,
         content = content,
     )
 }

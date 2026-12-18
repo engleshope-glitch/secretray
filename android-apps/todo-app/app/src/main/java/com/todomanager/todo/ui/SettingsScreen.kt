@@ -302,7 +302,7 @@ fun SettingsScreen(
                             onClick = onSyncNow,
                             enabled = !sync.busy,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                         ) {
                             if (sync.busy) {
                                 CircularProgressIndicator(
@@ -317,7 +317,7 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = onSignOut,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
                             Text("로그아웃")
                         }
@@ -350,7 +350,7 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = onOpenTrash,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text(if (trashCount == 0) "보관함 열기" else "보관함 열기 · ${trashCount}개")
                 }
@@ -365,7 +365,7 @@ fun SettingsScreen(
                         onClick = { exportLauncher.launch("todo-backup-${TodoBackup.fileStamp()}.json") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 11.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
                     ) {
                         Text("내보내기", fontWeight = FontWeight.SemiBold)
                     }
@@ -375,7 +375,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 11.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
                     ) {
                         Text("가져오기")
                     }
@@ -410,7 +410,7 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = { openNotificationSettings(context) },
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text("알림 설정 열기")
                 }
@@ -478,7 +478,7 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = onRefreshWidget,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text("위젯 새로고침")
                 }
@@ -621,7 +621,7 @@ private fun WidgetStylePreview(style: WidgetStyle.Style) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(28.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PreviewTab("전체", selected = true, accent = colors.accent, sizes = sizes)
                 PreviewTab("💼 업무", selected = false, accent = colors.work, sizes = sizes)

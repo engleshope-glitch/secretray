@@ -65,7 +65,7 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.38"
+#define DC_APP_VERSION L"1.0.39"
 #define DC_APP_NAME L"바탕화면 달력"
 #define DC_CONFIG_VERSION 129
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -80,6 +81,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -100,6 +102,7 @@ import com.memomanager.memo.core.Memos
 import com.memomanager.memo.core.SearchHit
 import com.memomanager.memo.data.SyncState
 import com.memomanager.memo.data.SyncStatus
+import com.memomanager.memo.ui.theme.tnum
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -350,6 +353,7 @@ private fun MemoScreen(
                                     onEdit = { editingId = memo.id },
                                     onTogglePin = { viewModel.togglePin(memo.id) },
                                     onDelete = { deleteMemo(memo) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -363,6 +367,7 @@ private fun MemoScreen(
                                     onEdit = { editingId = memo.id },
                                     onTogglePin = { viewModel.togglePin(memo.id) },
                                     onDelete = { deleteMemo(memo) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -423,11 +428,14 @@ private fun Header(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = if (counts.all == 0) "제목과 내용을 나눠 적어 두세요" else "메모 ${counts.all}개 · 📌 ${counts.pinned}",
-                style = MaterialTheme.typography.bodySmall,
+                // v1.1.2 — 부제의 📌 이모지를 걷어내 기준선을 맞추고 숫자는 고정폭으로 적는다.
+                text = if (counts.all == 0) "제목과 내용을 나눠 적어 두세요" else "메모 ${counts.all}개 · 고정 ${counts.pinned}",
+                style = MaterialTheme.typography.bodySmall.tnum(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // 헤더 아이콘 순서 통일(2026-12-18) — [동기화점] [보관함] [설정].
+        SyncDot(sync)
         // 🗑 보관함 진입 — 지운 메모는 여기 모여 있고, 오른쪽 숫자는 그 개수.
         IconButton(
             onClick = onOpenTrash,
@@ -446,13 +454,12 @@ private fun Header(
                     Spacer(Modifier.width(2.dp))
                     Text(
                         text = "$trashCount",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tnum(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
-        SyncDot(sync)
         IconButton(onClick = onOpenSettings) {
             Icon(
                 imageVector = Icons.Default.Settings,
@@ -672,7 +679,7 @@ private fun SearchResultRow(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = Memos.shortStamp(hit.memo.createdAt),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tnum(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (hit.memo.pinned) {
@@ -733,8 +740,8 @@ private fun FilterRow(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 22.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KindPill(
@@ -773,7 +780,7 @@ private fun KindPill(label: String, count: Int, selected: Boolean, onClick: () -
         label = {
             Text(
                 text = "$label $count",
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.tnum(),
                 fontWeight = FontWeight.SemiBold,
             )
         },
@@ -810,7 +817,7 @@ private fun QuickAdd(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 6.dp),
+            .padding(horizontal = 22.dp, vertical = 8.dp),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -832,7 +839,7 @@ private fun QuickAdd(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 shape = RoundedCornerShape(14.dp),
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = body,
                 onValueChange = onBodyChange,
@@ -861,7 +868,7 @@ private fun QuickAdd(
                     modifier = Modifier
                         .weight(1f)
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     for (def in kinds) {
                         KindChip(
@@ -875,15 +882,15 @@ private fun QuickAdd(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "$used/${Memos.MAX_TEXT}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tnum(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = onSubmit,
                     enabled = title.isNotBlank() || body.isNotBlank(),
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -939,26 +946,43 @@ private fun MemoRow(
     onEdit: () -> Unit,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onEdit)
-                .padding(start = 22.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
+                .padding(start = 22.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    text = memo.displayTitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // v1.1.2 — `[분류 배지][제목][날짜 우측 고정폭]` 3열 정렬.
+                //   날짜는 오른쪽 끝에 최소 44dp 열로 맞추고 고정폭 숫자(tnum)로 적어 줄마다 자리가 같다.
+                Row(verticalAlignment = Alignment.Top) {
+                    KindBadge(kind = kind, kindId = memo.kind)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = memo.displayTitle,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = Memos.shortStamp(memo.createdAt),
+                        style = MaterialTheme.typography.labelSmall.tnum(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        modifier = Modifier.widthIn(min = 44.dp),
+                    )
+                }
                 if (memo.summary.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = memo.summary,
                         style = MaterialTheme.typography.bodyMedium,
@@ -967,27 +991,9 @@ private fun MemoRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    KindBadge(kind = kind, kindId = memo.kind)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = Memos.shortStamp(memo.createdAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (memo.pinned) {
-                        Spacer(Modifier.width(6.dp))
-                        Icon(
-                            painter = painterResource(R.drawable.ic_pin),
-                            contentDescription = "고정됨",
-                            modifier = Modifier.size(10.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
             }
-            IconButton(onClick = onTogglePin, modifier = Modifier.size(38.dp)) {
+            // v1.1.2 — 핀·삭제 버튼 누르는 자리 38dp → 48dp(아이콘 16dp 는 그대로).
+            IconButton(onClick = onTogglePin, modifier = Modifier.size(48.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_pin),
                     contentDescription = if (memo.pinned) "고정 해제" else "위에 고정",
@@ -999,7 +1005,7 @@ private fun MemoRow(
                     },
                 )
             }
-            IconButton(onClick = onDelete, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "메모 삭제",

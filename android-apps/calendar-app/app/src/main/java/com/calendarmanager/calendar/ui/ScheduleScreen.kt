@@ -65,12 +65,13 @@ import com.calendarmanager.calendar.ui.theme.KindColors
 import com.calendarmanager.calendar.ui.theme.categoryColors
 import com.calendarmanager.calendar.ui.theme.darkKindColors
 import com.calendarmanager.calendar.ui.theme.lightKindColors
+import com.calendarmanager.calendar.ui.theme.tnum
 
 /**
  * 분류 탭 줄 — v1.2.7 에서 v1.2.6 의 1.2배를 걷어 내고 v1.2.4·v1.2.5 크기(칩 높이 32dp · 글자 14sp · 칩 사이 6dp)로 되돌렸다.
  * 줄 위아래 여백은 위·아래 같은 값([TAB_ROW_PADDING])을 주어, 탭이 아래 요일 줄·목록에 붙어 보이지 않게 한다.
  */
-private val TAB_CHIP_HEIGHT = 32.dp
+private val TAB_CHIP_HEIGHT = 40.dp   // v1.2.15 — 32 → 40dp (터치 타깃)
 private const val TAB_TEXT_SP = 14f
 private val TAB_GAP = 6.dp
 
@@ -186,6 +187,7 @@ fun ScheduleScreen(
                             onLongPress = { viewModel.beginSelection(event.id) },
                             onToggleDone = { viewModel.toggleDone(event.id) },
                             onToggleSelect = { viewModel.toggleSelection(event.id) },
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
@@ -208,6 +210,7 @@ fun ScheduleScreen(
                                 onLongPress = { viewModel.beginSelection(event.id) },
                                 onToggleDone = { viewModel.toggleDone(event.id) },
                                 onToggleSelect = { viewModel.toggleSelection(event.id) },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
@@ -238,6 +241,7 @@ fun ScheduleScreen(
                                     onLongPress = { viewModel.beginSelection(event.id) },
                                     onToggleDone = { viewModel.toggleDone(event.id) },
                                     onToggleSelect = { viewModel.toggleSelection(event.id) },
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }
@@ -293,7 +297,7 @@ private fun Header(
                         if (detail.isEmpty()) "전체 ${counts.all}" else "전체 ${counts.all} · $detail"
                     }
                 },
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.tnum(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -482,7 +486,7 @@ private fun SelectionBar(
 private fun SectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.tnum(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
@@ -500,14 +504,14 @@ private fun DateHeader(date: String, today: String, count: Int, past: Boolean = 
     ) {
         Text(
             text = Dates.formatShortDay(date),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.tnum(),
             fontWeight = FontWeight.SemiBold,
             color = if (past) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = if (past) "지남" else Dates.ddayLabel(date, today),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.tnum(),
             color = MaterialTheme.colorScheme.outline,
         )
     }
@@ -526,7 +530,7 @@ private fun PastHeader(count: Int, expanded: Boolean, onToggle: () -> Unit) {
         ) {
             Text(
                 text = "지난 일정 $count",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.tnum(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(6.dp))
@@ -559,6 +563,7 @@ private fun ScheduleRow(
     onLongPress: () -> Unit,
     onToggleDone: () -> Unit,
     onToggleSelect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val (fg, bg) = categoryColors(category, kinds)
     // 완료한 일정은 글자·분류 배지를 살짝 흐리게(제목은 취소선) — v1.1.8.
@@ -566,7 +571,7 @@ private fun ScheduleRow(
     val fadedFg = fg.copy(alpha = dim)
     val fadedText = MaterialTheme.colorScheme.onSurface.copy(alpha = dim)
     val fadedSub = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dim)
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -579,14 +584,14 @@ private fun ScheduleRow(
                 Checkbox(
                     checked = selected,
                     onCheckedChange = { onToggleSelect() },
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(48.dp),
                     colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary),
                 )
             } else {
                 Checkbox(
                     checked = event.done,
                     onCheckedChange = { onToggleDone() },
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(48.dp),
                     colors = CheckboxDefaults.colors(
                         checkedColor = MaterialTheme.colorScheme.tertiary,
                         checkmarkColor = MaterialTheme.colorScheme.onTertiary,
@@ -627,20 +632,20 @@ private fun ScheduleRow(
                 ) {
                     Text(
                         text = whenLabel(event, today),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tnum(),
                         color = fadedSub,
                     )
                     if (event.isTimed) {
                         Text(
                             text = " · ${Dates.formatTime(event.time)}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.tnum(),
                             color = fadedSub,
                         )
                     }
                     if (event.isMultiDay) {
                         Text(
                             text = " · ${Dates.formatShortDay(event.date)}~${Dates.formatShortDay(event.endKey)}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.tnum(),
                             color = fadedSub,
                         )
                     }
@@ -673,8 +678,9 @@ private fun ScheduleRow(
             }
         }
         if (showDivider) {
+            // 체크박스(48dp) 오른쪽 글자 시작선(10 + 48 + 2 = 60dp)에 구분선을 맞춘다.
             HorizontalDivider(
-                modifier = Modifier.padding(start = 54.dp),
+                modifier = Modifier.padding(start = 60.dp),
                 thickness = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
             )

@@ -57,6 +57,7 @@ import com.calendarmanager.calendar.ui.theme.KindColors
 import com.calendarmanager.calendar.ui.theme.categoryColors
 import com.calendarmanager.calendar.ui.theme.darkKindColors
 import com.calendarmanager.calendar.ui.theme.lightKindColors
+import com.calendarmanager.calendar.ui.theme.tnum
 
 /** 검색칸 높이 — 검색어 입력 전후 같은 값으로 **고정**한다(Material 기본 TextField 높이 56dp). */
 private val SEARCH_BAR_HEIGHT = 56.dp
@@ -285,7 +286,7 @@ private fun ResultRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onTap)
-                .padding(start = 14.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -298,7 +299,7 @@ private fun ResultRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = metaLine(event, today),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tnum(),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

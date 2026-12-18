@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.todomanager.todo.core.DueFormat
 import com.todomanager.todo.core.TodoCalendar
+import com.todomanager.todo.ui.theme.tnum
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -101,7 +103,7 @@ fun TodoDateDialog(
                 )
 
                 Spacer(Modifier.height(12.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickDay("오늘", today, picked, ::choose)
                     QuickDay("내일", today.plusDays(1), picked, ::choose)
                     QuickDay("모레", today.plusDays(2), picked, ::choose)
@@ -110,7 +112,7 @@ fun TodoDateDialog(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = DueFormat.full(picked),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.tnum(),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -119,7 +121,7 @@ fun TodoDateDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "${month.year}년 ${month.monthValue}월",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.tnum(),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -194,7 +196,8 @@ private fun QuickDay(label: String, date: LocalDate, picked: LocalDate, onPick: 
 /** 앞뒤 달로 넘기는 작은 단추 — Material 아이콘 대신 글자라 어느 화면 크기에서도 잘리지 않는다. */
 @Composable
 private fun MonthStep(glyph: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(32.dp)) {
+    // v1.0.20 — 누르는 자리 32dp → 48dp(글자 크기는 그대로).
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Text(
             text = glyph,
             fontSize = 20.sp,
@@ -215,8 +218,9 @@ private fun DayCell(
     onPick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // v1.0.20 — 보이는 동그라미 34dp 는 그대로 두고 누르는 자리만 44dp 로 넓힌다.
     Box(
-        modifier = modifier.height(38.dp),
+        modifier = modifier.height(44.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (date == null) return@Box
@@ -232,28 +236,35 @@ private fun DayCell(
         }
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .background(
-                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    shape = CircleShape,
-                )
-                .then(
-                    if (isToday && !selected) {
-                        Modifier.border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                    } else {
-                        Modifier
-                    },
-                )
+                .size(44.dp)
+                .clip(CircleShape)
                 .clickable(onClick = { onPick(date) }),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "${date.dayOfMonth}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (selected || isToday) FontWeight.SemiBold else FontWeight.Normal,
-                color = textColor,
-                textAlign = TextAlign.Center,
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(
+                        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        shape = CircleShape,
+                    )
+                    .then(
+                        if (isToday && !selected) {
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "${date.dayOfMonth}",
+                    style = MaterialTheme.typography.bodyMedium.tnum(),
+                    fontWeight = if (selected || isToday) FontWeight.SemiBold else FontWeight.Normal,
+                    color = textColor,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

@@ -333,7 +333,7 @@ fun SettingsScreen(
                             onClick = onSyncNow,
                             enabled = !sync.busy,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                         ) {
                             if (sync.busy) {
                                 CircularProgressIndicator(
@@ -348,7 +348,7 @@ fun SettingsScreen(
                         OutlinedButton(
                             onClick = onSignOut,
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
                             Text("로그아웃")
                         }
@@ -383,7 +383,7 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = onOpenTrash,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text(if (trashCount == 0) "보관함 열기" else "보관함 열기 · ${trashCount}개")
                 }
@@ -399,7 +399,7 @@ fun SettingsScreen(
                         onClick = { exportJsonLauncher.launch("memo-backup-${MemoBackup.fileStamp()}.json") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 11.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
                     ) {
                         Text("JSON 내보내기", fontWeight = FontWeight.SemiBold)
                     }
@@ -411,7 +411,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(vertical = 11.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
                     ) {
                         Text("가져오기")
                     }
@@ -421,7 +421,7 @@ fun SettingsScreen(
                     onClick = { exportMarkdownLauncher.launch("memo-backup-${MemoBackup.fileStamp()}.md") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(vertical = 11.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
                     Text("텍스트(Markdown)로 내보내기")
                 }
@@ -447,7 +447,7 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = onRefreshWidget,
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text("위젯 새로고침")
                 }
