@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>부자재 재고 · v1.0.0</title>
+<title>부자재 재고 · v1.0.1</title>
 <meta name="theme-color" content="#d97706">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <script>
-/* ===== PWA · 홈 화면에 추가 (v1.0.0)
+/* ===== PWA · 홈 화면에 추가 (v1.0.1)
    beforeinstallprompt는 페이지 로드 직후 한 번만 발생하므로
    다른 스크립트보다 먼저, <head> 맨 앞에서 리스너를 등록한다. */
 (function () {
@@ -201,7 +201,7 @@
 })();
 </script>
 <style>
-/* 부자재 재고관리 v1.0.0 — 앰버(#D97706) 포인트 · 16px 좌우 기준선 · 4/8/12/16/20px 스케일 */
+/* 부자재 재고관리 v1.0.1 — 앰버(#D97706) 포인트 · 16px 좌우 기준선 · 4/8/12/16/20px 스케일 */
 :root{
   --bg:#f4f1ec; --bg2:#ece7df; --card:#ffffff; --card2:#faf8f5;
   --text:#1a1c20; --text2:#4b5158; --muted:#8b9098; --line:#e7e1d8; --line2:#f0ece5;
@@ -261,11 +261,21 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   margin:0 -16px; padding:0 16px; border-bottom:1px solid transparent;
 }
 .topbar.stuck{border-bottom-color:var(--line)}
-.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.brand>div{min-width:0}
 .logo{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:15px;flex:none;line-height:1}
-.brand h1{font-size:16.5px;margin:0;letter-spacing:-.3px;white-space:nowrap}
-.brand .sub{margin:0;font-size:11px;color:var(--muted);white-space:nowrap}
-.top-actions{display:flex;align-items:center;gap:8px}
+.brand h1{font-size:16.5px;margin:0;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .sub{margin:0;font-size:11px;color:var(--muted);line-height:1.25;white-space:normal;word-break:keep-all}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+@media(max-width:400px){.top-actions{gap:6px}.top-actions .icon-btn{min-width:36px;padding:0 8px}}
+
+/* ============ home screen install banner ============ */
+.pwa-bar{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:8px 8px 8px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 26%, transparent);font-size:12px;line-height:1.45;color:var(--text);word-break:keep-all}
+.pwa-bar[hidden]{display:none}
+.pwa-bar .pb-ico{font-size:15px;line-height:1;flex:none}
+.pwa-bar .pb-t{flex:1;min-width:0}
+.pwa-bar .pb-x{flex:none;border:0;background:transparent;color:var(--muted);font-size:14px;line-height:1;padding:8px 4px;cursor:pointer}
+.pwa-bar .btn.sm{height:34px;padding:0 12px;flex:none}
 .icon-btn{
   height:40px;min-width:40px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;
   background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--text2);
@@ -366,9 +376,9 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .card:active{transform:scale(.995)}
 .card .body{flex:1;min-width:0}
 .card .l1{display:flex;align-items:center;row-gap:8px;column-gap:6px;flex-wrap:wrap}
-.card .name{font-weight:700;font-size:14.5px;letter-spacing:-.2px}
-.card .meta{font-size:12px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .note{font-size:11.5px;color:var(--warn);margin-top:4px;background:var(--warn-soft);display:inline-block;padding:1px 8px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .name{font-weight:700;font-size:14.5px;letter-spacing:-.2px;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.card .meta{font-size:12px;color:var(--muted);margin-top:3px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.card .note{font-size:11.5px;color:var(--warn);margin-top:4px;background:var(--warn-soft);display:inline-block;padding:1px 8px;border-radius:6px;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .card .stock{margin-left:auto;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
 .card .stock small{font-size:11.5px;font-weight:700;color:var(--text2);margin-left:2px}
 .card .stock.low{color:var(--warn)}
@@ -393,8 +403,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .card .tx-qty.out{color:var(--accent-text)}
 .card .tx-qty.adjust{color:var(--text2)}
 .card .tx-qty small{font-size:11px;font-weight:700;color:var(--text2);margin-left:2px}
-.card .tx-meta{font-size:12px;color:var(--text2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .tx-note{font-size:11.5px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .tx-meta{font-size:12px;color:var(--text2);margin-top:3px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.card .tx-note{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 
 /* empty */
 .empty{text-align:center;padding:52px 16px;color:var(--muted)}
@@ -470,6 +480,27 @@ table.tbl .row-acts .qbtn{height:30px;padding:0 8px;font-size:11.5px;border-radi
 .field textarea{height:auto;min-height:60px}
 .field{margin-bottom:12px}
 .field .hint{margin-top:4px}
+.sr-only{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;margin:-1px !important;overflow:hidden !important;clip:rect(0,0,0,0) !important;white-space:nowrap !important;border:0 !important;opacity:0 !important;pointer-events:none}
+
+/* item picker (transaction form) — 긴 품목명이 잘리지 않고 줄바꿈되어 보인다 */
+.item-picker{position:relative}
+.item-pick-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:left;color:var(--text);font-size:14px}
+.item-pick-btn:active{border-color:var(--accent)}
+.item-pick-btn .ipb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item-pick-btn .ipb-name{font-weight:700;font-size:14px;line-height:1.4;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.item-pick-btn .ipb-spec{font-size:12px;color:var(--text2);line-height:1.4;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.item-pick-btn .ipb-spec[hidden]{display:none}
+.item-pick-btn .ipb-stock{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:normal;word-break:keep-all}
+.item-pick-btn .ipb-arrow{flex:none;color:var(--muted);font-size:12px}
+.item-pick-panel{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:8px}
+.item-pick-panel .search-wrap input{height:40px;background:var(--card)}
+.item-pick-list{margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto;overscroll-behavior:contain}
+.ip-item{display:flex;align-items:flex-start;gap:8px;width:100%;padding:9px 10px;border-radius:9px;border:1px solid transparent;background:var(--card);text-align:left}
+.ip-item[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.ip-item .ipi-body{flex:1;min-width:0}
+.ip-item .ipi-name{display:block;font-size:13.5px;font-weight:700;line-height:1.4;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.ip-item .ipi-meta{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.4;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.ip-item .ipi-stock{flex:none;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .form-actions{display:flex;gap:8px;margin-top:16px}
 .form-actions .btn{flex:1}
 .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.45}
@@ -519,7 +550,7 @@ table.tbl .row-acts .qbtn{height:30px;padding:0 8px;font-size:11.5px;border-radi
 .mini-item .mi-body{flex:1;min-width:0}
 .mini-item .mi-t{font-size:12.5px;font-weight:600;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .mini-item .mi-t time{font-size:11px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
-.mini-item .mi-m{font-size:11.5px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-item .mi-m{font-size:11.5px;color:var(--muted);margin-top:1px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .mini-item .mi-q{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mini-item .mi-q.in{color:var(--ok)}
 .mini-item .mi-q.out{color:var(--accent-text)}
@@ -573,15 +604,18 @@ body.modal-open{overflow:hidden}
       <div class="logo" aria-hidden="true">🔩</div>
       <div>
         <h1>부자재 재고</h1>
-        <p class="sub">부자재 입출고·재고 현황 · <span id="verLabel">v1.0.0</span></p>
+        <p class="sub">부자재 입출고·재고 현황 · <span id="verLabel">v1.0.1</span></p>
       </div>
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="btnSync" title="동기화 상태"><span class="dot"></span><span class="sync-label" id="syncLabel">로컬</span></button>
       <button class="icon-btn" id="btnTheme" title="테마 바꾸기" aria-label="테마 바꾸기">◐</button>
+      <button class="icon-btn" id="btnPwa" title="홈 화면에 추가" aria-label="홈 화면에 추가" data-testid="btn-pwa">📲</button>
       <button class="icon-btn" id="btnMenu" title="메뉴" aria-label="메뉴">☰</button>
     </div>
   </header>
+
+  <div class="pwa-bar" id="pwaBar" data-testid="pwa-bar" hidden></div>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="화면 전환">
     <button class="tab on" data-act="tab" data-tab="stock" role="tab" aria-selected="true" id="tabStock">재고 현황 <span class="tabn" id="tabStockN">0</span></button>
@@ -634,14 +668,14 @@ body.modal-open{overflow:hidden}
 <input type="file" id="jsonInput" accept=".json,application/json" hidden>
 <script>
 /* ============================================================
-   부자재 재고관리 v1.0.0
+   부자재 재고관리 v1.0.1
    파트 1 — 상수 · 공통 함수 · 데이터 모델 · 재고 현황 화면
    ============================================================ */
 (function () {
   'use strict';
 
   var APP_ID = 'sub-material-inventory';
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.0.1';
   var SCHEMA_VERSION = 1;
   var LS_KEY = 'sub-material-inventory.db.v1';
   var LS_UI = 'sub-material-inventory.ui.v1';
@@ -1203,7 +1237,7 @@ body.modal-open{overflow:hidden}
 })();
 
 /* ============================================================
-   부자재 재고관리 v1.0.0
+   부자재 재고관리 v1.0.1
    파트 2 — 모달 · 품목 등록/상세 · 입출고 · 기록 화면 · 메뉴 · CSV/백업
    ============================================================ */
 (function () {
@@ -1448,8 +1482,19 @@ body.modal-open{overflow:hidden}
       (editing ? '<input type="hidden" name="editId" value="' + esc(editing.id) + '">' : '') +
       (opts.returnDetail ? '<input type="hidden" name="returnDetail" value="1">' : '') +
       '<div class="field"><label>구분 <span class="req">*</span></label><div class="type-seg" id="txTypeSeg">' + typePressHTML(type) + '</div></div>' +
-      '<div class="field"><label for="txItem">품목 <span class="req">*</span></label>' +
-      '<select id="txItem" name="itemId" data-testid="tx-item" required>' + options + '</select>' +
+      '<div class="field"><label for="txItemBtn">품목 <span class="req">*</span></label>' +
+      '<div class="item-picker">' +
+      '<select id="txItem" name="itemId" data-testid="tx-item" required class="sr-only" tabindex="-1" aria-hidden="true">' + options + '</select>' +
+      '<button type="button" class="item-pick-btn" id="txItemBtn" data-testid="tx-item-picker" aria-haspopup="listbox" aria-expanded="false" aria-controls="txItemPanel">' +
+      '<span class="ipb-main"><span class="ipb-name" id="txItemName"></span><span class="ipb-spec" id="txItemSpec"></span><span class="ipb-stock" id="txItemStock"></span></span>' +
+      '<span class="ipb-arrow" aria-hidden="true">▾</span></button>' +
+      '<div class="item-pick-panel" id="txItemPanel" hidden>' +
+      '<div class="search-wrap"><span class="s-ico" aria-hidden="true">⌕</span>' +
+      '<input id="txItemSearch" type="search" placeholder="품명·규격·분류 검색 (초성: ㅅㅌ)" autocomplete="off" enterkeyhint="search" aria-label="품목 검색">' +
+      '</div>' +
+      '<div class="item-pick-list" id="txItemList" role="listbox" aria-label="품목 선택"></div>' +
+      '<div class="hint" id="txItemNoRes" hidden>검색 결과가 없어요</div>' +
+      '</div></div>' +
       '<div class="hint" id="txStockHint" data-testid="tx-stock-hint"></div></div>' +
       '<div class="form-grid">' +
       '<div class="field"><label for="txDate">날짜 <span class="req">*</span></label>' +
@@ -1483,6 +1528,86 @@ body.modal-open{overflow:hidden}
           return el ? el.value : 'in';
         }
         function curItem() { var sel = fEl(form, 'itemId'); return sel ? App.findItem(sel.value) : null; }
+        /* 품목 선택 UI — 숨겨 둔 <select id="txItem">(테스트·폼 호환)와 동기화되는 줄바꿈 카드 + 검색 목록 */
+        var itemSel = fEl(form, 'itemId');
+        var itemBtn = m.querySelector('#txItemBtn');
+        var itemPanel = m.querySelector('#txItemPanel');
+        var itemList = m.querySelector('#txItemList');
+        var itemSearch = m.querySelector('#txItemSearch');
+        var itemNoRes = m.querySelector('#txItemNoRes');
+        var itemNameEl = m.querySelector('#txItemName');
+        var itemSpecEl = m.querySelector('#txItemSpec');
+        var itemStockEl = m.querySelector('#txItemStock');
+        var pickerItems = S.doc.items.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
+        function paintItemDisplay() {
+          var it = itemSel ? App.findItem(itemSel.value) : null;
+          if (!it) {
+            if (itemNameEl) itemNameEl.textContent = '품목을 선택해 주세요';
+            if (itemSpecEl) { itemSpecEl.textContent = ''; itemSpecEl.hidden = true; }
+            if (itemStockEl) itemStockEl.textContent = '';
+            return;
+          }
+          if (itemNameEl) itemNameEl.textContent = it.name || '(이름 없음)';
+          var bits = [];
+          if (it.category) bits.push(it.category);
+          if (it.spec) bits.push('규격 ' + it.spec);
+          if (itemSpecEl) { itemSpecEl.textContent = bits.join(' · '); itemSpecEl.hidden = !bits.length; }
+          var baseStock = App.stockOf(it.id, editingId || null);
+          if (itemStockEl) itemStockEl.textContent = '현재고 ' + fmtNum(baseStock) + ' ' + (it.unit || '');
+        }
+        function renderPickerList() {
+          if (!itemList) return;
+          var q = itemSearch ? String(itemSearch.value || '').trim() : '';
+          var cur = itemSel ? itemSel.value : '';
+          var hits = pickerItems.filter(function (it) { return !q || App.matchesQuery(App.searchHay(it), q); });
+          itemList.innerHTML = hits.map(function (it) {
+            var meta = [it.category, it.spec].filter(Boolean).join(' · ');
+            return '<button type="button" class="ip-item" role="option" data-id="' + esc(it.id) + '" aria-selected="' + (it.id === cur ? 'true' : 'false') + '" data-testid="tx-item-option">' +
+              '<span class="ipi-body"><span class="ipi-name">' + esc(it.name || '(이름 없음)') + '</span>' +
+              (meta ? '<span class="ipi-meta">' + esc(meta) + '</span>' : '') + '</span>' +
+              '<span class="ipi-stock">' + fmtNum(App.stockOf(it.id, editingId || null)) + ' ' + esc(it.unit || '') + '</span></button>';
+          }).join('');
+          if (itemNoRes) itemNoRes.hidden = hits.length > 0;
+        }
+        function setPickerOpen(open) {
+          if (!itemPanel || !itemBtn) return;
+          itemPanel.hidden = !open;
+          itemBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open) {
+            renderPickerList();
+            try { if (itemSearch) itemSearch.focus({ preventScroll: true }); } catch (e) { }
+          }
+        }
+        if (itemBtn) itemBtn.addEventListener('click', function () { setPickerOpen(!!(itemPanel && itemPanel.hidden)); });
+        if (itemSearch) {
+          itemSearch.addEventListener('input', renderPickerList);
+          itemSearch.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+              setPickerOpen(false);
+              if (itemBtn) itemBtn.focus();
+            }
+          });
+        }
+        if (itemList) {
+          itemList.addEventListener('click', function (e) {
+            var row = e.target && e.target.closest ? e.target.closest('.ip-item') : null;
+            if (!row || !itemSel) return;
+            var pickId = row.getAttribute('data-id');
+            if (itemSel.value !== pickId) {
+              itemSel.value = pickId;
+              var ce;
+              try { ce = new Event('change', { bubbles: true }); } catch (err) { ce = document.createEvent('Event'); ce.initEvent('change', true, true); }
+              itemSel.dispatchEvent(ce);
+            } else {
+              refresh();
+            }
+            setPickerOpen(false);
+            if (itemBtn) { try { itemBtn.focus({ preventScroll: true }); } catch (err2) { } }
+          });
+        }
+        paintItemDisplay();
         function refresh() {
           var t = curType(), it = curItem();
           var unit = it ? it.unit : '';
@@ -1521,6 +1646,7 @@ body.modal-open{overflow:hidden}
           if (t === 'adjust') {
             adjHint.textContent = '실사조정은 현재 재고를 입력한 실사 수량에 맞춥니다. 예: 현재 24개인데 21개를 셌다면 실사 수량 21을 입력하세요 (조정 −3).';
           }
+          paintItemDisplay();
         }
         form.addEventListener('input', refresh);
         form.addEventListener('change', function (e) {
@@ -2028,17 +2154,27 @@ body.modal-open{overflow:hidden}
       '<div class="form-actions"><button type="button" class="btn primary block" data-act="close">확인</button></div>';
     openModal(html);
   }
+  function pwaOpenInChrome() {
+    var href = String(location.href);
+    if (href.indexOf('https://') !== 0) return false;
+    location.href = 'intent://' + href.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+    return true;
+  }
   function openInstall() {
     var PWA = window.__PWA;
     var standalone = !!(PWA && PWA.isStandalone());
+    var env = PWA && PWA.env ? PWA.env() : '';
+    var androidInapp = env === 'inapp' && /Android/i.test(navigator.userAgent || '');
     var html = head('홈 화면에 추가', standalone ? '이미 앱으로 실행 중이에요' : '브라우저 주소창 없이 앱처럼 열기') +
       '<div class="sync-info" style="margin-bottom:10px;line-height:1.6">홈 화면에 추가하면 주소창 없이 전체 화면으로 열리고, 인터넷이 끊겨도 마지막 화면이 열립니다.</div>' +
       '<div data-pwa-slot>' + (PWA ? PWA.render() : '') + '</div>' +
+      (androidInapp ? '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn primary block" id="btnPwaChrome" data-testid="pwa-open-chrome">Chrome으로 열기</button></div>' : '') +
       '<div class="form-actions"><button type="button" class="btn" data-act="close">닫기</button></div>';
     openModal(html);
     if (PWA) {
       PWA.paint();
-      if (PWA.deferred) PWA.install();
+      var ch = $('#btnPwaChrome');
+      if (ch) ch.addEventListener('click', function () { pwaOpenInChrome(); });
     }
   }
   function openCloud() {
@@ -2089,7 +2225,7 @@ body.modal-open{overflow:hidden}
 })();
 
 /* ============================================================
-   부자재 재고관리 v1.0.0
+   부자재 재고관리 v1.0.1
    파트 3 — Supabase 동기화 · 테마 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -2793,6 +2929,56 @@ body.modal-open{overflow:hidden}
     }
   });
 
+  /* ==================== 홈 화면에 추가 배너 · 헤더 버튼 ==================== */
+  var PWA_BAR_KEY = 'submat.pwa.bar.dismissed';
+  function pwaBarDismissed() {
+    try { return localStorage.getItem(PWA_BAR_KEY) === '1'; } catch (e) { return false; }
+  }
+  function renderPwaBar() {
+    var bar = $('#pwaBar');
+    var P = window.__PWA;
+    var standalone = !!(P && P.isStandalone && P.isStandalone());
+    var btn = $('#btnPwa');
+    if (btn && standalone) btn.hidden = true;
+    if (!bar) return;
+    if (!P || !P.deferred || standalone || pwaBarDismissed()) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.innerHTML = '<span class="pb-ico" aria-hidden="true">📲</span>' +
+      '<span class="pb-t">홈 화면에 추가하면 앱처럼 바로 열려요.</span>' +
+      '<button type="button" class="btn sm primary" id="btnPwaBarInstall" data-testid="pwa-bar-install">추가</button>' +
+      '<button type="button" class="pb-x" id="btnPwaBarClose" data-testid="pwa-bar-close" aria-label="설치 안내 닫기">✕</button>';
+    bar.hidden = false;
+    var ins = bar.querySelector('#btnPwaBarInstall');
+    if (ins) ins.addEventListener('click', function () {
+      var pr = P.install();
+      if (pr && pr.then) pr.then(function () { renderPwaBar(); }, function () { renderPwaBar(); });
+    });
+    var x = bar.querySelector('#btnPwaBarClose');
+    if (x) x.addEventListener('click', function () {
+      try { localStorage.setItem(PWA_BAR_KEY, '1'); } catch (e) { }
+      renderPwaBar();
+    });
+  }
+  /* __PWA.paint()가 불릴 때마다(설치 가능 이벤트·설치 완료 등) 배너도 같이 갱신 */
+  (function () {
+    var P = window.__PWA;
+    if (!P || typeof P.paint !== 'function' || P.__subPainted) return;
+    var orig = P.paint;
+    P.__subPainted = true;
+    P.paint = function (root) {
+      var r = orig.call(P, root);
+      try { renderPwaBar(); } catch (e) { }
+      return r;
+    };
+    if (typeof P.install === 'function') {
+      var origInstall = P.install;
+      P.install = function () {
+        var pr = origInstall.apply(P, arguments);
+        if (pr && pr.then) pr.then(function () { renderPwaBar(); }, function () { renderPwaBar(); });
+        return pr;
+      };
+    }
+  })();
+
   /* ==================== 시작 ==================== */
   function init() {
     App.loadUI();
@@ -2806,6 +2992,8 @@ body.modal-open{overflow:hidden}
     var overlay = $('#overlay');
     if (overlay) overlay.addEventListener('click', function (e) { if (e.target === e.currentTarget) App.closeModal(); });
     var btnMenu = $('#btnMenu'); if (btnMenu) btnMenu.addEventListener('click', function () { App.openMenu(); });
+    var btnPwa = $('#btnPwa'); if (btnPwa) btnPwa.addEventListener('click', function () { App.openInstall(); });
+    renderPwaBar();
     var btnTheme = $('#btnTheme'); if (btnTheme) btnTheme.addEventListener('click', function () { cycleTheme(); });
     var btnSync = $('#btnSync'); if (btnSync) btnSync.addEventListener('click', function () { App.openCloud(); });
     var btnAdd = $('#btnAdd'); if (btnAdd) btnAdd.addEventListener('click', function () { if (S.ui.tab === 'history') App.openTxForm({}); else App.openItemForm(); });
