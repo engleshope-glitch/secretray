@@ -23,6 +23,7 @@
   S.deferred = null;
   S.installed = false;
   S.dismissed = false;
+  S.BAR_KEY = 'material-inventory:pwa-banner-dismissed:v1';
 
   function mq(q) {
     try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; }
@@ -87,6 +88,7 @@
   S.render = function () {
     var standalone = S.isStandalone();
     var g = S.guide();
+    var inappAndroid = (g.env === 'inapp') && /Android/i.test('' + (navigator.userAgent || ''));
     if (standalone) {
       return '<div data-pwa-state="installed" data-pwa-env="' + g.env + '" style="font-size:12.5px;line-height:1.65;color:' + COLOR.tx2 + '">' +
         '<b style="color:' + COLOR.tx + '">✓ 이미 앱으로 실행 중이에요.</b><br>주소창 없이 열리고 있어요. 홈 화면 아이콘을 눌러도 같은 앱이 열립니다.</div>';
@@ -108,9 +110,38 @@
       '<ol style="margin:7px 0 0 17px;padding:0;font-size:12px;line-height:1.7;color:' + COLOR.tx2 + '">' + steps + '</ol>' +
       (g.note ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:6px">' + esc(g.note) + '</div>' : '') +
       (g.copy ? '<button type="button" data-pwa-copy style="margin-top:9px;height:36px;padding:0 13px;border-radius:9px;border:1px solid ' + COLOR.line + ';background:transparent;color:' + COLOR.tx2 + ';font-size:12px;font-weight:700;cursor:pointer">주소 복사</button>' : '') +
+      (inappAndroid ? '<button type="button" data-pwa-chrome style="margin-top:9px;height:38px;padding:0 14px;border-radius:10px;border:0;background:' + COLOR.blue + ';color:#fff;font-size:12.5px;font-weight:800;cursor:pointer">Chrome으로 열기</button>' : '') +
       (S.dismissed ? '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:7px">방금 설치를 취소했어요. 위 방법으로 언제든 다시 추가할 수 있습니다.</div>' : '') +
       '<div style="font-size:11px;color:' + COLOR.tx3 + ';margin-top:8px">이미 홈 화면에 있다면 홈 화면의 아이콘으로 열어 주세요.</div>' +
       '</div>';
+  };
+
+  S.barDismissed = function () {
+    try { return localStorage.getItem(S.BAR_KEY) === '1'; } catch (e) { return false; }
+  };
+  S.dismissBar = function () {
+    try { localStorage.setItem(S.BAR_KEY, '1'); } catch (e) {}
+    S.paintBar();
+  };
+  /* 상단 설치 배너 — 설치 프롬프트가 잡혀 있을 때만 보여 준다. ✕ 로 닫으면 localStorage 에 기억한다. */
+  S.renderBar = function () {
+    if (!S.deferred || S.installed || S.isStandalone() || S.barDismissed()) return '';
+    return '<span class="pb-ico" aria-hidden="true">📲</span>' +
+      '<span class="pb-t">홈 화면에 추가하면 앱처럼 바로 열려요.</span>' +
+      '<button type="button" class="pb-add" data-pwa-install data-testid="pwa-banner-install">추가</button>' +
+      '<button type="button" class="pb-x" data-pwa-bar-close aria-label="설치 배너 닫기" data-testid="pwa-banner-close">✕</button>';
+  };
+  S.paintBar = function () {
+    var bar = document.getElementById('pwaBanner');
+    if (!bar) return;
+    var html = S.renderBar();
+    if (html) {
+      if (bar.innerHTML !== html) bar.innerHTML = html;
+      bar.hidden = false;
+    } else {
+      if (bar.innerHTML) bar.innerHTML = '';
+      bar.hidden = true;
+    }
   };
 
   S.paint = function (root) {
@@ -118,6 +149,19 @@
     if (!host.querySelectorAll) return;
     var slots = host.querySelectorAll('[data-pwa-slot]');
     for (var i = 0; i < slots.length; i++) slots[i].innerHTML = S.render();
+    S.paintBar();
+  };
+
+  S.openInChrome = function () {
+    var href = '';
+    try { href = String(location.href); } catch (e) { return false; }
+    var m = href.match(/^(https?:)\/\/(.*)$/);
+    if (!m) return false;
+    var scheme = m[1].replace(':', '');
+    try {
+      location.href = 'intent://' + m[2] + '#Intent;scheme=' + scheme + ';package=com.android.chrome;end';
+    } catch (e) { return false; }
+    return true;
   };
 
   S.install = function () {
@@ -186,7 +230,11 @@
       return;
     }
     var cp = t.closest('[data-pwa-copy]');
-    if (cp) { e.preventDefault(); S.copyLink(cp); }
+    if (cp) { e.preventDefault(); S.copyLink(cp); return; }
+    var ch = t.closest('[data-pwa-chrome]');
+    if (ch) { e.preventDefault(); S.openInChrome(); return; }
+    var bx = t.closest('[data-pwa-bar-close]');
+    if (bx) { e.preventDefault(); S.dismissBar(); }
   }, false);
 
   /* 설정 창이 열려 있는 동안 프롬프트가 도착해도 카드가 바로 바뀐다.
@@ -201,13 +249,16 @@
     } catch (e) {}
   };
   S.register();
+  /* body 파싱 전에 beforeinstallprompt 가 먼저 와도 DOM 이 준비되면 배너·카드를 바로 그린다. */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { S.paint(); });
+  else S.paint();
 })();
 </script>
 <meta name="description" content="코일·판재 자재의 입·출고와 출고 전표·재고를 한 앱에서 기록하는 자재관리 웹앱">
 <title>자재관리</title>
 <style>
-/* v2.0.10 — 앱 헤더 로고를 앱 아이콘(v2.0.9)과 같은 쌓인 자재 박스 3개 모티프로 동기화.
-   UI·기능 변경 없음(1차 정렬 다듬기 스타일 유지) */
+/* v2.0.11 — 홈 화면에 추가 진입점(상단 배너 · 헤더 📲 · 설치 안내 시트) + 긴 품목명 잘림 수정(줄바꿈 허용).
+   v2.0.10 — 앱 헤더 로고를 앱 아이콘(v2.0.9)과 같은 쌓인 자재 박스 3개 모티프로 동기화. */
 
 :root{
   --bg:#eef1f6; --card:#fff; --line:#e3e8ef; --line2:#eef1f6; --line3:#f1f4f8;
@@ -235,11 +286,12 @@ svg{display:block}
 /* ---------- 상단 ---------- */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 12px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand > div{min-width:0}
 .logo{width:38px;height:38px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;
   box-shadow:0 8px 18px rgba(37,99,235,.24)}
 .logo svg{width:20px;height:20px}
 .brand .t{font-size:17px;font-weight:800;letter-spacing:-.5px;white-space:nowrap;line-height:1.2}
-.brand .s{font-size:10.5px;color:var(--tx3);margin-top:1px;white-space:nowrap}
+.brand .s{font-size:10.5px;color:var(--tx3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-r{display:flex;align-items:center;gap:8px;flex:none}
 .savepill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--tx3);white-space:nowrap}
 .savepill i{width:6px;height:6px;border-radius:50%;background:#0f9d58;box-shadow:0 0 0 3px rgba(15,157,88,.14)}
@@ -255,6 +307,14 @@ svg{display:block}
 .tab.on{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(16,24,40,.14)}
 
 /* v2.0.7 — 백업 권유 배너 · 설정의 마지막 백업 기록 */
+/* v2.0.11 — 홈 화면에 추가 설치 배너 (beforeinstallprompt 가 있을 때만) */
+.pwa-banner{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:8px 6px 8px 12px;border-radius:12px;background:var(--blue-l);border:1px solid var(--blue-line);font-size:12px;color:var(--tx);line-height:1.45;word-break:keep-all}
+.pwa-banner[hidden]{display:none}
+.pwa-banner .pb-ico{font-size:15px;line-height:1;flex:none}
+.pwa-banner .pb-t{flex:1;min-width:0;font-weight:700}
+.pwa-banner .pb-add{flex:none;height:32px;padding:0 12px;border-radius:9px;background:var(--blue);color:#fff;font-size:12px;font-weight:800;border:0;cursor:pointer}
+.pwa-banner .pb-add:active{background:var(--blue-d)}
+.pwa-banner .pb-x{flex:none;border:0;background:transparent;color:var(--tx3);font-size:14px;line-height:1;padding:8px 6px;cursor:pointer}
 .backup-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;padding:12px 12px;border-radius:12px;background:var(--amber-l);border:1px solid #f0dcc0;font-size:12px;color:var(--tx2);line-height:1.45}
 .backup-banner[hidden]{display:none}
 .backup-banner .bb-t{flex:1;min-width:150px}
@@ -280,12 +340,14 @@ main{padding-top:16px}
 .lbl{font-size:11.5px;font-weight:800;color:var(--tx3);margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lbl .rt{font-size:10.5px;color:var(--tx4);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
 .fgrp{margin-bottom:12px}
-.field{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;gap:8px;
-  padding:0 12px;font-size:14px;color:var(--tx);text-align:left}
+.field{width:100%;min-height:46px;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;
+  padding:8px 12px;font-size:14px;color:var(--tx);text-align:left}
 .field:active{background:#fafbfd}
-.field .val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v2.0.11 — 긴 제품명은 잘리지 않고 줄바꿈으로 전체를 보여 준다. 재질·비중 힌트는 아래 줄로 내린다. */
+.field .val{flex:1 1 0;min-width:0;order:1;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4}
 .field .ph{color:var(--tx4)}
-.field .hint{font-size:11px;color:var(--tx3);font-weight:600;white-space:nowrap;flex:none}
+.field .hint{font-size:11px;color:var(--tx3);font-weight:600;white-space:normal;overflow-wrap:anywhere;flex:1 0 100%;order:3;line-height:1.35}
+.field .chev{order:2}
 .field .code{font-size:11px;font-weight:800;color:var(--blue-d);background:var(--blue-l);border-radius:6px;padding:2px 8px;flex:none}
 .chev{width:7px;height:7px;border-right:1.7px solid var(--tx4);border-bottom:1.7px solid var(--tx4);transform:rotate(45deg);flex:none;margin-top:-3px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -460,7 +522,7 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .rec .bd{font-size:10px;font-weight:800;border-radius:5px;padding:2px 4px;flex:none;background:#eef4ff;color:var(--blue-d)}
 .rec .bd.o{background:var(--amber-l);color:#a4600c}
 .rec .n{flex:1;min-width:0}
-.rec .n b{display:block;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .n b{display:block;font-size:12px;font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4}
 .rec .n span{display:block;font-size:10px;color:var(--tx3);margin-top:1px}
 .rec .q{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;flex:none;white-space:nowrap}
 .rec .q.o{color:var(--amber)}
@@ -755,7 +817,7 @@ table.agg td.pn{min-width:0}
 .opt{display:flex;align-items:center;gap:8px;padding:12px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;margin-bottom:8px;width:100%;text-align:left}
 .opt.on{background:#f4f8ff;border-color:var(--blue)}
 .opt .c{font-size:10px;font-weight:800;color:var(--blue-d);background:#eef4ff;border-radius:5px;padding:2px 4px;flex:none}
-.opt .n{font-size:13px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .n{font-size:13px;font-weight:700;flex:1;min-width:0;overflow:visible;white-space:normal;line-height:1.4}
 .opt .m{font-size:11px;font-weight:800;color:var(--tx2);font-variant-numeric:tabular-nums;flex:none}
 .opt .ck{color:var(--blue);font-size:13px;font-weight:800;width:14px;flex:none}
 .opt .chev{flex:none}
@@ -770,7 +832,7 @@ table.agg td.pn{min-width:0}
 .mrow{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line3)}
 .mrow .c{font-size:10.5px;font-weight:800;color:var(--blue-d);background:#eef4ff;border-radius:6px;padding:3px 8px;flex:none;min-width:26px;text-align:center}
 .mrow .n{flex:1;min-width:0}
-.mrow .n b{display:block;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .n b{display:block;font-size:13px;font-weight:800;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4}
 .mrow .n span{display:block;font-size:10.5px;color:var(--tx3);margin-top:1px}
 .mrow .w{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--tx2);flex:none}
 .switch{width:40px;height:23px;border-radius:12px;background:#cfd6e2;position:relative;flex:none;transition:background .15s}
@@ -855,7 +917,7 @@ table.agg td.pn{min-width:0}
   .c-dt em{margin-left:3px}
   .c-dt em.od{display:block;margin-left:0;font-size:10px}
   .c-prod{grid-area:auto}
-  .c-prod .up{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c-prod .up{white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
   .c-prod .sub{display:none}
   .c-mat,.c-partner,.c-width,.c-m2{display:block}
   .c-memo,.c-m{display:none}
@@ -923,7 +985,7 @@ table.agg td.pn{min-width:0}
 .linkpill.warn i{background:#d97706}
 .linkpill.bad{background:var(--red-l);border-color:#f3cfcb;color:var(--red)}
 .linkpill.bad i{background:#c0392b}
-.field.sm{height:40px;font-size:13px;border-radius:10px}
+.field.sm{min-height:40px;height:auto;font-size:13px;border-radius:10px}
 .warnbox{display:none;align-items:flex-start;gap:8px;background:var(--amber-l);border:1px solid #f0dcc0;border-radius:11px; padding:8px 12px;font-size:11.5px;color:#8a4c07;font-weight:700;line-height:1.55;margin-top:12px}
 .warnbox.on{display:flex}
 .warnbox b{font-weight:800}
@@ -934,11 +996,13 @@ input.inp[type=date], input.inp[type=month]{padding-right:12px}
 .lines{display:flex;flex-direction:column;gap:8px}
 .linecard{border:1px solid var(--line);border-radius:13px;padding:16px;background:#fcfdff}
 .linecard.fresh{animation:fl .9s ease-out 1}
-.lc-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
-.lc-h .ln{font-size:10.5px;font-weight:800;color:var(--tx3);letter-spacing:.2px;white-space:nowrap}
-.lc-h .nm{font-size:12.5px;font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v2.0.11 — 품목 카드 머리줄: 긴 품목명은 줄바꿈, 재질·비중(.sg)은 아래 줄로 내려 잘림 없이 보여 준다. */
+.lc-h{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-bottom:8px;min-width:0}
+.lc-h .ln{order:1;font-size:10.5px;font-weight:800;color:var(--tx3);letter-spacing:.2px;white-space:nowrap}
+.lc-h .nm{order:2;font-size:12.5px;font-weight:800;flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4}
 .lc-h .nm.ph{color:var(--tx4);font-weight:700}
-.lc-h .sg{font-size:10px;color:var(--tx3);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44%}
+.lc-h .sg{order:4;flex:1 0 100%;font-size:10px;color:var(--tx3);font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.lc-h .ibtn{order:3}
 .lc-prod{margin-bottom:8px}
 .lc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .lc-grid label{display:block;min-width:0}
@@ -960,7 +1024,7 @@ input.inp[type=date], input.inp[type=month]{padding-right:12px}
 .linecard .fgrp:last-of-type{margin-bottom:0}
 .linecard .hintline{margin-top:4px}
 .linecard .chips .chip{height:32px;padding:0 12px;font-size:12px}
-.linecard .field{height:44px}
+.linecard .field{min-height:44px;height:auto}
 .linecard .field .val{font-size:13.5px;font-weight:700}
 .linecard .field .val.ph{font-weight:600}
 .lstock{margin-top:12px;border-top:1px dashed #dbe3ef;padding-top:8px}
@@ -983,7 +1047,7 @@ input.inp[type=date], input.inp[type=month]{padding-right:12px}
 .l3 em{font-style:normal;font-size:10px;color:var(--tx3);font-weight:700;margin-left:1px}
 .stocklist{margin-top:12px;border-top:1px solid var(--line3);padding-top:8px}
 .strow{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:11px;min-width:0}
-.strow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx2);font-weight:700}
+.strow .n{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4;color:var(--tx2);font-weight:700}
 .strow .q{flex:none;font-variant-numeric:tabular-nums;font-weight:800;color:var(--tx2);white-space:nowrap}
 .strow .q.minus{color:var(--red)}
 .strow .q .arr{color:var(--tx4);font-weight:700;margin:0 3px}
@@ -1030,7 +1094,7 @@ input.inp[type=date], input.inp[type=month]{padding-right:12px}
 .dlrow.dhead{display:none}
 .dlrow:first-child{border-top:0}
 .dlrow.dhead + .dlrow{border-top:0}
-.dlrow .p{grid-area:p;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.dlrow .p{grid-area:p;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4;font-weight:700}
 .dlrow .p em{font-style:normal;font-weight:800}
 .dlrow .sp{grid-area:sp;min-width:0;color:var(--tx2);font-size:11px;font-weight:600}
 .dlrow .spmeta{display:block;font-size:10px;color:var(--tx3);font-weight:700;margin-top:1px;white-space:normal}
@@ -1044,7 +1108,7 @@ input.inp[type=date], input.inp[type=month]{padding-right:12px}
 .lrwrap .dt{grid-area:dt;font-size:11px;font-weight:800;color:var(--tx2);font-variant-numeric:tabular-nums}
 .lrwrap .dt em{display:block;font-style:normal;font-size:10px;color:var(--tx4);font-weight:700}
 .lrwrap .pr{grid-area:pr;min-width:0}
-.lrwrap .pr b{display:block;font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrwrap .pr b{display:block;font-size:12px;font-weight:800;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4}
 .lrwrap .pr span{display:block;font-size:10px;color:var(--tx3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lrwrap .qq{grid-area:q;text-align:right;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lrwrap .qq em{display:block;font-style:normal;font-size:10px;color:var(--tx3);font-weight:700;margin-top:1px}
@@ -1060,8 +1124,8 @@ table.agg td b{font-weight:800}
 table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;margin-top:1px}
 .share{display:block;height:4px;border-radius:2px;background:#e8ecf2;margin-top:4px;overflow:hidden}
 .share i{display:block;height:4px;border-radius:2px;background:var(--blue)}
-.opt .n b{display:block;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.opt .n span{display:block;font-size:10.5px;color:var(--tx3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .n b{display:block;font-size:13px;font-weight:700;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4}
+.opt .n span{display:block;font-size:10.5px;color:var(--tx3);margin-top:1px;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
 .searchbox{height:42px;border-radius:11px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;margin-bottom:8px}
 .searchbox input{flex:1;border:0;background:none;outline:none;font-size:13px;min-width:0}
 .grouplbl{font-size:10px;font-weight:800;color:var(--tx3);letter-spacing:.3px;margin:12px 0 8px;display:flex;align-items:center;gap:8px}
@@ -1144,8 +1208,8 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
   .grouplbl{font-size:11.5px}
 
   /* ---- 입력 · 버튼 ---- */
-  .field{height:50px;font-size:15.5px;border-radius:13px;padding:0 16px}
-  .field.sm{height:44px;font-size:14.5px}
+  .field{min-height:50px;height:auto;font-size:15.5px;border-radius:13px;padding:8px 16px}
+  .field.sm{min-height:44px;height:auto;font-size:14.5px}
   .field .hint{font-size:12px}
   .field .code{font-size:12px;padding:3px 8px}
   .chip{height:38px;padding:0 12px;font-size:13.5px;border-radius:10px}
@@ -1399,7 +1463,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
   .lc-grid select,.lc-grid input{height:42px;font-size:14px;padding:0 12px}
   .lc-grid select{padding-right:28px}
   .linecard .chips .chip{height:35px;font-size:13px}
-  .linecard .field{height:48px}
+  .linecard .field{min-height:48px;height:auto}
   .linecard .field .val{font-size:15px}
   .qbox{height:46px;padding:0 12px}
   .qbox > span{font-size:11.5px}
@@ -1519,6 +1583,18 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
   .rsnet{font-size:13.5px}
   .rsno{min-width:21px;height:21px;font-size:11.5px}
 }
+/* v2.0.11 — 헤더에 📲 버튼이 들어가도 부제·버전까지 보이게 좁은 폭에서 간격·크기를 줄인다. */
+@media (max-width:859px){
+  .top{gap:8px}
+  .brand{gap:8px}
+  .top-r{gap:6px}
+}
+@media (max-width:380px){
+  .logo{width:36px;height:36px;border-radius:11px}
+  .brand .s{font-size:9.5px;letter-spacing:-.2px}
+  .iconbtn{width:36px;height:36px;border-radius:11px}
+  .savepill{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -1541,11 +1617,12 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.10</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.11</div>
       </div>
     </div>
     <div class="top-r">
       <span class="savepill" id="saveState"><i></i><span>저장됨</span></span>
+      <button class="iconbtn" id="btnPwa" title="홈 화면에 추가" aria-label="홈 화면에 추가" data-testid="open-pwa" data-pwa-open>📲</button>
       <button class="iconbtn" id="btnSettings" title="설정 (재질 · 품목 · 백업)" aria-label="설정" data-testid="open-settings">⚙</button>
     </div>
   </header>
@@ -1559,6 +1636,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
     <button class="tab" data-tab="consign" data-testid="tab-consign" role="tab">사급재고</button>
   </nav>
 
+  <div id="pwaBanner" class="pwa-banner" data-testid="pwa-banner" hidden></div>
   <div id="backupBanner" class="backup-banner" data-testid="backup-banner" hidden></div>
 
   <main>
@@ -1959,7 +2037,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.10 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.11 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1973,10 +2051,11 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
      - v2.0.6 — 출고현황 전표별 목록에 길이(m) 열 추가 · 상단 KPI 에 길이 합계 카드 분리 · 모바일 전표 카드에도 무게 · 면적 · 길이를 함께 표시
      - v2.0.7 — 모바일 출고현황 머리줄 가로 넘침 수정 · 검색 초성(ㄷㅎ→대호) · 오프라인/동기화 대기 표시 · 마지막 백업 기록과 백업 권유 안내
      - v2.0.10 — 앱 헤더 로고를 앱 아이콘과 같은 블루 배경 + 쌓인 자재 박스 3개 모티프로 동기화
+     - v2.0.11 — 홈 화면에 추가 진입점(상단 설치 배너 · 헤더 📲 버튼 · 설치 안내 시트, 인앱은 Chrome으로 열기) + 긴 품목명 잘림 수정(줄바꿈 허용)
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.10';
+const APP_VERSION = '2.0.11';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -2843,8 +2922,8 @@ function openProductPicker(onPick, currentId) {
           .sort((a, b) => (a.m.code + a.p.name).localeCompare(b.m.code + b.p.name, 'ko'));
         list.innerHTML = ps.length ? ps.map(({ p, m }) =>
           '<button class="opt' + (p.id === selId ? ' on' : '') + '" data-prod="' + esc(p.id) + '" data-testid="prod-opt-' + esc(p.name) + '">' +
-            '<span class="n" style="min-width:0"><b style="display:block;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.name) + '</b>' +
-              '<span style="display:block;font-size:10.5px;color:#8a93a2;font-weight:700;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+            '<span class="n" style="min-width:0"><b style="display:block;font-size:13px;font-weight:800;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4">' + esc(p.name) + '</b>' +
+              '<span style="display:block;font-size:10.5px;color:#8a93a2;font-weight:700;margin-top:1px;white-space:normal;overflow-wrap:anywhere;line-height:1.4">' +
                 '<i class="mtag">' + esc(m.code + ' ' + m.name) + '</i>비중 ' + esc(m.sg) + ' · ' + p.thicknesses.map(t => t + 'T').join(' · ') + ' · ' + esc(p.colors.join('·') || '색상 없음') + '</span></span>' +
             '<span class="ck">' + (p.id === selId ? '✓' : '') + '</span></button>').join('')
           : '<div class="empty"><b>제품이 없습니다</b>' +
@@ -2979,6 +3058,18 @@ function updateBackupBanner() {
 /* ========================================================================
    기준 관리 — 1차 재질
    ======================================================================== */
+function openPwaSheet() {
+  openSheet({
+    title: '홈 화면에 추가', sub: '폰 홈 화면에 아이콘을 두고 앱처럼 바로 열기',
+    body:
+      '<div class="fsec" style="margin-top:0" data-pwa-sheet>' +
+        '<div data-pwa-slot data-testid="pwa-sheet-slot">' + (window.__PWA ? window.__PWA.render() : '') + '</div>' +
+        '<div class="hintline" style="margin-top:10px">홈 화면에 추가한 뒤에는 홈 화면의 <b>자재관리</b> 아이콘으로 열면 주소창 없이 앱처럼 바로 열립니다.</div>' +
+      '</div>',
+    onMount(node) { if (window.__PWA) window.__PWA.paint(node); }
+  });
+}
+
 function openSettings() {
   const counts = {
     inb: db.inbounds.length, outb: db.outbounds.length, stk: db.stocktakes.length, prd: db.products.length, mat: db.materials.length, rack: db.rackAudits.length,
@@ -7210,6 +7301,7 @@ function bindEvents() {
   $('#btnAudit2').addEventListener('click', openAuditSheet);
   $('#btnExcel').addEventListener('click', exportExcel);
   $('#btnSettings').addEventListener('click', openSettings);
+  $('#btnPwa').addEventListener('click', openPwaSheet);
   $('#restoreInput').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (f) handleRestoreFile(f);
@@ -7249,6 +7341,7 @@ function boot() {
   saveDB(true);
 
   /* 서비스 워커는 <head>의 __PWA 모듈이 ./sw.js를 scope './'로 등록한다. */
+  if (window.__PWA) window.__PWA.paint();
 }
 
 window.__MAT = {
@@ -7256,7 +7349,7 @@ window.__MAT = {
   set db(v) { db = v; },
   APP_ID, APP_VERSION, SCHEMA_VERSION, LS_KEY,
   normalizeDB, saveDB, renderAll, toast, esc, nowISO, DEFAULT_PALETTE,
-  setTab, setView, uiView, deepLinkTab, refreshAfterOutbound, openSettings,
+  setTab, setView, uiView, deepLinkTab, refreshAfterOutbound, openSettings, openPwaSheet,
   renderBoards: () => renderBoards(), renderBoard: (k) => renderBoard(k), renderAgg: () => renderAgg(),
   renderConsign: () => renderConsign(), renderProductsMini: () => renderProductsMini(),
   sweepFoDeletedLines, mergeLegacyOutbound, migrateLegacyOutbound, refreshFromStorage,
@@ -7279,7 +7372,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.10 — 출고(전표) 모듈
+   자재관리 v2.0.11 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -7289,7 +7382,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.10';
+const APP_VERSION = '2.0.11';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
