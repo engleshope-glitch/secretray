@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 11:37",
+  "updatedAt": "2026-12-18 14:41",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -33,10 +33,10 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 5,
+      "videos": 7,
       "estimated": 0,
       "actual": 0,
-      "status": "빗소리 EP.02 공개됨"
+      "status": "힐링 쇼츠 EP.03 공개됨"
     },
     "threads": {
       "label": "스레드",
@@ -562,6 +562,14 @@
       "title": "1호 정보성 글 발행 — 빗소리와 함께 잠드는 밤",
       "amount": 0,
       "note": "S23 네이버 블로그 앱에서 발행. 제목 '빗소리와 함께 잠드는 밤, 나의 작은 힐링 루틴' · 본문 892자(제미나이 초안, 의료 효능 단정 없음) · 이미지 1장(영상 4초 프레임 썸네일) · 해시태그 5개. 글: https://blog.naver.com/danjam_lab/224521384509"
+    },
+    {
+      "date": "2026-12-18",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "잠깐 힐링 Calm Moment EP.03 쇼츠 공개 (황금빛 노을 바다)",
+      "amount": 0,
+      "note": "https://www.youtube.com/shorts/jKSgYBWBYus · 공개(Public) 확인 · 15초 1080×1920 18.0MB · 태그 22개·AI 사용 고지 적용 · 수익화 전"
     }
   ]
 }
