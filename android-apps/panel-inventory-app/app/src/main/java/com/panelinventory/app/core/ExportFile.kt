@@ -75,6 +75,21 @@ object ExportFile {
     /** 이 앱이 저장하는 파일(엑셀·csv·JSON 백업)인지. */
     fun isSupportedFile(name: String): Boolean = FILE_EXT.containsMatchIn(name)
 
+    /** JSON 백업 파일인지(복원에 쓰는 파일). */
+    fun isBackupFile(name: String): Boolean =
+        name.substringAfterLast('.', "").equals("json", ignoreCase = true)
+
+    /**
+     * 저장 완료 안내 창의 제목 — 파일 종류에 맞게.
+     * (v1.1.1까지는 JSON 백업에도 "엑셀을 저장했어요" 가 떴다.)
+     */
+    fun savedTitle(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+        "json" -> "백업 파일을 저장했어요"
+        "xlsx", "xls" -> "엑셀을 저장했어요"
+        "csv" -> "CSV 파일을 저장했어요"
+        else -> "파일을 저장했어요"
+    }
+
     /** base64 를 UTF-8 문자열로. (테스트·로그용) */
     fun decodeBase64Text(base64: String): String = String(decodeBase64(base64), StandardCharsets.UTF_8)
 }

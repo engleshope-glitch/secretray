@@ -65,10 +65,36 @@ def safe_area_js(px: int) -> str:
 STUB = """
 window.__saves = [];
 window.__toasts = [];
+window.__cancelled = [];
+window.__active = {};
+window.__chunkSeq = 0;
+window.__failChunkAt = 0;
 window.PanelInventoryAndroid = {
-  version: function () { return '1.1.0'; },
+  version: function () { return '1.1.2'; },
   toast: function (m) { window.__toasts.push(String(m)); },
-  saveXlsx: function (name, b64) { window.__saves.push({ name: String(name), b64: String(b64) }); }
+  beginSave: function (name) {
+    window.__chunkSeq += 1;
+    var id = 'tok-' + window.__chunkSeq;
+    window.__active[id] = { name: String(name), parts: [] };
+    return id;
+  },
+  appendSave: function (id, b64) {
+    var s = window.__active[id];
+    if (!s) return false;
+    if (window.__failChunkAt && s.parts.length + 1 >= window.__failChunkAt) return false;
+    s.parts.push(String(b64));
+    return true;
+  },
+  endSave: function (id) {
+    var s = window.__active[id];
+    if (!s) return;
+    delete window.__active[id];
+    window.__saves.push({ name: s.name, b64: s.parts.join(''), chunks: s.parts.length });
+  },
+  cancelSave: function (id) {
+    delete window.__active[id];
+    window.__cancelled.push(String(id));
+  }
 };
 """
 
@@ -466,6 +492,49 @@ def main() -> int:
               f"app={payload.get('app')} items={payload['counts']['items']} doc={len(payload['doc']['items'])}")
         check('백업 파일이 원래 문서의 id 를 그대로 담는다',
               payload['doc']['items'][0]['id'] == base_doc['items'][0]['id'], payload['doc']['items'][0]['id'])
+
+        # v1.1.2 — 파일을 조각(48KB)으로 나눠 받는다(한 번에 거대한 base64 문자열을 넘기지 않음)
+        small_bytes = len(base64.b64decode(saved['b64']))
+        check('작은 백업도 beginSave→appendSave→endSave 조각 경로로 넘어온다',
+              saved.get('chunks', 0) >= 1 and not page.evaluate('Object.keys(window.__active).length'),
+              f"{saved.get('chunks')}조각 · {small_bytes} bytes")
+
+        page.evaluate("""() => {
+          var d = __PANEL.S.doc;
+          for (var i = 0; i < 400; i++) {
+            d.items.push({id: 'big-' + i, date: '2026-12-01', company: '큰백업상사', site: '현장' + i,
+              vendor: '판업체', color: '화이트', width: 1250, length: 5340, qty: 1,
+              note: '큰 백업 조각 검증용 비고 ' + i, status: 'active',
+              createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z'});
+          }
+        }""")
+        page.evaluate("__PANEL.doJsonBackup()")
+        page.wait_for_function('window.__saves.length === 3', timeout=20000)
+        big = page.evaluate('window.__saves[2]')
+        big_raw = base64.b64decode(big['b64'])
+        big_payload = json.loads(big_raw.decode('utf-8'))
+        expected_chunks = (len(big_raw) + 48 * 1024 - 1) // (48 * 1024)
+        check('큰 백업은 48KB 조각 여러 개로 나눠 보낸다',
+              big['chunks'] > 1 and big['chunks'] == expected_chunks,
+              f"{big['chunks']}조각 · {len(big_raw)} bytes")
+        check('조각을 이어 붙인 백업이 원본 건수·내용과 같다',
+              len(big_payload['doc']['items']) == len(base_doc['items']) + 400
+              and big_payload['doc']['items'][-1]['id'] == 'big-399'
+              and big_payload['doc']['items'][-1]['note'] == '큰 백업 조각 검증용 비고 399',
+              f"{len(big_payload['doc']['items'])}건")
+
+        # 조각 받기가 실패하면 cancelSave 로 정리하고 저장 완료(endSave)로 넘기지 않는다
+        page.evaluate("window.__failChunkAt = 1; __PANEL.doJsonBackup()")
+        page.wait_for_function('window.__cancelled.length === 1', timeout=10000)
+        page.wait_for_timeout(200)
+        check('조각 받기가 실패하면 cancelSave 로 정리하고 저장 완료로 넘기지 않는다',
+              page.evaluate('window.__saves.length') == 3
+              and page.evaluate('window.__cancelled.length') == 1,
+              f"cancelled={page.evaluate('window.__cancelled.length')} saves={page.evaluate('window.__saves.length')}")
+        page.evaluate("window.__failChunkAt = 0")
+        # 큼지막하게 넣었던 항목을 되돌려 이후 검사(복원 등)에 영향이 없게 한다.
+        page.evaluate("(() => { __PANEL.S.doc.items.splice(__PANEL.S.doc.items.length - 400, 400); })()")
+
         page.click('#modal [data-act="close"]')
         check('백업한 직후에는 배너가 사라진다',
               page.evaluate("document.getElementById('backupBanner').hidden") is True)

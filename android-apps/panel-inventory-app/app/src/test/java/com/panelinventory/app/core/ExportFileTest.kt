@@ -102,6 +102,24 @@ class ExportFileTest {
     }
 
     @Test
+    fun `저장 완료 제목은 파일 종류에 맞춘다`() {
+        // v1.1.1까지는 JSON 백업에도 "엑셀을 저장했어요" 가 떴다.
+        assertEquals("백업 파일을 저장했어요", ExportFile.savedTitle("원판재고_백업_20261218_1735.json"))
+        assertEquals("엑셀을 저장했어요", ExportFile.savedTitle("원판재고_20261218_1735.xlsx"))
+        assertEquals("CSV 파일을 저장했어요", ExportFile.savedTitle("원판재고_20261218_1735.csv"))
+        assertEquals("엑셀을 저장했어요", ExportFile.savedTitle("old.xls"))
+        assertEquals("파일을 저장했어요", ExportFile.savedTitle("이름없음"))
+    }
+
+    @Test
+    fun `JSON 백업 파일인지 구분한다`() {
+        assertTrue(ExportFile.isBackupFile("원판재고_백업_20261218_1735.json"))
+        assertTrue(ExportFile.isBackupFile("BACKUP.JSON"))
+        assertFalse(ExportFile.isBackupFile("원판재고_20261218_1735.xlsx"))
+        assertFalse(ExportFile.isBackupFile("json"))
+    }
+
+    @Test
     fun `페이지가 준 한글 이름을 바꾸지 않는다`() {
         // 웹앱은 `원판재고_YYYYMMDD_HHmm.xlsx` 로 넘긴다. 앱은 이름을 손대지 않고 그대로 저장한다.
         val name = ExportFile.safeName("원판재고_20261208_1417.xlsx")

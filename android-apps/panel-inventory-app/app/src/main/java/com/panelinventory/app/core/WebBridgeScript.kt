@@ -15,35 +15,81 @@ object WebBridgeScript {
     const val SAVED_EVENT = "panel-native-saved"
 
     /**
-     * 페이지의 엑셀 내보내기(`a[download]` + `Blob`)를 앱 다리로 넘긴다.
+     * 페이지의 내보내기·백업(`a[download]` + `Blob`)을 앱 다리로 넘긴다.
      *
-     * 페이지는 `URL.createObjectURL(blob)` 로 만든 주소를 단 `<a download="....xlsx">` 를
+     * 페이지는 `URL.createObjectURL(blob)` 로 만든 주소를 단 `<a download="....xlsx|.csv|.json">` 를
      * 프로그램으로 누른다. WebView 는 이 내려받기를 처리하지 못하므로, 그 누름만 가로채
-     * blob 을 읽어 base64 로 [BRIDGE_NAME].saveXlsx(name, base64) 로 넘긴다.
-     * 엑셀·CSV·JSON 백업(.json)이 아닌 내려받기는 원래 동작을 그대로 둔다.
+     * blob 을 읽어 **조각내어** 앱 다리로 넘긴다:
+     *   beginSave(name) → appendSave(token, base64조각)* → endSave(token)
+     * v1.1.1까지는 파일 전체를 base64 문자열 하나로 `saveXlsx(name, base64)` 에 넘겼는데,
+     * 백업 JSON이 커지면 문자열이 여러 번 통째로 복사되어(이진 문자열 + base64 + JNI + Java 힙)
+     * 메모리 부족으로 앱/렌더러가 종료될 수 있었다. 조각(48KB)마다 base64를 따로 만들어 보내면
+     * 한 번에 들고 있는 메모리가 조각 크기로 묶인다.
+     *
+     * - 조각마다 `String.fromCharCode.apply` 인자 수를 8KB(0x2000)로 제한한다
+     *   (한 번에 32KB를 펼치면 WebView 엔진·기기에 따라 인자 수 제한에 걸릴 수 있다).
+     * - `URL.createObjectURL` 로 만든 Blob 을 기억해 두었다가 그 링크를 누를 때 바로 쓴다.
+     *   (페이지는 2초 뒤 `revokeObjectURL` 로 주소를 지우므로, 큰 백업에서 `fetch` 가 늦어지면
+     *   주소가 먼저 사라질 수 있었다.)
+     * - 엑셀·CSV·JSON 백업(.json)이 아닌 내려받기는 원래 동작을 그대로 둔다.
      */
     val EXPORT_HOOK: String = """
 (function () {
   if (window.__panelNativeExportHook) return true;
-  window.__panelNativeExportHook = true;
   var bridge = window.$BRIDGE_NAME;
-  if (!bridge || !bridge.saveXlsx) return false;
+  if (!bridge || !bridge.beginSave || !bridge.appendSave || !bridge.endSave) return false;
+  window.__panelNativeExportHook = true;
+  var blobs = {};
+  var createUrl = URL.createObjectURL;
+  URL.createObjectURL = function (obj) {
+    var url = createUrl.call(URL, obj);
+    try { if (obj && typeof obj.size === 'number') blobs[url] = obj; } catch (e) {}
+    return url;
+  };
+  var revokeUrl = URL.revokeObjectURL;
+  URL.revokeObjectURL = function (url) {
+    try { delete blobs[url]; } catch (e) {}
+    return revokeUrl.call(URL, url);
+  };
+  function toBase64(bytes, start, end) {
+    var s = '', i = start, step = 0x2000;
+    for (; i < end; i += step) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + step, end)));
+    }
+    return btoa(s);
+  }
+  function send(blob, name) {
+    var token = '';
+    try { token = String(bridge.beginSave(name) || ''); } catch (e) { token = ''; }
+    if (!token) return;
+    var alive = true;
+    blob.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf), chunk = 48 * 1024, i = 0;
+      for (; i < bytes.length; i += chunk) {
+        var part = toBase64(bytes, i, Math.min(i + chunk, bytes.length));
+        if (bridge.appendSave(token, part) === false) {
+          alive = false;
+          try { bridge.cancelSave(token); } catch (_) {}
+          return;
+        }
+      }
+      bridge.endSave(token);
+    }).catch(function (e) {
+      if (alive) { try { bridge.cancelSave(token); } catch (_) {} }
+      try { bridge.toast('파일을 앱으로 넘기지 못했어요: ' + e); } catch (_) {}
+    });
+  }
   var proto = window.HTMLAnchorElement && window.HTMLAnchorElement.prototype;
   if (!proto || !proto.click) return false;
   var origClick = proto.click;
   proto.click = function () {
     try {
-      var name = this.download, href = this.href;
-      if (name && /\.(xlsx|xls|csv|json)${'$'}/i.test(name) && href && href.indexOf('blob:') === 0) {
-        fetch(href).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
-          var bytes = new Uint8Array(buf), bin = '', i = 0, chunk = 0x8000;
-          for (; i < bytes.length; i += chunk) {
-            bin += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunk, bytes.length)));
-          }
-          bridge.saveXlsx(name, btoa(bin));
-        }).catch(function (e) {
-          try { bridge.toast('파일을 앱으로 넘기지 못했어요: ' + e); } catch (_) {}
-        });
+      var name = this.download, href = this.href || '';
+      if (name && /\.(xlsx|xls|csv|json)${'$'}/i.test(name) && href.indexOf('blob:') === 0) {
+        var blob = blobs[href];
+        if (blob) { send(blob, name); return; }
+        fetch(href).then(function (r) { return r.blob(); }).then(function (b) { send(b, name); })
+          .catch(function (e) { try { bridge.toast('파일을 앱으로 넘기지 못했어요: ' + e); } catch (_) {} });
         return;
       }
     } catch (e) { /* 아래 원래 동작으로 */ }

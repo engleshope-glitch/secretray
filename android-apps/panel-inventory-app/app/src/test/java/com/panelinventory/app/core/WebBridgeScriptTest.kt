@@ -6,15 +6,59 @@ import org.junit.Test
 
 /**
  * 페이지에 주입하는 스크립트 — 페이지를 고치지 않고 안드로이드 기능을 붙이는 부분.
- * 브리지 이름·가로채는 확장자·이스케이프가 조용히 깨지지 않게 지킨다.
+ * 브리지 이름·가로채는 확장자·조각 전송·이스케이프가 조용히 깨지지 않게 지킨다.
  */
 class WebBridgeScriptTest {
 
     @Test
     fun `다리 이름이 페이지 스크립트와 같다`() {
         assertTrue(WebBridgeScript.EXPORT_HOOK.contains("window.PanelInventoryAndroid"))
-        assertTrue(WebBridgeScript.EXPORT_HOOK.contains("saveXlsx"))
         assertTrue(WebBridgeScript.BRIDGE_NAME == "PanelInventoryAndroid")
+    }
+
+    @Test
+    fun `파일을 조각내어 앱 다리로 넘긴다`() {
+        val hook = WebBridgeScript.EXPORT_HOOK
+        // 한 번에 거대한 문자열을 넘기던 saveXlsx 대신 beginSave → appendSave → endSave 를 쓴다.
+        assertTrue(hook.contains("bridge.beginSave"))
+        assertTrue(hook.contains("bridge.appendSave"))
+        assertTrue(hook.contains("bridge.endSave"))
+        assertTrue(hook.contains("bridge.cancelSave"))
+        assertFalse(hook.contains("saveXlsx"))
+        assertTrue(hook.contains("chunk = 48 * 1024"))
+        // 조각마다 따로 base64 로 만든다(전체를 한 문자열로 만들지 않는다).
+        assertTrue(hook.contains("toBase64(bytes, i, Math.min(i + chunk, bytes.length))"))
+    }
+
+    @Test
+    fun `String_fromCharCode_apply 인자 수를 8KB 로 제한한다`() {
+        val hook = WebBridgeScript.EXPORT_HOOK
+        // 32KB(0x8000)를 한 번에 펼치면 엔진·기기에 따라 인자 수 제한에 걸릴 수 있다.
+        assertTrue(hook.contains("step = 0x2000"))
+        assertFalse(hook.contains("0x8000"))
+    }
+
+    @Test
+    fun `조각이 실패하면 cancelSave 로 정리하고 더 보내지 않는다`() {
+        val hook = WebBridgeScript.EXPORT_HOOK
+        assertTrue(hook.contains("bridge.appendSave(token, part) === false"))
+        assertTrue(hook.contains("bridge.cancelSave(token)"))
+        // appendSave 가 false 를 돌려주면 return 으로 빠져나와 endSave 를 부르지 않는다.
+        val failAt = hook.indexOf("=== false")
+        val retAt = hook.indexOf("return;", failAt)
+        val endAt = hook.indexOf("bridge.endSave(token);", failAt)
+        assertTrue(failAt > 0 && retAt in (failAt + 1) until endAt)
+    }
+
+    @Test
+    fun `Blob 주소를 기억해 두었다가 누를 때 바로 쓴다`() {
+        val hook = WebBridgeScript.EXPORT_HOOK
+        // 페이지는 2초 뒤 revokeObjectURL 로 주소를 지운다 — 그 전에 Blob 을 잡아 둔다.
+        assertTrue(hook.contains("URL.createObjectURL = function"))
+        assertTrue(hook.contains("URL.revokeObjectURL = function"))
+        assertTrue(hook.contains("blobs[url] = obj"))
+        assertTrue(hook.contains("blobs[href]"))
+        assertTrue(hook.contains("delete blobs[url]"))
     }
 
     @Test
@@ -29,11 +73,19 @@ class WebBridgeScriptTest {
     @Test
     fun `가로채면 원래 누름을 부르지 않는다`() {
         val hook = WebBridgeScript.EXPORT_HOOK
-        val intercept = hook.indexOf("fetch(href)")
+        val intercept = hook.indexOf("blobs[href]")
         val fallback = hook.indexOf("origClick.apply")
         assertTrue(intercept in 1 until fallback)
         // 가로챈 가지에서 return 한 뒤에야 fallback 이 나온다.
         assertTrue(hook.substring(intercept, fallback).contains("return;"))
+    }
+
+    @Test
+    fun `다리가 없으면 훅을 설치하지 않는다`() {
+        val hook = WebBridgeScript.EXPORT_HOOK
+        val check = hook.indexOf("if (!bridge || !bridge.beginSave")
+        val flag = hook.indexOf("window.__panelNativeExportHook = true")
+        assertTrue(check in 1 until flag)
     }
 
     @Test
