@@ -1,11 +1,11 @@
 # 원판재고 관리 — Android APK
 
-복합판넬 원판 재고 관리 웹앱(`panel-inventory/index.html`, v1.0.6)을 그대로 품은 안드로이드 앱.
+복합판넬 원판 재고 관리 웹앱(`panel-inventory/index.html`, v1.0.7)을 그대로 품은 안드로이드 앱.
 
-- **패키지** `com.panelinventory.app` · **버전** 1.1.3 (versionCode 6) · minSdk 26 / targetSdk 35
+- **패키지** `com.panelinventory.app` · **버전** 1.1.4 (versionCode 7) · minSdk 26 / targetSdk 35
 - **APK** `app-release.apk` (설치용)
 - **구조** WebView + `assets/www` · Compose 미사용 · 페이지 무수정(주입 스크립트 3개)
-- **문서** `변경사항-v1.1.3.md` · `변경사항-v1.1.2.md` · `변경사항-v1.1.1.md` · `변경사항-v1.1.0.md` · `변경사항-v1.0.1.md` · `변경사항-v1.0.0.md` · `사용안내.md` · `docs/테스트-결과.md` · `docs/qa-webview-report.txt`
+- **문서** `변경사항-v1.1.4.md` · `변경사항-v1.1.3.md` · `변경사항-v1.1.2.md` · `변경사항-v1.1.1.md` · `변경사항-v1.1.0.md` · `변경사항-v1.0.1.md` · `변경사항-v1.0.0.md` · `사용안내.md` · `docs/테스트-결과.md` · `docs/qa-webview-report.txt`
 
 ## 빌드
 
@@ -46,7 +46,7 @@ cp ../panel-inventory/sw.js app/src/main/assets/www/sw.js
 | `.../core/FilePickerMimes.kt` | `accept` 확장자 → 문서 선택기 MIME (xlsx·xls·csv·json) |
 | `.../ui/InsetsPolicy.kt` | 상태 바·내비게이션 바·키보드 인셋 규칙 |
 | `tools/qa_webview.py` | WebView 환경 QA(98항목 — 조각 백업·복원·엑셀/CSV·검색·입력검증·42501/401 구분) |
-| `tools/make_launcher_icon.py` | 런처 아이콘 생성(저장소에 없는 drawable 을 만든다) |
+| `tools/make_launcher_icon.py` | 런처 아이콘 생성 — 청록 배경 + 원판(코일) 동심원 글리프(저장소에 없는 drawable 을 만든다) |
 
 ## 주의
 

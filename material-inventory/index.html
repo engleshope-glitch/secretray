@@ -206,8 +206,8 @@
 <meta name="description" content="코일·판재 자재의 입·출고와 출고 전표·재고를 한 앱에서 기록하는 자재관리 웹앱">
 <title>자재관리</title>
 <style>
-/* v2.0.8 — 1차 정렬 다듬기: #app·.top·.card 기준선 16px 정합 · 카드 패딩 16px · 간격 스케일
-   · 10px 미만 글자 10px 상향 · 터치 타깃 40px */
+/* v2.0.9 — 아이콘 구분 리디자인: 블루(#2563EB) 배경 + 쌓인 자재 박스 3단 적재.
+   UI·기능 변경 없음(1차 정렬 다듬기 스타일 유지) */
 
 :root{
   --bg:#eef1f6; --card:#fff; --line:#e3e8ef; --line2:#eef1f6; --line3:#f1f4f8;
@@ -1532,7 +1532,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.8</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.9</div>
       </div>
     </div>
     <div class="top-r">
@@ -1950,7 +1950,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.8 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.9 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1966,7 +1966,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.8';
+const APP_VERSION = '2.0.9';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -7269,7 +7269,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.8 — 출고(전표) 모듈
+   자재관리 v2.0.9 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -7279,7 +7279,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.8';
+const APP_VERSION = '2.0.9';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';

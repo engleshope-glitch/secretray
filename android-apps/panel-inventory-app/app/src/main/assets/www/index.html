@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.6</title>
-<meta name="theme-color" content="#2563eb">
+<title>원판 재고 · v1.0.7</title>
+<meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -204,10 +204,10 @@
   S.register();
 })();
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cg fill='%23fff'%3E%3Crect x='12' y='14' width='40' height='8' rx='2'/%3E%3Crect x='12' y='28' width='40' height='8' rx='2' opacity='.8'/%3E%3Crect x='12' y='42' width='26' height='8' rx='2' opacity='.6'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cg fill='none' stroke='%23fff'%3E%3Ccircle cx='32' cy='32' r='17.6' stroke-width='7.2'/%3E%3Ccircle cx='32' cy='32' r='8.6' stroke-width='4.8' opacity='.85'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%23fff' stroke='none' opacity='.7'/%3E%3C/g%3E%3C/svg%3E">
 <style>
-/* v1.0.6 — 1차 정렬 다듬기: 좌우 기준선 16px · 카드 패딩 12×14(밀집 목록 유지) · 간격 스케일(4·8·12·16·20·24·32)
-   · 카드 우측 열(장수·날짜) 고정폭+우측정렬 tabular-nums · 터치 타깃 40px */
+/* v1.0.7 — 아이콘 구분 리디자인: 틸(#0F766E) 배경 + 원판(알루미늄 코일) 동심원.
+   UI·기능 변경 없음(1차 정렬 다듬기 스타일 유지) */
 :root{
   --bg:#f2f4f7; --bg2:#e9edf2; --card:#ffffff; --card2:#f8fafc;
   --text:#111827; --text2:#4b5563; --muted:#8a93a2; --line:#e3e8ef; --line2:#eef1f6;
@@ -595,7 +595,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.6</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.7</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -659,13 +659,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.6  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.7  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.6';
+  var VERSION = '1.0.7';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -1429,7 +1429,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.6
+   원판 재고 관리 v1.0.7
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -2095,7 +2095,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.6
+   원판 재고 관리 v1.0.7
    파트 3 — Supabase 동기화 · 엑셀/CSV · JSON 백업·복원 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -3104,7 +3104,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       var dark = S.ui.theme === 'dark' || (S.ui.theme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      meta.setAttribute('content', dark ? '#0e1116' : '#2563eb');
+      meta.setAttribute('content', dark ? '#0e1116' : '#0f766e');
     }
     P.saveUI();
   }
