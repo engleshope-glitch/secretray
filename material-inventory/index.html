@@ -206,7 +206,7 @@
 <meta name="description" content="코일·판재 자재의 입·출고와 출고 전표·재고를 한 앱에서 기록하는 자재관리 웹앱">
 <title>자재관리</title>
 <style>
-/* v2.0.9 — 아이콘 구분 리디자인: 블루(#2563EB) 배경 + 쌓인 자재 박스 3단 적재.
+/* v2.0.10 — 앱 헤더 로고를 앱 아이콘(v2.0.9)과 같은 쌓인 자재 박스 3개 모티프로 동기화.
    UI·기능 변경 없음(1차 정렬 다듬기 스타일 유지) */
 
 :root{
@@ -1526,13 +1526,22 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 7c4.5-2.2 11.5-2.2 16 0M4 12c4.5-2.2 11.5-2.2 16 0M4 17c4.5-2.2 11.5-2.2 16 0"/>
+        <svg viewBox="0 0 24 24" fill="none">
+          <g fill="currentColor">
+            <rect x="8.16" y="5.44" width="7.68" height="6.28" rx="0.86"/>
+            <rect x="3.94" y="12.28" width="7.68" height="6.28" rx="0.86" opacity=".85"/>
+            <rect x="12.38" y="12.28" width="7.68" height="6.28" rx="0.86" opacity=".85"/>
+          </g>
+          <g fill="var(--blue,#2563EB)">
+            <rect x="11.53" y="5.44" width="0.94" height="2.34" rx="0.2"/>
+            <rect x="7.31" y="12.28" width="0.94" height="2.34" rx="0.2"/>
+            <rect x="15.75" y="12.28" width="0.94" height="2.34" rx="0.2"/>
+          </g>
         </svg>
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.9</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.10</div>
       </div>
     </div>
     <div class="top-r">
@@ -1950,7 +1959,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.9 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.10 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -1963,10 +1972,11 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
      - v2.0.5 — PC(860px 이상) 화면 글자 크기 확대 · 현재고 표 우측 재고량 잘림/밀착 수정(모바일 그대로)
      - v2.0.6 — 출고현황 전표별 목록에 길이(m) 열 추가 · 상단 KPI 에 길이 합계 카드 분리 · 모바일 전표 카드에도 무게 · 면적 · 길이를 함께 표시
      - v2.0.7 — 모바일 출고현황 머리줄 가로 넘침 수정 · 검색 초성(ㄷㅎ→대호) · 오프라인/동기화 대기 표시 · 마지막 백업 기록과 백업 권유 안내
+     - v2.0.10 — 앱 헤더 로고를 앱 아이콘과 같은 블루 배경 + 쌓인 자재 박스 3개 모티프로 동기화
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.9';
+const APP_VERSION = '2.0.10';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -7269,7 +7279,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.9 — 출고(전표) 모듈
+   자재관리 v2.0.10 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -7279,7 +7289,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.9';
+const APP_VERSION = '2.0.10';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
