@@ -35,6 +35,7 @@
 
 #include "view_core.h"
 #include "search_core.h"   // v1.0.32 — 일정 검색(순수 코드)
+#include "notify_core.h"   // v1.0.38 — 알림 이름(ReminderLabelKo)
 
 namespace {
 
@@ -748,6 +749,7 @@ enum AddId {
     ID_ADD_MANAGE,
     ID_ADD_OK,
     ID_ADD_CANCEL,
+    ID_ADD_REMINDER,    // v1.0.38 — 일정 알림(시작 몇 분 전)
     ID_ADD_CHIP_BASE = 2200,   // 2200 + i — 분류 칩
 };
 
@@ -1064,6 +1066,7 @@ struct AddState {
     HWND startTime = nullptr, endTime = nullptr;
     HWND endTimeOn = nullptr;
     HWND repeat = nullptr, memo = nullptr, important = nullptr, doneBox = nullptr;
+    HWND reminder = nullptr;   // v1.0.38 — 일정 알림(시작 몇 분 전)
     std::vector<HWND> chips;
     std::vector<std::string> chipIds;
     std::wstring chipKind;      // 지금 고른 분류 id
@@ -1279,6 +1282,7 @@ void AddCommit() {
     in.memo = WideToUtf8(TextOf(g_add->memo));
     in.rrule = rrule;
     in.important = Checked(g_add->important);
+    in.reminder = g_add->reminder ? static_cast<int>(ComboData(g_add->reminder)) : dc::kReminderNone;
 
     std::string error;
     const std::string now = dc::NowIso();
@@ -1439,6 +1443,7 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
     bool allDay = true;
     bool important = false;
     bool doneState = false;
+    int reminderMinutes = dc::kReminderNone;   // v1.0.38
     if (editing) {
         titleText = Utf8ToWide((*src)["title"].asString());
         memoText = Utf8ToWide((*src)["memo"].asString());
@@ -1464,6 +1469,7 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
         important = (*src)["important"].asBool();
         doneState = (*src)["done"].asBool();
         rruleText = (*src)["rrule"].asString();
+        reminderMinutes = dc::NormalizeReminderMinutes((*src)["reminder"]);
     }
 
     const int W = Dp(600);
@@ -1491,6 +1497,8 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
     const int yTimes = y;
     y += rowH;
     const int yRepeat = y;
+    y += rowH;
+    const int yReminder = y;   // v1.0.38 — 일정 알림
     y += rowH;
     const int yMemo = y;
     const int memoH = Dp(76);
@@ -1638,6 +1646,27 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
         SendMessageW(st.repeat, CB_SETCURSEL,
                      static_cast<WPARAM>(RepeatModeIndexOf(rruleText)), 0);
         Label(hwnd, L"시작 날짜 기준", fieldX + Dp(160), yRepeat + Dp(8), Dp(140), Dp(20));
+    }
+
+    // ── 알림 (v1.0.38) — 일정수첩 웹 v1.18 · 일정관리 v1.2.1 과 같은 선택지 ──
+    {
+        Label(hwnd, L"알림", pad, yReminder + Dp(8), labelW, Dp(20));
+        st.reminder = Combo(hwnd, ID_ADD_REMINDER, fieldX, yReminder + Dp(2), Dp(170), Dp(240));
+        ComboAdd(st.reminder, L"없음", dc::kReminderNone);
+        ComboAdd(st.reminder, L"정각 (0분)", 0);
+        ComboAdd(st.reminder, L"10분 전", 10);
+        ComboAdd(st.reminder, L"30분 전", 30);
+        ComboAdd(st.reminder, L"1시간 전", 60);
+        ComboAdd(st.reminder, L"1일 전", 1440);
+        bool knownChoice = reminderMinutes < 0 || reminderMinutes == 0 || reminderMinutes == 10 ||
+                           reminderMinutes == 30 || reminderMinutes == 60 || reminderMinutes == 1440;
+        if (!knownChoice) {
+            ComboAdd(st.reminder, Utf8ToWide(notify::ReminderLabelKo(reminderMinutes)), reminderMinutes);
+        }
+        SendMessageW(st.reminder, CB_SETCURSEL,
+                     static_cast<WPARAM>(ComboIndexById(st.reminder, reminderMinutes)), 0);
+        Label(hwnd, L"시작 몇 분 전에 알릴지 (종일은 오전 9시 기준)", fieldX + Dp(180), yReminder + Dp(8),
+              W - pad - (fieldX + Dp(180)), Dp(20));
     }
 
     // ── 메모 ────────────────────────────────────────
@@ -2143,7 +2172,7 @@ LRESULT CALLBACK TodoProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 DestroyWindow(hwnd);
             } else if (id == ID_TODO_DELETE) {
                 if (g_todo && !g_todo->editId.empty() &&
-                    MessageBoxW(hwnd, L"이 할 일을 삭제할까요?", L"할 일 삭제",
+                    MessageBoxW(hwnd, L"이 할 일을 보관함으로 옮길까요?\n보관함에서 다시 복구할 수 있습니다.", L"할 일 삭제",
                                 MB_YESNO | MB_ICONQUESTION) == IDYES) {
                     if (dc::DeleteTodoFromDoc(&g_app.doc, g_todo->editId, dc::NowIso())) {
                         StoreSaveDoc();
@@ -2460,6 +2489,258 @@ bool DialogTodoEdit(HWND owner, const std::string& todoId) {
     g_todo = nullptr;
     PutUi(outer);
     return saved;
+}
+
+// ══════════════════════════════════════════════════════════
+// v1.0.38 — 할 일 보관함(todoTrash) — 복구 · 영구 삭제 · 전체 비우기
+//   일정수첩 웹 v1.35 · 할일관리 v1.0.11 APK 와 같은 문서 키(todoTrash)를 본다.
+// ══════════════════════════════════════════════════════════
+namespace {
+
+const wchar_t* kUiClassTrash = L"DesktopCalendarUiTrashW138";
+
+enum TrashId {
+    ID_TRASH_LIST = 8001,
+    ID_TRASH_RESTORE,
+    ID_TRASH_PURGE,
+    ID_TRASH_PURGE_ALL,
+    ID_TRASH_CLOSE,
+};
+
+struct TrashState {
+    HWND hwnd = nullptr;
+    HWND list = nullptr;
+    HWND restore = nullptr, purge = nullptr, purgeAll = nullptr;
+    HWND emptyNote = nullptr;
+    std::vector<dc::Json> entries;   // 지금 보관함(최근에 지운 것이 먼저)
+    bool changed = false;
+    bool done = false;
+};
+
+TrashState* g_trash = nullptr;
+
+// UTC ISO(deletedAt) → 이 PC 시각으로 `오늘 14:03 지움` 처럼.
+std::wstring TrashDeletedLabel(const std::string& iso) {
+    const long long ms = dc::IsoStampToMillis(iso);
+    if (ms <= 0) return L"지운 시각 모름";
+    ULARGE_INTEGER u;
+    u.QuadPart = static_cast<ULONGLONG>(ms + 11644473600000LL) * 10000ULL;
+    FILETIME ft;
+    ft.dwLowDateTime = u.LowPart;
+    ft.dwHighDateTime = u.HighPart;
+    FILETIME lft;
+    SYSTEMTIME st{};
+    if (!FileTimeToLocalFileTime(&ft, &lft) || !FileTimeToSystemTime(&lft, &st)) return L"지운 시각 모름";
+    SYSTEMTIME nows;
+    GetLocalTime(&nows);
+    const dc::Date dDel{st.wYear, st.wMonth, st.wDay};
+    const dc::Date dNow{nows.wYear, nows.wMonth, nows.wDay};
+    const int days = dc::DaysBetween(dDel, dNow);
+    wchar_t hm[16];
+    swprintf(hm, 16, L"%02d:%02d", st.wHour, st.wMinute);
+    if (days <= 0) return std::wstring(L"오늘 ") + hm + L" 지움";
+    if (days == 1) return std::wstring(L"어제 ") + hm + L" 지움";
+    if (days < 7) return std::to_wstring(days) + L"일 전 지움";
+    wchar_t md[32];
+    swprintf(md, 32, L"%d.%02d %02d:%02d 지움", st.wMonth, st.wDay, st.wHour, st.wMinute);
+    return md;
+}
+
+void TrashUpdateButtons() {
+    if (!g_trash) return;
+    const int sel = static_cast<int>(SendMessageW(g_trash->list, LB_GETCURSEL, 0, 0));
+    const bool hasSel = sel >= 0 && sel < static_cast<int>(g_trash->entries.size());
+    EnableWindow(g_trash->restore, hasSel ? TRUE : FALSE);
+    EnableWindow(g_trash->purge, hasSel ? TRUE : FALSE);
+    EnableWindow(g_trash->purgeAll, !g_trash->entries.empty() ? TRUE : FALSE);
+}
+
+void TrashRefreshList() {
+    if (!g_trash || !g_trash->list) return;
+    g_trash->entries = dc::TodoTrashEntriesOf(g_app.doc);
+    SendMessageW(g_trash->list, LB_RESETCONTENT, 0, 0);
+    for (const auto& e : g_trash->entries) {
+        const std::wstring title = Utf8ToWide(dc::CleanTodoText(e["text"].asString()));
+        const std::wstring line = title + L"  ·  " + TrashDeletedLabel(e["deletedAt"].asString());
+        SendMessageW(g_trash->list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(line.c_str()));
+    }
+    if (g_trash->emptyNote) {
+        ShowWindow(g_trash->emptyNote, g_trash->entries.empty() ? SW_SHOW : SW_HIDE);
+    }
+    TrashUpdateButtons();
+    InvalidateRect(g_trash->hwnd, nullptr, TRUE);
+}
+
+void TrashMarkChanged(const wchar_t* what) {
+    StoreSaveDoc();
+    g_app.todoDirty = true;
+    g_app.docRevision += 1;
+    if (g_trash) g_trash->changed = true;
+    NativeRefreshEvents();
+    WindowRepaint();
+    LogLine(L"할 일 보관함: %s", what);
+}
+
+LRESULT CALLBACK TrashProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_COMMAND: {
+            const int id = LOWORD(wParam);
+            const int code = HIWORD(wParam);
+            if (id == ID_TRASH_CLOSE || id == IDCANCEL) {
+                if (g_trash) g_trash->done = true;
+                DestroyWindow(hwnd);
+            } else if (id == ID_TRASH_LIST && code == LBN_SELCHANGE) {
+                TrashUpdateButtons();
+            } else if (id == ID_TRASH_RESTORE) {
+                if (g_trash) {
+                    const int sel = static_cast<int>(SendMessageW(g_trash->list, LB_GETCURSEL, 0, 0));
+                    if (sel < 0 || sel >= static_cast<int>(g_trash->entries.size())) return 0;
+                    const std::string todoId = g_trash->entries[static_cast<size_t>(sel)]["id"].asString();
+                    if (dc::RestoreTodoFromTrash(&g_app.doc, todoId, dc::NowIso())) {
+                        TrashMarkChanged(L"할 일을 복구했습니다");
+                        TrashRefreshList();
+                    } else {
+                        MessageBoxW(hwnd, L"목록이 가득 차 복구하지 못했어요. 하나 지운 뒤 다시 해 보세요.",
+                                    L"할 일 보관함", MB_OK | MB_ICONINFORMATION);
+                    }
+                }
+            } else if (id == ID_TRASH_PURGE) {
+                if (g_trash) {
+                    const int sel = static_cast<int>(SendMessageW(g_trash->list, LB_GETCURSEL, 0, 0));
+                    if (sel < 0 || sel >= static_cast<int>(g_trash->entries.size())) return 0;
+                    if (MessageBoxW(hwnd,
+                                    L"이 할 일을 영구 삭제할까요?\n보관함에서도 완전히 지워지고 되돌릴 수 없어요.\n"
+                                    L"다른 기기와 폰 앱에서도 함께 사라집니다.",
+                                    L"영구 삭제", MB_YESNO | MB_ICONQUESTION) != IDYES) {
+                        return 0;
+                    }
+                    const std::string todoId = g_trash->entries[static_cast<size_t>(sel)]["id"].asString();
+                    if (dc::PurgeTodoFromTrash(&g_app.doc, todoId, dc::NowIso())) {
+                        TrashMarkChanged(L"할 일을 영구 삭제했습니다");
+                        TrashRefreshList();
+                    }
+                }
+            } else if (id == ID_TRASH_PURGE_ALL) {
+                if (g_trash) {
+                    const int n = static_cast<int>(g_trash->entries.size());
+                    if (n <= 0) return 0;
+                    wchar_t ask[128];
+                    swprintf(ask, 128, L"보관함을 모두 비울까요? (%d개)\n비운 항목은 되돌릴 수 없습니다.", n);
+                    if (MessageBoxW(hwnd, ask, L"전체 비우기", MB_YESNO | MB_ICONQUESTION) != IDYES) return 0;
+                    if (dc::PurgeAllTodoTrash(&g_app.doc, dc::NowIso()) > 0) {
+                        TrashMarkChanged(L"보관함을 비웠습니다");
+                        TrashRefreshList();
+                    }
+                }
+            }
+            return 0;
+        }
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE) {
+                if (g_trash) g_trash->done = true;
+                DestroyWindow(hwnd);
+                return 0;
+            }
+            break;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX:
+            return HandleCtlColor(msg, wParam);
+        case WM_DRAWITEM:
+            DrawOwnButton(reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
+            return TRUE;
+        case WM_ERASEBKGND: {
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            FillRect(reinterpret_cast<HDC>(wParam), &rc, g_brushBg);
+            return 1;
+        }
+        case WM_PAINT:
+            PaintDialogBackground(hwnd);
+            return 0;
+        case WM_CLOSE:
+            if (g_trash) g_trash->done = true;
+            DestroyWindow(hwnd);
+            return 0;
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+}  // namespace
+
+bool DialogTodoTrash(HWND owner) {
+    if (!RegisterDialogClass(kUiClassTrash, TrashProc)) return false;
+    UiState outer = TakeUi();
+    InitTheme();
+    MakeBrushes();
+
+    const int W = Dp(470);
+    const int pad = Dp(18);
+    const int listH = Dp(260);
+    const int btnH = Dp(34);
+    int y = pad;
+    const int yNote = y;
+    y += Dp(44);
+    const int yList = y;
+    y += listH + Dp(12);
+    const int yBtn = y;
+    y += btnH + pad;
+    int ow = W, oh = y;
+    ClientToOuterSize(&ow, &oh);
+
+    HWND hwnd = CreateWindowExW(WS_EX_DLGMODALFRAME, kUiClassTrash, L"할 일 보관함",
+                                WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT,
+                                ow, oh, owner, nullptr, g_app.inst, nullptr);
+    if (!hwnd) {
+        PutUi(outer);
+        return false;
+    }
+    StyleDialogChrome(hwnd);
+
+    TrashState st;
+    g_trash = &st;
+    st.hwnd = hwnd;
+    st.done = false;
+
+    Label(hwnd, L"지운 할 일은 여기 보관됩니다. 복구하면 원래 목록으로 돌아가고, 영구 삭제하면 되돌릴 수 없어요.\n"
+                L"폰·웹 앱(할일관리·일정수첩)과 같은 보관함(todoTrash)을 씁니다.",
+          pad, yNote, W - pad * 2, Dp(40));
+
+    st.list = CreateWindowExW(0, L"LISTBOX", nullptr,
+                              WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | WS_BORDER | LBS_NOTIFY |
+                                  LBS_NOINTEGRALHEIGHT,
+                              pad, yList, W - pad * 2, listH, hwnd,
+                              reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_TRASH_LIST)), g_app.inst,
+                              nullptr);
+    ApplyUiFont(st.list);
+    ThemeCommonControl(st.list, L"DarkMode_Explorer");
+
+    st.emptyNote = Label(hwnd, L"보관함이 비어 있어요", pad + Dp(14), yList + Dp(12), Dp(200), Dp(22));
+
+    const int bw1 = Dp(76), bw2 = Dp(92), bw3 = Dp(104);
+    st.restore = Button(hwnd, ID_TRASH_RESTORE, L"복구",
+                        RECT{pad, yBtn, pad + bw1, yBtn + btnH}, BtnPrimary);
+    st.purge = Button(hwnd, ID_TRASH_PURGE, L"영구 삭제",
+                      RECT{pad + bw1 + Dp(6), yBtn, pad + bw1 + Dp(6) + bw2, yBtn + btnH},
+                      BtnSecondary);
+    st.purgeAll = Button(hwnd, ID_TRASH_PURGE_ALL, L"전체 비우기",
+                         RECT{pad + bw1 + bw2 + Dp(12), yBtn,
+                              pad + bw1 + bw2 + Dp(12) + bw3, yBtn + btnH},
+                         BtnSecondary);
+    Button(hwnd, ID_TRASH_CLOSE, L"닫기", RECT{W - pad - Dp(86), yBtn, W - pad, yBtn + btnH},
+           BtnSecondary);
+
+    TrashRefreshList();
+    CenterOn(hwnd, owner, ow, oh);
+    RunModal(hwnd, owner);
+
+    const bool changed = st.changed;
+    g_trash = nullptr;
+    PutUi(outer);
+    return changed;
 }
 
 // ══════════════════════════════════════════════════════════
@@ -3174,6 +3455,7 @@ struct SetState {
     HWND layoutPreset = nullptr, zoneCal = nullptr, zoneTodo = nullptr, zoneList = nullptr;
     HWND layoutNote = nullptr;
     HWND account = nullptr, syncNote = nullptr;
+    HWND realtimeNote = nullptr;   // v1.0.38 — 실시간 연결 상태 한 줄
     HWND login = nullptr, logout = nullptr, sync = nullptr;
     HWND startupNote = nullptr;   // v1.0.25 — 자동 실행 등록 상태(부팅 때 켜지는가)
     bool done = false;
@@ -3227,6 +3509,12 @@ void SetRefreshAccount() {
         note += g_app.syncMessage;      // "서버에 올렸습니다" / "이미 최신입니다" …
     }
     SetWindowTextW(g_set->syncNote, note.c_str());
+
+    // v1.0.38 — 설정 화면에 실시간(WebSocket) 연결 상태를 한 줄로 보인다(1초마다 갱신).
+    if (g_set->realtimeNote) {
+        std::wstring rtLine = Utf8ToWide(dc::RtStatusText());
+        SetWindowTextW(g_set->realtimeNote, rtLine.c_str());
+    }
 
     // v1.0.25 — 자동 실행 등록 상태를 한 줄로 보여 준다.
     //   v1.0.24 까지는 체크 상자만 있어서 "켜 두었는데 부팅 때 안 켜진다"를 화면에서 알 수 없었다.
@@ -3616,8 +3904,9 @@ bool DialogSettings(HWND owner) {
         RECT work = {0, 0, 0, 0};
         SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
         const int screenH = work.bottom - work.top;
-        // 행 8개(rowH) + 그 밖의 고정 높이(Dp(504)) + 제목줄·여유(Dp(40)) 가 화면 안에 들어오게.
-        const int fixed = Dp(504) + Dp(40);
+        // 행 8개(rowH) + 그 밖의 고정 높이(Dp(526)) + 제목줄·여유(Dp(40)) 가 화면 안에 들어오게.
+        //   v1.0.38 — `실시간 연결` 한 줄(+22)이 늘었다.
+        const int fixed = Dp(526) + Dp(40);
         if (screenH > 0 && 8 * rowH + fixed > screenH) {
             const int fit = (screenH - fixed) / 8;
             rowH = fit < Dp(26) ? Dp(26) : (fit > Dp(38) ? Dp(38) : fit);
@@ -3629,7 +3918,7 @@ bool DialogSettings(HWND owner) {
 
     int y = pad;
     const int yAccount = y;
-    y += Dp(22) + Dp(22) + Dp(22) + Dp(40);   // 제목 + 계정 + 동기화 + 버튼
+    y += Dp(22) + Dp(22) + Dp(22) + Dp(22) + Dp(40);   // 제목 + 계정 + 동기화 + 실시간(v1.0.38) + 버튼
     const int yView = y;
     y += Dp(24);
     const int yOpacity = y; y += rowH;
@@ -3677,8 +3966,9 @@ bool DialogSettings(HWND owner) {
     Label(hwnd, L"계정 · 동기화", pad, yAccount, W - pad * 2, Dp(20), true);
     st.account = Label(hwnd, L"", pad, yAccount + Dp(22), W - pad * 2, Dp(18));
     st.syncNote = Label(hwnd, L"", pad, yAccount + Dp(42), W - pad * 2, Dp(18));
+    st.realtimeNote = Label(hwnd, L"", pad, yAccount + Dp(62), W - pad * 2, Dp(18));
     {
-        const int yb = yAccount + Dp(64);
+        const int yb = yAccount + Dp(86);
         const int bh = Dp(30);
         const int bw = Dp(88);
         Button(hwnd, ID_SET_LOGIN, L"로그인", RECT{pad, yb, pad + bw, yb + bh}, BtnSecondary);

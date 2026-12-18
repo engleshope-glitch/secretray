@@ -74,6 +74,64 @@ dc::Session g_sharedSession;          // UI 스레드가 RtPublishSession 으로
 std::string g_lastPushStamp;          // 이 PC 가 마지막으로 올린 행의 updated_at
 long long g_lastPushTickMs = 0;
 
+// v1.0.38 — 설정 창이 읽는 실시간 연결 상태(모두 g_lock 안에서만 만진다)
+rt::ConnState g_connState = rt::ConnState::Disconnected;
+bool g_wsSupported = true;
+int g_failedAttempts = 0;
+long long g_lastRecvTickMs = 0;
+long long g_connectedTickMs = 0;
+long long g_retryAtTickMs = 0;
+std::string g_lastError;
+
+void StatusSet(rt::ConnState state, int failed, long long retryAt, const std::string& error) {
+    if (!g_init) return;
+    EnterCriticalSection(&g_lock);
+    g_connState = state;
+    g_failedAttempts = failed;
+    g_retryAtTickMs = retryAt;
+    g_lastError = error;
+    LeaveCriticalSection(&g_lock);
+}
+
+void StatusConnecting() { StatusSet(rt::ConnState::Connecting, 0, 0, std::string()); }
+
+void StatusConnected() {
+    if (!g_init) return;
+    const long long now = static_cast<long long>(GetTickCount64());
+    EnterCriticalSection(&g_lock);
+    g_connState = rt::ConnState::Connected;
+    g_failedAttempts = 0;
+    g_retryAtTickMs = 0;
+    g_lastError.clear();
+    g_connectedTickMs = now;
+    g_lastRecvTickMs = now;
+    LeaveCriticalSection(&g_lock);
+}
+
+void StatusTouchRecv() {
+    if (!g_init) return;
+    const long long now = static_cast<long long>(GetTickCount64());
+    EnterCriticalSection(&g_lock);
+    g_lastRecvTickMs = now;
+    LeaveCriticalSection(&g_lock);
+}
+
+void StatusNoteError(const std::string& error) {
+    if (!g_init) return;
+    EnterCriticalSection(&g_lock);
+    g_lastError = error;
+    LeaveCriticalSection(&g_lock);
+}
+
+void StatusUnsupported() {
+    if (!g_init) return;
+    EnterCriticalSection(&g_lock);
+    g_wsSupported = false;
+    g_connState = rt::ConnState::Disconnected;
+    g_lastError = "이 Windows 의 winhttp.dll 에 WebSocket 함수가 없습니다";
+    LeaveCriticalSection(&g_lock);
+}
+
 HANDLE g_wakeEvent = nullptr;         // auto-reset — 세션이 바뀌었다(또는 곧바로 다시 보라)
 HANDLE g_stopEvent = nullptr;         // manual-reset — 끝내라
 HANDLE g_thread = nullptr;
@@ -236,16 +294,19 @@ void HandleServerMessage(RecvCtx* ctx, const std::string& text) {
     if (m.kind == rt::MsgKind::Reply) {
         if (m.status == "ok") {
             if (InterlockedCompareExchange(&ctx->joined, 1, 0) == 0) {
+                StatusConnected();
                 LogLine(L"실시간: 연결됨 — secretary_state 가 바뀌면 즉시 받습니다 (하트비트 %d초 · 백업 동기화 20초)",
                         rt::kHeartbeatMs / 1000);
             }
         } else if (!m.status.empty()) {
+            StatusNoteError("채널 응답이 오류입니다 (" + m.status + ")");
             LogLine(L"실시간: 채널 응답이 오류입니다 (%s)", Utf8ToWide(m.status).c_str());
             InterlockedExchange(&ctx->joined, 2);
         }
         return;
     }
     if (m.kind == rt::MsgKind::Error) {
+        StatusNoteError("서버가 채널 오류(phx_error)를 보냈습니다");
         LogLine(L"실시간: 서버가 채널 오류(phx_error)를 보냈습니다");
         InterlockedExchange(&ctx->joined, 2);
         return;
@@ -288,6 +349,7 @@ DWORD WINAPI RecvThreadProc(LPVOID param) {
             break;
         }
         ctx->lastRecvTick.store(TickNow());
+        StatusTouchRecv();
         if (type == WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE) {
             USHORT status = 0;
             char reason[124] = {0};
@@ -324,6 +386,7 @@ DWORD WINAPI RecvThreadProc(LPVOID param) {
 DWORD WINAPI WorkerProc(LPVOID) {
     const WsApi api = LoadWsApi();
     if (!api.ok()) {
+        StatusUnsupported();
         LogLine(L"실시간: 이 Windows 의 winhttp.dll 에 WebSocket 함수가 없어 20초 주기 동기화로만 동작합니다");
         return 0;
     }
@@ -333,11 +396,13 @@ DWORD WINAPI WorkerProc(LPVOID) {
     int failed = 0;            // 연속 실패 횟수 — 재연결 백오프 단계
     bool loggedWaiting = false;
     int refCounter = 0;
+    std::string lastDisconnectError;
 
     while (!g_stopRequested.load()) {
         const SessionSnap snap = SnapshotSession();
         if (!snap.valid) {
             if (!loggedWaiting) {
+                StatusSet(rt::ConnState::Disconnected, 0, 0, std::string());
                 LogLine(L"실시간: 로그인을 기다리는 중입니다");
                 loggedWaiting = true;
             }
@@ -350,6 +415,7 @@ DWORD WINAPI WorkerProc(LPVOID) {
         if (failed > 0) {
             const long long delay = rt::ReconnectDelayMs(failed);
             const long long until = TickNow() + delay;
+            StatusSet(rt::ConnState::Reconnecting, failed, until, lastDisconnectError);
             LogLine(L"실시간: %lldms 뒤 다시 연결합니다 (연속 실패 %d회)", delay, failed);
             bool stopWait = false;
             bool sessionNowInvalid = false;
@@ -387,6 +453,7 @@ DWORD WINAPI WorkerProc(LPVOID) {
         }
 
         // ── 연결 + 가입 ───────────────────────────────
+        StatusConnecting();
         Conn c;
         std::string error;
         if (!OpenSocket(api, snap, &c, &error)) {
@@ -395,6 +462,7 @@ DWORD WINAPI WorkerProc(LPVOID) {
             }
             CloseConn(&c);
             failed += 1;
+            lastDisconnectError = error;
             continue;
         }
 
@@ -411,6 +479,7 @@ DWORD WINAPI WorkerProc(LPVOID) {
             api.close(c.ws, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
             CloseConn(&c);
             failed += 1;
+            lastDisconnectError = "채널 가입 메시지를 보내지 못했습니다";
             continue;
         }
         LogLine(L"실시간: 연결했습니다 — 채널 가입을 기다립니다");
@@ -506,6 +575,7 @@ DWORD WINAPI WorkerProc(LPVOID) {
 
         const bool wasJoined = joinedEver || ctx.joined == 1;
         if (stopNow) {
+            StatusSet(rt::ConnState::Disconnected, 0, 0, "종료");
             LogLine(L"실시간: 수신을 끝냅니다");
             break;
         }
@@ -515,9 +585,22 @@ DWORD WINAPI WorkerProc(LPVOID) {
             continue;
         }
         if (!endReason.empty()) {
+            lastDisconnectError = endReason;
             LogLine(L"실시간: 연결을 끊습니다 — %s", Utf8ToWide(endReason).c_str());
         } else if (!ctx.lastError.empty()) {
+            lastDisconnectError = ctx.lastError;
             LogLine(L"실시간: 연결이 끊겼습니다 — %s", Utf8ToWide(ctx.lastError).c_str());
+        } else {
+            lastDisconnectError = "연결이 끊겼습니다";
+        }
+        {
+            // 채널 응답 오류처럼 받는 스레드가 남긴 이유가 있으면 그것을 보여 준다.
+            EnterCriticalSection(&g_lock);
+            if (g_lastError.empty()) g_lastError = lastDisconnectError;
+            else lastDisconnectError = g_lastError;
+            g_connState = rt::ConnState::Disconnected;
+            g_retryAtTickMs = 0;
+            LeaveCriticalSection(&g_lock);
         }
         // 오래 붙어 있었다면 첫 재시도(2.5초)부터, 금방 끊겼으면 단계를 올린다.
         if (wasJoined && TickNow() - connStart >= 5000) {
@@ -571,6 +654,30 @@ void RtStop() {
         CloseHandle(g_thread);
         g_thread = nullptr;
     }
+}
+
+rt::StatusInfo RtGetStatus() {
+    rt::StatusInfo out;
+    if (!g_init) {
+        out.nowTickMs = static_cast<long long>(GetTickCount64());
+        return out;
+    }
+    EnterCriticalSection(&g_lock);
+    out.state = g_connState;
+    out.loggedIn = g_sharedSession.valid();
+    out.supported = g_wsSupported;
+    out.failedAttempts = g_failedAttempts;
+    out.lastRecvTickMs = g_lastRecvTickMs;
+    out.connectedTickMs = g_connectedTickMs;
+    out.retryAtTickMs = g_retryAtTickMs;
+    out.lastError = g_lastError;
+    LeaveCriticalSection(&g_lock);
+    out.nowTickMs = static_cast<long long>(GetTickCount64());
+    return out;
+}
+
+std::string RtStatusText() {
+    return rt::BuildStatusLine(RtGetStatus());
 }
 
 }  // namespace dc

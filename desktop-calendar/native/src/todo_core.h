@@ -1265,14 +1265,97 @@ inline bool ToggleTodoPinned(Json* doc, const std::string& id, const std::string
     return true;
 }
 
-inline bool DeleteTodoFromDoc(Json* doc, const std::string& id, const std::string& nowIso) {
+// ── v1.0.38: 보관함(todoTrash) ────────────────────────
+//   일정수첩 웹 v1.35 · 할일관리 v1.0.11 APK 와 **같은 문서 키·같은 모양**.
+//     "todoTrash": [ { …할 일 필드 그대로…, "deletedAt": "2026-12-18T05:00:00.000Z" }, … ]
+//   · 지운 할 일은 todos[] 에서 빠지고 deletedAt 을 붙여 여기로 옮긴다(최근에 지운 것이 먼저).
+//   · 보관함은 할 일과 **같은 영역**이다 — 새 도메인 시각을 만들지 않고 meta.domains.todos 를 함께 쓴다.
+//   · 빈 보관함도 `[]` 로 남긴다 — '비웠다'는 사실이 클라우드까지 가야 다른 기기에서 되살아나지 않는다.
+//   · 목록에 있는 id 는 보관함에서 뺀다(같은 항목이 양쪽에 있으면 안 된다).
+inline const char* const kTodoTrashKey = "todoTrash";
+
+inline bool TodoTrashEntryValid(const Json& e) {
+    if (!e.isObject()) return false;
+    if (e["id"].asString().empty()) return false;
+    if (CleanTodoText(e["text"].asString()).empty()) return false;
+    return true;
+}
+
+// 최근에 지운 것이 먼저. 지운 시각이 같으면 id 내림차순(일정수첩 sSortTrash·APK TodoTrash.sorted).
+inline std::vector<Json> TodoTrashSorted(std::vector<Json> list) {
+    std::stable_sort(list.begin(), list.end(), [](const Json& a, const Json& b) {
+        const std::string ta = a["deletedAt"].asString();
+        const std::string tb = b["deletedAt"].asString();
+        if (ta != tb) return ta > tb;
+        return a["id"].asString() > b["id"].asString();
+    });
+    return list;
+}
+
+// 목록(todos[])에 있는 id 들.
+inline std::vector<std::string> TodoLiveIdsOf(const Json& doc) {
+    std::vector<std::string> out;
+    const Json& list = doc["todos"];
+    if (list.isArray()) {
+        for (const auto& t : list.items()) {
+            if (t.isObject()) {
+                const std::string id = t["id"].asString();
+                if (!id.empty()) out.push_back(id);
+            }
+        }
+    }
+    return out;
+}
+
+// 문서의 보관함 목록(최근에 지운 것이 먼저) — 잘못된 원소·중복 id·목록에 있는 id 는 건너뛴다.
+inline std::vector<Json> TodoTrashEntriesOf(const Json& doc) {
+    std::vector<Json> out;
+    std::vector<std::string> seen;
+    const std::vector<std::string> live = TodoLiveIdsOf(doc);
+    const Json& arr = doc[kTodoTrashKey];
+    if (arr.isArray()) {
+        for (const auto& e : arr.items()) {
+            if (out.size() >= kTodoMax) break;
+            if (!TodoTrashEntryValid(e)) continue;
+            const std::string id = e["id"].asString();
+            if (std::find(live.begin(), live.end(), id) != live.end()) continue;
+            if (std::find(seen.begin(), seen.end(), id) != seen.end()) continue;
+            seen.push_back(id);
+            out.push_back(e);
+        }
+    }
+    return TodoTrashSorted(out);
+}
+
+// 보관함 배열을 [entries] 로 다시 쓴다(정렬·최대 개수·빈 배열도 남긴다).
+inline void WriteTodoTrash(Json* doc, const std::vector<Json>& entries) {
+    if (!doc) return;
+    const std::vector<Json> sorted = TodoTrashSorted(entries);
+    Json arr = Json::Array();
+    for (size_t i = 0; i < sorted.size() && i < kTodoMax; i++) arr.push(sorted[i]);
+    doc->set(kTodoTrashKey, arr);
+}
+
+inline int TodoTrashCount(const Json& doc) {
+    return static_cast<int>(TodoTrashEntriesOf(doc).size());
+}
+
+// 보관함에 뭔가 들어 있는가 — 할 일이 마지막 하나까지 지워진 "의도한 빈 목록"을 구분할 때 쓴다.
+inline bool HasTodoTrash(const Json& doc) {
+    return !TodoTrashEntriesOf(doc).empty();
+}
+
+// 보관함으로 옮긴다 — todos[] 에서 빼고 deletedAt 을 붙여 todoTrash[] 에 넣는다.
+inline bool MoveTodoToTrash(Json* doc, const std::string& id, const std::string& nowIso) {
     if (!doc || id.empty()) return false;
     Json* list = doc->find("todos");
     if (!list || !list->isArray()) return false;
     Json kept = Json::Array();
     bool removed = false;
+    Json moved;
     for (const auto& t : list->items()) {
         if (t.isObject() && t["id"].asString() == id) {
+            if (!removed) moved = t;
             removed = true;
             continue;
         }
@@ -1280,8 +1363,117 @@ inline bool DeleteTodoFromDoc(Json* doc, const std::string& id, const std::strin
     }
     if (!removed) return false;
     doc->set("todos", kept);
+    Json entry = moved;
+    entry.set("deletedAt", Json(nowIso));
+    std::vector<Json> next;
+    for (const auto& e : TodoTrashEntriesOf(*doc)) {
+        if (e["id"].asString() != id) next.push_back(e);
+    }
+    next.push_back(entry);
+    WriteTodoTrash(doc, next);
     TouchTodos(doc, nowIso);
     return true;
+}
+
+// 보관함에서 목록으로 되살린다 — 목록이 가득 차면 false(일정수첩·APK 와 같이 복구 실패).
+inline bool RestoreTodoFromTrash(Json* doc, const std::string& id, const std::string& nowIso) {
+    if (!doc || id.empty()) return false;
+    const std::vector<Json> trash = TodoTrashEntriesOf(*doc);
+    bool found = false;
+    Json entry;
+    std::vector<Json> rest;
+    for (const auto& e : trash) {
+        if (!found && e["id"].asString() == id) {
+            found = true;
+            entry = e;
+        } else {
+            rest.push_back(e);
+        }
+    }
+    if (!found) return false;
+    if (TodoItemsOf(*doc).size() >= kTodoMax) return false;
+    Json item = entry;
+    item.remove("deletedAt");
+    Json nextTodos = Json::Array();
+    nextTodos.push(item);
+    const Json& todos = (*doc)["todos"];
+    if (todos.isArray()) {
+        for (const auto& t : todos.items()) nextTodos.push(t);
+    }
+    doc->set("todos", nextTodos);
+    WriteTodoTrash(doc, rest);
+    TouchTodos(doc, nowIso);
+    return true;
+}
+
+// 보관함에서 한 건을 영구 삭제한다(되돌릴 수 없다).
+inline bool PurgeTodoFromTrash(Json* doc, const std::string& id, const std::string& nowIso) {
+    if (!doc || id.empty()) return false;
+    const std::vector<Json> trash = TodoTrashEntriesOf(*doc);
+    bool removed = false;
+    std::vector<Json> rest;
+    for (const auto& e : trash) {
+        if (e["id"].asString() == id) {
+            removed = true;
+            continue;
+        }
+        rest.push_back(e);
+    }
+    if (!removed) return false;
+    WriteTodoTrash(doc, rest);
+    TouchTodos(doc, nowIso);
+    return true;
+}
+
+// 보관함 전체 비우기 — 빈 배열(`[]`)로 남긴다.
+inline int PurgeAllTodoTrash(Json* doc, const std::string& nowIso) {
+    if (!doc) return 0;
+    const int n = TodoTrashCount(*doc);
+    if (n == 0) return 0;
+    WriteTodoTrash(doc, std::vector<Json>());
+    TouchTodos(doc, nowIso);
+    return n;
+}
+
+// 내려받은 원격 문서를 받아들일 때의 보관함.
+//   원격이 키를 갖고 있으면 원격 보관함을 따른다(영구 삭제가 되살아나지 않게).
+//   원격에 키가 아예 없으면(이 기능을 모르는 앱이 저장하며 떨어뜨린 것) 이 PC 보관함을 살린다.
+inline void AdoptTodoTrashFromRemote(Json* local, const Json& remote) {
+    if (!local || !remote.isObject()) return;
+    if (remote.has(kTodoTrashKey) && remote[kTodoTrashKey].isArray()) {
+        std::vector<Json> out;
+        std::vector<std::string> seen;
+        const std::vector<std::string> live = TodoLiveIdsOf(*local);
+        const Json& arr = remote[kTodoTrashKey];
+        for (const auto& e : arr.items()) {
+            if (out.size() >= kTodoMax) break;
+            if (!TodoTrashEntryValid(e)) continue;
+            const std::string id = e["id"].asString();
+            if (std::find(live.begin(), live.end(), id) != live.end()) continue;
+            if (std::find(seen.begin(), seen.end(), id) != seen.end()) continue;
+            seen.push_back(id);
+            out.push_back(e);
+        }
+        WriteTodoTrash(local, out);
+        return;
+    }
+    if (local->has(kTodoTrashKey)) {
+        // 목록에 있는 id 는 빼고 이 PC 보관함을 그대로 둔다.
+        WriteTodoTrash(local, TodoTrashEntriesOf(*local));
+    }
+}
+
+// 올릴 때 — 목록에 있는 id 를 뺀 보관함 배열(정렬·최대).
+inline Json TodoTrashArrayFrom(const Json& doc) {
+    Json arr = Json::Array();
+    for (const auto& e : TodoTrashEntriesOf(doc)) arr.push(e);
+    return arr;
+}
+
+// 문서의 `due.repeat`·`due.days`·`due.remind` 를 보존하는 기존 규칙은 그대로이고,
+// 여기서는 삭제만 보관함으로 옮긴다(일정수첩 웹 sTrashItem · 할일관리 TodoTrash.add).
+inline bool DeleteTodoFromDoc(Json* doc, const std::string& id, const std::string& nowIso) {
+    return MoveTodoToTrash(doc, id, nowIso);
 }
 
 }  // namespace dc

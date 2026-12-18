@@ -244,6 +244,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR cmdLine, int showCm
     StoreLoadDoc();
     NativeRefreshEvents();
     WindowRepaint();
+    NotifyInit();       // v1.0.38 — 중복 방지 기록을 불러온다(알림 타이머보다 먼저)
+    NotifyCheckNow();   // 시작 직후 한 번 — 꺼 두었던 사이 도래한 알림을 잡아 준다
     LogLine(L"창 표시 완료 (%dx%d · 투명도 %d%%)", g_app.st.w, g_app.st.h, g_app.st.opacity);
     StartupLog(L"창 표시");
     if (g_app.startupFailed) {
@@ -255,6 +257,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR cmdLine, int showCm
 
     SetTimer(g_app.hwnd, DC_TIMER_CLOCK, 60000, nullptr);
     SetTimer(g_app.hwnd, DC_TIMER_SYNC, 20000, nullptr);
+    SetTimer(g_app.hwnd, DC_TIMER_NOTIFY, 20000, nullptr);   // v1.0.38 — 일정·할 일 알림
     TrayUpdateTip();
 
     if (g_app.session.valid()) {

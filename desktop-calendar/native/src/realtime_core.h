@@ -291,4 +291,88 @@ inline long long ReconnectDelayMs(int failedAttempt) {
     return ms;
 }
 
+// ── v1.0.38: 설정 창에 보여 줄 실시간 연결 상태 ─────────
+//   realtime.cpp 가 유지하는 상태를 UI 스레드가 안전하게 읽고(RtGetStatus),
+//   여기 있는 순수 함수가 사람이 읽는 한 줄로 만든다(설정 창 1초 갱신 · 단위 시험).
+enum class ConnState {
+    Disconnected = 0,   // 로그인 전이거나 지원 안 하는 환경
+    Connecting,         // 연결·채널 가입 중
+    Connected,          // 가입 완료 — 변경을 즉시 받는 중
+    Reconnecting,       // 끊겼고 백오프 뒤 다시 붙는다
+};
+
+struct StatusInfo {
+    ConnState state = ConnState::Disconnected;
+    bool loggedIn = false;
+    bool supported = true;          // winhttp.dll 에 WebSocket 함수가 있는가
+    int failedAttempts = 0;         // 연속 실패 횟수
+    long long lastRecvTickMs = 0;   // 마지막으로 서버 메시지를 받은 tick(0 = 아직 없음)
+    long long connectedTickMs = 0;  // 마지막으로 연결된 tick
+    long long retryAtTickMs = 0;    // 다음 재시도 예정 tick(0 = 없음)
+    long long nowTickMs = 0;
+    std::string lastError;
+};
+
+// "방금" · "5초 전" · "3분 전" · "2시간 전" · "3일 전"
+inline std::string StatusAgeText(long long ageMs) {
+    if (ageMs < 0) ageMs = 0;
+    const long long sec = ageMs / 1000;
+    if (sec < 5) return "방금";
+    if (sec < 60) return std::to_string(sec) + "초 전";
+    const long long min = sec / 60;
+    if (min < 60) return std::to_string(min) + "분 전";
+    const long long hr = min / 60;
+    if (hr < 24) return std::to_string(hr) + "시간 전";
+    return std::to_string(hr / 24) + "일 전";
+}
+
+// 설정 화면 `실시간 연결` 한 줄(UTF-8).
+//   연결됨          → `실시간 연결: 연결됨 · 마지막 수신 3초 전`
+//   재연결 중       → `실시간 연결: 재연결 중 · 5초 뒤 다시 시도 (연속 실패 2회) · 오류`
+//   끊김            → `실시간 연결: 끊김 · 오류`
+//   로그인 전       → `실시간 연결: 로그인 전 (로그인하면 바로 연결됩니다)`
+//   WebSocket 미지원 → `실시간 연결: 미지원 (20초 주기 동기화로 동작)`
+inline std::string BuildStatusLine(const StatusInfo& s) {
+    if (!s.supported) return "실시간 연결: 미지원 (20초 주기 동기화로 동작)";
+    if (!s.loggedIn) return "실시간 연결: 로그인 전 (로그인하면 바로 연결됩니다)";
+    std::string line = "실시간 연결: ";
+    switch (s.state) {
+        case ConnState::Connected: {
+            line += "연결됨";
+            if (s.lastRecvTickMs > 0 && s.nowTickMs >= s.lastRecvTickMs) {
+                line += " · 마지막 수신 ";
+                line += StatusAgeText(s.nowTickMs - s.lastRecvTickMs);
+            }
+            break;
+        }
+        case ConnState::Connecting:
+            line += "연결 중…";
+            break;
+        case ConnState::Reconnecting: {
+            line += "재연결 중";
+            if (s.retryAtTickMs > s.nowTickMs) {
+                const long long remain = s.retryAtTickMs - s.nowTickMs;
+                long long sec = (remain + 999) / 1000;
+                if (sec < 1) sec = 1;
+                line += " · " + std::to_string(sec) + "초 뒤 다시 시도";
+            }
+            if (s.failedAttempts > 0) line += " (연속 실패 " + std::to_string(s.failedAttempts) + "회)";
+            if (!s.lastError.empty()) {
+                line += " · ";
+                line += s.lastError;
+            }
+            break;
+        }
+        case ConnState::Disconnected:
+        default:
+            line += "끊김";
+            if (!s.lastError.empty()) {
+                line += " · ";
+                line += s.lastError;
+            }
+            break;
+    }
+    return line;
+}
+
 }  // namespace rt

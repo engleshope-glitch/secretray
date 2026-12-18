@@ -274,6 +274,10 @@ void EnsureLayout(int w, int h) {
         g_app.hots.push_back(HotRect{RECT{g_frame.panelAdd.l, g_frame.panelAdd.t,
                                           g_frame.panelAdd.r, g_frame.panelAdd.b}, NA_TODO_ADD, "",
                                      0});
+        // v1.0.38 — 할 일 보관함(🗑)
+        g_app.hots.push_back(HotRect{RECT{g_frame.panelTrash.l, g_frame.panelTrash.t,
+                                          g_frame.panelTrash.r, g_frame.panelTrash.b},
+                                     NA_TODO_TRASH, "", 0});
         for (const auto& chip : g_frame.todoChips) {
             g_app.hots.push_back(HotRect{RECT{chip.rc.l, chip.rc.t, chip.rc.r, chip.rc.b},
                                          NA_TODO_FILTER, chip.id, 0});
@@ -939,6 +943,25 @@ void DrawTodoPanel(dc::Canvas& cv, const vc::Frame& L) {
     DrawTxt(cv, L.panelAdd.w() < Dp(52) ? L"+" : L"+ 할 일", L.panelAdd, ToC(p.onAddBtn),
             g_fonts.small, DT_CENTER | DT_VCENTER | DT_SINGLELINE, 255, false);
 
+    // v1.0.38 — 보관함(🗑) 단추 — 글꼴에 이모지가 없어도 같은 모양이 나오게 도형으로 그린다.
+    {
+        const VRect& r = L.panelTrash;
+        const int cx = r.cx();
+        const int top = r.t + Dp(7);
+        const int bw = Dp(12), bh = Dp(13);
+        const int bx = cx - bw / 2;
+        const int th = std::max(1, Dp(1));
+        cv.StrokeRoundRectC(bx, top + Dp(3), bw, bh, Dp(2), ToC(p.muted), 190, th);
+        cv.FillRectC(bx - Dp(2), top + Dp(1), bw + Dp(4), std::max(1, Dp(2)), ToC(p.muted), 200);
+        cv.FillRectC(cx - Dp(3), top - Dp(2), Dp(6), std::max(1, Dp(2)), ToC(p.muted), 200);
+        cv.VLine(cx - Dp(2), top + Dp(6), bh - Dp(5), ToC(p.muted), 140);
+        cv.VLine(cx + Dp(2), top + Dp(6), bh - Dp(5), ToC(p.muted), 140);
+        // 보관함에 지운 할 일이 있으면 작은 점으로 알린다.
+        if (dc::TodoTrashCount(g_app.doc) > 0) {
+            cv.FillCircleC(r.r - Dp(3), r.t + Dp(5), Dp(2), ToC(p.accent), 235);
+        }
+    }
+
     // 분류 칩 — 이벤트 칩과 같은 규칙(색은 todoCategories.color)
     for (const auto& c : L.todoChips) {
         const int rad = c.rc.h() / 2;
@@ -1462,6 +1485,7 @@ const wchar_t* ActionName(int action) {
         case NA_SEARCH: return L"일정 검색 창";
         case NA_TODO_ADD: return L"할 일 추가 창";
         case NA_TODO_EDIT: return L"할 일 수정 창";
+        case NA_TODO_TRASH: return L"할 일 보관함";
         case NA_CAT_MANAGE: return L"분류 관리(일정)";
         case NA_TODO_CAT_MANAGE: return L"분류 관리(할 일)";
         default: return L"";
@@ -1693,11 +1717,23 @@ void NativeActivate(int action, const std::string& id, int param) {
             break;
         case NA_TODO_DELETE:
             if (dc::DeleteTodoFromDoc(&g_app.doc, id, dc::NowIso())) {
-                todosChanged(L"할 일을 삭제했습니다");
-                LogLine(L"할 일 삭제: %s", Utf8ToWide(id).c_str());
+                todosChanged(L"할 일을 보관함으로 옮겼습니다");
+                LogLine(L"할 일 삭제(보관함으로): %s", Utf8ToWide(id).c_str());
                 SyncStart(false);
             }
             break;
+        case NA_TODO_TRASH: {
+            // v1.0.38 — 보관함(todoTrash): 복구 · 영구 삭제 · 전체 비우기
+            const bool dirtyBefore = g_app.todoDirty;
+            DialogTodoTrash(g_app.hwnd);
+            NativeRefreshEvents();
+            if (!dirtyBefore && g_app.todoDirty) {
+                SetStatus(L"보관함을 정리했습니다", 2200);
+                SyncStart(false);
+            }
+            LogLine(L"할 일 보관함 열고 닫음");
+            break;
+        }
         case NA_TODO_FILTER:
             g_app.todoFilter = (id.empty() ? "all" : id);
             g_app.todoScroll = 0;

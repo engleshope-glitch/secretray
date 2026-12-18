@@ -1551,6 +1551,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 WindowRepaint();
             } else if (wParam == DC_TIMER_SYNC) {
                 if (app.session.valid() && !app.syncBusy && !app.exiting) SyncStart(false);
+            } else if (wParam == DC_TIMER_NOTIFY) {
+                // v1.0.38 — 일정·할 일 알림 시각이 됐는지 본다(20초마다).
+                NotifyCheckNow();
             } else if (wParam == DC_TIMER_FIRSTLOGIN) {
                 KillTimer(hwnd, DC_TIMER_FIRSTLOGIN);
                 if (g_app.session.valid() || g_app.exiting) return 0;

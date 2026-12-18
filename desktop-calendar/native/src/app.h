@@ -65,7 +65,7 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.37"
+#define DC_APP_VERSION L"1.0.38"
 #define DC_APP_NAME L"바탕화면 달력"
 #define DC_CONFIG_VERSION 129
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준
@@ -87,6 +87,7 @@ static_assert(DC_VISIBLE_RESET_VERSION == stc::kVisibleResetVersion, "일회성 
 #define DC_TIMER_FIRSTLOGIN 5 // 첫 실행 — 로그인 창을 한 번 띄운다
 #define DC_TIMER_STARTUP_RETRY 6   // v1.0.25 — 부팅 직후 바탕화면이 준비되면 다시 붙인다
 #define DC_TIMER_HIGHLIGHT 7       // v1.0.32 — 검색에서 찾은 일정의 강조를 걷는다
+#define DC_TIMER_NOTIFY 8          // v1.0.38 — 일정·할 일 알림 시각이 됐는지 20초마다 본다
 
 // ── 화면 배치 모드 ───────────────────────────────────
 enum WindowMode {
@@ -174,6 +175,7 @@ enum NativeAction {
     NA_TODO_CAT_MANAGE,  // v1.0.19: 할 일 분류 칩 줄 끝 ⚙ — todoCategories 관리
     NA_TOAST_DISMISS,    // v1.0.31: 안내 토스트를 눌렀다 → 그 자리에서 닫는다(밑의 칩은 눌리지 않는다)
     NA_SEARCH,           // v1.0.32: 머리말 🔍 — 일정 검색 창
+    NA_TODO_TRASH,       // v1.0.38: 할 일 패널 🗑 — todoTrash 보관함(복구·영구 삭제)
 };
 
 struct AppState {
@@ -428,6 +430,12 @@ bool DialogManageCategories(HWND owner);                       // v1.0.16 — ev
 bool DialogManageTodoCategories(HWND owner);                    // v1.0.19 — todoCategories 관리
 // v1.0.32 — 일정 검색(제목·메모·분류·날짜). 찾은 일정이 있으면 true 와 그 id·날짜를 돌려준다.
 bool DialogEventSearch(HWND owner, std::string* eventId, dc::Date* date);
+// v1.0.38 — 할 일 보관함(todoTrash) — 복구·영구 삭제·전체 비우기. 바뀐 것이 있으면 true.
+bool DialogTodoTrash(HWND owner);
+
+// notify.cpp — v1.0.38 Windows 알림(일정·할 일)
+void NotifyInit();
+void NotifyCheckNow();
 
 // sync_job.cpp — 동기화 한 번(백그라운드 스레드)
 struct SyncOutcome {

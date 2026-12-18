@@ -876,6 +876,11 @@ inline Json MergeDomainsIntoRemote(const Json& remote, const Json& local, const 
         } else {
             base.set("todos", Json::Array());
         }
+        // v1.0.38 — 보관함(todoTrash)은 할 일과 같은 영역이다. 이 PC 에 키가 있으면 이 PC 보관함을
+        //   올린다(영구 삭제·전체 비우기가 다른 기기에서 되살아나지 않게 — 할일관리 TodoSync 와 같다).
+        if (local.has(kTodoTrashKey)) {
+            base.set(kTodoTrashKey, TodoTrashArrayFrom(local));
+        }
         // v1.0.19 — 할 일 분류도 id 로 합친다. 폰·웹에서 지운 분류(tombstone)가
         //   이 PC 의 올리기로 되살아나지 않고, 폰에서 바꾼 이름·색도 되돌아가지 않는다.
         if (local.has("todoCategories") || remote.has("todoCategories")) {
@@ -937,11 +942,36 @@ inline int AdoptRemoteDoc(Json* local, const Json& remote) {
         local->set("todoCategories",
                    MergeCategoryList((*local)["todoCategories"], remote["todoCategories"]));
     }
+    // v1.0.38 — 보관함(todoTrash). 원격이 키를 갖고 있으면 원격 보관함을 따르고,
+    //   원격이 이 기능을 모르는 문서(키 없음)면 이 PC 보관함을 목록과 겹치지 않게 살린다.
+    AdoptTodoTrashFromRemote(local, remote);
     if (remote.has("meta")) local->set("meta", remote["meta"]);
     return dropped;
 }
 
 // ── 일정 추가·삭제 ───────────────────────────────────
+// v1.0.38 — 일정 알림(일정수첩 v1.18 · 일정관리 v1.2.1 과 같은 `events[].reminder`).
+//   일정 시작 **몇 분 전**에 알릴지 — 정수 분(0 = 정각, 10 · 30 · 60 · 1440 …), 최대 30일.
+//   -1 은 알림 없음. 문서에 값이 없거나 null·빈 글자여도 알림 없음이다.
+constexpr int kReminderNone = -1;
+constexpr int kReminderMaxMinutes = 30 * 24 * 60;
+
+inline int NormalizeReminderMinutes(const Json& raw) {
+    long long n = -1;
+    if (raw.isNumber()) {
+        n = raw.asInt(-1);
+    } else if (raw.isString()) {
+        const std::string v = TrimTodo(raw.asString());
+        if (v.empty()) return kReminderNone;
+        for (char c : v) {
+            if (c < '0' || c > '9') return kReminderNone;
+        }
+        n = std::atoll(v.c_str());
+    }
+    if (n < 0 || n > kReminderMaxMinutes) return kReminderNone;
+    return static_cast<int>(n);
+}
+
 struct EventInput {
     std::string title;
     std::string date;      // YYYY-MM-DD
@@ -952,6 +982,7 @@ struct EventInput {
     std::string memo;
     std::string rrule;     // 비었으면 반복 안 함
     bool important = false;
+    int reminder = kReminderNone;   // v1.0.38 — 시작 몇 분 전 알림(-1 = 없음)
 };
 
 // ── 반복(RRULE) 만들기 — 화면·테스트·미리보기가 같은 함수를 쓴다 ────────────
@@ -1059,6 +1090,9 @@ inline bool AddEventToDoc(Json* doc, const EventInput& in, const std::string& no
     ev.set("localSeries", Json(false));
     ev.set("googleRruleSig", Json(""));
     ev.set("gcalEventType", Json(""));
+    if (in.reminder >= 0 && in.reminder <= kReminderMaxMinutes) {
+        ev.set("reminder", Json(in.reminder));   // v1.0.38 — 알림 시각(시작 몇 분 전)
+    }
 
     Json& events = (*doc)["events"];
     if (!events.isArray()) events = Json::Array();
@@ -1136,6 +1170,12 @@ inline bool UpdateEventInDoc(Json* doc, const std::string& id, const EventInput&
     target->set("important", Json(in.important));
     target->set("done", Json(done));
     target->set("rrule", Json(rrule));
+    // v1.0.38 — 알림 시각. 없음(-1)이면 키를 지운다(일정수첩 sUpdateEvent·일정관리와 같은 뜻).
+    if (in.reminder >= 0 && in.reminder <= kReminderMaxMinutes) {
+        target->set("reminder", Json(in.reminder));
+    } else {
+        target->remove("reminder");
+    }
 
     // 반복을 끄면 이 기기가 펼쳐 둔 회차를 지운다(일정수첩 removeSeriesOccurrences 와 같다).
     if (rrule.empty()) {
@@ -1330,6 +1370,8 @@ inline std::string EventsContentText(const Json& doc) {
             line += e["deleted"].asBool() ? "1" : "0";
             line += '|';
             line += e["localSeries"].asBool() ? "1" : "0";
+            line += '|';
+            line += std::to_string(NormalizeReminderMinutes(e["reminder"]));
             lines.push_back(line);
         }
     }

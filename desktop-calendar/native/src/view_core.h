@@ -1253,6 +1253,7 @@ struct Frame {
     // ── 오른쪽 `할 일` 패널 (v1.0.16) ────────────────
     bool todoShown = false;
     VRect panel, panelHead, panelTitle, panelAdd, panelChips, panelList;
+    VRect panelTrash;              // v1.0.38 — 할 일 보관함(todoTrash) 단추 (머리말 ＋ 옆)
     VRect panelChipsManage;        // v1.0.19 — 할 일 분류 칩 줄 끝의 분류 단추 (v1.0.22 — ＋)
     int todoChipRows = 1;          // v1.0.19 — 할 일 칩 줄이 몇 줄로 접혔나(1~2)
     int todoRowH = 0, todoVisible = 0, todoTotal = 0, todoScroll = 0;
@@ -1931,7 +1932,11 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
         const int addW = f.panel.w() < Dp(240) ? Dp(30) : Dp(66);
         f.panelAdd = VRect{f.panel.r - Dp(12) - addW, f.panel.t + Dp(9), f.panel.r - Dp(12),
                            f.panel.t + Dp(9) + Dp(26)};
-        f.panelTitle = VRect{f.panelHead.l, f.panelHead.t, f.panelAdd.l - Dp(8), f.panelHead.b};
+        // v1.0.38 — 보관함(🗑) 단추를 ＋ 왼쪽에 둔다.
+        const int trashW = Dp(28);
+        f.panelTrash = VRect{f.panelAdd.l - Dp(6) - trashW, f.panel.t + Dp(9), f.panelAdd.l - Dp(6),
+                             f.panel.t + Dp(9) + Dp(26)};
+        f.panelTitle = VRect{f.panelHead.l, f.panelHead.t, f.panelTrash.l - Dp(6), f.panelHead.b};
         f.panelChips = VRect{f.panel.l + Dp(8), f.panelHead.b + Dp(4), f.panel.r - Dp(8),
                              f.panelHead.b + Dp(4) + Dp(24)};
         f.panelList = VRect{f.panel.l + Dp(6), f.panelChips.b + Dp(8), f.panel.r - Dp(6),

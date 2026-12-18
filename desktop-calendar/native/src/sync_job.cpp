@@ -120,7 +120,10 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
     //   지우지 않는다(새 PC·설정 초기화 직후 서버의 할 일이 사라지던 위험). 이 경우 다음 동기화에서
     //   서버 것을 받아 온다(이 PC 목록이 비었으므로 판단은 자동으로 '받기'가 된다).
     bool todosGuarded = false;
-    if (pushTodos && !dc::HasTodos(ctx->doc) && hasRow && dc::HasTodos(remote)) {
+    // v1.0.38 — 보관함(todoTrash)에 지운 항목이 있으면 '의도적으로 마지막 할 일까지 지운 것'이므로
+    //   지키지 않고 그대로 올린다(안 그러면 다음 내려받기에서 지운 할 일이 되살아난다).
+    if (pushTodos && !dc::HasTodos(ctx->doc) && !dc::HasTodoTrash(ctx->doc) && hasRow &&
+        dc::HasTodos(remote)) {
         pushTodos = false;
         todosGuarded = true;
         LogLine(L"이 PC 에 할 일이 없어 서버의 할 일을 지우지 않았습니다(받아 옵니다)");
