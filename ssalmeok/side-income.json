@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 10:21",
+  "updatedAt": "2026-12-18 11:30",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -152,7 +152,7 @@
       "url": "https://www.instagram.com/danjam_lab",
       "schedule": "주 1회 릴스 · 요일 조율 중",
       "earned": 0,
-      "status": "계정 개설 · 첫 업로드 전",
+      "status": "S23 로그인 확인 · 릴스 1호 게시",
       "healthCheck": "growth",
       "short": "주 1회",
       "rows": [
@@ -165,13 +165,23 @@
           "instagram.com/danjam_lab"
         ],
         [
+          "게시 릴스",
+          "1개"
+        ],
+        [
+          "최근 게시",
+          "2026-12-18 숲속 시냇물 소리"
+        ],
+        [
           "담당",
           "방울 S23 릴스 · 소재 4번피클"
         ]
       ],
       "tasks": [
-        "S23 로그인 후 첫 릴스 업로드"
-      ]
+        "주 1회 릴스 정기 업로드 루틴 등록(요일 확정)"
+      ],
+      "videos": 1,
+      "lastPost": "https://www.instagram.com/reel/DhElz2Sh-RU/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -179,7 +189,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "주 1회 숏폼 · 요일 조율 중",
       "earned": 0,
-      "status": "계정 개설 · 첫 업로드 전",
+      "status": "S23 로그인 확인 · 숏폼 1호 게시",
       "healthCheck": "growth",
       "short": "주 1회",
       "rows": [
@@ -192,13 +202,23 @@
           "tiktok.com/@danjam_lab"
         ],
         [
+          "게시 영상",
+          "1개"
+        ],
+        [
+          "최근 게시",
+          "2026-12-18 숲속 시냇물 소리"
+        ],
+        [
           "담당",
           "방울 S23 업로드 · 소재 4번피클"
         ]
       ],
       "tasks": [
-        "S23 로그인 후 첫 숏폼 업로드"
-      ]
+        "주 1회 숏폼 정기 업로드 루틴 등록(요일 확정)"
+      ],
+      "videos": 1,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7720456428560960774"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -206,26 +226,36 @@
       "url": "https://blog.naver.com/danjam_lab",
       "schedule": "주 1회 포스팅 · 요일 조율 중",
       "earned": 0,
-      "status": "블로그 개설 · 첫 글 전",
+      "status": "1호 정보성 글 게시",
       "healthCheck": "growth",
       "short": "주 1회",
       "rows": [
         [
           "블로그",
-          "단잠 연구소"
+          "단잠 연구소 · danjam_lab"
         ],
         [
           "주소",
           "blog.naver.com/danjam_lab"
         ],
         [
+          "게시 글",
+          "1개"
+        ],
+        [
+          "최근 게시",
+          "2026-12-18 빗소리와 함께 잠드는 밤"
+        ],
+        [
           "담당",
-          "4번피클 웹 발행"
+          "방울 S23 발행 · 원고 제미나이"
         ]
       ],
       "tasks": [
-        "첫 정보글 + 유튜브 빗소리 임베드"
-      ]
+        "주 1회 정보성 글 발행(요일 확정)"
+      ],
+      "posts": 1,
+      "lastPost": "https://blog.naver.com/danjam_lab/224521384509"
     }
   },
   "daily": [
@@ -508,6 +538,30 @@
       "title": "10:00 클릭 미션 루틴 — 클릭 앱 실행 + 비금융 미션 5건 확인",
       "amount": 16,
       "note": "10:09 클릭 앱에 미션 8건 명령 전송 → '이미 적립된 미션 팝업만 반복, 미션 8개 완료 못함' 보고 · 포인트 내역에 10:11 '클릭 미션_클릭 적립' +1원·'네이버페이 즉시적립' +15원 = +16원 확인 · 폴백으로 비금융 미션 5건(홍콩 디즈니랜드 NOL·지누스·로또 심부름 버드·메디큐브·지마켓 디즈니플러스) 확인했으나 모두 '클릭 적립은 캠페인 당 1회만 적립됩니다' 팝업(이미 적립)이라 중단 · 금융·보험·카드·쿠폰·알림동의 미션 미터치 · 잔액 50,926 → 50,942원 · 화면 자동 꺼짐 10분 유지"
+    },
+    {
+      "date": "2026-12-18",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 1호 테스트 게시 — 숲속 시냇물 소리",
+      "amount": 0,
+      "note": "S23 앱 로그인 확인 후 1호 테스트 발행. 프로필: 사진 적용·이름 단잠연구소(14일 2회 제한으로 띄어쓰기 변경은 보류)·소개 문구 적용. 영상: calm-moment-ep02.mp4(15초 1080×1920, 초록 숲·시냇물) 재사용, AI 콘텐츠 라벨 ON, 캡션 해시태그 5개, 공개 범위 전체. 게시물: https://www.instagram.com/reel/DhElz2Sh-RU/"
+    },
+    {
+      "date": "2026-12-18",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 1호 테스트 게시 — 숲속 시냇물 소리",
+      "amount": 0,
+      "note": "S23 앱 로그인 확인(danjam_lab). 프로필 사진·자기소개 적용, 닉네임은 7일 1회 제한으로 2026-12-24 이후 변경 가능(현재 표시 이름 danjam_lab). 같은 영상 게시, AI 생성 콘텐츠 라벨 ON, 공개. 게시물: https://www.tiktok.com/@danjam_lab/video/7720456428560960774"
+    },
+    {
+      "date": "2026-12-18",
+      "channel": "naverblog",
+      "source": "네이버 블로그",
+      "title": "1호 정보성 글 발행 — 빗소리와 함께 잠드는 밤",
+      "amount": 0,
+      "note": "S23 네이버 블로그 앱에서 발행. 제목 '빗소리와 함께 잠드는 밤, 나의 작은 힐링 루틴' · 본문 892자(제미나이 초안, 의료 효능 단정 없음) · 이미지 1장(영상 4초 프레임 썸네일) · 해시태그 5개. 글: https://blog.naver.com/danjam_lab/224521384509"
     }
   ]
 }
