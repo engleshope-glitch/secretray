@@ -44,8 +44,8 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
     "coupang":   { "label": "쿠팡 파트너스", "healthCheck": "growth", "partnerId": "AF3119591", "schedule": "상시 · 제휴 링크 연계" },
 
     // v1.3.7 · 단잠 연구소 3채널 (2026-12-17 개설 · 첫 업로드 전이라 growth)
-    "instagram": { "label": "인스타그램", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.instagram.com/danjam_lab", "schedule": "주 1회 릴스 · 요일 조율 중" },
-    "tiktok":    { "label": "틱톡", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.tiktok.com/@danjam_lab", "schedule": "주 1회 숏폼 · 요일 조율 중" },
+    "instagram": { "label": "인스타그램", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.instagram.com/danjam_lab", "schedule": "월~금 15:15 릴스 업로드" },
+    "tiktok":    { "label": "틱톡", "healthCheck": "growth", "handle": "@danjam_lab", "url": "https://www.tiktok.com/@danjam_lab", "schedule": "월~금 15:15 숏폼 업로드" },
     "naverblog": { "label": "네이버 블로그", "healthCheck": "growth", "handle": "danjam_lab", "url": "https://blog.naver.com/danjam_lab", "schedule": "주 1회 포스팅 · 요일 조율 중" }
   },
   "daily": [                          // 채널별 일별 집계 — '2026-12-14' 또는 '12-14' 둘 다 허용
@@ -154,6 +154,7 @@ v1.3.3부터 화면은 **하단 고정 4개 탭**(수익 내역·부수입·경�
 - **이상 감지**: 3채널 모두 `healthCheck: "growth"`(신규 채널)입니다. 첫 기록 전에는 경고하지 않고, 기록이 생긴 뒤 `GROWTH_GRACE_DAYS`(14일, 기기 기준이 더 길면 그 값)까지 유예합니다.
 - **기록 연결**: `channelKeyOf` 에 `인스타·instagram·릴스` → `instagram`, `틱톡·tiktok` → `tiktok`, `블로그·blog·단잠` → `naverblog` 규칙을 넣었습니다. `'네이버 블로그'` 가 `네이버페이` 로 잘못 잡히지 않게 `naverPay` 규칙보다 앞에 둡니다.
 - **표시**: 카드 아이콘 색은 인스타(--pink-soft)·틱톡(--teal-soft)·블로그(--accent-soft)로 구분하고, `rows` 로 계정·주소·담당을 보여 줍니다. 누적 수익은 0원에서 시작하므로 합계·차트(자동 적립 3종 기준)에는 영향이 없습니다.
+- **발행 주기 확정(2026-12-18)**: 인스타그램 릴스·틱톡 숏폼은 유튜브 힐링 쇼츠(월~금 14:30) 직후인 **월~금 15:15**에 발행합니다. `schedule` 을 `월~금 15:15 릴스 업로드`·`월~금 15:15 숏폼 업로드`, `short` 를 `월~금 15:15` 로 바꿨습니다. 네이버 블로그는 발행 요일 미확정이라 `주 1회 포스팅 · 요일 조율 중` 을 유지합니다.
 
 ## 갱신 규칙
 

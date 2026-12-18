@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 11:30",
+  "updatedAt": "2026-12-18 11:31",
   "totalEarned": 2416,
   "channels": {
     "naverPay": {
@@ -150,11 +150,11 @@
       "label": "인스타그램",
       "handle": "@danjam_lab",
       "url": "https://www.instagram.com/danjam_lab",
-      "schedule": "주 1회 릴스 · 요일 조율 중",
+      "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
       "status": "S23 로그인 확인 · 릴스 1호 게시",
       "healthCheck": "growth",
-      "short": "주 1회",
+      "short": "월~금 15:15",
       "rows": [
         [
           "계정",
@@ -178,7 +178,7 @@
         ]
       ],
       "tasks": [
-        "주 1회 릴스 정기 업로드 루틴 등록(요일 확정)"
+        "월~금 15:15 릴스 정기 업로드"
       ],
       "videos": 1,
       "lastPost": "https://www.instagram.com/reel/DhElz2Sh-RU/"
@@ -187,11 +187,11 @@
       "label": "틱톡",
       "handle": "@danjam_lab",
       "url": "https://www.tiktok.com/@danjam_lab",
-      "schedule": "주 1회 숏폼 · 요일 조율 중",
+      "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
       "status": "S23 로그인 확인 · 숏폼 1호 게시",
       "healthCheck": "growth",
-      "short": "주 1회",
+      "short": "월~금 15:15",
       "rows": [
         [
           "계정",
@@ -215,7 +215,7 @@
         ]
       ],
       "tasks": [
-        "주 1회 숏폼 정기 업로드 루틴 등록(요일 확정)"
+        "월~금 15:15 숏폼 정기 업로드"
       ],
       "videos": 1,
       "lastPost": "https://www.tiktok.com/@danjam_lab/video/7720456428560960774"
