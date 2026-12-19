@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-19 14:39",
+  "updatedAt": "2026-12-19 15:05",
   "totalEarned": 2417,
   "channels": {
     "naverPay": {
@@ -70,8 +70,8 @@
       "url": "https://www.pinterest.com/misiclofi/",
       "schedule": "화·목·토 15:00 핀 업로드",
       "earned": 0,
-      "pins": 3,
-      "status": "03호 핀 게시 완료 (심야 도쿄 골목)",
+      "pins": 4,
+      "status": "04호 핀 게시 완료 (새벽 눈 카페 거리)",
       "healthCheck": "growth",
       "short": "화·목·토 15:00",
       "rows": [
@@ -85,7 +85,7 @@
         ],
         [
           "게시 핀",
-          "3개"
+          "4개"
         ],
         [
           "연계",
@@ -700,6 +700,14 @@
       "title": "잠깐 힐링 Calm Moment EP.04 쇼츠 공개 (눈 내리는 소나무 숲)",
       "amount": 0,
       "note": "https://www.youtube.com/shorts/fyLMSk56p3E · 공개(Public) 확인 · 15초 1080×1920 17.57MB · 태그 22개·AI 사용 고지 적용 · 수익화 전"
+    },
+    {
+      "date": "2026-12-19",
+      "channel": "pinterest",
+      "source": "핀터레스트",
+      "title": "힐링 감성 배경 04호 핀 게시 (새벽 눈 내리는 카페 거리)",
+      "amount": 0,
+      "note": "https://www.pinterest.com/pin/245305510952420755/ · 보드 '힐링 로파이 감성 배경' 핀 4개 확인 · 1000×1500 (2:3) JPG · AI 수정 표시 체크(핀 페이지 'AI 수정' 배지 확인) · 링크 유튜브 misic lofi 채널"
     }
   ]
 }
