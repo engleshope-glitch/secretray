@@ -257,7 +257,8 @@
 <meta name="description" content="코일·판재 자재의 입·출고와 출고 전표·재고를 한 앱에서 기록하는 자재관리 웹앱">
 <title>자재관리</title>
 <style>
-/* v2.0.11 — 홈 화면에 추가 진입점(상단 배너 · 헤더 📲 · 설치 안내 시트) + 긴 품목명 잘림 수정(줄바꿈 허용).
+/* v2.0.12 — 백업 권유 배너를 한 달(30일)에 한 번만 띄운다: 마지막 백업 후 30일 경과 + 데이터 변경 시에만 표시, 미루기 30일 뒤.
+   v2.0.11 — 홈 화면에 추가 진입점(상단 배너 · 헤더 📲 · 설치 안내 시트) + 긴 품목명 잘림 수정(줄바꿈 허용).
    v2.0.10 — 앱 헤더 로고를 앱 아이콘(v2.0.9)과 같은 쌓인 자재 박스 3개 모티프로 동기화. */
 
 :root{
@@ -1617,7 +1618,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.11</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.12</div>
       </div>
     </div>
     <div class="top-r">
@@ -2037,7 +2038,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.11 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.12 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -2052,10 +2053,11 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
      - v2.0.7 — 모바일 출고현황 머리줄 가로 넘침 수정 · 검색 초성(ㄷㅎ→대호) · 오프라인/동기화 대기 표시 · 마지막 백업 기록과 백업 권유 안내
      - v2.0.10 — 앱 헤더 로고를 앱 아이콘과 같은 블루 배경 + 쌓인 자재 박스 3개 모티프로 동기화
      - v2.0.11 — 홈 화면에 추가 진입점(상단 설치 배너 · 헤더 📲 버튼 · 설치 안내 시트, 인앱은 Chrome으로 열기) + 긴 품목명 잘림 수정(줄바꿈 허용)
+     - v2.0.12 — 백업 권유 배너를 한 달(30일)에 한 번만: 마지막 백업 30일 경과 + 데이터 변경 시에만 표시 · 미루기 30일 뒤
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.11';
+const APP_VERSION = '2.0.12';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -3030,10 +3032,11 @@ function doJsonBackup() {
   toast('JSON 백업 파일을 내려받았습니다.');
 }
 function snoozeBackup(days) {
-  const until = new Date(Date.now() + (days || 3) * 86400000).toISOString();
+  const d = days || 30;
+  const until = new Date(Date.now() + d * 86400000).toISOString();
   try { localStorage.setItem(LS_BACKUP_NOTICE, JSON.stringify({ snoozeUntil: until })); } catch (e) { }
   updateBackupBanner();
-  toast('백업 안내를 ' + (days || 3) + '일 뒤에 다시 보여 드릴게요.');
+  toast('백업 안내를 ' + d + '일 뒤에 다시 보여 드릴게요.');
 }
 function updateBackupBanner() {
   const el = $('#backupBanner');
@@ -3043,15 +3046,15 @@ function updateBackupBanner() {
   if (backupSnoozed()) { el.hidden = true; return; }
   const info = readBackupInfo();
   if (info && !backupChanged()) { el.hidden = true; return; }
-  /* 오늘 이미 백업했다면 그날은 조용히 — 다음에 바뀐 뒤에 다시 권한다. */
-  if (info && (Date.now() - new Date(info.at).getTime()) < 24 * 3600 * 1000) { el.hidden = true; return; }
+  /* 한 달(30일)에 한 번만 권한다 — 마지막 백업 뒤 30일이 지나기 전에는 데이터가 바뀌어도 조용히 둔다. */
+  if (info && (Date.now() - Date.parse(info.at)) < 30 * 86400000) { el.hidden = true; return; }
   const n = backupRecordCount(counts);
   const text = info
     ? '<span class="bb-t">마지막 백업 <b>' + esc(backupStampLabel(info.at)) + '</b> · 그 뒤로 바뀐 내용이 있어요.</span>'
     : '<span class="bb-t">아직 JSON 백업한 적이 없어요 — 기록 <b>' + n + '건</b>을 파일로 저장해 두세요. 폰을 바꾸면 사라져요.</span>';
   el.innerHTML = text +
     '<span class="bb-acts"><button class="btn sm" type="button" data-backup-now="1" data-testid="backup-banner-now">지금 백업</button>' +
-    '<button class="bb-x" type="button" data-backup-snooze="1">3일 뒤</button></span>';
+    '<button class="bb-x" type="button" data-backup-snooze="1">30일 뒤</button></span>';
   el.hidden = false;
 }
 
@@ -7159,7 +7162,7 @@ function bindEvents() {
   const bkBanner = $('#backupBanner');
   if (bkBanner) bkBanner.addEventListener('click', e => {
     if (e.target.closest('[data-backup-now]')) { doJsonBackup(); return; }
-    if (e.target.closest('[data-backup-snooze]')) { snoozeBackup(3); return; }
+    if (e.target.closest('[data-backup-snooze]')) { snoozeBackup(30); return; }
   });
   $('#pickProduct').addEventListener('click', openProductPicker);
 
@@ -7372,7 +7375,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.11 — 출고(전표) 모듈
+   자재관리 v2.0.12 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -7382,7 +7385,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.11';
+const APP_VERSION = '2.0.12';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
