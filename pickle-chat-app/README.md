@@ -1,16 +1,16 @@
-# 🥒 피클 단톡방 Android 앱 v1.3.5
+# 🥒 피클 단톡방 Android 앱 v1.3.6
 
 배포된 단톡방 웹앱(<https://engleshope-glitch.github.io/secretray/pickle-chat/>)을 폰에 앱으로 설치해
-쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고(현재 웹앱 v1.3.12 — PC 읽음 시 폰 알림 자동 삭제), 앱은 폰에만 있는 것들을 붙입니다.
+쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고(현재 웹앱 v1.3.13 — 초기 70건 경량 로딩·Pretendard·마크다운 확장·사진 뷰어), 앱은 폰에만 있는 것들을 붙입니다.
 
 | 항목 | 값 |
 |---|---|
 | 패키지 | `com.picklechat.app` (범용 — 특정인·회사명 없음) |
-| 버전 | versionCode `9` / versionName `1.3.5` |
+| 버전 | versionCode `10` / versionName `1.3.6` |
 | 최소·대상 SDK | minSdk 26 (Android 8.0) / targetSdk 35 |
 | 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager + Firebase Messaging |
-| APK | `pickle-chat-app-v1.3.5-release.apk` (2,969,239 bytes) |
-| SHA-256 | `7e77941a6c40a334c3a8521d545644439445388e5453d7d6eab03bdc333b1e61` |
+| APK | `pickle-chat-app-v1.3.6-release.apk` (2,974,143 bytes) |
+| SHA-256 | `4cb750d31928ecdf32b18a48bf71bb8537a21b3bb18801d7f6c80e95faf31190` |
 | 서명 | v2 · v3 (`keystore/picklechat-release.keystore`, 인증서 SHA-256 `bb68bda2…f2493f`) |
 
 ## 앱이 더하는 것
@@ -26,6 +26,9 @@
 | 새 메시지 실시간 알림 (v1.2.0) | 서버(Supabase Edge Function `notify-pickle-chat`)가 새 글을 **FCM 푸시**로 바로 보냄. 앱을 닫아 두어도 몇 초 안에 알림. **연결 정보 → 🔔 새 메시지 알림**에서 켜고 끔 |
 | 알림 자동 지우기 (v1.2.1) | 앱 화면이 뜨는 순간(아이콘·최근 앱·알림 탭) 알림을 모두 지우고, 알린 글을 다 받아 오면 그 알림도 지움. 앱을 보는 동안에는 안전망 점검도 알리지 않음 |
 | PC 읽음 → 폰 알림 삭제 (v1.3.5) | PC(웹앱 v1.3.12)에서 메시지를 읽으면 Edge Function `notify-pickle-chat`(type `read_sync`)이 그 멤버의 기기에 조용한 data 푸시를 보내고, 앱은 새 알림 없이 기존 단톡방 알림을 바로 지움(커서도 읽은 번호까지 올림) |
+| 알림 탭 하얀 화면 방지 (v1.3.6) | 첫 화면이 그려질 때까지 로딩 화면(🥒 불러오는 중…) · 알림 탭·백그라운드 복귀 시 웹 화면 생존 핑(`PING_JS`)으로 렌더러가 죽었으면 WebView 를 새로 만듦(`onRenderProcessGone`·timeout) · `onPause`/`onResume` 순서 꼬임 제거 · 12초 감시로 로딩·하얀 화면이 무한히 남지 않고 오류 화면(다시 시도)으로 전환 |
+| 상태바 테마 동기화 (v1.3.6) | 웹 테마(자동/라이트/다크)가 바뀌면 `PickleChatAndroid.setTheme('dark'|'light')` → 상태바·내비게이션 바 아이콘 색 + WebView/루트 배경(`#0F1613` ↔ `#FFFFFF`) 즉시 반영 |
+| 사진 저장·공유 (v1.3.6) | 사진 뷰어의 ⬇ 저장은 기존 `saveFile`(다운로드 폴더) · ↗ 공유는 `shareImage` 로 캐시에 써서 공유 시트를 바로 엶 |
 | 새 메시지 알림 (15분 안전망) | 푸시가 막힌 환경을 대비해 앱 밖에서는 15분마다 Supabase 를 한 번 더 확인 |
 | 오류 화면 | 인터넷이 없거나 페이지가 안 열리면 "다시 시도" 화면 |
 
@@ -39,6 +42,7 @@
 4. `SETTINGS_HOOK` — 연결 정보 시트에 '새 메시지 알림' 버튼 추가
 5. `SNAPSHOT_JS` — 마지막으로 읽은 메시지 번호·접속 정보를 앱에 전달
 6. `BACK_JS` — 뒤로가기 한 번에 열린 시트 닫기
+7. `PING_JS` — 알림·백그라운드 복귀 시 웹 화면이 살아 있는지 확인(`ok`/`stale`, v1.3.6)
 
 ## FCM 실시간 푸시 (v1.2.0)
 
@@ -60,7 +64,7 @@
 ## 빌드
 
 ```bash
-./build.sh :app:testReleaseUnitTest   # 단위 테스트 89개
+./build.sh :app:testReleaseUnitTest   # 단위 테스트 90개
 ./build.sh :app:lintRelease           # Lint (오류 0)
 ./build.sh :app:assembleRelease       # app/build/outputs/apk/release/app-release.apk
 ```
@@ -88,7 +92,7 @@ app/src/main/java/com/picklechat/app/
   alarm/…                    AlertPrefs · Worker · Notifier · Scheduler · HttpUrlGet
   push/…                     FCM 서비스 · PushSync · FcmTokens · HttpUrlPost · AppForeground
   ui/…                       InsetsPolicy · ChatSwipeRefresh
-app/src/test/…               단위 테스트 89개
+app/src/test/…               단위 테스트 90개
 supabase/…                   FCM 토큰 표 SQL · notify-pickle-chat Edge Function
 tools/make_launcher_icon.py  런처 아이콘(말풍선+오이) 생성
 tools/qa_webview.py          페이지 주입 스크립트 QA(Playwright)

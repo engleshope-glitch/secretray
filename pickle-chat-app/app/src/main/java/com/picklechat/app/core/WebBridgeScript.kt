@@ -13,6 +13,7 @@ package com.picklechat.app.core
  * 4. [SETTINGS_HOOK] — 연결 정보 시트에 '새 메시지 알림' 버튼을 덧붙인다.
  * 5. [SNAPSHOT_JS] — 마지막으로 읽은 메시지 번호와 Supabase 접속 정보를 앱에 넘긴다.
  * 6. [BACK_JS] — 뒤로가기 한 번에 열린 시트를 먼저 닫는다.
+ * 7. [PING_JS] — 알림·백그라운드 복귀 시 웹 화면이 살아 있는지 확인한다(v1.3.6).
  */
 object WebBridgeScript {
 
@@ -180,6 +181,23 @@ object WebBridgeScript {
     if (close) { close.click(); return true; }
     return false;
   } catch (e) { return false; }
+})();
+"""
+
+    /**
+     * 웹 화면이 살아 있는지 확인한다(v1.3.6 — 알림·백그라운드 복귀 시 하얀 화면 방지).
+     *
+     * 렌더러 프로세스가 정리됐거나 페이지가 비어 있으면 `ok` 가 돌아오지 않거나 `stale` 이 된다.
+     * 앱은 응답이 없거나 `ok` 가 아니면 WebView 를 다시 만든다. `hidden` 은 정상(화면만 숨김).
+     */
+    const val PING_JS = """
+(function () {
+  try {
+    if (!window.__pickleChat) return 'stale';
+    if (!document.getElementById('feed-inner')) return 'stale';
+    if (document.visibilityState === 'hidden') return 'hidden';
+    return 'ok';
+  } catch (e) { return 'err'; }
 })();
 """
 

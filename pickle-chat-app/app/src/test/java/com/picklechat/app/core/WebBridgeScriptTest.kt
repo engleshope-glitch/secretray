@@ -71,6 +71,16 @@ class WebBridgeScriptTest {
     }
 
     @Test
+    fun `화면 생존 핑은 피클채팅·피드가 있으면 ok 를 돌려준다`() {
+        val js = WebBridgeScript.PING_JS
+        assertTrue(js.contains("__pickleChat"))
+        assertTrue(js.contains("feed-inner"))
+        assertTrue(js.contains("visibilityState"))
+        assertTrue(js.contains("return 'ok'"))
+        assertTrue(js.contains("return 'stale'"))
+    }
+
+    @Test
     fun `안전영역은 --safe-b 로 넣고 위쪽 --safe-t 는 0으로 고정한다`() {
         val js = WebBridgeScript.safeAreaJs(48)
         assertTrue(js.contains("--safe-b"))

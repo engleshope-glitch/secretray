@@ -2,6 +2,8 @@
 <resources>
     <!-- 헤더와 같은 흰색 — 상태 바 뒤 영역이 헤더와 끊기지 않고 이어져 보인다. -->
     <color name="app_bg">#FFFFFF</color>
+    <!-- 웹 테마가 라이트일 때(시스템 야간 모드여도 흰 배경) -->
+    <color name="app_bg_light">#FFFFFF</color>
     <color name="app_bg_dark">#0F1613</color>
     <color name="brand">#12945A</color>
     <color name="surface">#FFFFFF</color>

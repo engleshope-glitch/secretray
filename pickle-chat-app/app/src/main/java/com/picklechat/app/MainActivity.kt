@@ -11,11 +11,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
@@ -97,9 +100,24 @@ class MainActivity : ComponentActivity() {
     private val prefs by lazy { AlertPrefs(this) }
 
     private var pageReady = false
+    private var pageLoading = false
+    private var mainFrameError = false
     private var documentStartInstalled = false
     private var fallbackReconnectDone = false
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    /** 웹이 알려 준 테마(다크=true). null 이면 시스템 야간 설정을 따릅니다(v1.3.6). */
+    private var webThemeDark: Boolean? = null
+
+    /** 화면 생존 확인(핑) 번호 — 늦게 온 예전 응답을 버린다. */
+    private var healthCheckSeq = 0
+
+    /** 로딩이 끝나지 않은 채 남지 않도록 하는 감시 타이머. */
+    private var loadingWatchdog: Runnable? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** 첫 화면이 그려지기 전에 흰 빈 화면 대신 보여 주는 로딩 화면. */
+    private var loadingView: LinearLayout? = null
 
     /** 페이지가 알려 준 '대화 목록이 맨 위인가'. 기본은 맨 위로 본다. */
     @Volatile
@@ -166,6 +184,7 @@ class MainActivity : ComponentActivity() {
         root.addView(swipe, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
 
         buildErrorView()
+        buildLoadingView()
         buildWebView()
         MessageNotifier.ensureChannel(this)
         // 아이콘·최근 앱으로 열어도 지난 알림이 남지 않게 한다(알림을 눌러 열면 시스템이 지운다).
@@ -210,7 +229,7 @@ class MainActivity : ComponentActivity() {
             },
         )
 
-        webView.loadUrl(AppLinks.START_URL)
+        loadStart("onCreate")
     }
 
     override fun onStart() {
@@ -236,6 +255,10 @@ class MainActivity : ComponentActivity() {
                 pushPageSafeArea()
                 pushAlertRow()
                 snapshotToPrefs()
+                // v1.3.6 — 백그라운드에서 렌더러가 정리돼 흰 화면만 남는 경우를 잡는다.
+                verifyPageAlive("resume")
+            } else if (!pageLoading && !mainFrameError) {
+                loadStart("resume")
             }
         }
         // 알림을 켜 두었으면 주기 작업이 걸려 있는지 확인한다(지워졌으면 다시 건다).
@@ -247,24 +270,43 @@ class MainActivity : ComponentActivity() {
     /**
      * 알림을 눌러 **이미 떠 있던 화면**으로 돌아온 경우(singleTop).
      *
-     * 이때는 onCreate·onResume 이 다시 불리지 않으므로 여기서 알림을 지운다. 빠짐없이 지우는 것이
-     * 목적이라 페이지에 따로 할 일을 시키지는 않는다(웹앱이 스스로 새 글을 받아 화면에 붙인다).
+     * v1.3.6 — 알림을 누르면 흰 화면이 뜨던 문제 대응:
+     *  - 백그라운드에서 렌더러 프로세스가 정리됐으면 콜백 없이 빈 WebView 만 남을 수 있어
+     *    돌아오는 즉시 화면 생존(핑)을 확인하고, 응답이 없거나 비어 있으면 WebView 를 새로 만든다.
+     *  - 아직 페이지가 뜨기 전(오류 화면 포함)이면 알림으로 왔으니 다시 연다.
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         MessageNotifier.cancelAll(this)
+        if (!::webView.isInitialized) return
+        when {
+            pageReady -> verifyPageAlive("notification")
+            mainFrameError -> loadStart("notification")
+            !pageLoading -> loadStart("notification")
+        }
     }
 
     override fun onPause() {
         if (::webView.isInitialized) {
             // 앱을 떠나기 전 마지막으로 읽은 메시지 번호를 적어 둔다(그 뒤에 온 글만 알린다).
-            webView.evaluateJavascript(WebBridgeScript.SNAPSHOT_JS) { webView.onPause() }
+            // v1.3.6 — onPause() 를 evaluateJavascript 콜백에 걸면 복귀(onResume) 뒤에 늦게 실행되어
+            //          화면이 멈추거나 빈 화면이 될 수 있어, 스냅숏과 분리해 바로 멈춘다.
+            webView.evaluateJavascript(WebBridgeScript.SNAPSHOT_JS, null)
+            webView.onPause()
         }
         super.onPause()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // 웹이 테마를 알려 주기 전에는 시스템 야간 설정 변경을 바로 따른다.
+        if (webThemeDark == null) applyBarAppearance()
+    }
+
     override fun onDestroy() {
+        cancelLoadWatchdog()
+        mainHandler.removeCallbacksAndMessages(null)
         if (::webView.isInitialized) {
             swipe.removeView(webView)
             webView.destroy()
@@ -272,13 +314,26 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun systemNight(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /** 웹에서 고른 테마가 있으면 그것을, 없으면 시스템 야간 설정을 따른다. */
+    private fun isDarkTheme(): Boolean = webThemeDark ?: systemNight()
+
+    private fun themeBackgroundColor(): Int =
+        ContextCompat.getColor(this, if (isDarkTheme()) R.color.app_bg_dark else R.color.app_bg_light)
+
     private fun applyBarAppearance() {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+        val dark = isDarkTheme()
         WindowInsetsControllerCompat(window, root).apply {
-            isAppearanceLightStatusBars = !night
-            isAppearanceLightNavigationBars = !night
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
         }
+        val bg = themeBackgroundColor()
+        if (::root.isInitialized) root.setBackgroundColor(bg)
+        if (::swipe.isInitialized) swipe.setBackgroundColor(bg)
+        loadingView?.setBackgroundColor(bg)
+        if (::webView.isInitialized) webView.setBackgroundColor(bg)
     }
 
     /* ------------------------------------------------------------------ WebView */
@@ -287,7 +342,7 @@ class MainActivity : ComponentActivity() {
     private fun buildWebView() {
         webView = WebView(this)
         swipe.addView(webView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        webView.setBackgroundColor(ContextCompat.getColor(this, R.color.app_bg))
+        webView.setBackgroundColor(themeBackgroundColor())
 
         with(webView.settings) {
             javaScriptEnabled = true
@@ -342,9 +397,24 @@ class MainActivity : ComponentActivity() {
             return openOutside(url)
         }
 
+        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            mainFrameError = false
+            pageLoading = true
+            scheduleLoadWatchdog()
+        }
+
         override fun onPageFinished(view: WebView?, url: String?) {
             super.onPageFinished(view, url)
+            if (mainFrameError) {
+                // 메인 프레임 오류 뒤에 오는 기본 오류 페이지로 덮지 않는다(오류 화면 유지).
+                swipe.isRefreshing = false
+                return
+            }
             pageReady = true
+            pageLoading = false
+            cancelLoadWatchdog()
+            hideLoading()
             swipe.isRefreshing = false
             hideError()
             installFallbackDocumentStart()
@@ -359,21 +429,22 @@ class MainActivity : ComponentActivity() {
         override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
             super.onReceivedError(view, request, error)
             if (request?.isForMainFrame != true) return
+            mainFrameError = true
             pageReady = false
+            pageLoading = false
+            cancelLoadWatchdog()
+            hideLoading()
             swipe.isRefreshing = false
             showError()
         }
 
         override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
-            Log.w(TAG, "웹 화면 프로세스가 정리되어 다시 엽니다")
-            swipe.removeView(webView)
-            webView.destroy()
-            pageReady = false
-            documentStartInstalled = false
-            feedAtTop = true
-            buildWebView()
-            webView.loadUrl(AppLinks.START_URL)
-            toast("화면을 다시 불러왔어요")
+            Log.w(TAG, "웹 화면 프로세스가 정리되어 다시 엽니다 (crash=${detail?.didCrash()})")
+            if (isFinishing || isDestroyed) return true
+            if (view == null || view === webView) {
+                recreateWebView("renderProcessGone")
+                toast("화면을 다시 불러왔어요")
+            }
             return true
         }
     }
@@ -434,7 +505,115 @@ class MainActivity : ComponentActivity() {
             return
         }
         hideError()
-        webView.reload()
+        mainFrameError = false
+        if (!pageReady) {
+            pageLoading = true
+            showLoading()
+            scheduleLoadWatchdog()
+        }
+        val url = webView.url
+        if (url == null || url == "about:blank") {
+            pageLoading = true
+            showLoading()
+            scheduleLoadWatchdog()
+            webView.loadUrl(AppLinks.START_URL)
+        } else {
+            webView.reload()
+        }
+    }
+
+    /* --------------------------------------------------- 로딩·복구 (v1.3.6) */
+
+    /** 첫 화면·다시 열기 — 로딩 표시와 감시 타이머를 켜고 START_URL 을 연다. */
+    private fun loadStart(reason: String) {
+        if (!::webView.isInitialized) return
+        Log.d(TAG, "페이지를 엽니다 ($reason)")
+        pageReady = false
+        pageLoading = true
+        mainFrameError = false
+        hideError()
+        showLoading()
+        scheduleLoadWatchdog()
+        webView.loadUrl(AppLinks.START_URL)
+    }
+
+    /**
+     * WebView 를 통째로 새로 만든다 — 렌더러 프로세스가 죽었거나(onRenderProcessGone)
+     * 복귀했는데 화면이 비어 있을 때(하양 화면). 브리지·클라이언트·문서 시작 스크립트를 다시 붙이고 연다.
+     */
+    private fun recreateWebView(reason: String) {
+        Log.w(TAG, "웹 화면을 새로 만듭니다 ($reason)")
+        if (::webView.isInitialized) {
+            try {
+                swipe.removeView(webView)
+                webView.stopLoading()
+                webView.destroy()
+            } catch (e: Exception) {
+                Log.w(TAG, "죽은 웹 화면을 정리하지 못했어요", e)
+            }
+        }
+        pageReady = false
+        pageLoading = true
+        mainFrameError = false
+        documentStartInstalled = false
+        fallbackReconnectDone = false
+        feedAtTop = true
+        swipe.isRefreshing = false
+        hideError()
+        showLoading()
+        buildWebView()
+        scheduleLoadWatchdog()
+        webView.loadUrl(AppLinks.START_URL)
+    }
+
+    /**
+     * 알림 탭·백그라운드 복귀 시 웹 화면이 아직 살아 있는지 확인한다(v1.3.6).
+     *
+     * 백그라운드에서 렌더러가 정리되면 onRenderProcessGone 콜백 없이 빈 WebView 만 남는 경우가 있어
+     * (그러면 계속 하양 화면), 페이지에 핑을 보내 `ok` 응답이 없거나 오래 걸리면 WebView 를 새로 만든다.
+     */
+    private fun verifyPageAlive(reason: String) {
+        if (!::webView.isInitialized || !pageReady) return
+        val seq = ++healthCheckSeq
+        var answered = false
+        try {
+            webView.evaluateJavascript(WebBridgeScript.PING_JS) { result ->
+                if (seq != healthCheckSeq) return@evaluateJavascript
+                answered = true
+                val ok = result != null && (result.contains("ok") || result.contains("hidden"))
+                if (!ok && !isFinishing && !isDestroyed) recreateWebView(reason + ":stale")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "화면 생존 확인을 보내지 못했어요", e)
+            recreateWebView(reason + ":error")
+            return
+        }
+        mainHandler.postDelayed({
+            if (seq == healthCheckSeq && !answered && !isFinishing && !isDestroyed) {
+                recreateWebView(reason + ":timeout")
+            }
+        }, HEALTH_CHECK_TIMEOUT_MS)
+    }
+
+    private fun scheduleLoadWatchdog() {
+        cancelLoadWatchdog()
+        val runnable = Runnable {
+            loadingWatchdog = null
+            if (!pageReady && !isFinishing && !isDestroyed) {
+                Log.w(TAG, "페이지가 제한 시간 안에 뜨지 않아 오류 화면을 보여 줍니다")
+                pageLoading = false
+                hideLoading()
+                swipe.isRefreshing = false
+                showError()
+            }
+        }
+        loadingWatchdog = runnable
+        mainHandler.postDelayed(runnable, LOAD_TIMEOUT_MS)
+    }
+
+    private fun cancelLoadWatchdog() {
+        loadingWatchdog?.let { mainHandler.removeCallbacks(it) }
+        loadingWatchdog = null
     }
 
     /* ------------------------------------------------------------ 하단 안전영역 */
@@ -503,8 +682,49 @@ class MainActivity : ComponentActivity() {
         root.addView(box, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
     }
 
+    private fun buildLoadingView() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            visibility = View.VISIBLE
+            setBackgroundColor(themeBackgroundColor())
+        }
+        box.addView(
+            TextView(this).apply {
+                text = "🥒"
+                textSize = 40f
+                gravity = Gravity.CENTER
+            },
+        )
+        box.addView(
+            TextView(this).apply {
+                text = "단톡방을 불러오는 중…"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.ink))
+                setPadding(0, dp(8), 0, 0)
+            },
+        )
+        loadingView = box
+        root.addView(box, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+    }
+
+    private fun showLoading() {
+        val v = loadingView ?: return
+        v.setBackgroundColor(themeBackgroundColor())
+        (v.getChildAt(1) as? TextView)?.setTextColor(
+            if (isDarkTheme()) Color.parseColor("#E8F0EC") else ContextCompat.getColor(this, R.color.ink),
+        )
+        v.visibility = View.VISIBLE
+    }
+
+    private fun hideLoading() {
+        loadingView?.visibility = View.GONE
+    }
+
     private fun showError() {
         if (!::errorView.isInitialized) return
+        hideLoading()
         errorView.visibility = View.VISIBLE
     }
 
@@ -584,6 +804,62 @@ class MainActivity : ComponentActivity() {
             runOnUiThread { Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show() }
         }
 
+        /**
+         * 웹 테마(자동·라이트·다크)가 바뀔 때 호출된다(v1.3.6).
+         * 상태바·내비게이션 바 아이콘 색과 WebView 배경을 즉시 맞춘다.
+         */
+        @JavascriptInterface
+        fun setTheme(mode: String?) {
+            val dark = when ((mode ?: "").trim().lowercase()) {
+                "dark" -> true
+                "light" -> false
+                else -> return
+            }
+            runOnUiThread {
+                if (webThemeDark == dark) return@runOnUiThread
+                webThemeDark = dark
+                applyBarAppearance()
+            }
+        }
+
+        /** 사진 뷰어의 '공유' — base64 사진을 캐시에 써서 공유 시트를 바로 연다(v1.3.6). */
+        @JavascriptInterface
+        fun shareImage(name: String?, mime: String?, base64: String?) {
+            if (base64.isNullOrEmpty()) {
+                toast("공유할 사진이 없어요")
+                return
+            }
+            val safeName = DownloadName.resolve(listOf(name), fallback = "pickle-chat-photo.jpg")
+            val bytes = try {
+                android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "사진 내용을 읽지 못했어요", e)
+                toast("사진 내용을 읽지 못했어요")
+                return
+            }
+            if (bytes.isEmpty()) {
+                toast("공유할 사진이 없어요")
+                return
+            }
+            val mimeType = resolveMime(safeName, mime)
+            ioScope.launch {
+                val result = runCatching {
+                    val dir = File(cacheDir, "share").apply { mkdirs() }
+                    val file = File(dir, safeName)
+                    file.writeBytes(bytes)
+                    val uri = FileProvider.getUriForFile(this@MainActivity, packageName + ".fileprovider", file)
+                    SavedFile(uri, file.name, file.name, bytes.size)
+                }
+                runOnUiThread {
+                    result.onSuccess { saved -> share(saved, mimeType) }
+                        .onFailure { t ->
+                            Log.w(TAG, "사진을 공유하지 못했어요", t)
+                            toast("사진을 공유하지 못했어요")
+                        }
+                }
+            }
+        }
+
         @JavascriptInterface
         fun version(): String = BuildConfig.VERSION_NAME
     }
@@ -655,9 +931,9 @@ class MainActivity : ComponentActivity() {
         return SavedFile(uri, "다운로드/" + file.name, file.name, bytes.size)
     }
 
-    private fun share(saved: SavedFile) {
+    private fun share(saved: SavedFile, mimeHint: String? = null) {
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = resolveMime(saved.name, null)
+            type = resolveMime(saved.name, mimeHint)
             putExtra(Intent.EXTRA_STREAM, saved.uri)
             putExtra(Intent.EXTRA_SUBJECT, "피클 단톡방")
             clipData = ClipData.newRawUri("피클 단톡방", saved.uri)
@@ -871,5 +1147,11 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "PickleChat"
+
+        /** 페이지가 제한 시간 안에 뜨지 않으면 오류 화면을 보여 준다. */
+        private const val LOAD_TIMEOUT_MS = 12_000L
+
+        /** 복귀 시 화면 생존 핑 응답을 기다리는 시간. */
+        private const val HEALTH_CHECK_TIMEOUT_MS = 1_500L
     }
 }

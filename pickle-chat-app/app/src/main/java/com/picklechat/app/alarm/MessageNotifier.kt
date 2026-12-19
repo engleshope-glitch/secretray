@@ -36,6 +36,9 @@ object MessageNotifier {
     /** 알림을 눌렀을 때 여는 화면의 요청 번호(PendingIntent 갱신용). */
     private const val REQUEST_CODE = 1
 
+    /** 알림 탭으로 열린 Intent 임을 표시하는 extra 이름. */
+    const val EXTRA_FROM_NOTIFICATION = "from_notification"
+
     /** 알림 채널을 만든다(Android 8.0+, 여러 번 불러도 안전). */
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -121,6 +124,8 @@ object MessageNotifier {
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP,
             )
+            // v1.3.6 — 알림으로 돌아온 것을 표시해 두고, 어느 경로로 깨든 화면 생존을 확인한다.
+            putExtra(EXTRA_FROM_NOTIFICATION, true)
         }
         return PendingIntent.getActivity(
             context,
