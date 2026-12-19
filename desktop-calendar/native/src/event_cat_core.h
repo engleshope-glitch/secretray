@@ -235,9 +235,10 @@ inline std::string CleanCatName(const std::string& raw) {
     return s;
 }
 
-// v1.0.21 — 팔레트가 6색에서 24색으로 늘었다(이름 목록은 palette_core.h 한 곳에 있다).
+// v1.0.21 — 팔레트가 6색에서 24색으로 늘었고, v1.0.40 은 밝은 24색을 더해 48색 + 직접 고른 #RRGGBB 를 쓴다
+//   (이름·값 목록은 palette_core.h 한 곳에 있다).
 //   모르는 이름(다른 앱이 새로 만든 색)은 그대로 저장하지 않고 기본색으로 떨어뜨린다.
-inline bool ValidCatColor(const std::string& c) { return IsColorName(c); }
+inline bool ValidCatColor(const std::string& c) { return IsCatColorToken(c); }
 
 // 배열을 **기본 세 분류 → 맞춤(주어진 순서)** 로 다시 쓰고, 삭제 표시(tombstone)는 뒤에 그대로 둔다.
 inline void WriteEventCategories(Json* doc, const std::vector<EventCat>& alive,
@@ -270,7 +271,8 @@ inline void WriteEventCategories(Json* doc, const std::vector<EventCat>& alive,
         }
         item.set("id", Json(c.id));
         item.set("name", Json(CleanCatName(c.name)));
-        item.set("color", Json(ValidCatColor(c.color) ? c.color : DefaultEventCatColor(c.id)));
+        const std::string cc = CleanCatColor(c.color);
+        item.set("color", Json(cc.empty() ? DefaultEventCatColor(c.id) : cc));
         // v1.0.28 — 표시 우선순위. 늘 적어 두어 다음에 읽을 때 뜻이 흐려지지 않게 한다.
         item.set("priority", Json(EventPriorityKey(ValidEventPriority(c.priority) ? c.priority
                                                                                  : EventPriorityNormal)));
@@ -308,7 +310,8 @@ inline bool AddEventCategory(Json* doc, const std::string& name, const std::stri
     EventCat c;
     c.id = NewEventCategoryId();
     c.name = clean;
-    c.color = ValidCatColor(color) ? color : "violet";
+    const std::string cc = CleanCatColor(color);
+    c.color = cc.empty() ? "violet" : cc;
     c.priority = EventPriorityNormal;   // v1.0.28 — 새 분류는 '기본'
     alive.push_back(c);
 
@@ -344,7 +347,8 @@ inline bool UpdateEventCategoryFull(Json* doc, const std::string& id, const std:
         if (c.id != id) continue;
         found = true;
         c.name = clean;
-        if (ValidCatColor(color)) c.color = color;
+        const std::string cc = CleanCatColor(color);
+        if (!cc.empty()) c.color = cc;
         if (ValidEventPriority(priority)) c.priority = priority;
     }
     if (!found) {

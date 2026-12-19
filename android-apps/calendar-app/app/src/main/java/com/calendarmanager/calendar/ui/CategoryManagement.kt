@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.calendarmanager.calendar.core.AnniversaryDisplay
 import com.calendarmanager.calendar.core.Categories
 import com.calendarmanager.calendar.core.CategoryColor
+import com.calendarmanager.calendar.core.CategoryColorMath
 import com.calendarmanager.calendar.core.EventCategory
 import com.calendarmanager.calendar.core.EventCounts
 import com.calendarmanager.calendar.core.EventFilter
@@ -423,8 +425,30 @@ internal fun CategoryEditDialog(
 ) {
     var name by remember(category?.id) { mutableStateOf(category?.name.orEmpty()) }
     var emoji by remember(category?.id) { mutableStateOf(category?.emoji.orEmpty()) }
-    var color by remember(category?.id) { mutableStateOf(category?.color ?: CategoryColor.VIOLET) }
+    val initial = category?.color ?: CategoryColor.VIOLET
+    var color by remember(category?.id) { mutableStateOf(initial) }
+    // v1.2.16 — 직접 고르기: 색조·채도·밝기 슬라이더와 #RRGGBB 입력.
+    var customOpen by remember(category?.id) { mutableStateOf(initial.isCustom) }
+    val initHsv = remember(category?.id) { CategoryColorMath.hsvFromArgb(initial.argb(false)) }
+    var hue by remember(category?.id) { mutableStateOf(initHsv.first) }
+    var sat by remember(category?.id) { mutableStateOf(initHsv.second) }
+    var value by remember(category?.id) { mutableStateOf(initHsv.third) }
+    var hexText by remember(category?.id) { mutableStateOf(initial.hex) }
     var error by remember(category?.id) { mutableStateOf("") }
+
+    fun syncTo(c: CategoryColor) {
+        hexText = c.hex
+        val hsv = CategoryColorMath.hsvFromArgb(c.argb(false))
+        hue = hsv.first
+        sat = hsv.second
+        value = hsv.third
+    }
+
+    fun applyHsv() {
+        val hex = CategoryColorMath.hexFromHsv(hue, sat, value)
+        hexText = hex
+        CategoryColor.custom(hex)?.let { color = it }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -458,15 +482,15 @@ internal fun CategoryEditDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        color.label,
+                        if (color.isCustom) "직접 고른 색 ${color.wire}" else color.label,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                // 스물네 색 — 대화상자 폭에 맞춰 여러 줄 그리드로 깔아 한눈에 고르게 한다.
-                // 6칸(4줄)을 기본으로, 넓은 화면에서는 8칸, 좁으면 4칸으로 줄인다(스물네 개가 고르게 나뉘는 수).
+                // 마흔여덟 색 — 대화상자 폭에 맞춰 여러 줄 그리드로 깔아 한눈에 고르게 한다.
+                // 6칸(8줄)을 기본으로, 넓은 화면에서는 8칸, 좁으면 4칸으로 줄인다(마흔여덟 개가 고르게 나뉘는 수).
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val gap = 8.dp
                     val columns = listOf(8, 6, 4).firstOrNull { n ->
@@ -479,12 +503,82 @@ internal fun CategoryEditDialog(
                                     CategoryColorChip(
                                         option = option,
                                         selected = color == option,
-                                        onSelect = { color = option },
+                                        onSelect = {
+                                            color = option
+                                            syncTo(option)
+                                        },
                                     )
                                 }
                             }
                         }
                     }
+                }
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = { customOpen = !customOpen }) {
+                    Text(if (customOpen) "직접 고르기 접기" else "＋ 직접 고르기")
+                }
+                if (customOpen) {
+                    // 실시간 미리보기 칩 + 슬라이더 + HEX 직접 입력
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(Color(color.argb(false)), CircleShape)
+                                .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "미리보기 ${color.wire}",
+                            style = MaterialTheme.typography.labelMedium.tnum(),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("색조", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Slider(
+                        value = hue,
+                        onValueChange = { hue = it; applyHsv() },
+                        valueRange = 0f..360f,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text("채도", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Slider(
+                        value = sat,
+                        onValueChange = { sat = it; applyHsv() },
+                        valueRange = 0f..1f,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text("밝기", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Slider(
+                        value = value,
+                        onValueChange = { value = it; applyHsv() },
+                        valueRange = 0f..1f,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    OutlinedTextField(
+                        value = hexText,
+                        onValueChange = { raw ->
+                            var v = raw.trim()
+                            if (v.isNotEmpty() && !v.startsWith("#")) v = "#$v"
+                            if (v.length <= 7) {
+                                hexText = v
+                                val parsed = CategoryColor.custom(v)
+                                if (parsed != null) {
+                                    color = parsed
+                                    val hsv = CategoryColorMath.hsvFromArgb(parsed.argb(false))
+                                    hue = hsv.first
+                                    sat = hsv.second
+                                    value = hsv.third
+                                }
+                            }
+                        },
+                        label = { Text("HEX 직접 입력 (#RRGGBB)") },
+                        placeholder = { Text("#FF9A8B") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
                 if (error.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))

@@ -2763,6 +2763,7 @@ enum CatId {
     ID_CAT_UP,
     ID_CAT_DOWN,
     ID_CAT_DEL,
+    ID_CAT_CUSTOM,   // v1.0.40 — 직접 고른 색(ChooseColorW)
     ID_CAT_CLOSE,
 };
 
@@ -2778,6 +2779,7 @@ struct CatState {
     int swatchRows = 1;     // v1.0.21 — 24색을 8×3 으로 높인다
     RECT nameLabel{0, 0, 0, 0};
     RECT colorLabel{0, 0, 0, 0};
+    RECT customSwatch{0, 0, 0, 0};   // v1.0.40 — 직접 고른 색 고르기(컬러 선택 창)
     // v1.0.28 — 표시 순서 칸(제일 위 · 기본 · 제일 아래). 일정 분류에만 있다. v1.0.30 — 하단고정 추가
     bool prioShown = false;
     RECT prioArea{0, 0, 0, 0};
@@ -2799,10 +2801,14 @@ const vc::Palette& CatPalette() {
     return p;
 }
 
-// 색 이름 → 팔레트 번호(0~23). 모르는 이름은 v1.0.20 과 같이 `violet`(3).
-int CatColorIndex(const std::string& color) {
+// 색 토큰(프리셋 이름 또는 #RRGGBB) → 분류 점 색. 모르는 이름은 v1.0.20 과 같이 `violet`(3).
+vc::VColor CatDotColor(const std::string& color) {
+    dc::ColorDef def;
+    if (dc::IsHexColor(color) && dc::ColorDefFromHex(color, &def)) {
+        return vc::VColor(def.bar[0], def.bar[1], def.bar[2]);
+    }
     const int idx = dc::ColorIndexByName(color);
-    return idx >= 0 ? idx : 3;
+    return CatPalette().bar[idx >= 0 ? idx : 3];
 }
 
 // ── v1.0.19: 분류 관리 창을 **일정·할 일 두 영역**이 함께 쓴다 ─────────
@@ -2970,9 +2976,8 @@ void CatPaint(HWND hwnd) {
             SelectObject(dc, oldP);
             DeleteObject(fill);
         }
-        // 색 점
-        const int idx = CatColorIndex(cats[i].color);
-        const vc::VColor dot = CatPalette().bar[idx];
+        // 색 점 — v1.0.40: 직접 고른 #RRGGBB 도 그 색으로 찍는다.
+        const vc::VColor dot = CatDotColor(cats[i].color);
         HBRUSH dotBrush = CreateSolidBrush(RGB(dot.r, dot.g, dot.b));
         HGDIOBJ oldB = SelectObject(dc, dotBrush);
         HGDIOBJ oldP = SelectObject(dc, GetStockObject(NULL_PEN));
@@ -3008,14 +3013,15 @@ void CatPaint(HWND hwnd) {
         }
     }
 
-    // 색 고르기 — v1.0.21: 24색을 8개씩 3줄로
+    // 색 고르기 — v1.0.40: 프리셋 48색을 8개씩 6줄로 + 오른쪽에 직접 고른 색 동그라미
     if (g_cat) {
         std::string selColor = "violet";
         for (const auto& c : cats) {
             if (c.id == g_cat->selId) selColor = c.color;
         }
-        const int selIdx = CatColorIndex(selColor);
-        for (int i = 0; i < vc::kPaletteCount; i++) {
+        const bool selCustom = dc::IsHexColor(selColor);
+        const int selIdx = selCustom ? -1 : dc::ColorIndexByName(selColor);
+        for (int i = 0; i < vc::kPresetCount; i++) {
             const int col = i % kSwatchPerRow;
             const int row = i / kSwatchPerRow;
             const int l = g_cat->colorsArea.left + col * (g_cat->swatchW + g_cat->swatchGap);
@@ -3038,6 +3044,34 @@ void CatPaint(HWND hwnd) {
                 SelectObject(dc, oldP2);
                 SelectObject(dc, oldB2);
                 DeleteObject(pen);
+            }
+        }
+        // 직접 고른 색 동그라미 — 프리셋이면 빈 테두리 원(＋), 직접 고른 색이면 그 색으로 채우고 테두리.
+        const RECT cr = g_cat->customSwatch;
+        if (cr.right > cr.left) {
+            if (selCustom) {
+                dc::ColorDef def;
+                dc::ColorDefFromHex(selColor, &def);
+                HBRUSH b = CreateSolidBrush(RGB(def.bar[0], def.bar[1], def.bar[2]));
+                HGDIOBJ oldB = SelectObject(dc, b);
+                HGDIOBJ oldP = SelectObject(dc, GetStockObject(NULL_PEN));
+                Ellipse(dc, cr.left, cr.top, cr.right, cr.bottom);
+                SelectObject(dc, oldB);
+                SelectObject(dc, oldP);
+                DeleteObject(b);
+            }
+            HPEN pen = CreatePen(PS_SOLID, std::max(selCustom ? 2 : 1, Dp(selCustom ? 2 : 1)),
+                                 RGB(g_theme.text.r, g_theme.text.g, g_theme.text.b));
+            HGDIOBJ oldP2 = SelectObject(dc, pen);
+            HGDIOBJ oldB2 = SelectObject(dc, GetStockObject(NULL_BRUSH));
+            Ellipse(dc, cr.left, cr.top, cr.right, cr.bottom);
+            SelectObject(dc, oldP2);
+            SelectObject(dc, oldB2);
+            DeleteObject(pen);
+            if (!selCustom) {
+                SetTextColor(dc, RGB(g_theme.text.r, g_theme.text.g, g_theme.text.b));
+                DrawTextW(dc, L"＋", -1, const_cast<RECT*>(&cr),
+                          DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
             }
         }
     }
@@ -3063,10 +3097,10 @@ void CatRelayout() {
     const int prioH = Dp(30);
     const int yPrio = yName + nameRowH + Dp(10);
     const int yColors = showPrio ? yPrio + prioH + Dp(12) : yName + nameRowH + Dp(12);
-    // v1.0.21 — 색 동그라미 24개(8개씩 3줄)
+    // v1.0.40 — 색 동그라미 프리셋 48개(8개씩 6줄)
     const int swatch = Dp(28);
     const int swatchGap = Dp(8);
-    const int swatchRows = (vc::kPaletteCount + kSwatchPerRow - 1) / kSwatchPerRow;
+    const int swatchRows = (vc::kPresetCount + kSwatchPerRow - 1) / kSwatchPerRow;
     const int colorsH = swatchRows * swatch + (swatchRows - 1) * swatchGap;
     const int yBtn = yColors + colorsH + Dp(16);
     const int clientH = yBtn + btnH + pad;
@@ -3094,6 +3128,11 @@ void CatRelayout() {
     g_cat->swatchGap = swatchGap;
     g_cat->swatchRows = swatchRows;
     g_cat->colorsArea = RECT{pad + Dp(64), yColors, W - pad, yColors + colorsH};
+    // 직접 고른 색 동그라미 — 그리드 오른쪽 빈 자리(8칸 끝 + 4dp)
+    {
+        const int cx0 = g_cat->colorsArea.left + kSwatchPerRow * (swatch + swatchGap) + Dp(4);
+        g_cat->customSwatch = RECT{cx0, yColors, cx0 + swatch, yColors + swatch};
+    }
     g_cat->nameLabel = RECT{pad, yName + Dp(6), pad + Dp(60), yName + Dp(26)};
     g_cat->colorLabel = RECT{pad, yColors, pad + Dp(60), yColors + Dp(28)};
     // v1.0.28 — 표시 순서 칸의 자리(폭 88 · 사이 4). v1.0.30 — 네 칸 = 4×88 + 3×4 = 364 (창 안쪽 370)
@@ -3106,8 +3145,8 @@ void CatRelayout() {
     g_cat->prioLabel = RECT{pad, yPrio + (prioH - Dp(20)) / 2, pad + Dp(60),
                             yPrio + (prioH - Dp(20)) / 2 + Dp(20)};
 
-    // 아래 단추
-    const int bw = Dp(74);
+    // 아래 단추 — v1.0.40: `직접 색` 이 더해져 다섯 단추 × 64 + 닫기
+    const int bw = Dp(64);
     int x = pad;
     auto place = [&](int id, const wchar_t* text, int w, BtnStyle style) {
         HWND h = GetDlgItem(g_cat->hwnd, id);
@@ -3122,6 +3161,7 @@ void CatRelayout() {
     place(ID_CAT_UP, L"↑ 위로", bw, BtnSecondary);
     place(ID_CAT_DOWN, L"↓ 아래로", bw, BtnSecondary);
     place(ID_CAT_DEL, L"삭제", bw, BtnSecondary);
+    place(ID_CAT_CUSTOM, L"직접 색", bw, BtnSecondary);
     {
         HWND h = GetDlgItem(g_cat->hwnd, ID_CAT_CLOSE);
         RECT rc{W - pad - Dp(84), yBtn, W - pad, yBtn + btnH};
@@ -3170,6 +3210,52 @@ void CatApplyName() {
     }
 }
 
+// v1.0.40 — 직접 고른 색: Windows 색 선택 창(ChooseColorW)에서 고른 색을 대문자 #RRGGBB 로 저장한다.
+void CatPickCustomColor(HWND hwnd) {
+    if (!g_cat) return;
+    const std::vector<CatRowView> cats = CatListOf(g_catDomain);
+    std::string selColor = "violet";
+    std::string selName;
+    for (const auto& c : cats) {
+        if (c.id == g_cat->selId) {
+            selColor = c.color;
+            selName = c.name;
+        }
+    }
+    int rgb[3] = {108, 90, 152};
+    dc::ColorDef def;
+    if (dc::IsHexColor(selColor) && dc::ColorDefFromHex(selColor, &def)) {
+        rgb[0] = def.bar[0];
+        rgb[1] = def.bar[1];
+        rgb[2] = def.bar[2];
+    } else {
+        const int idx = dc::ColorIndexByName(selColor);
+        if (idx >= 0) {
+            const vc::VColor pc = CatPalette().bar[idx];
+            rgb[0] = pc.r;
+            rgb[1] = pc.g;
+            rgb[2] = pc.b;
+        }
+    }
+    static COLORREF cust[16] = {};
+    CHOOSECOLORW cc;
+    ZeroMemory(&cc, sizeof(cc));
+    cc.lStructSize = sizeof(cc);
+    cc.hwndOwner = hwnd;
+    cc.rgbResult = RGB(rgb[0], rgb[1], rgb[2]);
+    cc.lpCustColors = cust;
+    cc.Flags = CC_FULLOPEN | CC_RGBINIT;
+    if (!ChooseColorW(&cc)) return;
+    const std::string hex = dc::RgbToHex(GetRValue(cc.rgbResult), GetGValue(cc.rgbResult), GetBValue(cc.rgbResult));
+    std::string error;
+    if (CatUpdateOf(g_catDomain, g_cat->selId, selName, hex, dc::NowIso(), &error)) {
+        CatMarkChanged();
+        CatRefresh();
+    } else {
+        MessageBoxW(hwnd, Utf8ToWide(error).c_str(), CatDomainTitle(), MB_OK | MB_ICONWARNING);
+    }
+}
+
 LRESULT CALLBACK CatProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
         case WM_COMMAND: {
@@ -3203,6 +3289,8 @@ LRESULT CALLBACK CatProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                         CatRefresh();
                     }
                 }
+            } else if (id == ID_CAT_CUSTOM) {
+                CatPickCustomColor(hwnd);
             } else if (id == ID_CAT_DEL) {
                 if (g_cat) {
                     std::string error;
@@ -3277,7 +3365,13 @@ LRESULT CALLBACK CatProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     return 0;
                 }
             }
-            // 색 동그라미 (v1.0.21 — 8×3 그리드)
+            // 직접 고른 색 동그라미 (v1.0.40)
+            if (x >= g_cat->customSwatch.left - Dp(4) && x <= g_cat->customSwatch.right + Dp(4) &&
+                y >= g_cat->customSwatch.top - Dp(4) && y <= g_cat->customSwatch.bottom + Dp(4)) {
+                CatPickCustomColor(hwnd);
+                return 0;
+            }
+            // 색 동그라미 (v1.0.40 — 프리셋 48색 · 8×6 그리드)
             if (y >= g_cat->colorsArea.top - Dp(4) && y <= g_cat->colorsArea.bottom + Dp(4) &&
                 x >= g_cat->colorsArea.left) {
                 const int step = g_cat->swatchW + g_cat->swatchGap;
@@ -3285,7 +3379,7 @@ LRESULT CALLBACK CatProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 const int row = (y - g_cat->colorsArea.top + Dp(4)) / std::max(1, step);
                 const int idx = row * kSwatchPerRow + col;
                 const int inCol = (x - g_cat->colorsArea.left) % std::max(1, step);
-                if (idx >= 0 && idx < vc::kPaletteCount && col < kSwatchPerRow &&
+                if (idx >= 0 && idx < vc::kPresetCount && col < kSwatchPerRow &&
                     inCol <= g_cat->swatchW + Dp(3)) {
                     std::string name;
                     for (const auto& c : cats) {
@@ -4540,8 +4634,9 @@ void SearchPaint(HWND hwnd) {
         {
             const vc::VColor c = g_theme.dark ? g_theme.accent : g_theme.accent;
             (void)c;
-            const vc::Palette pv =
+            vc::Palette pv =
                 vc::PaletteForViewEx(g_theme.dark, 100, g_app.desktopDark, g_app.st.textColor);
+            vc::FillCustomColors(&pv, g_app.doc);   // v1.0.40 — 직접 고른 #RRGGBB 분류 색
             const vc::VColor dot = pv.bar[colorIdx % vc::kPaletteCount];
             HBRUSH b = CreateSolidBrush(RGB(dot.r, dot.g, dot.b));
             HGDIOBJ oldB = SelectObject(dc, b);

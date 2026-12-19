@@ -7,114 +7,291 @@ import kotlin.random.Random
 /**
  * 분류 색 — 앱(Compose)과 홈 위젯(RemoteViews)이 **같은 값**을 쓰도록 여기 한 곳에 둔다.
  *
- * `argb(dark)` 가 그대로 칠할 `0xAARRGGBB` 다. **색 id(`wire`)와 대표색은 일정수첩 v1.30 ·
- * DesktopCalendar v1.0.21 과 100% 같다** — 색은 클라우드 문서 `eventCategories[].color` 에 **id** 로
- * 오가므로, 어느 앱에서 고르든 세 앱이 같은 색으로 그린다(v1.2.12).
+ * v1.2.16 부터 분류 색은 **프리셋 48색** 또는 **직접 고른 `#RRGGBB`** 이다.
  *
- * v1.2.11 까지의 여섯 색(업무 파랑 · 개인 초록 · 기념일 장미 · 보라 · 황토 · 청록)은 **id 가 그대로**이고,
- * v1.2.12 에서 열여덟 색(빨강 · 산호 · 주황 · 노랑 · 라임 · 민트 · 숲초록 · 물빛 · 하늘 · 남보라 ·
- * 남색 · 자보라 · 자두 · 자홍 · 분홍 · 갈색 · 회청 · 회색)을 더해 **스물네 색**이 되었다.
+ * - 프리셋 `wire` 는 색 id 다. **기존 24색(v1.2.12)의 id·순서·대표색은 그대로**이고,
+ *   v1.2.16 에서 밝고 화사한 24색(딸기 레드 · 코랄 핑크 · 피치 … 체리 핑크)을 뒤에 더했다.
+ *   색 id·대표색은 일정수첩 v1.43 · DesktopCalendar v1.40 과 같아, 어느 앱에서 고르든 세 앱이 같은 색으로 그린다.
+ * - 직접 고른 색은 `wire` 가 `#RRGGBB`(대문자 6자리)다. 그대로 클라우드 문서 `eventCategories[].color`
+ *   에 오가며, 읽는 쪽([CategoryColor.of])도 `#RRGGBB` 를 그대로 살린다.
+ * - 글자·알약 같은 화면 톤은 프리셋이면 `ui/theme/Theme.kt` 의 표를, 직접 고른 색이면
+ *   [CategoryColorMath] 가 밝기(휘도)로 계산해 대비 4.5:1 이상을 지킨다.
+ *
  * 기존 분류(`work`=`blue`, `personal`=`green`, `anniversary`=`rose` …)는 id 로 이어지므로
  * 이름·색을 다시 고르지 않아도 그대로 남는다. 사용자가 만든 분류는 앞에서부터 아직 쓰지 않은 색을 받는다.
  */
-enum class CategoryColor(val wire: String, val label: String) {
-    BLUE("blue", "파랑"),
-    GREEN("green", "초록"),
-    ROSE("rose", "장미"),
-    VIOLET("violet", "보라"),
-    AMBER("amber", "황토"),
-    TEAL("teal", "청록"),
-    RED("red", "빨강"),
-    CORAL("coral", "산호"),
-    ORANGE("orange", "주황"),
-    YELLOW("yellow", "노랑"),
-    LIME("lime", "라임"),
-    MINT("mint", "민트"),
-    FOREST("forest", "숲초록"),
-    AQUA("aqua", "물빛"),
-    SKY("sky", "하늘"),
-    INDIGO("indigo", "남보라"),
-    NAVY("navy", "남색"),
-    PURPLE("purple", "자보라"),
-    PLUM("plum", "자두"),
-    MAGENTA("magenta", "자홍"),
-    PINK("pink", "분홍"),
-    BROWN("brown", "갈색"),
-    SLATE("slate", "회청"),
-    GRAY("gray", "회색"),
-    ;
+class CategoryColor private constructor(
+    /** 저장·동기화 문자열 — 프리셋은 색 id(`blue` …), 직접 고른 색은 `#RRGGBB`. */
+    val wire: String,
+    /** 화면 낭독기·색 이름표. */
+    val label: String,
+    private val lightArgb: Int?,
+    private val darkArgb: Int?,
+) {
+    /** 직접 고른 `#RRGGBB` 색인가. */
+    val isCustom: Boolean get() = lightArgb == null
+
+    /** `#RRGGBB` 값(대문자) — 프리셋도 자기 대표색의 헥스로 돌려준다(색 고르기 칸을 채울 때 쓴다). */
+    val hex: String get() = if (isCustom) wire else CategoryColorMath.rgbHex(lightArgb!!)
 
     /** 그 색을 칠할 ARGB — 다크 배경이면 밝은 톤. */
-    fun argb(dark: Boolean = false): Int = if (dark) DARK[ordinal] else LIGHT[ordinal]
+    fun argb(dark: Boolean = false): Int {
+        lightArgb?.let { return if (dark) darkArgb!! else it }
+        return if (dark) CategoryColorMath.darkFg(wire) else CategoryColorMath.parseHex(wire)!!
+    }
+
+    override fun equals(other: Any?): Boolean = other is CategoryColor && other.wire == wire
+    override fun hashCode(): Int = wire.hashCode()
+    override fun toString(): String = wire
 
     companion object {
 
-        /** 새 분류에 색을 고르지 않았을 때 차례로 쓰는 순서. */
-        val DEFAULT_ORDER: List<CategoryColor> = entries.toList()
+        private fun preset(wire: String, label: String, light: Int, dark: Int): CategoryColor =
+            CategoryColor(wire, label, light, dark)
 
-        /** 저장된 문자열 → 색. 모르는 값이면 [index] 순서로 팔레트를 돌려 배정한다. */
-        fun of(raw: String?, index: Int = 0): CategoryColor =
-            entries.firstOrNull { it.wire == raw?.trim()?.lowercase() }
-                ?: DEFAULT_ORDER[((index % DEFAULT_ORDER.size) + DEFAULT_ORDER.size) % DEFAULT_ORDER.size]
+        val BLUE = preset("blue", "파랑", 0xFF5A689A.toInt(), 0xFFB5BDD9.toInt())
+        val GREEN = preset("green", "초록", 0xFF487A68.toInt(), 0xFFB5D9CC.toInt())
+        val ROSE = preset("rose", "장미", 0xFF9A4A60.toInt(), 0xFFDEAFBC.toInt())
+        val VIOLET = preset("violet", "보라", 0xFF6C5A98.toInt(), 0xFFBFB5D9.toInt())
+        val AMBER = preset("amber", "황토", 0xFF966E2E.toInt(), 0xFFDECCAF.toInt())
+        val TEAL = preset("teal", "청록", 0xFF2C6C78.toInt(), 0xFFAFD7DE.toInt())
+        val RED = preset("red", "빨강", 0xFFC0392B.toInt(), 0xFFDEB4AF.toInt())
+        val CORAL = preset("coral", "산호", 0xFFBC563A.toInt(), 0xFFDEB9AF.toInt())
+        val ORANGE = preset("orange", "주황", 0xFFAC6019.toInt(), 0xFFDEC6AF.toInt())
+        val YELLOW = preset("yellow", "노랑", 0xFF8D7017.toInt(), 0xFFD8C897.toInt())
+        val LIME = preset("lime", "라임", 0xFF637C1F.toInt(), 0xFFC6D897.toInt())
+        val MINT = preset("mint", "민트", 0xFF2C8267.toInt(), 0xFFAFDED0.toInt())
+        val FOREST = preset("forest", "숲초록", 0xFF2E7A4E.toInt(), 0xFFAFDEC3.toInt())
+        val AQUA = preset("aqua", "물빛", 0xFF237E84.toInt(), 0xFFAFDCDE.toInt())
+        val SKY = preset("sky", "하늘", 0xFF3976BE.toInt(), 0xFFAFC5DE.toInt())
+        val INDIGO = preset("indigo", "남보라", 0xFF4A4EA8.toInt(), 0xFFAFB1DE.toInt())
+        val NAVY = preset("navy", "남색", 0xFF2B3A6B.toInt(), 0xFFAFBADE.toInt())
+        val PURPLE = preset("purple", "자보라", 0xFF7A4AA8.toInt(), 0xFFC7AFDE.toInt())
+        val PLUM = preset("plum", "자두", 0xFF8E3F86.toInt(), 0xFFDEAFDA.toInt())
+        val MAGENTA = preset("magenta", "자홍", 0xFFA83A99.toInt(), 0xFFDEAFD8.toInt())
+        val PINK = preset("pink", "분홍", 0xFFB8437E.toInt(), 0xFFDEAFC7.toInt())
+        val BROWN = preset("brown", "갈색", 0xFF8A5A34.toInt(), 0xFFDEC4AF.toInt())
+        val SLATE = preset("slate", "회청", 0xFF5A667A.toInt(), 0xFFBCC4D1.toInt())
+        val GRAY = preset("gray", "회색", 0xFF70747B.toInt(), 0xFFC4C6CA.toInt())
+        // ── v1.2.16: 밝고 화사한 24색 (일정수첩 v1.43 · DesktopCalendar v1.40 과 같은 id·값) ──
+        val STRAWBERRY = preset("strawberry", "딸기 레드", 0xFFFF7B7B.toInt(), 0xFFFF7B7B.toInt())
+        val CORALPINK = preset("coralpink", "코랄 핑크", 0xFFFF8FA3.toInt(), 0xFFFF8FA3.toInt())
+        val PEACH = preset("peach", "피치", 0xFFFFB07C.toInt(), 0xFFFFB07C.toInt())
+        val TANGERINE = preset("tangerine", "탠저린", 0xFFFF9F45.toInt(), 0xFFFF9F45.toInt())
+        val APRICOT = preset("apricot", "살구", 0xFFFFCE9E.toInt(), 0xFFFFCE9E.toInt())
+        val SUNSHINE = preset("sunshine", "선샤인", 0xFFFFC93C.toInt(), 0xFFFFC93C.toInt())
+        val LEMON = preset("lemon", "레몬 옐로우", 0xFFFFE96B.toInt(), 0xFFFFE96B.toInt())
+        val BUTTER = preset("butter", "버터 옐로우", 0xFFFFF3B0.toInt(), 0xFFFFF3B0.toInt())
+        val LIMEGREEN = preset("limegreen", "라임 그린", 0xFFC3EE62.toInt(), 0xFFC3EE62.toInt())
+        val YOUNGGREEN = preset("younggreen", "연두", 0xFFA6E07A.toInt(), 0xFFA6E07A.toInt())
+        val MINTGREEN = preset("mintgreen", "민트 그린", 0xFF6FE3A8.toInt(), 0xFF6FE3A8.toInt())
+        val SEAFOAM = preset("seafoam", "씨폼 그린", 0xFF7BE3CF.toInt(), 0xFF7BE3CF.toInt())
+        val AQUABRIGHT = preset("aquabright", "아쿠아 블루", 0xFF5FE0E8.toInt(), 0xFF5FE0E8.toInt())
+        val ICEBLUE = preset("iceblue", "아이스 블루", 0xFF9BE8F7.toInt(), 0xFF9BE8F7.toInt())
+        val SKYBLUE = preset("skyblue", "스카이 블루", 0xFF63B8FF.toInt(), 0xFF63B8FF.toInt())
+        val BABYBLUE = preset("babyblue", "베이비 블루", 0xFFA3D2FF.toInt(), 0xFFA3D2FF.toInt())
+        val PERIWINKLE = preset("periwinkle", "페리윙클", 0xFF8C9EFF.toInt(), 0xFF8C9EFF.toInt())
+        val BLUEBERRY = preset("blueberry", "블루베리", 0xFF7890F0.toInt(), 0xFF8198F1.toInt())
+        val LAVENDER = preset("lavender", "라벤더", 0xFFB9A6FF.toInt(), 0xFFB9A6FF.toInt())
+        val LILAC = preset("lilac", "라일락", 0xFFD7AEF5.toInt(), 0xFFD7AEF5.toInt())
+        val ORCHID = preset("orchid", "오키드", 0xFFE88FD8.toInt(), 0xFFE88FD8.toInt())
+        val HOTPINK = preset("hotpink", "핫 핑크", 0xFFFF6FB5.toInt(), 0xFFFF6FB5.toInt())
+        val ROSEPINK = preset("rosepink", "로즈 핑크", 0xFFFFA0C8.toInt(), 0xFFFFA0C8.toInt())
+        val CHERRYPINK = preset("cherrypink", "체리 핑크", 0xFFF26D8E.toInt(), 0xFFF37393.toInt())
+
+        /** 프리셋 48색 — 순서가 곧 기본 배정 순서다(기존 24색이 앞, 새 밝은 24색이 뒤). */
+        val entries: List<CategoryColor> = listOf(
+            BLUE, GREEN, ROSE, VIOLET, AMBER, TEAL, RED, CORAL, ORANGE, YELLOW, LIME, MINT,
+            FOREST, AQUA, SKY, INDIGO, NAVY, PURPLE, PLUM, MAGENTA, PINK, BROWN, SLATE, GRAY,
+STRAWBERRY, CORALPINK, PEACH, TANGERINE, APRICOT, SUNSHINE, LEMON, BUTTER, LIMEGREEN, YOUNGGREEN, MINTGREEN, SEAFOAM, AQUABRIGHT, ICEBLUE, SKYBLUE, BABYBLUE, PERIWINKLE, BLUEBERRY, LAVENDER, LILAC, ORCHID, HOTPINK, ROSEPINK, CHERRYPINK,
+        )
+
+        /** 새 분류에 색을 고르지 않았을 때 차례로 쓰는 순서. */
+        val DEFAULT_ORDER: List<CategoryColor> = entries
 
         /**
-         * 대표색(라이트) — 일정수첩 v1.30 · DesktopCalendar v1.0.21 과 같은 값.
-         * `res/values/colors.xml` 의 widget_work·widget_personal·widget_anniversary 도 같은 계열이다.
+         * 저장된 문자열 → 색. 프리셋 id(대소문자 무시) 또는 `#RRGGBB` 를 읽는다.
+         * 모르는 값·빈 값이면 [index] 순서로 팔레트를 돌려 배정한다(예전 규칙 그대로).
          */
-        private val LIGHT = intArrayOf(
-            0xFF5A689A.toInt(), // blue    파랑 — 업무
-            0xFF487A68.toInt(), // green   초록 — 개인
-            0xFF9A4A60.toInt(), // rose    장미 — 기념일
-            0xFF6C5A98.toInt(), // violet  보라
-            0xFF966E2E.toInt(), // amber   황토
-            0xFF2C6C78.toInt(), // teal    청록
-            0xFFC0392B.toInt(), // red     빨강
-            0xFFBC563A.toInt(), // coral   산호
-            0xFFAC6019.toInt(), // orange  주황
-            0xFF8D7017.toInt(), // yellow  노랑
-            0xFF637C1F.toInt(), // lime    라임
-            0xFF2C8267.toInt(), // mint    민트
-            0xFF2E7A4E.toInt(), // forest  숲초록
-            0xFF237E84.toInt(), // aqua    물빛
-            0xFF3976BE.toInt(), // sky     하늘
-            0xFF4A4EA8.toInt(), // indigo  남보라
-            0xFF2B3A6B.toInt(), // navy    남색
-            0xFF7A4AA8.toInt(), // purple  자보라
-            0xFF8E3F86.toInt(), // plum    자두
-            0xFFA83A99.toInt(), // magenta 자홍
-            0xFFB8437E.toInt(), // pink    분홍
-            0xFF8A5A34.toInt(), // brown   갈색
-            0xFF5A667A.toInt(), // slate   회청
-            0xFF70747B.toInt(), // gray    회색
-        )
+        fun of(raw: String?, index: Int = 0): CategoryColor {
+            val v = raw?.trim().orEmpty()
+            if (v.isNotEmpty()) {
+                val lower = v.lowercase()
+                entries.firstOrNull { it.wire == lower }?.let { return it }
+                custom(v)?.let { return it }
+            }
+            return DEFAULT_ORDER[((index % DEFAULT_ORDER.size) + DEFAULT_ORDER.size) % DEFAULT_ORDER.size]
+        }
 
-        /** `res/values-night/colors.xml` 과 같은 계열(다크) — 라이트 색의 밝은 파스텔 톤. */
-        private val DARK = intArrayOf(
-            0xFFB5BDD9.toInt(), // blue
-            0xFFB5D9CC.toInt(), // green
-            0xFFDEAFBC.toInt(), // rose
-            0xFFBFB5D9.toInt(), // violet
-            0xFFDECCAF.toInt(), // amber
-            0xFFAFD7DE.toInt(), // teal
-            0xFFDEB4AF.toInt(), // red
-            0xFFDEB9AF.toInt(), // coral
-            0xFFDEC6AF.toInt(), // orange
-            0xFFD8C897.toInt(), // yellow
-            0xFFC6D897.toInt(), // lime
-            0xFFAFDED0.toInt(), // mint
-            0xFFAFDEC3.toInt(), // forest
-            0xFFAFDCDE.toInt(), // aqua
-            0xFFAFC5DE.toInt(), // sky
-            0xFFAFB1DE.toInt(), // indigo
-            0xFFAFBADE.toInt(), // navy
-            0xFFC7AFDE.toInt(), // purple
-            0xFFDEAFDA.toInt(), // plum
-            0xFFDEAFD8.toInt(), // magenta
-            0xFFDEAFC7.toInt(), // pink
-            0xFFDEC4AF.toInt(), // brown
-            0xFFBCC4D1.toInt(), // slate
-            0xFFC4C6CA.toInt(), // gray
-        )
+        /** `#RRGGBB` 직접 고른 색. 형식이 틀리면 null. 소문자도 대문자 표기로 맞춘다. */
+        fun custom(raw: String?): CategoryColor? {
+            val norm = CategoryColorMath.normalizeHex(raw) ?: return null
+            return CategoryColor(norm, "직접 고른 색", null, null)
+        }
+
+    }
+}
+
+/**
+ * 분류 색의 밝기 계산 — 직접 고른 `#RRGGBB` 색도 프리셋과 같은 대비(4.5:1 이상)로 보이게 돈다.
+ *
+ * - 라이트: 대표색 그대로 막대·점에 쓰고, 글자는 흰 배경 대비 4.5:1 이상이 될 때까지 같은 색조로 어둡게,
+ *   알약 바탕은 대표색을 흰색 쪽으로 84% 섞은 아주 옅은 색.
+ * - 다크: 글자는 어두운 배경(#1A1A20) 대비 4.5:1 이상이 될 때까지 흰색 쪽으로 밝게,
+ *   알약 바탕은 어두운 배경 쪽으로 80% 섞은 색, 막대 바탕은 흰 글자가 읽히도록 [BarStyle.pillFill].
+ * - 색 고르기 UI 의 색조(Hue)·채도(Saturation)·밝기(Value) ↔ `#RRGGBB` 변환도 여기서 한다.
+ */
+object CategoryColorMath {
+
+    private const val WHITE_BG = 0xFFFCFCFD.toInt()
+    private const val DARK_BG = 0xFF1A1A20.toInt()
+    private const val LIGHT_TINT = 0.84f
+    private const val DARK_TINT = 0.80f
+    const val MIN_CONTRAST = 4.6f
+
+    /** `#RRGGBB`(대문자)로 맞춘다. 형식이 틀리면 null. */
+    fun normalizeHex(raw: String?): String? {
+        val v = raw?.trim().orEmpty()
+        if (v.length != 7 || v[0] != '#') return null
+        for (i in 1..6) {
+            val c = v[i]
+            if (!(c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F')) return null
+        }
+        return "#" + v.substring(1).uppercase()
+    }
+
+    fun isHex(raw: String?): Boolean = normalizeHex(raw) != null
+
+    /** `#RRGGBB` → 불투명 ARGB. */
+    fun parseHex(raw: String): Int? {
+        val norm = normalizeHex(raw) ?: return null
+        return (0xFF shl 24) or norm.substring(1).toInt(16)
+    }
+
+    /** ARGB → `#RRGGBB`(대문자, 알파 무시). */
+    fun rgbHex(argb: Int): String = "#%06X".format(argb and 0x00FFFFFF)
+
+    fun red(argb: Int): Int = (argb shr 16) and 0xFF
+    fun green(argb: Int): Int = (argb shr 8) and 0xFF
+    fun blue(argb: Int): Int = argb and 0xFF
+
+    private fun rgba(r: Int, g: Int, b: Int): Int =
+        (0xFF shl 24) or ((r and 0xFF) shl 16) or ((g and 0xFF) shl 8) or (b and 0xFF)
+
+    private fun linear(v: Float): Float =
+        if (v <= 0.04045f) v / 12.92f
+        else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+
+    /** 상대 휘도(0~1, WCAG). */
+    fun luminance(argb: Int): Float {
+        val r = linear(red(argb) / 255f)
+        val g = linear(green(argb) / 255f)
+        val b = linear(blue(argb) / 255f)
+        return 0.2126f * r + 0.7152f * g + 0.0722f * b
+    }
+
+    /** 두 색의 대비비(1~21). */
+    fun contrast(a: Int, b: Int): Float {
+        val la = luminance(a)
+        val lb = luminance(b)
+        val hi = if (la > lb) la else lb
+        val lo = if (la > lb) lb else la
+        return (hi + 0.05f) / (lo + 0.05f)
+    }
+
+    private fun blend(a: Int, b: Int, t: Float): Int {
+        fun m(ca: Int, cb: Int) = (ca * (1f - t) + cb * t).toInt().coerceIn(0, 255)
+        return rgba(m(red(a), red(b)), m(green(a), green(b)), m(blue(a), blue(b)))
+    }
+
+    /** 흰 배경·알약 바탕 모두에서 대비 4.6:1 이상이 되는 어두운 글자색(색조 유지). */
+    fun lightFg(hex: String): Int {
+        val base = parseHex(hex) ?: return 0xFF000000.toInt()
+        val container = lightContainer(hex)
+        var factor = 1f
+        repeat(120) {
+            val out = rgba(
+                (red(base) * factor).toInt().coerceIn(0, 255),
+                (green(base) * factor).toInt().coerceIn(0, 255),
+                (blue(base) * factor).toInt().coerceIn(0, 255),
+            )
+            if (contrast(out, WHITE_BG) >= MIN_CONTRAST && contrast(out, container) >= MIN_CONTRAST) return out
+            factor *= 0.95f
+        }
+        return 0xFF000000.toInt()
+    }
+
+    /** 라이트 알약 바탕 — 대표색을 흰색 쪽으로 84% 섞은 옅은 색. */
+    fun lightContainer(hex: String): Int {
+        val base = parseHex(hex) ?: return 0xFFFFFFFF.toInt()
+        return blend(base, 0xFFFFFFFF.toInt(), LIGHT_TINT)
+    }
+
+    /** 어두운 배경·알약 바탕 모두에서 대비 4.6:1 이상이 되는 밝은 글자색(흰색 쪽으로 밝게). */
+    fun darkFg(hex: String): Int {
+        val base = parseHex(hex) ?: return 0xFFFFFFFF.toInt()
+        val container = darkContainer(hex)
+        for (i in 0..100) {
+            val t = i / 100f
+            val out = rgba(
+                (red(base) + (255 - red(base)) * t).toInt().coerceIn(0, 255),
+                (green(base) + (255 - green(base)) * t).toInt().coerceIn(0, 255),
+                (blue(base) + (255 - blue(base)) * t).toInt().coerceIn(0, 255),
+            )
+            if (contrast(out, DARK_BG) >= MIN_CONTRAST && contrast(out, container) >= MIN_CONTRAST) return out
+        }
+        return 0xFFFFFFFF.toInt()
+    }
+
+    /** 다크 알약 바탕 — 대표색을 어두운 배경 쪽으로 80% 섞은 색. */
+    fun darkContainer(hex: String): Int {
+        val base = parseHex(hex) ?: return 0xFF000000.toInt()
+        return blend(base, DARK_BG, DARK_TINT)
+    }
+
+    /** 다크 막대 바탕 — 흰 글자가 읽히도록 어둡게(대표색 색조 유지, [BarStyle.pillFill] 와 같은 규칙). */
+    fun darkBar(hex: String): Int {
+        val base = parseHex(hex) ?: return 0xFF000000.toInt()
+        return BarStyle.pillFill(base)
+    }
+
+    /** HSV(색조 0~360°, 채도 0~1, 밝기 0~1) → `#RRGGBB`(대문자). 색 고르기 슬라이더가 쓴다. */
+    fun hexFromHsv(hueDeg: Float, saturation: Float, value: Float): String {
+        val h = ((hueDeg % 360f) + 360f) % 360f
+        val s = saturation.coerceIn(0f, 1f)
+        val v = value.coerceIn(0f, 1f)
+        val c = v * s
+        val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
+        val m = v - c
+        val (r1, g1, b1) = when {
+            h < 60f -> Triple(c, x, 0f)
+            h < 120f -> Triple(x, c, 0f)
+            h < 180f -> Triple(0f, c, x)
+            h < 240f -> Triple(0f, x, c)
+            h < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+        fun ch(f: Float) = Math.round((f + m) * 255f).coerceIn(0, 255)
+        return rgbHex(rgba(ch(r1), ch(g1), ch(b1)))
+    }
+
+    /** ARGB → (색조 0~360°, 채도 0~1, 밝기 0~1). */
+    fun hsvFromArgb(argb: Int): Triple<Float, Float, Float> {
+        val r = red(argb) / 255f
+        val g = green(argb) / 255f
+        val b = blue(argb) / 255f
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val d = max - min
+        val h = when {
+            d == 0f -> 0f
+            max == r -> 60f * (((g - b) / d) % 6f)
+            max == g -> 60f * (((b - r) / d) + 2f)
+            else -> 60f * (((r - g) / d) + 4f)
+        }
+        val hue = ((h % 360f) + 360f) % 360f
+        val sat = if (max == 0f) 0f else d / max
+        return Triple(hue, sat, max)
     }
 }
 

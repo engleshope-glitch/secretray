@@ -45,6 +45,7 @@ void SyncPalette() {
     g_dark = (g_app.st.theme == 2) || (g_app.st.theme == 0 && systemDark);
     g_onDesktop = vc::UseOnDesktopPalette(g_app.st.opacity);
     g_pal = vc::PaletteForViewEx(g_dark, g_app.st.opacity, g_app.desktopDark, g_app.st.textColor);
+    vc::FillCustomColors(&g_pal, g_app.doc);   // v1.0.40 — 직접 고른 #RRGGBB 분류 색 칸을 채운다
 }
 
 // ── 글꼴 ────────────────────────────────────────────

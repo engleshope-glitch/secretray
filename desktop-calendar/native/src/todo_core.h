@@ -106,7 +106,7 @@ inline bool IsTodoDate(const std::string& s) {
     return ok && d.valid() && FormatIso(d) == s;
 }
 
-inline bool ValidTodoCatColor(const std::string& c) { return IsColorName(c); }
+inline bool ValidTodoCatColor(const std::string& c) { return IsCatColorToken(c); }
 
 // 팔레트 이름 → 번호. v1.0.21 — 일정 분류와 **같은 24색**( palette_core.h ).
 //   모르는 이름은 0(첫 색) — v1.0.20 과 같은 기본값.
@@ -290,7 +290,8 @@ inline void WriteTodoCategories(Json* doc, const std::vector<TodoCategory>& aliv
         }
         item.set("id", Json(c.id));
         item.set("name", Json(CleanTodoText(c.name, 40)));
-        item.set("color", Json(ValidTodoCatColor(c.color) ? c.color : DefaultTodoCatColor(c.id)));
+        const std::string cc = CleanCatColor(c.color);
+        item.set("color", Json(cc.empty() ? DefaultTodoCatColor(c.id) : cc));
         if (!item.has("createdAt")) item.set("createdAt", Json(nowIso));
         item.remove("deleted");
         arr.push(item);
@@ -339,7 +340,8 @@ inline bool AddTodoCategory(Json* doc, const std::string& name, const std::strin
     TodoCategory c;
     c.id = NewTodoCategoryId();
     c.name = clean;
-    c.color = ValidTodoCatColor(color) ? color : "violet";
+    const std::string cc = CleanCatColor(color);
+    c.color = cc.empty() ? "violet" : cc;
     c.colorIndex = TodoColorIndexOf(c.color);
     Json& list = (*doc)["todoCategories"];
     if (!list.isArray()) list = Json::Array();
@@ -369,8 +371,9 @@ inline bool UpdateTodoCategory(Json* doc, const std::string& id, const std::stri
         if (c.id != id) continue;
         found = true;
         c.name = clean;
-        if (ValidTodoCatColor(color)) {
-            c.color = color;
+        const std::string cc = CleanCatColor(color);
+        if (!cc.empty()) {
+            c.color = cc;
             c.colorIndex = TodoColorIndexOf(c.color);
         }
     }

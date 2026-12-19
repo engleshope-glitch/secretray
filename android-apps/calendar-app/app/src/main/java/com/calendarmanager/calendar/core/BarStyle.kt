@@ -87,5 +87,6 @@ object BarStyle {
     private const val OPAQUE = 0xFF000000.toInt()
 
     private fun linear(channel: Float): Float =
-        if (channel <= 0.04045f) channel / 12.92f else ((channel + 0.055f) / 1.055f).let { it * it * it }
+        if (channel <= 0.04045f) channel / 12.92f
+        else Math.pow(((channel + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
 }

@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.calendarmanager.calendar.core.CategoryColor
+import com.calendarmanager.calendar.core.CategoryColorMath
 import com.calendarmanager.calendar.core.EventCategory
 
 /**
@@ -77,14 +78,34 @@ data class KindColors(
     val dark: Boolean,
     val tones: Map<CategoryColor, CategoryTone>,
 ) {
-    fun tone(color: CategoryColor): CategoryTone =
-        tones[color] ?: tones.getValue(CategoryColor.BLUE)
+    /**
+     * 이 색의 화면 톤. 프리셋 48색은 위 표에서, 직접 고른 `#RRGGBB` 색은 [CategoryColorMath] 가
+     * 밝기로 계산한 톤(대비 4.5:1 이상)을 쓴다. 표에 없는 모르는 색은 기본(파랑).
+     */
+    fun tone(color: CategoryColor): CategoryTone {
+        tones[color]?.let { return it }
+        if (!color.isCustom) return tones.getValue(CategoryColor.BLUE)
+        val hex = color.wire
+        return if (dark) {
+            CategoryTone(
+                fg = Color(CategoryColorMath.darkFg(hex)),
+                container = Color(CategoryColorMath.darkContainer(hex)),
+                bar = Color(CategoryColorMath.darkBar(hex)),
+            )
+        } else {
+            CategoryTone(
+                fg = Color(CategoryColorMath.lightFg(hex)),
+                container = Color(CategoryColorMath.lightContainer(hex)),
+                bar = Color(CategoryColorMath.parseHex(hex) ?: 0xFF5A689A.toInt()),
+            )
+        }
+    }
 }
 
 /**
  * 일정 분류 색 — 라이트/다크에서 각각 읽기 좋은 톤.
  *
- * v1.2.12 부터 스물네 색이며, **색 id 와 대표색은 일정수첩 v1.30 · DesktopCalendar v1.0.21 과 같다**
+ * v1.2.12 스물네 색에서 v1.2.16 에 밝은 24색을 더해 **마흔여덟 색**이며, **색 id 와 대표색은 일정수첩 v1.43 · DesktopCalendar v1.40 과 같다**
  * ([CategoryColor] 와 같은 순서·같은 값). 앱에서는 그 대표색을 `글자(fg) · 배경 알약(soft) ·
  * 달력 막대(bar)` 세 톤으로 나눠 쓴다 — 알약은 대표색을 아주 옅게 깐 것이고, 막대는 대표색 그대로다.
  * 분류를 못 찾으면 기본(파랑)으로 칠한다.
@@ -116,6 +137,30 @@ val lightKindColors = KindColors(
         CategoryColor.BROWN to CategoryTone(Color(0xFF8C5A32.toInt()), Color(0xFFF6ECE4.toInt()), Color(0xFF8A5A34.toInt())),
         CategoryColor.SLATE to CategoryTone(Color(0xFF59667B.toInt()), Color(0xFFEAECF0.toInt()), Color(0xFF5A667A.toInt())),
         CategoryColor.GRAY to CategoryTone(Color(0xFF666A71.toInt()), Color(0xFFECEDEE.toInt()), Color(0xFF70747B.toInt())),
+        CategoryColor.STRAWBERRY to CategoryTone(Color(0xFFA14E4E.toInt()), Color(0xFFFFEAEA.toInt()), Color(0xFFFF7B7B.toInt())),
+        CategoryColor.CORALPINK to CategoryTone(Color(0xFF995662.toInt()), Color(0xFFFFEDF0.toInt()), Color(0xFFFF8FA3.toInt())),
+        CategoryColor.PEACH to CategoryTone(Color(0xFF916447.toInt()), Color(0xFFFFF2EA.toInt()), Color(0xFFFFB07C.toInt())),
+        CategoryColor.TANGERINE to CategoryTone(Color(0xFF995F29.toInt()), Color(0xFFFFF0E1.toInt()), Color(0xFFFF9F45.toInt())),
+        CategoryColor.APRICOT to CategoryTone(Color(0xFF836A51.toInt()), Color(0xFFFFF7EF.toInt()), Color(0xFFFFCE9E.toInt())),
+        CategoryColor.SUNSHINE to CategoryTone(Color(0xFF83671F.toInt()), Color(0xFFFFF6E0.toInt()), Color(0xFFFFC93C.toInt())),
+        CategoryColor.LEMON to CategoryTone(Color(0xFF7C7234.toInt()), Color(0xFFFFFBE7.toInt()), Color(0xFFFFE96B.toInt())),
+        CategoryColor.BUTTER to CategoryTone(Color(0xFF767152.toInt()), Color(0xFFFFFDF2.toInt()), Color(0xFFFFF3B0.toInt())),
+        CategoryColor.LIMEGREEN to CategoryTone(Color(0xFF5F7430.toInt()), Color(0xFFF5FCE6.toInt()), Color(0xFFC3EE62.toInt())),
+        CategoryColor.YOUNGGREEN to CategoryTone(Color(0xFF5A7942.toInt()), Color(0xFFF1FAEA.toInt()), Color(0xFFA6E07A.toInt())),
+        CategoryColor.MINTGREEN to CategoryTone(Color(0xFF3C7B5B.toInt()), Color(0xFFE8FBF1.toInt()), Color(0xFF6FE3A8.toInt())),
+        CategoryColor.SEAFOAM to CategoryTone(Color(0xFF3F756A.toInt()), Color(0xFFEAFBF7.toInt()), Color(0xFF7BE3CF.toInt())),
+        CategoryColor.AQUABRIGHT to CategoryTone(Color(0xFF33797D.toInt()), Color(0xFFE5FAFB.toInt()), Color(0xFF5FE0E8.toInt())),
+        CategoryColor.ICEBLUE to CategoryTone(Color(0xFF50777F.toInt()), Color(0xFFEFFBFE.toInt()), Color(0xFF9BE8F7.toInt())),
+        CategoryColor.SKYBLUE to CategoryTone(Color(0xFF3B6E99.toInt()), Color(0xFFE6F4FF.toInt()), Color(0xFF63B8FF.toInt())),
+        CategoryColor.BABYBLUE to CategoryTone(Color(0xFF58718A.toInt()), Color(0xFFF0F8FF.toInt()), Color(0xFFA3D2FF.toInt())),
+        CategoryColor.PERIWINKLE to CategoryTone(Color(0xFF5864A1.toInt()), Color(0xFFEDEFFF.toInt()), Color(0xFF8C9EFF.toInt())),
+        CategoryColor.BLUEBERRY to CategoryTone(Color(0xFF5465A8.toInt()), Color(0xFFE9EDFD.toInt()), Color(0xFF7890F0.toInt())),
+        CategoryColor.LAVENDER to CategoryTone(Color(0xFF6F6399.toInt()), Color(0xFFF4F1FF.toInt()), Color(0xFFB9A6FF.toInt())),
+        CategoryColor.LILAC to CategoryTone(Color(0xFF7A638B.toInt()), Color(0xFFF9F2FD.toInt()), Color(0xFFD7AEF5.toInt())),
+        CategoryColor.ORCHID to CategoryTone(Color(0xFF925A88.toInt()), Color(0xFFFBEDF9.toInt()), Color(0xFFE88FD8.toInt())),
+        CategoryColor.HOTPINK to CategoryTone(Color(0xFFA14672.toInt()), Color(0xFFFFE8F3.toInt()), Color(0xFFFF6FB5.toInt())),
+        CategoryColor.ROSEPINK to CategoryTone(Color(0xFF915B72.toInt()), Color(0xFFFFF0F6.toInt()), Color(0xFFFFA0C8.toInt())),
+        CategoryColor.CHERRYPINK to CategoryTone(Color(0xFFA1485E.toInt()), Color(0xFFFDE8ED.toInt()), Color(0xFFF26D8E.toInt())),
     ),
 )
 
@@ -146,6 +191,30 @@ val darkKindColors = KindColors(
         CategoryColor.BROWN to CategoryTone(Color(0xFFDEC4AF.toInt()), Color(0xFF4D3421.toInt()), Color(0xFF774C2A.toInt())),
         CategoryColor.SLATE to CategoryTone(Color(0xFFBCC4D1.toInt()), Color(0xFF2F353F.toInt()), Color(0xFF444D5D.toInt())),
         CategoryColor.GRAY to CategoryTone(Color(0xFFC4C6CA.toInt()), Color(0xFF343639.toInt()), Color(0xFF4C4F54.toInt())),
+        CategoryColor.STRAWBERRY to CategoryTone(Color(0xFFFF7B7B.toInt()), Color(0xFF482D32.toInt()), Color(0xFFB05555.toInt())),
+        CategoryColor.CORALPINK to CategoryTone(Color(0xFFFF8FA3.toInt()), Color(0xFF48313A.toInt()), Color(0xFFA55D6A.toInt())),
+        CategoryColor.PEACH to CategoryTone(Color(0xFFFFB07C.toInt()), Color(0xFF483832.toInt()), Color(0xFF926547.toInt())),
+        CategoryColor.TANGERINE to CategoryTone(Color(0xFFFF9F45.toInt()), Color(0xFF483527.toInt()), Color(0xFF9B612A.toInt())),
+        CategoryColor.APRICOT to CategoryTone(Color(0xFFFFCE9E.toInt()), Color(0xFF483E39.toInt()), Color(0xFF896F55.toInt())),
+        CategoryColor.SUNSHINE to CategoryTone(Color(0xFFFFC93C.toInt()), Color(0xFF483D26.toInt()), Color(0xFF896C20.toInt())),
+        CategoryColor.LEMON to CategoryTone(Color(0xFFFFE96B.toInt()), Color(0xFF48432F.toInt()), Color(0xFF796F33.toInt())),
+        CategoryColor.BUTTER to CategoryTone(Color(0xFFFFF3B0.toInt()), Color(0xFF48453D.toInt()), Color(0xFF797454.toInt())),
+        CategoryColor.LIMEGREEN to CategoryTone(Color(0xFFC3EE62.toInt()), Color(0xFF3C442D.toInt()), Color(0xFF637832.toInt())),
+        CategoryColor.YOUNGGREEN to CategoryTone(Color(0xFFA6E07A.toInt()), Color(0xFF364232.toInt()), Color(0xFF597942.toInt())),
+        CategoryColor.MINTGREEN to CategoryTone(Color(0xFF6FE3A8.toInt()), Color(0xFF2B423B.toInt()), Color(0xFF3C7A5A.toInt())),
+        CategoryColor.SEAFOAM to CategoryTone(Color(0xFF7BE3CF.toInt()), Color(0xFF2D4243.toInt()), Color(0xFF427A6F.toInt())),
+        CategoryColor.AQUABRIGHT to CategoryTone(Color(0xFF5FE0E8.toInt()), Color(0xFF284248.toInt()), Color(0xFF33797D.toInt())),
+        CategoryColor.ICEBLUE to CategoryTone(Color(0xFF9BE8F7.toInt()), Color(0xFF34434B.toInt()), Color(0xFF4E757D.toInt())),
+        CategoryColor.SKYBLUE to CategoryTone(Color(0xFF63B8FF.toInt()), Color(0xFF293A4D.toInt()), Color(0xFF4077A5.toInt())),
+        CategoryColor.BABYBLUE to CategoryTone(Color(0xFFA3D2FF.toInt()), Color(0xFF353F4D.toInt()), Color(0xFF587189.toInt())),
+        CategoryColor.PERIWINKLE to CategoryTone(Color(0xFF8C9EFF.toInt()), Color(0xFF31344D.toInt()), Color(0xFF616DB0.toInt())),
+        CategoryColor.BLUEBERRY to CategoryTone(Color(0xFF8198F1.toInt()), Color(0xFF2D324A.toInt()), Color(0xFF586AB0.toInt())),
+        CategoryColor.LAVENDER to CategoryTone(Color(0xFFB9A6FF.toInt()), Color(0xFF3A364D.toInt()), Color(0xFF786CA5.toInt())),
+        CategoryColor.LILAC to CategoryTone(Color(0xFFD7AEF5.toInt()), Color(0xFF40384B.toInt()), Color(0xFF836A95.toInt())),
+        CategoryColor.ORCHID to CategoryTone(Color(0xFFE88FD8.toInt()), Color(0xFF433145.toInt()), Color(0xFF965D8C.toInt())),
+        CategoryColor.HOTPINK to CategoryTone(Color(0xFFFF6FB5.toInt()), Color(0xFF482B3E.toInt()), Color(0xFFB04D7D.toInt())),
+        CategoryColor.ROSEPINK to CategoryTone(Color(0xFFFFA0C8.toInt()), Color(0xFF483542.toInt()), Color(0xFF9B627A.toInt())),
+        CategoryColor.CHERRYPINK to CategoryTone(Color(0xFFF37393.toInt()), Color(0xFF452B36.toInt()), Color(0xFFB25068.toInt())),
     ),
 )
 

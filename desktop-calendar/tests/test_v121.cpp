@@ -1,5 +1,5 @@
 // v1.0.21 단위 테스트 — ① 분류 ⚙ 위치(달력 패널 끝) ② 웹 일정수첩 열기 ③ 기념일 동기화·집계
-//                        ④ 24색 팔레트
+//                        ④ 24색 팔레트 (v1.0.40 — 48색으로 늘어남: 기존 24색은 그대로)
 //
 //   실기기 피드백(2026-12-08 · 김진현 님)에서 나온 것들을 **숫자로** 다시 확인한다.
 //     1. 분류 칩 줄의 ⚙ 가 달력 패널의 **오른쪽 끝**에 붙는다 — 세 패널 자리를 어떻게 바꿔도,
@@ -121,6 +121,14 @@ static double Contrast(const int* a, const int* b) {
     const double la = Luminance(a), lb = Luminance(b);
     const double hi = std::max(la, lb), lo = std::min(la, lb);
     return (hi + 0.05) / (lo + 0.05);
+}
+
+static double Lum(const int rgb[3]) {
+    auto ch = [](int v) {
+        const double c = v / 255.0;
+        return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2]);
 }
 
 int main() {
@@ -258,9 +266,9 @@ int main() {
         Check(onDay == 1, "2026-12-12 목록에 기념일이 한 건", std::to_string(onDay));
     }
 
-    // ── 3) 24색 팔레트 ──────────────────────────────────────
+    // ── 3) 48색 팔레트 (v1.0.40: 기존 24색 유지 + 밝은 24색) ─────────────
     {
-        Check(dc::ColorCount() == 24, "팔레트가 24색", std::to_string(dc::ColorCount()));
+        Check(dc::ColorCount() == 48, "팔레트가 48색", std::to_string(dc::ColorCount()));
         const dc::ColorDef* k = dc::ColorDefs();
         // 앞의 6색은 v1.0.20 값 그대로(저장된 분류 색이 달라지면 안 된다)
         const int oldBar[6][3] = {{90, 104, 154}, {72, 122, 104}, {154, 74, 96},
@@ -293,27 +301,32 @@ int main() {
         Check(std::string(dc::ColorNameAt(-5)) == "blue", "번호가 범위를 벗어나면 첫 색");
         Check(std::string(dc::ColorNameAt(999)) == "blue", "번호가 범위를 벗어나면 첫 색");
 
-        // 막대 색 위의 **흰 글씨**가 읽힌다(대비 4.5:1) · 라이트/다크 글자색도 각각 4.5:1
-        //   단 앞의 6색은 v1.0.15~20 의 값을 **그대로** 지켜야 하므로(저장된 분류 색) 하한을 낮춘다.
-        //   실제 값: amber 막대 4.47 · rose/violet 다크 글자 4.32/4.18 · amber 라이트 글자 3.78
-        //   — v1.0.15 이래 쓰던 값이고, 바꾸면 폰·웹에서 같은 분류가 다른 색으로 보인다.
+        // 기존 24색(0~23)은 v1.0.21 값 그대로 — 막대 위 흰 글씨 대비(앞 6색은 v1.0.15~20 값 그대로라 하한을 낮춘다)
+        //   · 라이트/다크 글자색 대비도 확인한다.
+        // v1.0.40 의 밝은 24색(24~47)은 대표색을 밝게 보여 주는 색이라 막대 바탕으로 쓸 때는
+        //   반투명 채움 + fgLight/fgDark 글자로 그린다(흰 글씨를 얹지 않는다) — 글자 대비만 4.5:1 이상이면 된다.
         const int white[3] = {250, 252, 255};
         const int lightBg[3] = {255, 255, 255};
         const int darkBg[3] = {36, 41, 58};
         for (int i = 0; i < dc::ColorCount(); i++) {
             const std::string tag = k[i].name;
-            const bool legacy = (i < 6);
-            const double wantBar = legacy ? 4.4 : 4.5;
-            const double wantFgL = legacy ? 3.7 : 4.5;
-            const double wantFgD = legacy ? 4.1 : 4.5;
-            const double cw = Contrast(k[i].bar, white);
-            Check(cw >= wantBar, "막대 위 흰 글씨 대비 " + tag, std::to_string(cw));
+            const bool legacy6 = (i < 6);
+            const bool legacy24 = (i < dc::ColorLegacyCountValue);
+            const double wantFgL = legacy6 ? 3.7 : 4.5;
+            const double wantFgD = legacy6 ? 4.1 : 4.5;
+            if (legacy24) {
+                const double cw = Contrast(k[i].bar, white);
+                Check(cw >= (legacy6 ? 4.4 : 4.5), "막대 위 흰 글씨 대비 " + tag, std::to_string(cw));
+            } else {
+                // 밝은 24색은 대표색이 밝다(상대 휘도 0.28 초과).
+                Check(Lum(k[i].bar) > 0.28, "밝은 색 대표색이 밝다 " + tag, std::to_string(Lum(k[i].bar)));
+            }
             const double cl = Contrast(k[i].fgLight, lightBg);
             Check(cl >= wantFgL, "라이트 카드 글자 대비 " + tag, std::to_string(cl));
             const double cd = Contrast(k[i].fgDark, darkBg);
             Check(cd >= wantFgD, "다크 카드 글자 대비 " + tag, std::to_string(cd));
         }
-        // 24색이 서로 구분된다(색 점으로 봐도 같은 색이 아니다)
+        // 48색이 서로 구분된다(색 점으로 봐도 같은 색이 아니다)
         int tooClose = 0;
         for (int i = 0; i < dc::ColorCount(); i++) {
             for (int j = i + 1; j < dc::ColorCount(); j++) {
@@ -325,11 +338,14 @@ int main() {
         }
         Check(tooClose == 0, "가까운 색 쌍이 없다(합 25 이상)", std::to_string(tooClose));
 
-        // 팔레트가 화면 팔레트로 옮겨진다 — 24칸 모두 채워지고 앞 6색은 예전 값
+        // 팔레트가 화면 팔레트로 옮겨진다 — 프리셋 48칸이 채워지고 앞 6색은 예전 값
         const vc::Palette dark = vc::PaletteFor(true);
         const vc::Palette light = vc::PaletteFor(false);
         Check(dark.bar[23].r == k[23].bar[0] && dark.barFg[23].r == k[23].fgDark[0],
               "다크 팔레트 24번째 색");
+        Check(dark.bar[24].r == k[24].bar[0] && dark.barFg[24].r == k[24].fgDark[0] &&
+                  light.barFg[47].r == k[47].fgLight[0],
+              "48색 팔레트의 밝은 24색 칸(24·48번째)");
         Check(light.barFg[19].r == k[19].fgLight[0] && light.barFg[19].g == k[19].fgLight[1],
               "라이트 팔레트 20번째 글자색");
         Check(dark.bar[0].r == 90 && dark.bar[0].g == 104 && dark.bar[0].b == 154,
@@ -350,15 +366,17 @@ int main() {
             }
             if (!found) addOk = false;
         }
-        Check(addOk, "24색 모두 분류에 저장되고 그대로 읽힌다");
+        Check(addOk, "48색 모두 분류에 저장되고 그대로 읽힌다");
         // 할 일 분류도 같은 팔레트
-        Check(dc::TodoColorIndexOf("magenta") == 19, "할 일 분류도 24색을 읽는다");
-        Check(dc::ValidTodoCatColor("magenta") && !dc::ValidTodoCatColor("no-such"),
-              "할 일 분류 색 검사도 24색");
-        // 칩·막대 색 번호가 24 안에서 논다
+        Check(dc::TodoColorIndexOf("magenta") == 19, "할 일 분류도 48색을 읽는다");
+        Check(dc::TodoColorIndexOf("strawberry") == 24, "할 일 분류도 밝은 24색을 읽는다");
+        Check(dc::ValidTodoCatColor("magenta") && dc::ValidTodoCatColor("strawberry") &&
+                  !dc::ValidTodoCatColor("no-such"),
+              "할 일 분류 색 검사도 48색");
+        // 칩·막대 색 번호가 프리셋 48 안에서 논다
         for (const auto& c : dc::EventCatsAlive(d)) {
             const int idx = vc::CategoryColorIndex(d, c.id);
-            Check(idx >= 0 && idx < vc::kPaletteCount, "분류 색 번호가 팔레트 안", c.name);
+            Check(idx >= 0 && idx < vc::kPresetCount, "분류 색 번호가 프리셋 안", c.name);
         }
     }
 

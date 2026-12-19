@@ -36,7 +36,8 @@
 <meta name="description" content="일정수첩 — 오늘의 일정과 할 일, 메모, 월간 달력을 한 화면에">
 <title>일정수첩</title>
 <style>
-/* v1.42 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
+/* v1.43 — 일정 분류 색에 밝은 24색(48색)과 직접 고르기(#RRGGBB 컬러 피커·HEX 입력)를 더한다.
+   v1.42 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
    v1.41 — 매니페스트 scope ./index.html 로 축소: /secretray/ 하위 다른 웹앱 링크를 열 때 일정수첩 WebAPK 아이콘·스플래시가 끼어들지 않는다
    v1.40 — 1차 정렬 다듬기: 좌우 기준선 16px · 카드/hero 패딩 16(데스크톱 20) · 간격 스케일(4·8·12·16·20·24·32)
    · 숫자 tabular-nums · 터치 타깃 40px · 탭바 라벨 11px */
@@ -986,6 +987,69 @@ html[data-theme="dark"] .c-brown{--cat:#BB7C4A;--cat-soft:rgba(187,124,74,.18);-
 html[data-theme="dark"] .c-slate{--cat:#808CA1;--cat-soft:rgba(128,140,161,.18);--cat-fg:#121417}
 html[data-theme="dark"] .c-gray{--cat:#878B92;--cat-soft:rgba(135,139,146,.18);--cat-fg:#141415}
 
+/* v1.43: 밝은 24색 — 라이트는 글자·점에 쓸 짙은 톤(--cat), 다크는 밝힌 톤. 대표색(bar)은 EVENT_CATEGORY_TONES 에 있다. */
+.c-strawberry{--cat:#A14E4E;--cat-soft:rgba(255,123,123,.16);--cat-fg:#fff}
+.c-coralpink{--cat:#995662;--cat-soft:rgba(255,143,163,.16);--cat-fg:#fff}
+.c-peach{--cat:#916447;--cat-soft:rgba(255,176,124,.16);--cat-fg:#fff}
+.c-tangerine{--cat:#995F29;--cat-soft:rgba(255,159,69,.16);--cat-fg:#fff}
+.c-apricot{--cat:#836A51;--cat-soft:rgba(255,206,158,.16);--cat-fg:#fff}
+.c-sunshine{--cat:#83671F;--cat-soft:rgba(255,201,60,.16);--cat-fg:#fff}
+.c-lemon{--cat:#7C7234;--cat-soft:rgba(255,233,107,.16);--cat-fg:#fff}
+.c-butter{--cat:#767152;--cat-soft:rgba(255,243,176,.16);--cat-fg:#fff}
+.c-limegreen{--cat:#5F7430;--cat-soft:rgba(195,238,98,.16);--cat-fg:#fff}
+.c-younggreen{--cat:#5A7942;--cat-soft:rgba(166,224,122,.16);--cat-fg:#fff}
+.c-mintgreen{--cat:#3C7B5B;--cat-soft:rgba(111,227,168,.16);--cat-fg:#fff}
+.c-seafoam{--cat:#3F756A;--cat-soft:rgba(123,227,207,.16);--cat-fg:#fff}
+.c-aquabright{--cat:#33797D;--cat-soft:rgba(95,224,232,.16);--cat-fg:#fff}
+.c-iceblue{--cat:#50777F;--cat-soft:rgba(155,232,247,.16);--cat-fg:#fff}
+.c-skyblue{--cat:#3B6E99;--cat-soft:rgba(99,184,255,.16);--cat-fg:#fff}
+.c-babyblue{--cat:#58718A;--cat-soft:rgba(163,210,255,.16);--cat-fg:#fff}
+.c-periwinkle{--cat:#5864A1;--cat-soft:rgba(140,158,255,.16);--cat-fg:#fff}
+.c-blueberry{--cat:#5465A8;--cat-soft:rgba(120,144,240,.16);--cat-fg:#fff}
+.c-lavender{--cat:#6F6399;--cat-soft:rgba(185,166,255,.16);--cat-fg:#fff}
+.c-lilac{--cat:#7A638B;--cat-soft:rgba(215,174,245,.16);--cat-fg:#fff}
+.c-orchid{--cat:#925A88;--cat-soft:rgba(232,143,216,.16);--cat-fg:#fff}
+.c-hotpink{--cat:#A14672;--cat-soft:rgba(255,111,181,.16);--cat-fg:#fff}
+.c-rosepink{--cat:#915B72;--cat-soft:rgba(255,160,200,.16);--cat-fg:#fff}
+.c-cherrypink{--cat:#A1485E;--cat-soft:rgba(242,109,142,.16);--cat-fg:#fff}
+html[data-theme="dark"] .c-strawberry{--cat:#FF7B7B;--cat-soft:rgba(255,123,123,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-coralpink{--cat:#FF8FA3;--cat-soft:rgba(255,143,163,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-peach{--cat:#FFB07C;--cat-soft:rgba(255,176,124,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-tangerine{--cat:#FF9F45;--cat-soft:rgba(255,159,69,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-apricot{--cat:#FFCE9E;--cat-soft:rgba(255,206,158,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-sunshine{--cat:#FFC93C;--cat-soft:rgba(255,201,60,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-lemon{--cat:#FFE96B;--cat-soft:rgba(255,233,107,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-butter{--cat:#FFF3B0;--cat-soft:rgba(255,243,176,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-limegreen{--cat:#C3EE62;--cat-soft:rgba(195,238,98,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-younggreen{--cat:#A6E07A;--cat-soft:rgba(166,224,122,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-mintgreen{--cat:#6FE3A8;--cat-soft:rgba(111,227,168,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-seafoam{--cat:#7BE3CF;--cat-soft:rgba(123,227,207,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-aquabright{--cat:#5FE0E8;--cat-soft:rgba(95,224,232,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-iceblue{--cat:#9BE8F7;--cat-soft:rgba(155,232,247,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-skyblue{--cat:#63B8FF;--cat-soft:rgba(99,184,255,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-babyblue{--cat:#A3D2FF;--cat-soft:rgba(163,210,255,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-periwinkle{--cat:#8C9EFF;--cat-soft:rgba(140,158,255,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-blueberry{--cat:#8198F1;--cat-soft:rgba(129,152,241,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-lavender{--cat:#B9A6FF;--cat-soft:rgba(185,166,255,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-lilac{--cat:#D7AEF5;--cat-soft:rgba(215,174,245,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-orchid{--cat:#E88FD8;--cat-soft:rgba(232,143,216,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-hotpink{--cat:#FF6FB5;--cat-soft:rgba(255,111,181,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-rosepink{--cat:#FFA0C8;--cat-soft:rgba(255,160,200,.20);--cat-fg:#1A1A20}
+html[data-theme="dark"] .c-cherrypink{--cat:#F37393;--cat-soft:rgba(243,115,147,.20);--cat-fg:#1A1A20}
+/* v1.43: 직접 고른 #RRGGBB 색 — 요소에 --cat-l/--cat-soft-l/--cat-d/--cat-soft-d 를 인라인으로 준다.
+   라이트·다크에서 다른 값은 .c-custom 규칙이 골라 쓴다. */
+.c-custom{--cat:var(--cat-l,#2E4BD8);--cat-soft:var(--cat-soft-l,rgba(46,75,216,.14));--cat-fg:#fff}
+html[data-theme="dark"] .c-custom{--cat:var(--cat-d,#A9BAFF);--cat-soft:var(--cat-soft-d,rgba(169,186,255,.18));--cat-fg:#1A1A20}
+/* 직접 고르기 줄 — 네이티브 컬러 피커 + HEX 입력 */
+.evcat-custom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card-2)}
+.evcat-custom.on{border-color:var(--text);box-shadow:0 0 0 1px var(--text) inset}
+.evcat-custom-lbl{font-size:12px;font-weight:800;color:var(--muted);flex:none}
+.evcat-custom input[type="color"]{width:44px;height:36px;padding:0;border:none;border-radius:10px;background:none;flex:none}
+.evcat-custom input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+.evcat-custom input[type="color"]::-webkit-color-swatch{border:1px solid var(--line);border-radius:10px}
+.evcat-hex{width:104px;height:36px;font-family:ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;text-align:center;padding:0 8px;letter-spacing:.04em}
+.evcat-hex.bad{border-color:#e5484d}
+
 /* 분류 탭 줄 — 탭이 화면보다 많으면 옆으로 민다(스크롤바는 숨긴다) */
 .cat-tabs{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;margin:0 0 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .cat-tabs::-webkit-scrollbar{display:none}
@@ -1381,7 +1445,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.42</span>
+      <span class="page-sub">v1.43</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1450,7 +1514,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.42</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.43</span></div>
       </section>
     </div>
   </section>
@@ -1476,18 +1540,26 @@ var SECRETARY_COLOR_PALETTE = [
   'red', 'coral', 'orange', 'yellow', 'lime', 'mint', 'forest', 'aqua',
   'sky', 'indigo', 'navy', 'purple', 'plum', 'magenta', 'pink', 'brown', 'slate', 'gray'
 ];
+/* v1.43: 일정 분류에 밝고 화사한 24색을 더한다 — 기존 24색의 id·순서·대표색은 그대로다(일정관리 v1.2.16 ·
+   DesktopCalendar v1.40 과 같은 id·값). 할 일·메모 분류의 기본 색 목록은 기존 24색 그대로 두고,
+   일정 분류만 이 48색(EVENT_CATEGORY_PALETTE)을 쓴다. */
+var SECRETARY_EVENT_BRIGHT_COLORS = [
+  'strawberry', 'coralpink', 'peach', 'tangerine', 'apricot', 'sunshine', 'lemon', 'butter', 'limegreen', 'younggreen', 'mintgreen', 'seafoam', 'aquabright', 'iceblue', 'skyblue', 'babyblue', 'periwinkle', 'blueberry', 'lavender', 'lilac', 'orchid', 'hotpink', 'rosepink', 'cherrypink'
+];
+var SECRETARY_EVENT_COLOR_PALETTE = SECRETARY_COLOR_PALETTE.concat(SECRETARY_EVENT_BRIGHT_COLORS);
 /* 분류 색의 한국어 이름 — 색 고르는 그리드의 aria-label·title 에 쓴다 */
 var SECRETARY_COLOR_LABELS = {
   blue: '파랑', green: '초록', rose: '분홍', violet: '보라', amber: '주황', teal: '청록',
   red: '빨강', coral: '산호', orange: '오렌지', yellow: '노랑', lime: '라임', mint: '민트',
   forest: '숲색', aqua: '물빛', sky: '하늘', indigo: '남보라', navy: '남색', purple: '자주',
-  plum: '자두', magenta: '자홍', pink: '연분홍', brown: '갈색', slate: '슬레이트', gray: '회색'
+  plum: '자두', magenta: '자홍', pink: '연분홍', brown: '갈색', slate: '슬레이트', gray: '회색',
+  strawberry: '딸기 레드', coralpink: '코랄 핑크', peach: '피치', tangerine: '탠저린', apricot: '살구', sunshine: '선샤인', lemon: '레몬 옐로우', butter: '버터 옐로우', limegreen: '라임 그린', younggreen: '연두', mintgreen: '민트 그린', seafoam: '씨폼 그린', aquabright: '아쿠아 블루', iceblue: '아이스 블루', skyblue: '스카이 블루', babyblue: '베이비 블루', periwinkle: '페리윙클', blueberry: '블루베리', lavender: '라벤더', lilac: '라일락', orchid: '오키드', hotpink: '핫 핑크', rosepink: '로즈 핑크', cherrypink: '체리 핑크'
 };
 
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.42',
+  APP_VERSION: 'v1.43',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -1512,7 +1584,7 @@ var SECRETARY = {
   /* v1.21: 일정 분류 탭 — 일정관리 v1.2.4 와 같은 값(사용자 분류 20개·이름 12자·이모지 8자) */
   EVENT_CATEGORY_MAX: 20,
   EVENT_CATEGORY_NAME_MAX: 12,
-  EVENT_CATEGORY_COLORS: SECRETARY_COLOR_PALETTE,
+  EVENT_CATEGORY_COLORS: SECRETARY_EVENT_COLOR_PALETTE,
   /* v1.14: 메모 맞춤 분류 — 이름 12자, 기본 2종을 뺀 사용자 분류 최대 20개(메모관리 v1.0.7 과 같다) */
   MEMO_KIND_MAX: 20,
   MEMO_KIND_NAME_MAX: 12,
@@ -2288,9 +2360,13 @@ function sEventDefaultOf(id){
 }
 function sNormalizeEventCategoryColor(c){
   if (typeof c !== 'string') return '';
-  var v = c.trim().toLowerCase();
+  /* v1.43: 직접 고른 #RRGGBB 는 대문자 표기로 그대로 살린다. */
+  var raw = c.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toUpperCase();
+  var v = raw.toLowerCase();
   return /^[a-z0-9_-]{1,20}$/.test(v) ? v : '';
 }
+function sIsHexColor(c){ return typeof c === 'string' && /^#[0-9A-F]{6}$/.test(c.trim().toUpperCase()); }
 function sNormalizeEventCategory(o){
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   var id = sCleanKindId(o.id);
@@ -2633,7 +2709,7 @@ function sEventCategoryUsage(data){
   return out;
 }
 /* 행 배지·달력 칩에 붙는 CSS 클래스 — 맞춤 분류는 고른 색으로 칠하고, 모르는 색은 기본 배지 */
-var EVENT_CATEGORY_COLOR_CLASSES = SECRETARY_COLOR_PALETTE.slice();
+var EVENT_CATEGORY_COLOR_CLASSES = SECRETARY_EVENT_COLOR_PALETTE.slice();
 
 /* ------------------------------ v1.17: 일정관리 APK v1.2.0 과 같은 색·막대 규칙 ------------------------------
    `deliverables/calendar-app` 의 core/CategoryColor.kt·ui/theme/Theme.kt(KindColors)·core/BarStyle.kt 를
@@ -2645,7 +2721,7 @@ var EVENT_CATEGORY_COLOR_CLASSES = SECRETARY_COLOR_PALETTE.slice();
 
    [{"id":"work","name":"업무","color":"blue"}, …] — 색 이름이 없거나 모르는 값이면 앱과 같은 기본값
    (업무=blue · 개인=green · 기념일=rose, 맞춤 분류는 팔레트 순서)을 쓴다. */
-var EVENT_CATEGORY_PALETTE = SECRETARY_COLOR_PALETTE.slice();
+var EVENT_CATEGORY_PALETTE = SECRETARY_EVENT_COLOR_PALETTE.slice();
 var EVENT_CATEGORY_DEFAULT_COLOR = { work: 'blue', personal: 'green', anniversary: 'rose' };
 /* 일정관리 ui/theme/Theme.kt 의 lightKindColors·darkKindColors — 글자(fg) · 배경 알약(soft) · 달력 막대(bar) */
 var EVENT_CATEGORY_TONES = {
@@ -2673,7 +2749,32 @@ var EVENT_CATEGORY_TONES = {
     pink:   { fg: '#B8437E', soft: '#F8ECF2', bar: '#B8437E' },
     brown:  { fg: '#8A5A34', soft: '#F3EEEB', bar: '#8A5A34' },
     slate:  { fg: '#5A667A', soft: '#EEF0F2', bar: '#5A667A' },
-    gray:   { fg: '#70747B', soft: '#F1F1F2', bar: '#70747B' }
+    gray:   { fg: '#70747B', soft: '#F1F1F2', bar: '#70747B' },
+    /* v1.43: 밝은 24색 — 대표색(bar)은 밝은 색 그대로, 글자(fg)는 흰 배경 대비 4.5:1 이상인 짙은 톤 */
+    strawberry: { fg: '#A14E4E', soft: '#FFEAEA', bar: '#FF7B7B' },
+    coralpink: { fg: '#995662', soft: '#FFEDF0', bar: '#FF8FA3' },
+    peach: { fg: '#916447', soft: '#FFF2EA', bar: '#FFB07C' },
+    tangerine: { fg: '#995F29', soft: '#FFF0E1', bar: '#FF9F45' },
+    apricot: { fg: '#836A51', soft: '#FFF7EF', bar: '#FFCE9E' },
+    sunshine: { fg: '#83671F', soft: '#FFF6E0', bar: '#FFC93C' },
+    lemon: { fg: '#7C7234', soft: '#FFFBE7', bar: '#FFE96B' },
+    butter: { fg: '#767152', soft: '#FFFDF2', bar: '#FFF3B0' },
+    limegreen: { fg: '#5F7430', soft: '#F5FCE6', bar: '#C3EE62' },
+    younggreen: { fg: '#5A7942', soft: '#F1FAEA', bar: '#A6E07A' },
+    mintgreen: { fg: '#3C7B5B', soft: '#E8FBF1', bar: '#6FE3A8' },
+    seafoam: { fg: '#3F756A', soft: '#EAFBF7', bar: '#7BE3CF' },
+    aquabright: { fg: '#33797D', soft: '#E5FAFB', bar: '#5FE0E8' },
+    iceblue: { fg: '#50777F', soft: '#EFFBFE', bar: '#9BE8F7' },
+    skyblue: { fg: '#3B6E99', soft: '#E6F4FF', bar: '#63B8FF' },
+    babyblue: { fg: '#58718A', soft: '#F0F8FF', bar: '#A3D2FF' },
+    periwinkle: { fg: '#5864A1', soft: '#EDEFFF', bar: '#8C9EFF' },
+    blueberry: { fg: '#5465A8', soft: '#E9EDFD', bar: '#7890F0' },
+    lavender: { fg: '#6F6399', soft: '#F4F1FF', bar: '#B9A6FF' },
+    lilac: { fg: '#7A638B', soft: '#F9F2FD', bar: '#D7AEF5' },
+    orchid: { fg: '#925A88', soft: '#FBEDF9', bar: '#E88FD8' },
+    hotpink: { fg: '#A14672', soft: '#FFE8F3', bar: '#FF6FB5' },
+    rosepink: { fg: '#915B72', soft: '#FFF0F6', bar: '#FFA0C8' },
+    cherrypink: { fg: '#A1485E', soft: '#FDE8ED', bar: '#F26D8E' }
   },
   dark: {
     blue:   { fg: '#A9BAFF', soft: '#26346F', bar: '#22347A' },
@@ -2699,7 +2800,32 @@ var EVENT_CATEGORY_TONES = {
     pink:   { fg: '#C96A9A', soft: '#2D192A', bar: '#B8437E' },
     brown:  { fg: '#BB7C4A', soft: '#241D1B', bar: '#8A5A34' },
     slate:  { fg: '#808CA1', soft: '#1A2029', bar: '#5A667A' },
-    gray:   { fg: '#878B92', soft: '#1E2229', bar: '#70747B' }
+    gray:   { fg: '#878B92', soft: '#1E2229', bar: '#70747B' },
+    /* v1.43: 밝은 24색 (다크) */
+    strawberry: { fg: '#FF7B7B', soft: '#482D32', bar: '#B05555' },
+    coralpink: { fg: '#FF8FA3', soft: '#48313A', bar: '#A55D6A' },
+    peach: { fg: '#FFB07C', soft: '#483832', bar: '#926547' },
+    tangerine: { fg: '#FF9F45', soft: '#483527', bar: '#9B612A' },
+    apricot: { fg: '#FFCE9E', soft: '#483E39', bar: '#896F55' },
+    sunshine: { fg: '#FFC93C', soft: '#483D26', bar: '#896C20' },
+    lemon: { fg: '#FFE96B', soft: '#48432F', bar: '#796F33' },
+    butter: { fg: '#FFF3B0', soft: '#48453D', bar: '#797454' },
+    limegreen: { fg: '#C3EE62', soft: '#3C442D', bar: '#637832' },
+    younggreen: { fg: '#A6E07A', soft: '#364232', bar: '#597942' },
+    mintgreen: { fg: '#6FE3A8', soft: '#2B423B', bar: '#3C7A5A' },
+    seafoam: { fg: '#7BE3CF', soft: '#2D4243', bar: '#427A6F' },
+    aquabright: { fg: '#5FE0E8', soft: '#284248', bar: '#33797D' },
+    iceblue: { fg: '#9BE8F7', soft: '#34434B', bar: '#4E757D' },
+    skyblue: { fg: '#63B8FF', soft: '#293A4D', bar: '#4077A5' },
+    babyblue: { fg: '#A3D2FF', soft: '#353F4D', bar: '#587189' },
+    periwinkle: { fg: '#8C9EFF', soft: '#31344D', bar: '#616DB0' },
+    blueberry: { fg: '#8198F1', soft: '#2D324A', bar: '#586AB0' },
+    lavender: { fg: '#B9A6FF', soft: '#3A364D', bar: '#786CA5' },
+    lilac: { fg: '#D7AEF5', soft: '#40384B', bar: '#836A95' },
+    orchid: { fg: '#E88FD8', soft: '#433145', bar: '#965D8C' },
+    hotpink: { fg: '#FF6FB5', soft: '#482B3E', bar: '#B04D7D' },
+    rosepink: { fg: '#FFA0C8', soft: '#483542', bar: '#9B627A' },
+    cherrypink: { fg: '#F37393', soft: '#452B36', bar: '#B25068' }
   }
 };
 /* 분류 id → 색 이름. 저장된 색이 아는 이름이면 그 색, 아니면 앱과 같은 기본값. */
@@ -2708,16 +2834,112 @@ function sEventCategoryColor(k, data){
   var cat = sEventCategoryOf(data, v);
   var name = cat ? sNormalizeEventCategoryColor(cat.color) : '';
   if (EVENT_CATEGORY_PALETTE.indexOf(name) >= 0) return name;
+  /* v1.43: 직접 고른 #RRGGBB 색은 그 이름 그대로 쓴다(일정관리 v1.2.16 · DesktopCalendar v1.40 과 같은 규칙). */
+  if (sIsHexColor(name)) return name.toUpperCase();
   if (EVENT_CATEGORY_DEFAULT_COLOR[v]) return EVENT_CATEGORY_DEFAULT_COLOR[v];
   /* 맞춤 분류에 색이 없으면 팔레트를 id 순서대로 돌려 쓴다(앱 CategoryColor.of(null, index) 와 같은 뜻) */
   var h = 0;
   for (var i = 0; i < v.length; i++){ h = (h * 31 + v.charCodeAt(i)) & 0x7FFFFFFF; }
   return EVENT_CATEGORY_PALETTE[h % EVENT_CATEGORY_PALETTE.length];
 }
+/* ---------------------------------------------------------------------------------------------
+   v1.43: 직접 고른 #RRGGBB 색의 화면 톤 — 일정관리 CategoryColorMath · DesktopCalendar 와 같은 계산.
+     · 라이트: 글자 = 흰 배경·알약 바탕 모두에서 대비 4.6:1 이상이 되게 같은 색조로 어둡게
+               알약 바탕 = 대표색을 흰색 쪽으로 84% 섞은 옅은 색 · 막대 = 고른 색 그대로
+     · 다크:   글자 = 어두운 배경(#1A1A20)·알약 바탕 모두에서 4.6:1 이상이 되게 흰색 쪽으로 밝게
+               알약 바탕 = 어두운 배경 쪽으로 80% 섞은 색 · 막대 = 흰 글씨가 읽히게 어둡게(sPillFill)
+   결과는 색 이름표(EVENT_CATEGORY_TONES)와 같은 모양({fg, soft, bar})이다. */
+var S_EVCAT_HEX_TONE_CACHE = {};
+function sRgbToHexBig(rgb){
+  var out = '#';
+  for (var i = 0; i < 3; i++){
+    var v = Math.round(Math.max(0, Math.min(255, rgb[i])));
+    out += (v < 16 ? '0' : '') + v.toString(16).toUpperCase();
+  }
+  return out;
+}
+function sRgbOfHex(hex){
+  var v = String(hex || '').replace('#', '');
+  return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+}
+function sRgbLuminance(rgb){
+  return 0.2126 * sChannelLinear(rgb[0]) + 0.7152 * sChannelLinear(rgb[1]) + 0.0722 * sChannelLinear(rgb[2]);
+}
+function sRgbContrast(a, b){
+  var la = sRgbLuminance(a), lb = sRgbLuminance(b);
+  var hi = Math.max(la, lb), lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+function sRgbBlend(a, b, t){
+  return [0, 1, 2].map(function(i){ return Math.round(a[i] * (1 - t) + b[i] * t); });
+}
+function sEventCatHexTone(hex){
+  var key = String(hex || '').toUpperCase();
+  if (S_EVCAT_HEX_TONE_CACHE[key]) return S_EVCAT_HEX_TONE_CACHE[key];
+  var rgb = sRgbOfHex(key);
+  if (rgb.indexOf(NaN) >= 0 || rgb.length !== 3 || !/^#[0-9A-F]{6}$/.test(key)) return null;
+  var WHITE = [252, 252, 253], DARK = [26, 26, 32], WANT = 4.6;
+  var lightSoft = sRgbBlend(rgb, [255, 255, 255], 0.84);
+  var lightFg = rgb.slice(), f = 1;
+  for (var i = 0; i < 120; i++){
+    lightFg = rgb.map(function(c){ return Math.round(c * f); });
+    if (sRgbContrast(lightFg, WHITE) >= WANT && sRgbContrast(lightFg, lightSoft) >= WANT) break;
+    f *= 0.95;
+  }
+  var darkSoft = sRgbBlend(rgb, DARK, 0.80);
+  var darkFg = rgb.slice();
+  for (var j = 0; j <= 100; j++){
+    var t = j / 100;
+    darkFg = rgb.map(function(c){ return Math.round(c + (255 - c) * t); });
+    if (sRgbContrast(darkFg, DARK) >= WANT && sRgbContrast(darkFg, darkSoft) >= WANT) break;
+  }
+  var darkBar = sPillFill(key);
+  var tone = {
+    light: { fg: sRgbToHexBig(lightFg), soft: sRgbToHexBig(lightSoft), bar: key },
+    dark: { fg: sRgbToHexBig(darkFg), soft: sRgbToHexBig(darkSoft), bar: darkBar }
+  };
+  S_EVCAT_HEX_TONE_CACHE[key] = tone;
+  return tone;
+}
+/* 색 토큰(이름 또는 #RRGGBB) → 테마별 톤. 모르는 이름이면 파랑. */
+function sEventCategoryTone(color){
+  if (EVENT_CATEGORY_TONES.light[color] && EVENT_CATEGORY_TONES.dark[color]){
+    return { light: EVENT_CATEGORY_TONES.light[color], dark: EVENT_CATEGORY_TONES.dark[color] };
+  }
+  if (sIsHexColor(color)){
+    var t = sEventCatHexTone(color.toUpperCase());
+    if (t) return t;
+  }
+  return { light: EVENT_CATEGORY_TONES.light.blue, dark: EVENT_CATEGORY_TONES.dark.blue };
+}
+/* 색 토큰 → 대표 헥스 (#RRGGBB) — 색 고르기 칸(컬러 피커·HEX 입력)을 채운다. */
+function sEventCategoryHex(color){
+  var c = sNormalizeEventCategoryColor(color);
+  if (sIsHexColor(c)) return c.toUpperCase();
+  var t = sEventCategoryTone(c);
+  return t.light.bar;
+}
+/* 색 토큰 → CSS 클래스와(직접 고른 색이면) 인라인 style — 목록 줄·탭·칩이 쓴다. */
+function sEventCategoryClass(color){
+  var c = sNormalizeEventCategoryColor(color);
+  return sIsHexColor(c) ? 'c-custom' : ('c-' + (c || 'blue'));
+}
+function sEventCategoryVars(color){
+  var c = sNormalizeEventCategoryColor(color);
+  if (!sIsHexColor(c)) return '';
+  var t = sEventCategoryTone(c.toUpperCase());
+  return '--cat-l:' + t.light.fg + ';--cat-soft-l:' + t.light.soft +
+    ';--cat-d:' + t.dark.fg + ';--cat-soft-d:' + t.dark.soft;
+}
+function sEventCategoryStyleAttr(color){
+  var vars = sEventCategoryVars(color);
+  return vars ? ' style="' + vars + '"' : '';
+}
 /* 분류 색의 테마별 값 — 달력 칩·배지가 인라인 CSS 변수로 받아 쓴다(테마 전환 때 다시 그리지 않아도 된다) */
 function sCategoryCss(k, data){
   var name = sEventCategoryColor(k, data);
-  var l = EVENT_CATEGORY_TONES.light[name], d = EVENT_CATEGORY_TONES.dark[name];
+  var t = sEventCategoryTone(name);
+  var l = t.light, d = t.dark;
   return '--cat:' + l.fg + ';--cat-soft:' + l.soft + ';--cat-d:' + d.fg + ';--cat-soft-d:' + d.soft +
     ';--bar:' + l.bar + ';--bar-d:' + d.bar +
     ';--barfill:' + sPillFill(l.bar) + ';--barfill-d:' + sPillFill(d.bar);
@@ -2727,12 +2949,12 @@ function sEventKindBadge(k, data){
   return '<span class="kind k-cat" style="' + sCategoryCss(k, data) + '">' + sEsc(sEventKindLabel(k, data)) + '</span>';
 }
 /* 예전 이름 — 다른 곳에서 클래스만 필요할 때(배지는 sEventKindBadge 를 쓴다) */
-function sEventKindClass(k, data){ return 'k-cat c-' + sEventCategoryColor(k, data); }
+function sEventKindClass(k, data){ return 'k-cat ' + sEventCategoryClass(sEventCategoryColor(k, data)); }
 
 /* ---- core/BarStyle.kt 그대로: 막대 바탕은 흰 글자가 읽히는 밝기까지 어둡게 ---- */
 var PILL_TEXT = '#FFFFFF';
 var PILL_MAX_LUMINANCE = 0.175;   /* 1.05 / (L + 0.05) = 4.5 → L ≈ 0.183 (앱은 여유를 두어 0.175) */
-function sChannelLinear(c){ c = c / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 3); }
+function sChannelLinear(c){ c = c / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 function sHexLuminance(hex){
   var v = String(hex || '').replace('#', '');
   if (v.length !== 6) return 1;
@@ -8055,6 +8277,13 @@ var SecretaryCore = {
   eventCategoryPalette: EVENT_CATEGORY_PALETTE.slice(),
   eventCategoryTones: EVENT_CATEGORY_TONES,
   eventCategoryColor: sEventCategoryColor,
+  eventCategoryTone: sEventCategoryTone,
+  eventCategoryHex: sEventCategoryHex,
+  eventCategoryClass: sEventCategoryClass,
+  eventCategoryVars: sEventCategoryVars,
+  eventCategoryStyleAttr: sEventCategoryStyleAttr,
+  normalizeEventCategoryColor: sNormalizeEventCategoryColor,
+  isHexColor: sIsHexColor,
   categoryCss: sCategoryCss,
   pillFill: sPillFill,
   hexLuminance: sHexLuminance,
@@ -10598,14 +10827,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var evCatColor = t.closest('[data-evcatcolor]');
     if (evCatColor){
       var ec = evCatColor.getAttribute('data-evcatcolor');
-      var ecHid = byId('eventCatColor');
-      if (ecHid) ecHid.value = ec;
-      $$('#eventCatForm .swatch').forEach(function(b){
-        var on = b.getAttribute('data-evcatcolor') === ec;
-        if (b.classList) b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      updateEventCatPreview();
+      applyEventCatColor(ec);
       return;
     }
     var kindColor = t.closest('[data-kindcolor]');
@@ -10995,6 +11217,19 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (t.id === 'memoEditText'){ updateMemoEditHint(); return; }
     if (t.id === 'todoCatName' || t.id === 'todoCatEmoji'){ updateTodoCatPreview(); return; }
     if (t.id === 'eventCatName' || t.id === 'eventCatEmoji'){ updateEventCatPreview(); return; }
+    if (t.id === 'eventCatPick'){
+      var pickedColor = C.normalizeEventCategoryColor(t.value);
+      if (C.isHexColor(pickedColor)) applyEventCatColor(pickedColor);
+      return;
+    }
+    if (t.id === 'eventCatHex'){
+      var rawHex = String(t.value || '').trim();
+      var withHash = rawHex.charAt(0) === '#' ? rawHex : ('#' + rawHex);
+      var normHex = /^#[0-9a-fA-F]{6}$/.test(withHash) ? withHash.toUpperCase() : '';
+      if (t.classList) t.classList.toggle('bad', rawHex.length > 0 && !normHex);
+      if (normHex) applyEventCatColor(normHex, true);
+      return;
+    }
     if (t.id === 'memoKindName' || t.id === 'memoKindEmoji'){ updateMemoKindPreview(); return; }
   }
 
@@ -11962,8 +12197,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       (o.counts === false ? '' : '<span class="cat-n">' + c.all + '</span>') + '</button>';
     for (var i = 0; i < cats.length; i++){
       var cat = cats[i], on = (filter === cat.id);
-      html += '<button type="button" class="cat-tab c-' + C.esc(C.eventCategoryColor(cat.id, state.data)) + (on ? ' on' : '') +
-        '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" ' + a + '="' + C.esc(cat.id) + '">' +
+      var ecol = C.eventCategoryColor(cat.id, state.data);
+      html += '<button type="button" class="cat-tab ' + C.eventCategoryClass(ecol) + (on ? ' on' : '') + '"' + C.eventCategoryStyleAttr(ecol) +
+        ' role="tab" aria-selected="' + (on ? 'true' : 'false') + '" ' + a + '="' + C.esc(cat.id) + '">' +
         (cat.emoji ? '<span class="cat-em" aria-hidden="true">' + C.esc(cat.emoji) + '</span>' : '<i class="cat-dot" aria-hidden="true"></i>') +
         C.esc(cat.name) + (o.counts === false ? '' : '<span class="cat-n">' + (c.byTab[cat.id] || 0) + '</span>') + '</button>';
     }
@@ -12137,7 +12373,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   function bulkKindButtonsHtml(){
     var cats = C.eventCategories(state.data), html = '';
     for (var i = 0; i < cats.length; i++){
-      html += '<button type="button" class="btn c-' + C.esc(C.eventCategoryColor(cats[i].id, state.data)) + '" data-action="bulk-kind" data-bulk-kind="' +
+      var bcol = C.eventCategoryColor(cats[i].id, state.data);
+      html += '<button type="button" class="btn ' + C.eventCategoryClass(bcol) + '"' + C.eventCategoryStyleAttr(bcol) + ' data-action="bulk-kind" data-bulk-kind="' +
         C.esc(cats[i].id) + '">' + C.esc(cats[i].name) + ' 분류로</button>';
     }
     return html;
@@ -13636,8 +13873,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     var cats = C.eventCategories(state.data), html = '';
     for (var i = 0; i < cats.length; i++){
       var cat = cats[i], on = (selected === cat.id);
-      html += '<button type="button" class="chip cat c-' + C.esc(C.eventCategoryColor(cat.id, state.data)) + (on ? ' on' : '') +
-        '" data-ekind="' + C.esc(cat.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      var kcol = C.eventCategoryColor(cat.id, state.data);
+      html += '<button type="button" class="chip cat ' + C.eventCategoryClass(kcol) + (on ? ' on' : '') + '"' + C.eventCategoryStyleAttr(kcol) +
+        ' data-ekind="' + C.esc(cat.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
         (cat.emoji ? '<span class="c-emo" aria-hidden="true">' + C.esc(cat.emoji) + '</span>' : '') + C.esc(cat.name) + '</button>';
     }
     return html;
@@ -13861,7 +14099,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       var canUp = pos > 0;
       var canDown = pos >= 0 && pos < customIds.length - 1;
       var ordTip = builtIn ? ' title="기본 분류는 탭 맨 앞에 고정이에요 — 이름·색만 바꿀 수 있어요"' : '';
-      html += '<li class="kind-row c-' + C.esc(C.eventCategoryColor(cat.id, state.data)) + '" data-cat-id="' + C.esc(cat.id) + '">' +
+      var rowCol = C.eventCategoryColor(cat.id, state.data);
+      html += '<li class="kind-row ' + C.eventCategoryClass(rowCol) + '"' + C.eventCategoryStyleAttr(rowCol) + ' data-cat-id="' + C.esc(cat.id) + '">' +
         '<span class="kind-dot">' + (cat.emoji ? C.esc(cat.emoji) : '<i class="cat-dot" aria-hidden="true"></i>') + '</span>' +
         '<span class="kind-m"><span class="kind-n">' + C.esc(cat.name) + (builtIn ? ' <span class="kind-basic">기본</span>' : '') + '</span>' +
           '<span class="kind-c">일정 ' + n + '건' + (builtIn ? ' · 앞에 고정' : '') + '</span></span>' +
@@ -13877,12 +14116,30 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     openSheet(html);
   }
 
+  /* v1.43: 일정 분류 색 — 프리셋 48색 + 직접 고르기(<input type="color"> 컬러 피커·HEX 입력).
+     색 토큰은 프리셋 id 또는 대문자 #RRGGBB 이다. */
+  function eventSwatchesHtml(selected){
+    var isHex = C.isHexColor(selected);
+    var html = '<div class="swatches" id="eventCatSwatches">';
+    for (var i = 0; i < EVENT_CATEGORY_PALETTE.length; i++){
+      var c = EVENT_CATEGORY_PALETTE[i];
+      var label = EVENT_CATEGORY_COLOR_LABELS[c] || c;
+      var on = (!isHex && c === selected);
+      html += '<button type="button" class="swatch c-' + c + (on ? ' on' : '') + '" data-evcatcolor="' + c +
+        '" aria-label="' + C.esc(label) + '" title="' + C.esc(label) + '" aria-pressed="' + (on ? 'true' : 'false') + '"></button>';
+    }
+    return html + '</div>';
+  }
+
   function openEventCatEditor(id){
     var cats = C.eventCategories(state.data);
     var cat = null;
     for (var i = 0; i < cats.length; i++) if (cats[i].id === id) cat = cats[i];
     var creating = !cat;
     var color = cat ? (cat.color || C.eventCategoryColor(cat.id, state.data)) : C.nextEventCategoryColor(cats);
+    color = C.normalizeEventCategoryColor(color) || color;
+    var isHex = C.isHexColor(color);
+    var colorHex = C.eventCategoryHex(color);
     state.editing = { kind: 'eventcat', id: creating ? null : id };
     var name = cat ? cat.name : '';
     var emoji = cat ? cat.emoji : '';
@@ -13895,9 +14152,16 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
           '<input class="input" id="eventCatName" maxlength="12" value="' + C.esc(name) + '" placeholder="예: 현장"></div>' +
         '<div class="field"><label for="eventCatEmoji">이모지 <span class="lbl-opt">선택</span></label>' +
           '<input class="input" id="eventCatEmoji" maxlength="8" value="' + C.esc(emoji) + '" placeholder="예: 🏗"></div>' +
-        '<div class="field"><div class="lbl">색 <span class="lbl-opt">24색</span></div>' + swatchesHtml(EVENT_CATEGORY_PALETTE, color, 'data-evcatcolor', EVENT_CATEGORY_COLOR_LABELS) + '</div>' +
+        '<div class="field"><div class="lbl">색 <span class="lbl-opt">' + EVENT_CATEGORY_PALETTE.length + '색 · 직접 고르기</span></div>' +
+          eventSwatchesHtml(color) +
+          '<div class="evcat-custom' + (isHex ? ' on' : '') + '" id="eventCatCustomRow">' +
+            '<label class="evcat-custom-lbl" for="eventCatPick">🎨 직접 고르기</label>' +
+            '<input type="color" id="eventCatPick" value="' + C.esc(colorHex.toLowerCase()) + '" aria-label="직접 색 고르기">' +
+            '<input class="input evcat-hex" id="eventCatHex" maxlength="7" value="' + C.esc(colorHex) + '" placeholder="#RRGGBB" aria-label="HEX 색상 코드" autocapitalize="characters" spellcheck="false">' +
+            '<span class="lbl-opt">HEX</span>' +
+          '</div></div>' +
         '<div class="field"><div class="lbl">탭 미리보기</div>' +
-          '<div class="cat-tabs preview"><span class="cat-tab on c-' + C.esc(color) + '" id="eventCatPreview"><i class="cat-dot" aria-hidden="true"></i><span id="eventCatPreviewN">' + C.esc((emoji ? emoji + ' ' : '') + (name || '분류')) + '</span></span></div></div>' +
+          '<div class="cat-tabs preview"><span class="cat-tab on ' + C.eventCategoryClass(color) + '"' + C.eventCategoryStyleAttr(color) + ' id="eventCatPreview"><i class="cat-dot" aria-hidden="true"></i><span id="eventCatPreviewN">' + C.esc((emoji ? emoji + ' ' : '') + (name || '분류')) + '</span></span></div></div>' +
         (builtIn ? '<p class="sheet-hint">기본 분류는 탭 맨 앞에 고정이고 이름·색만 바꿀 수 있어요. 기존 일정·위젯·구글 동기화가 이 분류 id 를 가리키기 때문입니다.</p>' : '') +
         '<div class="btn-row"><button class="btn btn-primary" type="submit">저장</button>' +
           ((!creating && !builtIn) ? '<button class="btn btn-danger-ghost" type="button" data-action="event-cat-del" data-id="' + C.esc(id) + '">삭제</button>' : '') +
@@ -13906,12 +14170,41 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     );
   }
 
+  /* 색 토큰을 편집 화면 전체(숨은 값·프리셋 칩·직접 고르기 줄·컬러 피커·HEX 칸·미리보기)에 반영한다. */
+  function applyEventCatColor(color, keepHexInput){
+    var norm = C.normalizeEventCategoryColor(color) || color;
+    var isHex = C.isHexColor(norm);
+    var hex = C.eventCategoryHex(norm);
+    var hid = byId('eventCatColor');
+    if (hid) hid.value = norm;
+    $$('#eventCatForm .swatch').forEach(function(b){
+      var on = !isHex && b.getAttribute('data-evcatcolor') === norm;
+      if (b.classList) b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var row = byId('eventCatCustomRow');
+    if (row && row.classList) row.classList.toggle('on', isHex);
+    var pick = byId('eventCatPick');
+    if (pick) pick.value = hex.toLowerCase();
+    var hexIn = byId('eventCatHex');
+    if (hexIn && !keepHexInput){
+      hexIn.value = hex;
+      if (hexIn.classList) hexIn.classList.remove('bad');
+    }
+    updateEventCatPreview();
+  }
+
   function updateEventCatPreview(){
     var nameEl = byId('eventCatName'), emojiEl = byId('eventCatEmoji'), colorEl = byId('eventCatColor');
     var prev = byId('eventCatPreview'), label = byId('eventCatPreviewN');
     var emoji = emojiEl ? String(emojiEl.value || '').trim() : '';
     if (label) label.textContent = (emoji ? emoji + ' ' : '') + ((nameEl && nameEl.value.trim()) || '분류');
-    if (prev && colorEl) prev.className = 'cat-tab on c-' + colorEl.value;
+    if (prev && colorEl){
+      var col = colorEl.value;
+      prev.className = 'cat-tab on ' + C.eventCategoryClass(col);
+      var vars = C.eventCategoryVars(col);
+      if (vars) prev.setAttribute('style', vars); else prev.removeAttribute('style');
+    }
   }
 
   function saveEventCategoryForm(){

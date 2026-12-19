@@ -4,7 +4,7 @@
 할일관리·메모관리와 함께 세 번째로 분리된 앱이며, 이 앱은 `events`(일정)와 `eventCategories`(분류) 영역만 책임집니다.
 
 - 패키지 `com.calendarmanager.calendar` · 라벨 `일정관리`
-- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.14 (versionCode 26)**
+- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.16 (versionCode 28)**
   - 이력용 사본: `app-release-v1.2.14.apk`(같은 파일) · 이전 버전 `app-release-v1.2.13.apk` · 이전 버전 `app-release-v1.2.12.apk` · `app-release-v1.2.10.apk` · `app-release-v1.2.9.apk` · `app-release-v1.2.8.apk` · `app-release-v1.2.7.apk` · `app-release-v1.2.6.apk` · `app-release-v1.2.5.apk` · `app-release-v1.2.4.apk` · `app-release-v1.2.3.apk` · `app-release-v1.2.2.apk` · `app-release-v1.2.1.apk` · `app-release-v1.2.0.apk` · `app-release-v1.1.9.apk` · `app-release-v1.1.8.apk` · `app-release-v1.1.7.apk` · `app-release-v1.1.6.apk` · `app-release-v1.1.5.apk`
 - Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35
 

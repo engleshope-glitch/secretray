@@ -52,8 +52,12 @@
 
 namespace vc {
 
-// 분류 색 팔레트 길이 — v1.0.21: 6 → 24 (이름·값은 dc::ColorDefs()).
-inline constexpr int kPaletteCount = dc::ColorCountValue;
+// 분류 색 팔레트 길이 — v1.0.21: 6 → 24 · v1.0.40: 프리셋 48 + 직접 고른 색 32칸.
+//   프리셋(이름·값은 dc::ColorDefs())은 [0, kPresetCount), 직접 고른 #RRGGBB 색은
+//   문서 순서대로 kPresetCount + 0..31 에 채운다(FillCustomColors). 화면 코드는 둘을 같은 번호로 쓴다.
+inline constexpr int kPresetCount = dc::ColorCountValue;
+inline constexpr int kCustomSlots = 32;
+inline constexpr int kPaletteCount = kPresetCount + kCustomSlots;
 
 // ── 색 ─────────────────────────────────────────────
 struct VColor {
@@ -134,7 +138,7 @@ inline Palette PaletteFor(bool dark) {
         p.panel = VColor(245, 246, 251);
     }
     const dc::ColorDef* defs = dc::ColorDefs();
-    for (int i = 0; i < kPaletteCount; i++) {
+    for (int i = 0; i < kPresetCount; i++) {
         const int* b = defs[i].bar;
         const int* fg = dark ? defs[i].fgDark : defs[i].fgLight;
         p.bar[i] = VColor(b[0], b[1], b[2]);
@@ -166,6 +170,66 @@ inline bool UseOnDesktopPalette(int opacity) {
 inline Palette PaletteForView(bool themeDark, int opacity, bool desktopDark) {
     if (UseOnDesktopPalette(opacity)) return PaletteFor(desktopDark);
     return PaletteFor(themeDark);
+}
+
+// ── v1.0.40: 직접 고른 #RRGGBB 색 — 문서에 있는 만큼 팔레트 뒤 칸에 채운다 ─────────────
+//   eventCategories → todoCategories → events 순서로 배열을 훑어 처음 보는 헥스 색에
+//   kPresetCount + 0, 1, 2 … 를 준다. 번호 계산(ColorSlotOf)과 팔레트 채우기(FillCustomColors)가
+//   **같은 순서**를 쓰므로 어느 쪽에서 불러도 같은 칸을 가리킨다.
+inline void CollectCustomColors(const dc::Json& doc, std::vector<std::string>* out) {
+    if (!out) return;
+    out->clear();
+    const char* keys[3] = {"eventCategories", "todoCategories", "events"};
+    for (const char* key : keys) {
+        const dc::Json& arr = doc[key];
+        if (!arr.isArray()) continue;
+        for (const auto& item : arr.items()) {
+            if (!item.isObject()) continue;
+            const std::string c = dc::NormalizeHexColor(item["color"].asString());
+            if (c.empty()) continue;
+            bool seen = false;
+            for (const auto& e : *out) {
+                if (e == c) { seen = true; break; }
+            }
+            if (seen) continue;
+            if (static_cast<int>(out->size()) >= kCustomSlots) break;
+            out->push_back(c);
+        }
+    }
+}
+
+// 색 토큰(프리셋 이름 또는 #RRGGBB) → 팔레트 칸 [0, kPaletteCount). 모르는 색이면 -1.
+inline int ColorSlotOf(const dc::Json& doc, const std::string& color) {
+    if (dc::IsHexColor(color)) {
+        const std::string norm = dc::NormalizeHexColor(color);
+        std::vector<std::string> colors;
+        CollectCustomColors(doc, &colors);
+        for (size_t i = 0; i < colors.size(); i++) {
+            if (colors[i] == norm) return kPresetCount + static_cast<int>(i);
+        }
+        return -1;
+    }
+    const int idx = dc::ColorIndexByName(color);
+    return idx >= 0 ? idx : -1;
+}
+
+// 팔레트의 직접 고른 색 칸(kPresetCount ~)을 문서의 #RRGGBB 색으로 채운다.
+inline void FillCustomColors(Palette* p, const dc::Json& doc) {
+    if (!p) return;
+    std::vector<std::string> colors;
+    CollectCustomColors(doc, &colors);
+    for (size_t i = 0; i < colors.size(); i++) {
+        dc::ColorDef def;
+        if (!dc::ColorDefFromHex(colors[i], &def)) continue;
+        const int slot = kPresetCount + static_cast<int>(i);
+        const int* b = def.bar;
+        const int* fg = p->dark ? def.fgDark : def.fgLight;
+        p->bar[slot] = VColor(b[0], b[1], b[2]);
+        p->barText[slot] = VColor(250, 252, 255);
+        p->barFg[slot] = VColor(fg[0], fg[1], fg[2]);
+        p->barSoft[slot] = VColor((b[0] + p->bg1.r * 2) / 3, (b[1] + p->bg1.g * 2) / 3,
+                                  (b[2] + p->bg1.b * 2) / 3);
+    }
 }
 
 //   1-b) 글자색 고정 (v1.0.14)
@@ -356,21 +420,21 @@ inline const dc::Json& EmptyJsonDoc() {
 
 inline int PaletteIndexOf(const dc::Json& doc, const dc::EventView& ev) {
     std::string color = ev.color.empty() ? dc::KindColor(doc, ev.kind) : ev.color;
-    const int idx = dc::ColorIndexByName(color);
-    if (idx >= 0) return idx;
+    const int slot = ColorSlotOf(doc, color);   // v1.0.40 — 프리셋 48색 또는 직접 고른 #RRGGBB 칸
+    if (slot >= 0) return slot;
     if (ev.kind == "personal") return 1;
     if (ev.kind == "anniversary") return 2;
     unsigned h = 0;
     for (char c : ev.kind) h = (h * 31u + static_cast<unsigned char>(c)) & 0x7FFFFFFFu;
-    return static_cast<int>(h % static_cast<unsigned>(kPaletteCount));
+    return static_cast<int>(h % static_cast<unsigned>(kPresetCount));
 }
 
 // 분류 자체의 색(칩) — 일정 하나의 color 가 아니라 **eventCategories 의 color** 를 따른다.
 //   (칩은 분류를 대표하므로, 그 분류의 아무 일정 색을 가져오면 안 된다)
 inline int CategoryColorIndex(const dc::Json& doc, const std::string& kind) {
     std::string color = dc::KindColor(doc, kind);
-    const int idx = dc::ColorIndexByName(color);
-    if (idx >= 0) return idx;
+    const int slot = ColorSlotOf(doc, color);   // v1.0.40 — 직접 고른 #RRGGBB 도 자기 칸을 갖는다
+    if (slot >= 0) return slot;
     // 모르는 색 이름(다른 앱이 새로 만든 색 등)은 v1.0.20 과 같이 첫 색으로 둔다.
     if (kind == "personal") return 1;
     if (kind == "anniversary") return 2;
@@ -2385,7 +2449,12 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
     // ── 할 일 패널의 내용 ─────────────────────────────
     if (f.todoShown && in.doc) {
         const std::vector<dc::TodoItem> items = dc::TodoItemsOf(*in.doc);
-        const std::vector<dc::TodoCategory> cats2 = dc::TodoCategoriesWithUsed(*in.doc);
+        std::vector<dc::TodoCategory> cats2 = dc::TodoCategoriesWithUsed(*in.doc);
+        // v1.0.40 — 직접 고른 #RRGGBB 할 일 분류 색도 문서 순서의 커스텀 칸에 맞춘다.
+        for (auto& tc : cats2) {
+            const int slot = ColorSlotOf(*in.doc, tc.color);
+            if (slot >= 0) tc.colorIndex = slot;
+        }
         const dc::TodoCounts counts = dc::CountTodos(items);
         f.todoUndone = counts.undone;
         f.todoDone = counts.done;
