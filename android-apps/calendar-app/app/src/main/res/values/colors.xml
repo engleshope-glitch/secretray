@@ -8,14 +8,14 @@
     <color name="widget_title">#FF1B1B1F</color>
     <color name="widget_text">#FF2A2A31</color>
     <color name="widget_sub">#FF74747F</color>
-    <color name="widget_accent">#FF2E4BD8</color>
+    <color name="widget_accent">#FF4F46E5</color>
     <color name="widget_work">#FF5A689A</color>
     <color name="widget_personal">#FF487A68</color>
     <color name="widget_anniversary">#FF9A4A60</color>
     <color name="widget_sun">#FFC0263C</color>
-    <color name="widget_sat">#FF2E4BD8</color>
+    <color name="widget_sat">#FF4F46E5</color>
     <color name="widget_out">#FFB4B4BE</color>
-    <color name="widget_today_bg">#FFE1E6FF</color>
+    <color name="widget_today_bg">#FFE0E7FF</color>
     <color name="widget_today_fg">#FF0B1C63</color>
 
     <color name="ic_launcher_background">#FF2E4BD8</color>

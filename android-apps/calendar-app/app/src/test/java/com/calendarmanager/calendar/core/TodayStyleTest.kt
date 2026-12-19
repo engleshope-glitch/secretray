@@ -13,8 +13,9 @@ import org.junit.Test
  */
 class TodayStyleTest {
 
-    private val accentLight = 0xFF2E4BD8.toInt()
-    private val accentDark = 0xFFA9BAFF.toInt()
+    /* v1.2.17 — 위젯 강조색이 앱 primary(#4F46E5)와 다크 primary(#A5B4FC)로 통일됐다 */
+    private val accentLight = 0xFF4F46E5.toInt()
+    private val accentDark = 0xFFA5B4FC.toInt()
 
     private fun alphaOf(color: Int): Int = (color ushr 24) and 0xFF
 

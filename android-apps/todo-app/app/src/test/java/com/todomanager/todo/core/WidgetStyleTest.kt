@@ -131,7 +131,9 @@ class WidgetStyleTest {
         assertEquals(0xFF1B1B1F.toInt(), colors.title)
         assertEquals(0xFF2A2A31.toInt(), colors.text)
         assertEquals(0xFF74747F.toInt(), colors.sub)
-        assertEquals(0xFF0E8F62.toInt(), colors.accent)
+        // v1.0.21 — 강조색은 앱 primary 인디고, 완료 체크(checkOn)는 성공 의미의 초록 유지.
+        assertEquals(0xFF4F46E5.toInt(), colors.accent)
+        assertEquals(0xFF0E8F62.toInt(), colors.checkOn)
     }
 
     @Test
@@ -142,7 +144,8 @@ class WidgetStyleTest {
         assertEquals(0xFFF3F3F6.toInt(), colors.title)
         assertEquals(0xFFE4E4EA.toInt(), colors.text)
         assertEquals(0xFF9A9AA6.toInt(), colors.sub)
-        assertEquals(0xFF6FD3A8.toInt(), colors.accent)
+        assertEquals(0xFFA5B4FC.toInt(), colors.accent)
+        assertEquals(0xFF4FBF8F.toInt(), colors.checkOn)
     }
 
     @Test

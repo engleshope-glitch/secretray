@@ -312,7 +312,8 @@ object WidgetStyle {
         title = 0xFF1B1B1F.toInt(),
         text = 0xFF2A2A31.toInt(),
         sub = 0xFF74747F.toInt(),
-        accent = 0xFF0E8F62.toInt(),
+        // v1.0.21 — 위젯 강조색을 앱 primary(#4F46E5)로 통일(완료 체크 checkOn 은 성공 의미의 초록 유지).
+        accent = 0xFF4F46E5.toInt(),
         // 업무·개인 배지·탭은 분류 팔레트(v1.0.10)의 초록·파랑과 같은 값이다.
         work = 0xFF487A68.toInt(),
         personal = 0xFF5A689A.toInt(),
@@ -326,7 +327,8 @@ object WidgetStyle {
         title = 0xFFF3F3F6.toInt(),
         text = 0xFFE4E4EA.toInt(),
         sub = 0xFF9A9AA6.toInt(),
-        accent = 0xFF6FD3A8.toInt(),
+        // v1.0.21 — 앱 다크 primary(#A5B4FC)와 맞춘다.
+        accent = 0xFFA5B4FC.toInt(),
         work = 0xFFB5D9CC.toInt(),
         personal = 0xFFB5BDD9.toInt(),
         checkOn = 0xFF4FBF8F.toInt(),

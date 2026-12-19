@@ -179,7 +179,7 @@ class MemoRepository(
         return memo
     }
 
-    fun update(id: String, title: String, body: String, kindId: String, pinned: Boolean): Memo? {
+    fun update(id: String, title: String, body: String, kindId: String, pinned: Boolean, color: MemoColor? = null): Memo? {
         val content = Memos.normalize(title, body) ?: return null
         val now = Memos.nowIso()
         val kind = resolvedKind(kindId)
@@ -193,6 +193,7 @@ class MemoRepository(
                 body = content.body,
                 kind = kind,
                 kindName = kindNameOf(kind),
+                color = color ?: current[index].color,
                 pinned = pinned,
                 updatedAt = now,
             )

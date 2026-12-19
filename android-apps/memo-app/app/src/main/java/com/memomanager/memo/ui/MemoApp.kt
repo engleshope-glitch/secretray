@@ -71,6 +71,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -204,6 +207,8 @@ private fun MemoScreen(
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    // v1.1.3 — 추가·고정·보관·저장에 가벼운 진동(할일관리 앱과 같은 패턴).
+    val haptic = LocalHapticFeedback.current
 
     val counts = remember(memos) { Memos.counts(memos) }
     val visible = remember(memos, filter) { Memos.filter(memos, filter) }
@@ -223,6 +228,7 @@ private fun MemoScreen(
 
     fun submit() {
         if (viewModel.add(title, body)) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             title = ""
             body = ""
             keyboard?.hide()
@@ -234,13 +240,17 @@ private fun MemoScreen(
     fun deleteMemo(memo: Memo) {
         // v1.0.12 — 바로 지우지 않고 보관함으로 옮긴다. 되돌리기를 누르면 보관함에서 끼낸다.
         viewModel.delete(memo.id) ?: return
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
             val result = snackbarHostState.showSnackbar(
                 message = "메모를 보관함으로 옮겼어요",
                 actionLabel = "되돌리기",
                 duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) viewModel.restoreFromTrash(memo.id)
+            if (result == SnackbarResult.ActionPerformed) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.restoreFromTrash(memo.id)
+            }
         }
     }
 
@@ -349,7 +359,6 @@ private fun MemoScreen(
                                 MemoRow(
                                     memo = memo,
                                     kind = kinds.firstOrNull { it.id == memo.kind },
-                                    showDivider = !(others.isEmpty() && pinned.lastOrNull()?.id == memo.id),
                                     onEdit = { editingId = memo.id },
                                     onTogglePin = { viewModel.togglePin(memo.id) },
                                     onDelete = { deleteMemo(memo) },
@@ -363,7 +372,6 @@ private fun MemoScreen(
                                 MemoRow(
                                     memo = memo,
                                     kind = kinds.firstOrNull { it.id == memo.kind },
-                                    showDivider = others.lastOrNull()?.id != memo.id,
                                     onEdit = { editingId = memo.id },
                                     onTogglePin = { viewModel.togglePin(memo.id) },
                                     onDelete = { deleteMemo(memo) },
@@ -382,8 +390,8 @@ private fun MemoScreen(
                 memo = editing,
                 kinds = kinds,
                 onDismiss = { editingId = null },
-                onSave = { memoTitle, memoBody, kindId, pinned ->
-                    if (viewModel.update(editing.id, memoTitle, memoBody, kindId, pinned)) editingId = null
+                onSave = { memoTitle, memoBody, kindId, pinned, color ->
+                    if (viewModel.update(editing.id, memoTitle, memoBody, kindId, pinned, color)) editingId = null
                 },
                 onDelete = {
                     editingId = null
@@ -935,25 +943,36 @@ private fun SectionLabel(text: String) {
 }
 
 /**
- * 목록 한 줄 — **제목이 굵게**, 그 아래 본문 요약(1~2줄), 분류 배지·날짜·📌.
- * 제목이 없는 예전 메모는 본문 첫 줄이 제목 자리에 온다.
+ * 목록 한 장 — v1.1.3 부터 **저장된 메모 색(color 24색)을 Google Keep 처럼 카드 바탕 파스텔**로 칠한다.
+ * 제목은 굵게, 그 아래 본문 요약(1~2줄), 분류 배지·날짜·핀·삭제.
+ * 글자색은 [MemoPalette.cardTitleArgb]·[MemoPalette.cardSubArgb] 가 카드 바탕과의 대비 4.5:1 이상을 보장한다.
  */
 @Composable
 private fun MemoRow(
     memo: Memo,
     kind: MemoKindDef?,
-    showDivider: Boolean,
     onEdit: () -> Unit,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth()) {
+    val dark = isSystemInDarkTheme()
+    val cardBg = Color(MemoPalette.cardArgb(memo.color, dark))
+    val titleColor = Color(MemoPalette.cardTitleArgb(memo.color, dark))
+    val subColor = Color(MemoPalette.cardSubArgb(memo.color, dark))
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        color = cardBg,
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onEdit)
-                .padding(start = 22.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Column(Modifier.weight(1f)) {
@@ -966,7 +985,7 @@ private fun MemoRow(
                         text = memo.displayTitle,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = titleColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -975,7 +994,7 @@ private fun MemoRow(
                     Text(
                         text = Memos.shortStamp(memo.createdAt),
                         style = MaterialTheme.typography.labelSmall.tnum(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = subColor,
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         modifier = Modifier.widthIn(min = 44.dp),
@@ -986,50 +1005,56 @@ private fun MemoRow(
                     Text(
                         text = memo.summary,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = subColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             // v1.1.2 — 핀·삭제 버튼 누르는 자리 38dp → 48dp(아이콘 16dp 는 그대로).
-            IconButton(onClick = onTogglePin, modifier = Modifier.size(48.dp)) {
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onTogglePin()
+                },
+                modifier = Modifier.size(48.dp),
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_pin),
                     contentDescription = if (memo.pinned) "고정 해제" else "위에 고정",
                     modifier = Modifier.size(16.dp),
-                    tint = if (memo.pinned) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.outline
-                    },
+                    tint = if (memo.pinned) MaterialTheme.colorScheme.primary else subColor,
                 )
             }
-            IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onDelete()
+                },
+                modifier = Modifier.size(48.dp),
+            ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "메모 삭제",
                     modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.outline,
+                    tint = subColor,
                 )
             }
         }
-        if (showDivider) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = 22.dp),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-        }
     }
 }
+
+/** 분류 배지 글자를 배지 바탕과 대비 4.5:1 이상으로 보정한다(v1.1.3). */
+@Composable
+private fun readableOn(fg: Color, bg: Color): Color =
+    Color(MemoPalette.readableOn(fg.toArgb(), bg.toArgb()))
 
 /** 분류 배지 색 — 기본 `업무` 는 인디고, `개인` 은 초록, 맞춤 분류는 고른 파스텔 색. */
 @Composable
 internal fun kindAccent(def: MemoKindDef?): Color = when {
     def == null -> MaterialTheme.colorScheme.outline
-    def.id == MemoKinds.WORK -> MaterialTheme.colorScheme.primary
-    def.id == MemoKinds.PERSONAL -> MaterialTheme.colorScheme.tertiary
+    def.id == MemoKinds.WORK -> readableOn(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)
+    def.id == MemoKinds.PERSONAL -> readableOn(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiaryContainer)
     else -> pastelAccent(def.color)
 }
 

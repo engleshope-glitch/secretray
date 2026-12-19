@@ -69,8 +69,8 @@ class MemoViewModel(private val repo: MemoRepository) : ViewModel() {
     /** 빈 제목·본문이면 false(추가하지 않음). */
     fun add(title: String, body: String): Boolean = repo.add(title, body, _addKind.value) != null
 
-    fun update(id: String, title: String, body: String, kindId: String, pinned: Boolean): Boolean =
-        repo.update(id, title, body, kindId, pinned) != null
+    fun update(id: String, title: String, body: String, kindId: String, pinned: Boolean, color: MemoColor? = null): Boolean =
+        repo.update(id, title, body, kindId, pinned, color) != null
 
     fun togglePin(id: String) {
         repo.togglePin(id)

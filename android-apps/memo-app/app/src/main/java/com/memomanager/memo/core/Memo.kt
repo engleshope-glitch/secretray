@@ -71,19 +71,21 @@ data class Memo(
         return out
     }
 
-    /** 내용을 고칠 때 색은 그대로 두고 제목·본문·분류·고정·수정 시각을 바꾼다. */
+    /** 내용을 고칠 때 제목·본문·분류·고정·색·수정 시각을 바꾼다. 색을 넘기지 않으면 그대로 둔다(v1.1.3). */
     fun edited(
         title: String,
         body: String,
         kind: String = this.kind,
         kindName: String = this.kindName,
         pinned: Boolean = this.pinned,
+        color: MemoColor = this.color,
         updatedAt: String = this.updatedAt,
     ): Memo = copy(
         title = title,
         body = body,
         kind = kind,
         kindName = kindName,
+        color = color,
         pinned = pinned,
         updatedAt = updatedAt,
     )

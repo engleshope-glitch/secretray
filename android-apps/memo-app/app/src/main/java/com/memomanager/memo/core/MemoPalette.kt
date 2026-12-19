@@ -142,6 +142,40 @@ object MemoPalette {
         return ensureContrast(start, bg, towardWhite = dark)
     }
 
+    // ------------------------------ v1.1.3: 메모 카드 바탕(Google Keep 스타일) ------------------------------
+    /** 메모 목록 카드의 옅은 바탕 — 라이트: 대표 색을 흰 바탕에 16% 남긴다. */
+    private const val CARD_LIGHT_TINT = 0.16f
+
+    /** 다크: 대표 색을 어두운 바탕에 24% 남겨 색조만 은은하게 보이게 한다. */
+    private const val CARD_DARK_TINT = 0.24f
+
+    private const val CARD_LIGHT_TITLE = 0x1B1B1F
+    private const val CARD_LIGHT_SUB = 0x55555F
+    private const val CARD_DARK_TITLE = 0xF3F3F6
+    private const val CARD_DARK_SUB = 0xB8B8C4
+
+    /**
+     * 메모 목록 카드의 바탕색 — 저장된 메모 색([MemoColor]) 24색을 Google Keep 처럼 파스텔 카드로 칠한다.
+     * 라이트는 흰 바탕에 대표 색을 16%, 다크는 어두운 바탕에 24% 섞는다.
+     */
+    fun cardArgb(color: MemoColor, dark: Boolean = false): Int =
+        if (dark) blend(color.rgb, DARK_SURFACE, CARD_DARK_TINT)
+        else blend(color.rgb, LIGHT_SURFACE, CARD_LIGHT_TINT)
+
+    /** 메모 카드 위 제목 글자 — 카드 바탕과 대비 4.5:1 이상을 보장한다. */
+    fun cardTitleArgb(color: MemoColor, dark: Boolean = false): Int =
+        ensureContrast(if (dark) CARD_DARK_TITLE else CARD_LIGHT_TITLE, cardArgb(color, dark) and 0xFFFFFF, towardWhite = dark)
+
+    /** 메모 카드 위 요약·날짜·아이콘 보조 글자 — 카드 바탕과 대비 4.5:1 이상을 보장한다. */
+    fun cardSubArgb(color: MemoColor, dark: Boolean = false): Int =
+        ensureContrast(if (dark) CARD_DARK_SUB else CARD_LIGHT_SUB, cardArgb(color, dark) and 0xFFFFFF, towardWhite = dark)
+
+    /** [foreground] 를 [background] 위에서 최소 [MIN_CONTRAST] 가 되도록 밝히거나 어둡게 민다(배지 글자 보정용). */
+    fun readableOn(foreground: Int, background: Int): Int {
+        val bg = background and 0xFFFFFF
+        return ensureContrast(foreground and 0xFFFFFF, bg, towardWhite = isDark(bg))
+    }
+
     /**
      * 임의의 바탕(위젯처럼 바탕색이 정해진 곳) 위에 놓는 분류 색 글자.
      * 바탕이 어두우면 색을 밝히고, 밝으면 어둡게 밀어 대비를 지킨다.

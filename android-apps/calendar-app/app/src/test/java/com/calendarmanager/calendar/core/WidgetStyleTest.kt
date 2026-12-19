@@ -85,6 +85,24 @@ class WidgetStyleTest {
     }
 
     @Test
+    fun `강조색은 앱 primary 인디고와 같다`() {
+        // v1.2.17 — 위젯 강조색(#2E4BD8)을 앱 primary(#4F46E5)로 통일했다.
+        val light = WidgetStyles.resolve(WidgetStyle(theme = WidgetThemeChoice.LIGHT), systemDark = true)
+        assertEquals(0xFF4F46E5.toInt(), light.accent)
+        assertEquals(0xFF4F46E5.toInt(), light.sat)
+        assertEquals(0xFFE0E7FF.toInt(), light.todayBackground)
+        val dark = WidgetStyles.resolve(WidgetStyle(theme = WidgetThemeChoice.DARK), systemDark = false)
+        assertEquals(0xFFA5B4FC.toInt(), dark.accent)
+        assertEquals(0xFFA5B4FC.toInt(), dark.sat)
+        // 검정 글자 고정일 때도 강조색은 인디고 계열이다.
+        val black = WidgetStyles.resolve(
+            WidgetStyle(theme = WidgetThemeChoice.LIGHT, textColor = WidgetTextColor.BLACK),
+            systemDark = false,
+        )
+        assertEquals(0xFF1F3AC0.toInt(), black.accent)
+    }
+
+    @Test
     fun `분류별 점 색은 팔레트에서 고른다`() {
         val palette = WidgetStyles.resolve(WidgetStyle(), systemDark = false)
         assertNotEquals(palette.work, palette.personal)

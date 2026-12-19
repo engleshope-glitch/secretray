@@ -52,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -116,6 +118,8 @@ fun EditEventSheet(
 
     // ---- 알림 ----
     val context = LocalContext.current
+    // v1.2.17 — 저장·삭제에 가벼운 진동.
+    val haptic = LocalHapticFeedback.current
     val startReminder = remember(key) { Reminders.normalize(initialReminder) }
     val startPreset = remember(key) { Reminders.PRESETS.indexOfFirst { it.first == startReminder } }
     var reminderPreset by remember(key) { mutableStateOf(startPreset.coerceAtLeast(0)) }
@@ -618,6 +622,7 @@ fun EditEventSheet(
                                 until = until,
                             )
                         }
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onSave(
                             EventFields(
                                 title = title,
@@ -663,7 +668,10 @@ fun EditEventSheet(
                         }
                     }
                     TextButton(
-                        onClick = { confirmDelete = true },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            confirmDelete = true
+                        },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     ) {
                         Text("삭제")
@@ -741,6 +749,7 @@ fun EditEventSheet(
             },
             confirmButton = {
                 TextButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     confirmDelete = false
                     onDelete?.invoke()
                 }) {

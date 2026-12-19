@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -566,6 +568,8 @@ private fun ScheduleRow(
     modifier: Modifier = Modifier,
 ) {
     val (fg, bg) = categoryColors(category, kinds)
+    // v1.2.17 — 완료·선택 체크에 가벼운 진동.
+    val haptic = LocalHapticFeedback.current
     // 완료한 일정은 글자·분류 배지를 살짝 흐리게(제목은 취소선) — v1.1.8.
     val dim = DoneStyle.alpha(event.done)
     val fadedFg = fg.copy(alpha = dim)
@@ -583,14 +587,20 @@ private fun ScheduleRow(
             if (selectionMode) {
                 Checkbox(
                     checked = selected,
-                    onCheckedChange = { onToggleSelect() },
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggleSelect()
+                    },
                     modifier = Modifier.size(48.dp),
                     colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary),
                 )
             } else {
                 Checkbox(
                     checked = event.done,
-                    onCheckedChange = { onToggleDone() },
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggleDone()
+                    },
                     modifier = Modifier.size(48.dp),
                     colors = CheckboxDefaults.colors(
                         checkedColor = MaterialTheme.colorScheme.tertiary,

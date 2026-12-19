@@ -8,12 +8,12 @@
     <color name="widget_title">#FFF3F3F6</color>
     <color name="widget_text">#FFE4E4EA</color>
     <color name="widget_sub">#FF9A9AA6</color>
-    <color name="widget_accent">#FFA9BAFF</color>
+    <color name="widget_accent">#FFA5B4FC</color>
     <color name="widget_work">#FFB5BDD9</color>
     <color name="widget_personal">#FFB5D9CC</color>
     <color name="widget_anniversary">#FFDEAFBC</color>
     <color name="widget_sun">#FFFF9AA8</color>
-    <color name="widget_sat">#FFA9BAFF</color>
+    <color name="widget_sat">#FFA5B4FC</color>
     <color name="widget_out">#FF6A6A76</color>
     <color name="widget_today_bg">#FF26346F</color>
     <color name="widget_today_fg">#FFDDE3FF</color>

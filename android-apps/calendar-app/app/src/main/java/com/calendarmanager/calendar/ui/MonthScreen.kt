@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -662,6 +664,8 @@ private fun DayEventRow(
     highlighted: Boolean = false,
 ) {
     val (fg, bg) = categoryColors(category, kinds)
+    // v1.2.17 — 완료 체크에 가벼운 진동(할일관리 앱과 같은 패턴).
+    val haptic = LocalHapticFeedback.current
     // 완료한 일정은 제목 취소선 + 글자·막대·배지 흐림 — v1.1.8.
     val dim = DoneStyle.alpha(event.done)
     val fadedFg = fg.copy(alpha = dim)
@@ -730,7 +734,10 @@ private fun DayEventRow(
         // 완료 체크 — 목록 탭과 같은 모양으로 상태가 한눈에 보이게(v1.1.8).
         Checkbox(
             checked = event.done,
-            onCheckedChange = { onToggleDone() },
+            onCheckedChange = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onToggleDone()
+            },
             modifier = Modifier.size(48.dp),
             colors = CheckboxDefaults.colors(
                 checkedColor = MaterialTheme.colorScheme.tertiary,

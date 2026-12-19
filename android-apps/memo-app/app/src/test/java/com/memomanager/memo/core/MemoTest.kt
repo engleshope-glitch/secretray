@@ -104,6 +104,27 @@ class MemoTest {
         assertEquals(Memos.TitleBody("제목", ""), Memos.normalize("제목", ""))
     }
 
+    @Test
+    fun `색을 넘기면 고친 메모의 색이 바뀌고 넘기지 않으면 그대로다`() {
+        val memo = Memo.ofText(
+            id = "mm_1",
+            text = "내용",
+            color = MemoColor.SKY,
+            createdAt = "2026-12-02T00:00:00.000Z",
+            updatedAt = "2026-12-02T00:00:00.000Z",
+        )
+        val recolored = memo.edited(
+            title = "제목",
+            body = "내용",
+            color = MemoColor.ROSE,
+            updatedAt = "2026-12-03T00:00:00.000Z",
+        )
+        assertEquals(MemoColor.ROSE, recolored.color)
+        assertEquals("\"rose\"", Json.encode(recolored.toJson().get("color")!!))
+        val kept = memo.edited(title = "제목", body = "내용", updatedAt = "2026-12-03T00:00:00.000Z")
+        assertEquals(MemoColor.SKY, kept.color)
+    }
+
     // ------------------------------ 변환 ------------------------------
 
     @Test

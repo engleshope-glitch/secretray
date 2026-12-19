@@ -223,6 +223,44 @@ class MemoPaletteTest {
         }
     }
 
+    // ------------------------------ v1.1.3: 메모 카드 바탕 ------------------------------
+
+    @Test
+    fun `메모 카드 바탕은 24색 모두 라이트와 다크에서 제목과 보조 글자 대비가 4_5 대 1 이상이다`() {
+        for (color in MemoColor.entries) {
+            for (dark in listOf(false, true)) {
+                val bg = MemoPalette.cardArgb(color, dark)
+                val title = MemoPalette.cardTitleArgb(color, dark)
+                val sub = MemoPalette.cardSubArgb(color, dark)
+                val titleRatio = MemoPalette.contrastRatio(title, bg)
+                val subRatio = MemoPalette.contrastRatio(sub, bg)
+                val where = if (dark) "다크" else "라이트"
+                assertTrue("${color.wire}($where) 제목 대비 $titleRatio", titleRatio >= MemoPalette.MIN_CONTRAST - 0.01)
+                assertTrue("${color.wire}($where) 보조 대비 $subRatio", subRatio >= MemoPalette.MIN_CONTRAST - 0.01)
+            }
+        }
+    }
+
+    @Test
+    fun `메모 카드 바탕은 라이트에서 밝고 다크에서 어둡고 원래 바탕색과 눈에 띄게 다르다`() {
+        for (color in MemoColor.palette) {
+            val light = MemoPalette.cardArgb(color, dark = false)
+            val dark = MemoPalette.cardArgb(color, dark = true)
+            assertTrue("${color.wire} 라이트 카드", MemoPalette.luminance(light) > 0.6)
+            assertTrue("${color.wire} 다크 카드", MemoPalette.luminance(dark) < 0.15)
+            assertFalse("${color.wire} 라이트 카드는 흰 바탕 그대로가 아니다", MemoPalette.close(light, MemoPalette.LIGHT_SURFACE, 4))
+            assertFalse("${color.wire} 다크 카드는 어두운 바탕 그대로가 아니다", MemoPalette.close(dark, MemoPalette.DARK_SURFACE, 4))
+        }
+    }
+
+    @Test
+    fun `기본 분류 배지 글자도 배지 바탕과 4_5 대 1 이상으로 보정된다`() {
+        val personal = MemoPalette.readableOn(0x1B8A63, 0xDDF3E9)
+        assertTrue(MemoPalette.contrastRatio(personal, 0xDDF3E9) >= MemoPalette.MIN_CONTRAST - 0.01)
+        val work = MemoPalette.readableOn(0x4F46E5, 0xE0E7FF)
+        assertTrue(MemoPalette.contrastRatio(work, 0xE0E7FF) >= MemoPalette.MIN_CONTRAST - 0.01)
+    }
+
     @Test
     fun `색 고르는 시트는 24색 그리드를 쓴다`() {
         val sheet = listOf(

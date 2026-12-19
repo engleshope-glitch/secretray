@@ -31,9 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.memomanager.memo.core.Memo
+import com.memomanager.memo.core.MemoColor
 import com.memomanager.memo.core.MemoKindDef
 import com.memomanager.memo.core.Memos
 
@@ -47,13 +50,16 @@ fun EditMemoSheet(
     memo: Memo,
     kinds: List<MemoKindDef>,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, Boolean) -> Unit,
+    onSave: (String, String, String, Boolean, MemoColor) -> Unit,
     onDelete: () -> Unit,
 ) {
     var title by remember(memo.id) { mutableStateOf(memo.title) }
     var body by remember(memo.id) { mutableStateOf(memo.body) }
     var kind by remember(memo.id) { mutableStateOf(memo.kind) }
     var pinned by remember(memo.id) { mutableStateOf(memo.pinned) }
+    // v1.1.3 — 메모 카드 바탕 색(24색). 고른 색이 목록 카드에 그대로 칠해진다.
+    var color by remember(memo.id) { mutableStateOf(memo.color) }
+    val haptic = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val stamp = Memos.fullStamp(memo.createdAt)
     val bodyLimit = Memos.bodyLimit(title)
@@ -163,6 +169,24 @@ fun EditMemoSheet(
                 }
             }
 
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "카드 색",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            /* v1.1.3 — 저장된 메모 색 24색을 Google Keep 처럼 카드 바탕 파스텔로 보여 주고, 여기서 바꾼다. */
+            ColorSwatchGrid(
+                selected = color,
+                onSelect = { picked ->
+                    if (picked != color) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        color = picked
+                    }
+                },
+            )
+
             Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -180,13 +204,22 @@ fun EditMemoSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(checked = pinned, onCheckedChange = { pinned = it })
+                Switch(
+                    checked = pinned,
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        pinned = it
+                    },
+                )
             }
 
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
-                    onClick = { onSave(title, body, kind, pinned) },
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onSave(title, body, kind, pinned, color)
+                    },
                     enabled = title.isNotBlank() || body.isNotBlank(),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
@@ -196,7 +229,10 @@ fun EditMemoSheet(
                 }
                 Spacer(Modifier.width(8.dp))
                 TextButton(
-                    onClick = onDelete,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onDelete()
+                    },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
