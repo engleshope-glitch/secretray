@@ -59,20 +59,20 @@ class WebAssetsTest {
     }
 
     /**
-     * 앱은 웹앱 **v1.1.17** 을 그대로 담는다 — 1차 정렬 다듬기(좌우 16px 기준선·카드 16/20px·탭바 11px·필터 칩 32px·이모지 고정폭).
+     * 앱은 웹앱 **v1.1.18** 을 그대로 담는다 — 백업 권유 한 달(30일)에 1번(기준 3→30일·미루기 3→30일·버튼/토스트 30일 뒤).
      *
      * 기준본(`repos/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
-     * 기준본이 아직 v1.1.17 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
-     * 내장본은 **고정된 v1.1.17 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     * 기준본이 아직 v1.1.18 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.18 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
      */
     @Test
-    fun `index_html 은 v1_1_17 기준본과 같은 파일이다`() {
+    fun `index_html 은 v1_1_18 기준본과 같은 파일이다`() {
         val mine = File(root(), "www/index.html")
         val hash = sha256(mine)
         val baseline = webAppDir()
         val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
         val baselineIsSame = baselineHtml != null &&
-            baselineHtml.readText().contains("var APP_VERSION = '1.1.17'")
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.18'")
         if (baselineIsSame) {
             assertEquals(
                 "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
@@ -81,8 +81,8 @@ class WebAssetsTest {
             )
         } else {
             assertEquals(
-                "내장 웹앱은 v1.1.17 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
-                "60a4474ba169adb9ebb82bb92e218aab6dca201357c0489e5dad220633bf2372",
+                "내장 웹앱은 v1.1.18 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "ed132732c1999a2b5a1e6b4c576f494f81137a03a76e234fec3e26b66344321b",
                 hash,
             )
         }
@@ -90,11 +90,11 @@ class WebAssetsTest {
 
     /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
     @Test
-    fun `sw_js 는 v1_1_17 캐시본이다`() {
+    fun `sw_js 는 v1_1_18 캐시본이다`() {
         val mine = File(root(), "www/sw.js")
         val js = mine.readText()
-        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.17'"))
-        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.16'"))
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.18'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.17'"))
         val baseline = webAppDir()
         val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
         if (baselineSw != null) {
@@ -124,7 +124,7 @@ class WebAssetsTest {
         assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
         assertTrue("couple_state 테이블", html.contains("couple_state"))
         assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
-        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.17'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
+        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.18'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
         assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
         assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
         assertTrue("변경 요약 이름", html.contains("changeSummary"))
@@ -229,6 +229,13 @@ class WebAssetsTest {
         assertTrue("이모지 고정폭 span", html.contains(".em{display:inline-block;width:1.3em;min-width:1.3em;text-align:center;line-height:1;font-style:normal;flex:none}"))
         assertTrue("이모지 헬퍼", html.contains("function emIcon(e)") && html.contains("function emLabel(e, label)"))
         assertTrue("탭바 라벨 11px", html.contains("border-radius:14px;font-size:11px;font-weight:700;color:var(--muted)"))
+        // v1.1.18 — 백업 권유 한 달(30일)에 1번: 기준 30일 · 미루기 30일 · 버튼/토스트 30일 뒤
+        assertTrue("백업 권유 30일 기준", html.contains("meta.sig !== sig && days >= 30"))
+        assertFalse("3일 기준이 남아 있지 않다", html.contains("days >= 3)"))
+        assertTrue("미루기 30일 버튼", html.contains("data-act=\"backup-snooze\">30일 뒤</button>"))
+        assertTrue("미루기 30일 기한", html.contains("Date.now() + 30 * 86400000"))
+        assertTrue("미루기 30일 토스트", html.contains("30일 뒤에 다시 알려 드릴게요"))
+        assertFalse("3일 뒤 문구가 남아 있지 않다", html.contains("3일 뒤"))
     }
 
     @Test
