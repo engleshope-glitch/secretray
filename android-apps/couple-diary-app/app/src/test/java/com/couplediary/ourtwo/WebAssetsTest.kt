@@ -59,20 +59,20 @@ class WebAssetsTest {
     }
 
     /**
-     * 앱은 웹앱 **v1.1.18** 을 그대로 담는다 — 백업 권유 한 달(30일)에 1번(기준 3→30일·미루기 3→30일·버튼/토스트 30일 뒤).
+     * 앱은 웹앱 **v1.1.20** 을 그대로 담는다 — 뒤로가기 2번 종료 가드(v1.1.19) + 위시 필터 칩 아래 여백 16px(v1.1.20).
      *
      * 기준본(`repos/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
-     * 기준본이 아직 v1.1.18 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
-     * 내장본은 **고정된 v1.1.18 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     * 기준본이 아직 v1.1.20 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.20 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
      */
     @Test
-    fun `index_html 은 v1_1_18 기준본과 같은 파일이다`() {
+    fun `index_html 은 v1_1_20 기준본과 같은 파일이다`() {
         val mine = File(root(), "www/index.html")
         val hash = sha256(mine)
         val baseline = webAppDir()
         val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
         val baselineIsSame = baselineHtml != null &&
-            baselineHtml.readText().contains("var APP_VERSION = '1.1.18'")
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.20'")
         if (baselineIsSame) {
             assertEquals(
                 "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
@@ -81,8 +81,8 @@ class WebAssetsTest {
             )
         } else {
             assertEquals(
-                "내장 웹앱은 v1.1.18 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
-                "ed132732c1999a2b5a1e6b4c576f494f81137a03a76e234fec3e26b66344321b",
+                "내장 웹앱은 v1.1.20 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "99376d2296df7bf47f276557a872b79ccbfc7d3f8cd25619858b7253c0c10aa1",
                 hash,
             )
         }
@@ -90,11 +90,11 @@ class WebAssetsTest {
 
     /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
     @Test
-    fun `sw_js 는 v1_1_18 캐시본이다`() {
+    fun `sw_js 는 v1_1_20 캐시본이다`() {
         val mine = File(root(), "www/sw.js")
         val js = mine.readText()
-        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.18'"))
-        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.17'"))
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.20'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.19'"))
         val baseline = webAppDir()
         val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
         if (baselineSw != null) {
@@ -124,7 +124,7 @@ class WebAssetsTest {
         assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
         assertTrue("couple_state 테이블", html.contains("couple_state"))
         assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
-        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.18'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
+        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.20'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
         assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
         assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
         assertTrue("변경 요약 이름", html.contains("changeSummary"))
@@ -236,6 +236,14 @@ class WebAssetsTest {
         assertTrue("미루기 30일 기한", html.contains("Date.now() + 30 * 86400000"))
         assertTrue("미루기 30일 토스트", html.contains("30일 뒤에 다시 알려 드릴게요"))
         assertFalse("3일 뒤 문구가 남아 있지 않다", html.contains("3일 뒤"))
+        // v1.1.19 — 뒤로가기 2번 종료 가드: 첫 뒤로가기 토스트 · 2초 armed · 가드 히스토리 · 열린 창만 닫기
+        assertTrue("종료 가드 2초", html.contains("EXIT_GUARD_MS = 2000"))
+        assertTrue("첫 뒤로가기 종료 안내", html.contains("EXIT_GUARD_TOAST = '한 번 더 뒤로가기를 누르면 종료됩니다'"))
+        assertTrue("가드 히스토리 표시", html.contains("history.pushState({ __backExitGuard: 1 }, '')"))
+        assertTrue("가드 상태 검사 노출", html.contains("backState: function ()"))
+        // v1.1.20 — 위시리스트 필터 칩(전체 · 가고 싶어요 · 다녀왔어요) 아래 여백 16px
+        assertTrue("위시 필터 칩 아래 여백 14px", html.contains("#wishChips{margin-bottom:14px}"))
+        assertTrue("위시 필터 칩 세 가지", html.contains("['all', '전체'], ['want', '가고 싶어요'], ['visited', '다녀왔어요']"))
     }
 
     @Test
