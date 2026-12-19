@@ -163,7 +163,7 @@ fun EditMemoSheet(
                     KindChip(
                         label = def.label,
                         selected = kind == def.id,
-                        color = kindAccent(def),
+                        def = def,
                         onClick = { kind = def.id },
                     )
                 }

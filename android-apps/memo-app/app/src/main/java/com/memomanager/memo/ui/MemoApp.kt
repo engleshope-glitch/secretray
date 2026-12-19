@@ -882,7 +882,7 @@ private fun QuickAdd(
                         KindChip(
                             label = def.label,
                             selected = kind == def.id,
-                            color = kindAccent(def),
+                            def = def,
                             onClick = { onKindChange(def.id) },
                         )
                     }
@@ -913,19 +913,30 @@ private fun QuickAdd(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun KindChip(label: String, selected: Boolean, color: Color, onClick: () -> Unit) {
+internal fun KindChip(label: String, selected: Boolean, def: MemoKindDef?, onClick: () -> Unit) {
+    val accent = kindAccent(def)
+    val activeContainer = kindContainer(def)
+    val idle = MaterialTheme.colorScheme.onSurfaceVariant
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = {
-            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                // v1.1.4 — 선택 라벨 색이 투명/무시되지 않도록 Text 에 직접 지정한다.
+                // (v1.1.3 은 대비 보상 색의 알파가 0 으로 지워져 선택된 칩 글자가 안 보였다.)
+                color = if (selected) accent else idle,
+            )
         },
         shape = RoundedCornerShape(999.dp),
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = color.copy(alpha = 0.14f),
-            selectedLabelColor = color,
+            // 선택: 분류 배지(KindBadge)와 같은 대비 보장 쌍(옅은 바탕 + 같은 계열 글자) — 4.5:1 이상.
+            selectedContainerColor = activeContainer,
+            selectedLabelColor = accent,
             containerColor = Color.Transparent,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            labelColor = idle,
         ),
     )
 }
@@ -1049,35 +1060,18 @@ private fun MemoRow(
 private fun readableOn(fg: Color, bg: Color): Color =
     Color(MemoPalette.readableOn(fg.toArgb(), bg.toArgb()))
 
-/** 분류 배지 색 — 기본 `업무` 는 인디고, `개인` 은 초록, 맞춤 분류는 고른 파스텔 색. */
+/** 분류 배지 색 — 기본 `업무` 는 인디고, `개인` 은 초록, 맞춤 분류는 고른 파스텔 색(항상 불투명). */
 @Composable
 internal fun kindAccent(def: MemoKindDef?): Color = when {
-    def == null -> MaterialTheme.colorScheme.outline
-    def.id == MemoKinds.WORK -> readableOn(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)
-    def.id == MemoKinds.PERSONAL -> readableOn(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiaryContainer)
-    else -> pastelAccent(def.color)
+    def == null -> readableOn(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.surfaceVariant)
+    else -> Color(MemoPalette.kindAccentArgb(def, dark = isSystemInDarkTheme()))
 }
 
 @Composable
 internal fun kindContainer(def: MemoKindDef?): Color = when {
     def == null -> MaterialTheme.colorScheme.surfaceVariant
-    def.id == MemoKinds.WORK -> MaterialTheme.colorScheme.primaryContainer
-    def.id == MemoKinds.PERSONAL -> MaterialTheme.colorScheme.tertiaryContainer
-    else -> pastelContainer(def.color)
+    else -> Color(MemoPalette.kindContainerArgb(def, dark = isSystemInDarkTheme()))
 }
-
-/**
- * 맞춤 분류 배지 글자 — 24색 이름표의 색을 테마 밝기에 맞춰 칠한다(v1.0.11).
- * 대비 계산은 [MemoPalette] 한 곳에 있어 위젯·설정 미리보기와 같은 값을 쓴다.
- */
-@Composable
-internal fun pastelAccent(color: MemoColor): Color =
-    Color(MemoPalette.badgeAccentArgb(color, dark = isSystemInDarkTheme()))
-
-/** 맞춤 분류 배지 바탕 — 대표 색을 옅게 섞은 파스텔(다크 테마에서는 어두운 쪽). */
-@Composable
-internal fun pastelContainer(color: MemoColor): Color =
-    Color(MemoPalette.containerArgb(color, dark = isSystemInDarkTheme()))
 
 @Composable
 internal fun KindBadge(kind: MemoKindDef?, kindId: String) {

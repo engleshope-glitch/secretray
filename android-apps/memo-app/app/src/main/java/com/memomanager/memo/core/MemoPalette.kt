@@ -112,16 +112,26 @@ object MemoPalette {
     /** 배지 글자가 배경과 지켜야 하는 최소 대비(WCAG AA 본문 기준). */
     const val MIN_CONTRAST = 4.5
 
+    /**
+     * 불투명 알파(0xFF000000). Compose `Color(Int)` 는 알파 0 인 색을 **완전히 투명**하게 그린다.
+     * v1.1.4 — 색을 돌려주는 함수는 모두 이 값을 채운다(v1.1.3 은 대비 보정 색의 알파가 0으로 지워져
+     * 선택된 분류 칩·분류 배지·메모 카드 글자가 보이지 않았다).
+     */
+    private const val OPAQUE = 0xFF shl 24
+
+    /** 색의 알파(0~255) — 테스트·검증용. */
+    fun alpha(argb: Int): Int = (argb ushr 24) and 0xFF
+
     /** 색 고르는 칸에 칠하는 값. 다크 테마에서는 같은 색조를 밝힌 값을 쓴다. */
     fun swatchArgb(color: MemoColor, dark: Boolean = false): Int =
-        if (dark) color.darkRgb else color.rgb
+        (if (dark) color.darkRgb else color.rgb) or OPAQUE
 
     /** 색 고르는 칸 위에 올리는 표시(흰 점·체크)의 색 — 칸 색과 대비가 큰 쪽. */
     fun onSwatchArgb(color: MemoColor, dark: Boolean = false): Int =
         if (contrastRatio(0xFFFFFF, swatchArgb(color, dark)) >= contrastRatio(0x000000, swatchArgb(color, dark))) {
-            0xFFFFFF
+            OPAQUE or 0xFFFFFF
         } else {
-            0x000000
+            OPAQUE
         }
 
     /** 배지 바탕 — 대표 색을 바탕색에 옅게 섞은 파스텔. */
@@ -170,7 +180,10 @@ object MemoPalette {
     fun cardSubArgb(color: MemoColor, dark: Boolean = false): Int =
         ensureContrast(if (dark) CARD_DARK_SUB else CARD_LIGHT_SUB, cardArgb(color, dark) and 0xFFFFFF, towardWhite = dark)
 
-    /** [foreground] 를 [background] 위에서 최소 [MIN_CONTRAST] 가 되도록 밝히거나 어둡게 민다(배지 글자 보정용). */
+    /**
+     * [foreground] 를 [background] 위에서 최소 [MIN_CONTRAST] 가 되도록 밝히거나 어둡게 민다(배지 글자 보정용).
+     * 돌려주는 색은 항상 불투명(알파 0xFF)이다.
+     */
     fun readableOn(foreground: Int, background: Int): Int {
         val bg = background and 0xFFFFFF
         return ensureContrast(foreground and 0xFFFFFF, bg, towardWhite = isDark(bg))
@@ -207,14 +220,20 @@ object MemoPalette {
         return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
     }
 
-    /** 흰색 쪽(어두운 바탕) 또는 검정 쪽(밝은 바탕)으로 조금씩 밀어 대비를 확보한다. */
+    /**
+     * 흰색 쪽(어두운 바탕) 또는 검정 쪽(밝은 바탕)으로 조금씩 밀어 대비를 확보한다.
+     * v1.1.4 — 돌려주는 색은 항상 불투명(0xFF)이다. v1.1.3 까지는 `and 0xFFFFFF` 가 알파까지 지워
+     * 결과가 `0x00RRGGBB` 가 되었고, Compose `Color(Int)` 가 이를 완전 투명으로 그려
+     * 다크 모드의 선택된 분류 칩(개인·업무)·분류 배지·메모 카드 글자가 보이지 않았다.
+     */
     private fun ensureContrast(start: Int, background: Int, towardWhite: Boolean): Int {
-        var out = start and 0xFFFFFF
-        if (contrastRatio(out, background) >= MIN_CONTRAST) return out
+        val bg = background and 0xFFFFFF
+        var out = (start and 0xFFFFFF) or OPAQUE
+        if (contrastRatio(out, bg) >= MIN_CONTRAST) return out
         val target = if (towardWhite) 0xFFFFFF else 0x000000
         for (step in 1..20) {
-            out = blend(target, start, step / 20f) and 0xFFFFFF
-            if (contrastRatio(out, background) >= MIN_CONTRAST) return out
+            out = blend(target, start, step / 20f) or OPAQUE
+            if (contrastRatio(out, bg) >= MIN_CONTRAST) return out
         }
         return out
     }
@@ -234,6 +253,37 @@ object MemoPalette {
         val c = v / 255.0
         return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
     }
+
+    // ------------------------------ v1.1.4: 분류 칩·기본 분류 색 ------------------------------
+
+    /**
+     * 분류 배지·선택된 분류 칩의 글자색 — 기본 `업무`·`개인` 은 테마의 primary/tertiary,
+     * 맞춤 분류는 24색 이름표 색. 바탕([kindContainerArgb])과 대비 4.5:1 이상을 지키고 항상 불투명하다.
+     */
+    fun kindAccentArgb(def: MemoKindDef, dark: Boolean = false): Int {
+        val theme = MemoThemePalette.of(dark)
+        return when (def.id) {
+            MemoKinds.WORK -> readableOn(theme.primary, theme.primaryContainer)
+            MemoKinds.PERSONAL -> readableOn(theme.tertiary, theme.tertiaryContainer)
+            else -> badgeAccentArgb(def.color, dark)
+        }
+    }
+
+    /** 분류 배지·선택된 분류 칩의 바탕 — 기본 분류는 테마의 컨테이너 색, 맞춤 분류는 옅은 파스텔. */
+    fun kindContainerArgb(def: MemoKindDef, dark: Boolean = false): Int {
+        val theme = MemoThemePalette.of(dark)
+        return when (def.id) {
+            MemoKinds.WORK -> theme.primaryContainer or OPAQUE
+            MemoKinds.PERSONAL -> theme.tertiaryContainer or OPAQUE
+            else -> containerArgb(def.color, dark)
+        }
+    }
+
+    /** 선택되지 않은 분류 칩의 글자색 — 테마의 onSurfaceVariant. */
+    fun idleChipLabelArgb(dark: Boolean = false): Int = MemoThemePalette.of(dark).onSurfaceVariant or OPAQUE
+
+    /** 분류 칩이 놓이는 바탕 — 테마의 surface(빠른 추가 카드). */
+    fun chipSurfaceArgb(dark: Boolean = false): Int = MemoThemePalette.of(dark).surface or OPAQUE
 
     /** 테스트·문서용 — `#RRGGBB` 문자열로. */
     fun hex(argb: Int): String = String.format("#%02X%02X%02X", argb shr 16 and 0xFF, argb shr 8 and 0xFF, argb and 0xFF)
@@ -257,4 +307,46 @@ object MemoPalette {
         abs((a shr 16 and 0xFF) - (b shr 16 and 0xFF)) <= tolerance &&
             abs((a shr 8 and 0xFF) - (b shr 8 and 0xFF)) <= tolerance &&
             abs((a and 0xFF) - (b and 0xFF)) <= tolerance
+}
+
+/**
+ * 분류 칩·배지 대비 검증에 쓰는 테마 색 (v1.1.4).
+ *
+ * `ui/theme/Theme.kt` 의 LightColors·DarkColors 가 **이 값**으로 만들어지므로 화면과 단위 테스트가
+ * 같은 색을 본다(색을 바꾸면 한 곳만 고치면 된다).
+ */
+data class MemoThemeColors(
+    val primary: Int,
+    val primaryContainer: Int,
+    val tertiary: Int,
+    val tertiaryContainer: Int,
+    val surface: Int,
+    val surfaceVariant: Int,
+    val onSurfaceVariant: Int,
+    val outline: Int,
+)
+
+/** 라이트·다크 테마의 분류 색 값 — 모두 불투명 ARGB(`0xAARRGGBB`). */
+object MemoThemePalette {
+    val light = MemoThemeColors(
+        primary = 0xFF4F46E5.toInt(),
+        primaryContainer = 0xFFE0E7FF.toInt(),
+        tertiary = 0xFF1B8A63.toInt(),
+        tertiaryContainer = 0xFFDDF3E9.toInt(),
+        surface = 0xFFFFFFFF.toInt(),
+        surfaceVariant = 0xFFF3F3F8.toInt(),
+        onSurfaceVariant = 0xFF6B6B78.toInt(),
+        outline = 0xFF8E8E9A.toInt(),
+    )
+    val dark = MemoThemeColors(
+        primary = 0xFFA5B4FC.toInt(),
+        primaryContainer = 0xFF3730A3.toInt(),
+        tertiary = 0xFF7FD6B4.toInt(),
+        tertiaryContainer = 0xFF1B4B39.toInt(),
+        surface = 0xFF1A1A20.toInt(),
+        surfaceVariant = 0xFF24242B.toInt(),
+        onSurfaceVariant = 0xFFA0A0AC.toInt(),
+        outline = 0xFF8A8A96.toInt(),
+    )
+    fun of(dark: Boolean): MemoThemeColors = if (dark) this.dark else light
 }

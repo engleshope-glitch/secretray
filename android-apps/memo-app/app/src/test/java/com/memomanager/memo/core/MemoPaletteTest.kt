@@ -94,6 +94,9 @@ class MemoPaletteTest {
                     "${color.wire}(${if (dark) "다크" else "라이트"}) 대비 $ratio",
                     ratio >= MemoPalette.MIN_CONTRAST - 0.01,
                 )
+                // v1.1.4 — 알파가 0 이면 Compose Color(Int) 가 완전 투명으로 그린다.
+                assertEquals("${color.wire} 배지 글자 알파", 0xFF, MemoPalette.alpha(fg))
+                assertEquals("${color.wire} 배지 바탕 알파", 0xFF, MemoPalette.alpha(bg))
             }
         }
     }
@@ -125,9 +128,9 @@ class MemoPaletteTest {
 
     @Test
     fun `칸 색은 대표 색이고 다크에서는 밝힌 값을 쓴다`() {
-        assertEquals(0x2E7A4E, MemoPalette.swatchArgb(MemoColor.FOREST))
-        assertEquals(0x3B9B63, MemoPalette.swatchArgb(MemoColor.FOREST, dark = true))
-        assertEquals(0x5A689A, MemoPalette.swatchArgb(MemoColor.BLUE))
+        assertEquals(0xFF2E7A4E.toInt(), MemoPalette.swatchArgb(MemoColor.FOREST))
+        assertEquals(0xFF3B9B63.toInt(), MemoPalette.swatchArgb(MemoColor.FOREST, dark = true))
+        assertEquals(0xFF5A689A.toInt(), MemoPalette.swatchArgb(MemoColor.BLUE))
         assertEquals("#2E7A4E", MemoPalette.hex(MemoPalette.swatchArgb(MemoColor.FOREST)))
     }
 
