@@ -4,14 +4,14 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-18 22:01",
-  "totalEarned": 2416,
+  "updatedAt": "2026-12-19 10:19",
+  "totalEarned": 2417,
   "channels": {
     "naverPay": {
       "label": "네이버페이 앱테크",
       "schedule": "매일 10:00 · 19:05",
-      "earned": 406,
-      "balance": 50942,
+      "earned": 407,
+      "balance": 50943,
       "cookies": 3910,
       "status": "자동 실행 중",
       "tasks": [
@@ -356,6 +356,12 @@
       "naverPay": 16,
       "surveys": 0,
       "youtube": 0
+    },
+    {
+      "date": "2026-12-19",
+      "naverPay": 1,
+      "surveys": 0,
+      "youtube": 0
     }
   ],
   "entries": [
@@ -678,6 +684,14 @@
       "title": "꿀잠노트 리브랜딩 — 블로그명·별명·프로필 사진·소개글·주제(음악)",
       "amount": 0,
       "note": "S23 삼성브라우저 네이버 관리 admin.blog.naver.com/danjam_lab → 블로그 정보에서 변경: 블로그명·별명 '꿀잠노트', 소개글 '🌙 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다 | 수면·빗소리·힐링 루틴', 프로필 이미지 danjam_lab_profile-1.png(달·구름), 내 블로그 주제 '음악'. 비로그인 RSS(rss.blog.naver.com/danjam_lab.xml)·모바일(m.blog.naver.com/danjam_lab)에서 반영 확인."
+    },
+    {
+      "date": "2026-12-19",
+      "channel": "naverPay",
+      "source": "네이버페이",
+      "title": "10:00 클릭 미션 루틴 — 클릭 앱 실행 + 비금융 미션 6건 확인",
+      "amount": 1,
+      "note": "10:07 클릭 앱에 미션 8건 명령 전송 → '신규 15원 미션은 0/8개 완료, 확인한 미션들은 이미 적립된 상태' 보고(최종 잔액 50,943원) · 포인트 내역에 10:07 '클릭 미션_클릭 적립' +1원 확인 · 폴백으로 비금융 미션 6건(덴프스·리드볼트·위기브·CJ제일제당·종근당건강·네이버 캘린더) 확인했으나 모두 '클릭 적립은 캠페인 당 1회만 적립됩니다' 팝업(이미 적립)이라 중단 · 금융·보험·카드·쿠폰·알림동의 미션 미터치 · 잔액 50,942 → 50,943원"
     }
   ]
 }
