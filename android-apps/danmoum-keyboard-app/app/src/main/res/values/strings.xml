@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">단모음 키보드</string>
+    <string name="ime_name">단모음 키보드 (오타방지·클립보드)</string>
+    <string name="subtype_korean">한국어 (단모음)</string>
+    <string name="subtype_english">English</string>
+</resources>

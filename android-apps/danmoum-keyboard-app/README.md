@@ -1,0 +1,71 @@
+# 단모음 키보드 (Danmoum Keyboard)
+
+삼성/구글 **단모음(Danmoum) 자판**을 기반으로 **오타 방지**와 **클립보드 특화** 기능을 더한 Android 커스텀 키보드(입력기) 앱입니다.
+설치한 뒤 두 단계(키보드 활성화 → 기본 키보드 선택)만 거치면 어디서든 사용할 수 있습니다.
+
+- 패키지: `com.customkeyboard.danmoum`
+- 버전: `v1.0.0` (versionCode 1)
+- minSdk 26 / targetSdk 35 / compileSdk 35
+- 언어: Kotlin (안드로이드 프레임워크 View + 순수 Kotlin 오토마타)
+
+## 주요 기능
+
+### ① 단모음 한글 배열 + 오타 방지
+- **단모음 배열**: 1줄 `ㅂㅈㄷㄱㅅ ㅗㅐㅔ`, 2줄 `ㅁㄴㅇㄹㅎ ㅓㅏㅣ`, 3줄 `ㅋㅌㅊㅍ ㅜㅡ` + 기능키. (삼성 단모음과 같은 배열)
+- 정확한 한글 오토마타: 초성·중성·종성 조합, 겹받침(ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ), 도깨비불, 자소 단위 백스페이스, 겹모음(ㅘㅙㅚㅝㅞㅟㅢ).
+- 쌍자음(ㄲㄸㅃㅆㅉ)·겹모음(ㅑㅕㅛㅠㅒㅖ) 입력 방식 3가지 선택:
+  - **길게 누르기**(기본, 오타 방지 추천) — 받침과 다음 자음을 합치지 않아 `학교→하꾜` 오타가 없습니다.
+  - **시프트 키** — ⇧ 키 뒤에 자음·모음을 누르면 쌍자음·겹모음. 역시 `하꾜` 오타가 없습니다.
+  - **두 번 탭** — 같은 키를 연타 인식 간격 안에 두 번 탭. 삼성 단모음처럼 빠르지만 받침 뒤 연타 시 오타 가능(간격 150~500ms 조절).
+- **오타 방지**: 키 간격·좌우 여백·키 높이·글자 크기 자유 조절, 터치 근접 보정(여백을 눌러도 가장 가까운 키 중심의 키로 인식), 키 팝업 미리보기, 누른 채 다른 키로 밀어 교정, 스페이스바 좌우 스와이프 커서 이동, 백스페이스 길게 누르기(연속 삭제/단어 삭제).
+- 한/영 전환, 숫자/기호 레이어(`?123`), 이모지 패널, 문장부호 길게 누르기(`.`→`!`, `,`→`?`).
+
+### ② 클립보드 특화 상단 툴바
+- 상단 툴바: **📋 클립보드 · 😊 이모지 · 123(숫자열 토글) · ⌨(숨기기) · ⚙ 설정**
+- **클립보드 1탭**: 최근 복사한 항목(최대 50건, `ClipboardManager.OnPrimaryClipChangedListener` + SharedPreferences 영구 저장)과 **자주 쓰는 문구 고정(핀)** 탭이 열리고, 항목을 한 번 누르면 바로 입력됩니다.
+- 최근 항목의 ☆를 누르면 고정 문구로 저장, ✕로 삭제. 고정 문구 추가·수정은 설정 화면에서 할 수 있습니다.
+
+### ③ 자유 커스텀 설정 화면
+- 설치 직후 **[1. 키보드 활성화] → [2. 기본 키보드로 선택]** 안내 카드(상태 표시).
+- 키보드 높이(70~150%, 작게/보통/크게 프리셋), 키 간격(0~10dp), 모서리 둥글기(2~24dp), 글자 크기(12~30sp), 좌우 여백(0~16dp).
+- 상단 숫자열 고정, 키 팝업, 터치 근접 보정, 스페이스 커서 이동, 클립보드 자동 기록, 진동 ON/OFF·세기(약/중/강).
+- 테마 6종: 라이트, 다크, 소프트 인디고, 딥 그린, 웜 샌드, 미드나잇.
+- 단모음 쌍자음 입력 방식(시프트/길게 누르기/두 번 탭) + 연타 인식 간격, 백스페이스 길게 누르기 방식.
+- 고정 문구 관리(추가·수정·삭제), 클립보드 기록 개수 확인·전체 삭제.
+
+## 설치 방법
+1. `danmoum-keyboard-v1.0.0-release.apk`를 기기에 설치합니다.
+2. 앱을 열고 **1. 키보드 활성화** → 설정 목록에서 '단모음 키보드'를 켭니다.
+3. 앱으로 돌아와 **2. 기본 키보드로 선택** → '단모음 키보드'를 고릅니다.
+
+## 빌드 방법
+로컬 빌드 툴체인(JDK 17, Android SDK 35, Gradle 8.9 캐시)으로 빌드합니다. `build.sh`가 환경을 잡아 줍니다.
+
+```sh
+# 단위 테스트 + 린트
+./build.sh :app:testReleaseUnitTest :app:lintRelease
+
+# 서명 릴리스 APK (키스토어 비밀번호는 환경변수로만 주입 — 파일·저장소에 남기지 않음)
+DANMOUM_KEYSTORE_FILE=/workspace/keystores/danmoum-keyboard/keystore/danmoum-keyboard.jks \
+DANMOUM_KEY_ALIAS=danmoum \
+KEYSTORE_PASSWORD_DANMOUM_KEYBOARD="$KEYSTORE_PASSWORD_DANMOUM_KEYBOARD" \
+./build.sh :app:assembleRelease
+```
+
+- 금고 항목: `KEYSTORE_PASSWORD_DANMOUM_KEYBOARD`
+- 키스토어: `keystores/danmoum-keyboard/keystore/danmoum-keyboard.jks` (PKCS12, alias `danmoum`, RSA 4096)
+- 인증서 SHA-256: `50:D2:2D:DD:EB:C5:9F:5E:90:20:A5:6E:9B:41:CF:00:BE:0F:CC:56:84:6E:83:7F:31:19:77:E4:FF:2D:60:48`
+- 서명: v2·v3 (v1 미사용)
+
+## 프로젝트 구조
+```
+app/src/main/java/com/customkeyboard/danmoum/
+  core/     Hangul.kt · HangulAutomaton.kt · WordDelete.kt · ClipboardStore.kt
+            KeyboardSettings.kt · KeyLayouts.kt        (순수 Kotlin, JVM 테스트 대상)
+  data/     Prefs.kt · ClipboardRepository.kt           (SharedPreferences 저장)
+  ime/      DanmoumImeService.kt · KeyboardView.kt · KeyboardRootView.kt
+            ClipboardPanelView.kt · EmojiPanelView.kt · KeyboardTheme.kt
+  MainActivity.kt                                       (설정 화면)
+app/src/test/java/com/customkeyboard/danmoum/core/      (단위 테스트 66개)
+docs/        사용안내.md · 테스트-결과.md
+```

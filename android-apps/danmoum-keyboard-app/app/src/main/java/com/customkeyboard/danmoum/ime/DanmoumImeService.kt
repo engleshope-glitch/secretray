@@ -1,0 +1,446 @@
+package com.customkeyboard.danmoum.ime
+
+import android.content.ClipboardManager
+import android.content.Intent
+import android.inputmethodservice.InputMethodService
+import android.os.Build
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import com.customkeyboard.danmoum.MainActivity
+import com.customkeyboard.danmoum.core.DoubleConsonantMode
+import com.customkeyboard.danmoum.core.Edit
+import com.customkeyboard.danmoum.core.Hangul
+import com.customkeyboard.danmoum.core.HangulAutomaton
+import com.customkeyboard.danmoum.core.KeyRow
+import com.customkeyboard.danmoum.core.KeyLayouts
+import com.customkeyboard.danmoum.core.KeyboardSettings
+import com.customkeyboard.danmoum.core.ThemePreset
+import com.customkeyboard.danmoum.core.WordDelete
+import com.customkeyboard.danmoum.data.ClipboardRepository
+import com.customkeyboard.danmoum.data.Prefs
+
+/**
+ * 단모음 오타방지·클립보드 특화 커스텀 키보드의 입력기 서비스.
+ *
+ * - 한글 입력은 순수 Kotlin 오토마타([HangulAutomaton])가 조합·백스페이스·도깨비불을 계산하고,
+ *   여기서는 InputConnection 에 commit/composing 편집만 적용한다.
+ * - 클립보드 기록은 ClipboardManager.OnPrimaryClipChangedListener 로 받아
+ *   SharedPreferences 에 최대 50건 영구 저장한다.
+ */
+class DanmoumImeService : InputMethodService(),
+    KeyboardView.Events,
+    KeyboardRootView.Events {
+
+    private lateinit var prefs: Prefs
+    private var settings: KeyboardSettings = KeyboardSettings.DEFAULT
+    private var palette: Palette = KeyboardTheme.palette(ThemePreset.LIGHT)
+    private lateinit var clipboardRepo: ClipboardRepository
+    private var root: KeyboardRootView? = null
+
+    private val automaton = HangulAutomaton()
+    private var composingShown = ""
+    private var lastOwnEditAt = Long.MIN_VALUE
+
+    private var korean = true
+    private var symbolsLayer = false
+    private var shiftActive = false
+    private var emojiPanelOpen = false
+    private var clipboardPanelOpen = false
+    private var numberRowToggled = false
+
+    private var clipboardManager: ClipboardManager? = null
+    private var vibrator: Vibrator? = null
+    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener { captureClipboard() }
+
+    override fun onCreate() {
+        super.onCreate()
+        prefs = Prefs(this)
+        settings = prefs.loadSettings()
+        palette = KeyboardTheme.palette(settings.theme)
+        clipboardRepo = ClipboardRepository(prefs)
+        clipboardManager = getSystemService(ClipboardManager::class.java)
+        clipboardManager?.addPrimaryClipChangedListener(clipboardListener)
+        vibrator = obtainVibrator()
+        applyAutomatonSettings()
+    }
+
+    override fun onDestroy() {
+        clipboardManager?.removePrimaryClipChangedListener(clipboardListener)
+        super.onDestroy()
+    }
+
+    override fun onCreateInputView(): View {
+        val view = KeyboardRootView(this)
+        view.keyEvents = this
+        view.events = this
+        view.onHaptic = { performKeyHaptic() }
+        root = view
+        refreshUi()
+        return view
+    }
+
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        settings = prefs.loadSettings()
+        palette = KeyboardTheme.palette(settings.theme)
+        clipboardRepo.reload()
+        applyAutomatonSettings()
+        automaton.reset()
+        composingShown = ""
+        korean = shouldStartKorean(info)
+        symbolsLayer = false
+        shiftActive = false
+        emojiPanelOpen = false
+        clipboardPanelOpen = false
+        numberRowToggled = false
+        refreshUi()
+    }
+
+    override fun onFinishInput() {
+        if (automaton.hasComposing) {
+            try {
+                applyEdit(automaton.commitComposing())
+            } catch (e: Exception) {
+                // 입력 연결이 이미 닫혔으면 상태만 비운다.
+            }
+        }
+        automaton.reset()
+        composingShown = ""
+        super.onFinishInput()
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        // 앱이 합성 영역을 지우거나 커서를 옮겼으면(우리 편집 직후가 아니면) 상태를 맞춘다.
+        if (automaton.hasComposing && candidatesStart < 0 &&
+            SystemClock.uptimeMillis() - lastOwnEditAt > 150L
+        ) {
+            automaton.reset()
+            composingShown = ""
+        }
+    }
+
+    private fun applyAutomatonSettings() {
+        automaton.mode = settings.doubleConsonantMode
+        automaton.doubleTapWindowMs = settings.doubleTapWindowMs.toLong()
+    }
+
+    private fun shouldStartKorean(info: EditorInfo?): Boolean {
+        val type = info?.inputType ?: return true
+        val cls = type and InputType.TYPE_MASK_CLASS
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        if (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE) return false
+        if (cls == InputType.TYPE_CLASS_TEXT) {
+            if (variation == InputType.TYPE_TEXT_VARIATION_URI ||
+                variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
+                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            ) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun refreshUi() {
+        val showNumberRow = settings.numberRow xor numberRowToggled
+        val rows: List<KeyRow> = when {
+            symbolsLayer -> KeyLayouts.symbols(lettersLabel = if (korean) "한글" else "ABC")
+            korean -> KeyLayouts.korean(settings, shiftActive, showNumberRow)
+            else -> KeyLayouts.english(shiftActive, showNumberRow)
+        }
+        root?.configure(
+            rows = rows,
+            settings = settings,
+            palette = palette,
+            shiftActive = shiftActive,
+            clipboardOpen = clipboardPanelOpen,
+            emojiOpen = emojiPanelOpen,
+            numberRowVisible = showNumberRow,
+            clipboardHistory = clipboardRepo.history(),
+            clipboardPinned = clipboardRepo.pinned(),
+        )
+    }
+
+    // ---- 키보드 본체 이벤트 ----
+
+    override fun onCharacter(label: String, now: Long) {
+        if (currentInputConnection == null) return
+
+        if (symbolsLayer) {
+            applyEdit(automaton.inputText(label))
+            return
+        }
+        if (!korean) {
+            applyEdit(automaton.inputText(label))
+            if (shiftActive) {
+                shiftActive = false
+                refreshUi()
+            }
+            return
+        }
+        // 한국어 단모음 자판
+        if (label.length == 1 && (Hangul.isBaseConsonant(label[0]) || Hangul.isBaseVowel(label[0]))) {
+            val c = label[0]
+            if (settings.doubleConsonantMode == DoubleConsonantMode.SHIFT && shiftActive) {
+                val shifted = Hangul.doubleConsonantOf(c) ?: Hangul.doubleVowelOf(c) ?: c
+                applyEdit(automaton.inputJamo(shifted))
+                shiftActive = false
+                refreshUi()
+            } else {
+                val edit = if (Hangul.isBaseConsonant(c)) {
+                    automaton.tapConsonant(c, now)
+                } else {
+                    automaton.tapVowel(c, now)
+                }
+                applyEdit(edit)
+            }
+            return
+        }
+        applyEdit(automaton.inputText(label))
+    }
+
+    override fun onAlternate(alternate: String) {
+        if (alternate.length == 1 && (Hangul.isConsonant(alternate[0]) || Hangul.isVowel(alternate[0]))) {
+            applyEdit(automaton.inputJamo(alternate[0]))
+        } else {
+            applyEdit(automaton.inputText(alternate))
+        }
+        if (korean && shiftActive) {
+            shiftActive = false
+            refreshUi()
+        }
+    }
+
+    override fun onShiftToggle() {
+        shiftActive = !shiftActive
+        refreshUi()
+    }
+
+    override fun onBackspace() {
+        applyEdit(automaton.backspace())
+    }
+
+    override fun onDeleteWord() {
+        deleteWord()
+    }
+
+    override fun onEnter() {
+        if (automaton.hasComposing) applyEdit(automaton.commitComposing())
+        val ic = currentInputConnection ?: return
+        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+    }
+
+    override fun onSpace() {
+        applyEdit(automaton.inputText(" "))
+    }
+
+    override fun onLanguageToggle() {
+        if (automaton.hasComposing) applyEdit(automaton.commitComposing())
+        korean = !korean
+        symbolsLayer = false
+        shiftActive = false
+        refreshUi()
+    }
+
+    override fun onSymbolsToggle() {
+        if (symbolsLayer) {
+            symbolsLayer = false
+        } else {
+            if (automaton.hasComposing) applyEdit(automaton.commitComposing())
+            symbolsLayer = true
+        }
+        shiftActive = false
+        refreshUi()
+    }
+
+    override fun onCursorMove(direction: Int) {
+        if (!settings.spaceCursorSwipe) return
+        if (automaton.hasComposing) applyEdit(automaton.commitComposing())
+        val ic = currentInputConnection ?: return
+        val keyCode = if (direction < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
+    // ---- 상단 툴바·패널 이벤트 ----
+
+    override fun onClipboardButton() {
+        emojiPanelOpen = false
+        clipboardPanelOpen = !clipboardPanelOpen
+        if (clipboardPanelOpen) {
+            clipboardRepo.reload()
+            captureClipboard()
+        }
+        refreshUi()
+    }
+
+    override fun onEmojiButton() {
+        clipboardPanelOpen = false
+        emojiPanelOpen = !emojiPanelOpen
+        refreshUi()
+    }
+
+    override fun onNumberRowButton() {
+        numberRowToggled = !numberRowToggled
+        refreshUi()
+    }
+
+    override fun onHideButton() {
+        requestHideSelf(0)
+    }
+
+    override fun onSettingsButton() {
+        openSettings()
+    }
+
+    override fun onEmojiChosen(emoji: String) {
+        applyEdit(automaton.inputText(emoji))
+    }
+
+    override fun onPaste(text: String) {
+        applyEdit(automaton.inputText(text))
+        clipboardPanelOpen = false
+        refreshUi()
+    }
+
+    override fun onPin(text: String) {
+        clipboardRepo.pin(text)
+        refreshUi()
+    }
+
+    override fun onUnpin(text: String) {
+        clipboardRepo.unpin(text)
+        refreshUi()
+    }
+
+    override fun onDeleteHistory(index: Int) {
+        clipboardRepo.removeHistoryAt(index)
+        refreshUi()
+    }
+
+    override fun onClearHistory() {
+        clipboardRepo.clearHistory()
+        refreshUi()
+    }
+
+    override fun onOpenSettingsFromPanel() {
+        openSettings()
+    }
+
+    private fun openSettings() {
+        try {
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+        } catch (e: Exception) {
+            // 설정 화면을 열 수 없는 환경이면 무시한다.
+        }
+    }
+
+    // ---- InputConnection 편집 ----
+
+    private fun applyEdit(edit: Edit) {
+        val ic = currentInputConnection ?: return
+        lastOwnEditAt = SystemClock.uptimeMillis()
+        if (edit.deleteBeforeCursor > 0) {
+            val ok = ic.deleteSurroundingText(edit.deleteBeforeCursor, 0)
+            if (!ok) {
+                repeat(edit.deleteBeforeCursor) {
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+                }
+            }
+            return
+        }
+        if (edit.commit.isNotEmpty()) {
+            ic.commitText(edit.commit, 1)
+        }
+        if (edit.composing.isNotEmpty()) {
+            ic.setComposingText(edit.composing, 1)
+        } else if (edit.commit.isEmpty() && composingShown.isNotEmpty()) {
+            ic.deleteSurroundingText(composingShown.length, 0)
+        }
+        composingShown = edit.composing
+    }
+
+    private fun deleteWord() {
+        if (automaton.hasComposing) applyEdit(automaton.commitComposing())
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(200, 0)?.toString() ?: ""
+        val count = WordDelete.countToDelete(before)
+        if (count > 0) {
+            val ok = ic.deleteSurroundingText(count, 0)
+            if (!ok) {
+                repeat(count) {
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+                }
+            }
+        } else {
+            applyEdit(automaton.backspace())
+        }
+    }
+
+    // ---- 클립보드 ----
+
+    private fun captureClipboard() {
+        if (!settings.clipboardAutoCapture) return
+        val cm = clipboardManager ?: return
+        try {
+            val clip = cm.primaryClip ?: return
+            if (clip.itemCount <= 0) return
+            val item = clip.getItemAt(0) ?: return
+            val text = item.coerceToText(this)?.toString() ?: return
+            if (text.isBlank()) return
+            val changed = clipboardRepo.addHistory(text, System.currentTimeMillis())
+            if (changed && clipboardPanelOpen) refreshUi()
+        } catch (e: SecurityException) {
+            // 백그라운드 등 클립보드 접근이 막힌 상태에서는 다음 복사 때 다시 시도한다.
+        } catch (e: Exception) {
+            // 잘못된 클립 항목은 무시한다.
+        }
+    }
+
+    // ---- 햅틱 ----
+
+    private fun obtainVibrator(): Vibrator? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Vibrator::class.java)
+        }
+
+    private fun performKeyHaptic() {
+        if (!settings.hapticEnabled) return
+        val v = vibrator ?: return
+        try {
+            val strength = settings.hapticStrength
+            val effect = VibrationEffect.createOneShot(
+                strength.durationMs,
+                strength.amplitude.coerceIn(1, 255),
+            )
+            v.vibrate(effect)
+        } catch (e: Exception) {
+            // 진동을 못 쓰는 기기면 조용히 넘어간다.
+        }
+    }
+}

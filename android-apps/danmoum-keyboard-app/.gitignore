@@ -1,0 +1,18 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+tmp/
+hs_err_pid*.log
+# 서명 정보(개인 키) — 저장소에 올리지 않는다.
+keystore.properties
+keystore/
+*.jks
+*.keystore
+*.apk
+*.aab
+__pycache__/
+.idea/
+*.iml
+.DS_Store

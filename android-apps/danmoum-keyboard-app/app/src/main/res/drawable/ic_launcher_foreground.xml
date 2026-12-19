@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 키보드 본체 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,34 H78 A8,8 0 0 1 86,42 V70 A8,8 0 0 1 78,78 H30 A8,8 0 0 1 22,70 V42 A8,8 0 0 1 30,34 Z" />
+
+    <!-- 키 구멍(배경색으로 뚫기) -->
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M29,42 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M41,42 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M53,42 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M65,42 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M29,53 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M41,53 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M53,53 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M65,53 h8 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-8 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+
+    <!-- 스페이스바 + 엔터 -->
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M29,64 h22 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-22 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M57,64 h6 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-6 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M67,64 h10 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-10 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" />
+
+    <!-- 클립보드 배지 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:strokeColor="#FF4F6BFF"
+        android:strokeWidth="2.4"
+        android:pathData="M68,22 H84 A4,4 0 0 1 88,26 V40 A4,4 0 0 1 84,44 H68 A4,4 0 0 1 64,40 V26 A4,4 0 0 1 68,22 Z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M71,29 h10 a1.5,1.5 0 0 1 1.5,1.5 v1 a1.5,1.5 0 0 1 -1.5,1.5 h-10 a1.5,1.5 0 0 1 -1.5,-1.5 v-1 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+    <path
+        android:fillColor="#FF4F6BFF"
+        android:pathData="M71,35 h7 a1.5,1.5 0 0 1 1.5,1.5 v1 a1.5,1.5 0 0 1 -1.5,1.5 h-7 a1.5,1.5 0 0 1 -1.5,-1.5 v-1 a1.5,1.5 0 0 1 1.5,-1.5 z" />
+</vector>

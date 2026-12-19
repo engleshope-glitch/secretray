@@ -1,0 +1,97 @@
+package com.customkeyboard.danmoum.core
+
+/** 쌍자음·겹모음 입력 방식 */
+enum class DoubleConsonantMode(val key: String, val label: String) {
+    SHIFT("SHIFT", "시프트 키"),
+    LONG_PRESS("LONG_PRESS", "길게 누르기"),
+    DOUBLE_TAP("DOUBLE_TAP", "두 번 탭");
+
+    companion object {
+        fun fromKey(key: String?, fallback: DoubleConsonantMode = LONG_PRESS): DoubleConsonantMode =
+            entries.firstOrNull { it.key == key } ?: fallback
+    }
+}
+
+/** 백스페이스를 길게 누를 때 */
+enum class BackspaceLongPress(val key: String, val label: String) {
+    REPEAT("REPEAT", "연속 삭제"),
+    WORD("WORD", "단어 삭제");
+
+    companion object {
+        fun fromKey(key: String?, fallback: BackspaceLongPress = REPEAT): BackspaceLongPress =
+            entries.firstOrNull { it.key == key } ?: fallback
+    }
+}
+
+/** 키 진동 세기 */
+enum class HapticStrength(val level: Int, val label: String, val durationMs: Long, val amplitude: Int) {
+    LOW(1, "약", 8L, 50),
+    MEDIUM(2, "중", 12L, 120),
+    HIGH(3, "강", 18L, 230);
+
+    companion object {
+        fun fromLevel(level: Int, fallback: HapticStrength = MEDIUM): HapticStrength =
+            entries.firstOrNull { it.level == level } ?: fallback
+    }
+}
+
+/** 키보드 테마 프리셋 */
+enum class ThemePreset(val key: String, val label: String) {
+    LIGHT("LIGHT", "라이트"),
+    DARK("DARK", "다크"),
+    SOFT_INDIGO("SOFT_INDIGO", "소프트 인디고"),
+    DEEP_GREEN("DEEP_GREEN", "딥 그린"),
+    WARM_SAND("WARM_SAND", "웜 샌드"),
+    MIDNIGHT("MIDNIGHT", "미드나잇");
+
+    companion object {
+        fun fromKey(key: String?, fallback: ThemePreset = LIGHT): ThemePreset =
+            entries.firstOrNull { it.key == key } ?: fallback
+    }
+}
+
+/** 키보드 설정 값(불변 데이터). 모든 범위는 [normalized]로 보정한다. */
+data class KeyboardSettings(
+    val keyboardHeightPercent: Int = 100,
+    val keyGapDp: Int = 3,
+    val cornerRadiusDp: Int = 12,
+    val fontSizeSp: Int = 21,
+    val screenMarginDp: Int = 4,
+    val numberRow: Boolean = false,
+    val theme: ThemePreset = ThemePreset.LIGHT,
+    val hapticEnabled: Boolean = true,
+    val hapticStrength: HapticStrength = HapticStrength.MEDIUM,
+    val keyPopup: Boolean = true,
+    val touchCorrection: Boolean = true,
+    val spaceCursorSwipe: Boolean = true,
+    val doubleConsonantMode: DoubleConsonantMode = DoubleConsonantMode.LONG_PRESS,
+    val doubleTapWindowMs: Int = 280,
+    val backspaceLongPress: BackspaceLongPress = BackspaceLongPress.REPEAT,
+    val clipboardAutoCapture: Boolean = true,
+) {
+    fun normalized(): KeyboardSettings = copy(
+        keyboardHeightPercent = keyboardHeightPercent.coerceIn(MIN_HEIGHT_PERCENT, MAX_HEIGHT_PERCENT),
+        keyGapDp = keyGapDp.coerceIn(MIN_KEY_GAP_DP, MAX_KEY_GAP_DP),
+        cornerRadiusDp = cornerRadiusDp.coerceIn(MIN_CORNER_RADIUS_DP, MAX_CORNER_RADIUS_DP),
+        fontSizeSp = fontSizeSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP),
+        screenMarginDp = screenMarginDp.coerceIn(MIN_SCREEN_MARGIN_DP, MAX_SCREEN_MARGIN_DP),
+        doubleTapWindowMs = doubleTapWindowMs.coerceIn(MIN_DOUBLE_TAP_MS, MAX_DOUBLE_TAP_MS),
+    )
+
+    companion object {
+        const val MIN_HEIGHT_PERCENT = 70
+        const val MAX_HEIGHT_PERCENT = 150
+        const val MIN_KEY_GAP_DP = 0
+        const val MAX_KEY_GAP_DP = 10
+        const val MIN_CORNER_RADIUS_DP = 2
+        const val MAX_CORNER_RADIUS_DP = 24
+        const val MIN_FONT_SIZE_SP = 12
+        const val MAX_FONT_SIZE_SP = 30
+        const val MIN_SCREEN_MARGIN_DP = 0
+        const val MAX_SCREEN_MARGIN_DP = 16
+        const val MIN_DOUBLE_TAP_MS = 150
+        const val MAX_DOUBLE_TAP_MS = 500
+
+        val DEFAULT = KeyboardSettings()
+    }
+}
