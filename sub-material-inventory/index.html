@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>부자재 재고 · v1.0.2</title>
+<title>부자재 재고 · v1.0.3</title>
 <meta name="theme-color" content="#d97706">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -201,7 +201,8 @@
 })();
 </script>
 <style>
-/* 부자재 재고관리 v1.0.2 — 앰버(#D97706) 포인트 · 16px 좌우 기준선 · 4/8/12/16/20px 스케일 */
+/* v1.0.3 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
+   부자재 재고관리 v1.0.2 — 앰버(#D97706) 포인트 · 16px 좌우 기준선 · 4/8/12/16/20px 스케일 */
 :root{
   --bg:#f4f1ec; --bg2:#ece7df; --card:#ffffff; --card2:#faf8f5;
   --text:#1a1c20; --text2:#4b5158; --muted:#8b9098; --line:#e7e1d8; --line2:#f0ece5;
@@ -604,7 +605,7 @@ body.modal-open{overflow:hidden}
       <div class="logo" aria-hidden="true">🔩</div>
       <div>
         <h1>부자재 재고</h1>
-        <p class="sub">부자재 입출고·재고 현황 · <span id="verLabel">v1.0.2</span></p>
+        <p class="sub">부자재 입출고·재고 현황 · <span id="verLabel">v1.0.3</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -668,14 +669,14 @@ body.modal-open{overflow:hidden}
 <input type="file" id="jsonInput" accept=".json,application/json" hidden>
 <script>
 /* ============================================================
-   부자재 재고관리 v1.0.2
+   부자재 재고관리 v1.0.3
    파트 1 — 상수 · 공통 함수 · 데이터 모델 · 재고 현황 화면
    ============================================================ */
 (function () {
   'use strict';
 
   var APP_ID = 'sub-material-inventory';
-  var APP_VERSION = '1.0.2';
+  var APP_VERSION = '1.0.3';
   var SCHEMA_VERSION = 1;
   var LS_KEY = 'sub-material-inventory.db.v1';
   var LS_UI = 'sub-material-inventory.ui.v1';
@@ -1237,7 +1238,7 @@ body.modal-open{overflow:hidden}
 })();
 
 /* ============================================================
-   부자재 재고관리 v1.0.2
+   부자재 재고관리 v1.0.3
    파트 2 — 모달 · 품목 등록/상세 · 입출고 · 기록 화면 · 메뉴 · CSV/백업
    ============================================================ */
 (function () {
@@ -2228,7 +2229,7 @@ body.modal-open{overflow:hidden}
 })();
 
 /* ============================================================
-   부자재 재고관리 v1.0.2
+   부자재 재고관리 v1.0.3
    파트 3 — Supabase 동기화 · 테마 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -3016,6 +3017,73 @@ body.modal-open{overflow:hidden}
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+</script>
+<script>
+/* v1.0.3 · 뒤로가기 2번 종료 가드
+   - 열린 모달(#overlay)이 있으면 뒤로가기로 모달만 닫고 가드를 다시 세운다.
+   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
+   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+(function () {
+  'use strict';
+  var GUARD = { __backExitGuard: 1 };
+  var EXIT_MSG = '한 번 더 뒤로가기를 누르면 종료됩니다';
+  var ARMED_MS = 2000;
+  var armed = false, armTimer = null;
+
+  function hasGuard() { try { return !!(history.state && history.state.__backExitGuard); } catch (e) { return false; } }
+  function pushGuard() {
+    if (armed || hasGuard()) return;
+    try { history.pushState(GUARD, ''); } catch (e) { /* 무시 */ }
+  }
+  function overlayOpen() {
+    var ov = document.getElementById('overlay');
+    return !!(ov && !ov.hidden);
+  }
+  function closeOverlay() {
+    if (!overlayOpen()) return false;
+    try {
+      if (window.__SUB && typeof window.__SUB.closeModal === 'function') { window.__SUB.closeModal(); return true; }
+    } catch (e) { /* 무시 */ }
+    var ov = document.getElementById('overlay');
+    if (ov) ov.hidden = true;
+    var m = document.getElementById('modal');
+    if (m) m.innerHTML = '';
+    document.body.classList.remove('modal-open');
+    return true;
+  }
+  function showToast(msg) {
+    try {
+      if (window.__SUB && typeof window.__SUB.toast === 'function') { window.__SUB.toast(msg); return; }
+    } catch (e) { /* 무시 */ }
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    if (t.classList) t.classList.add('show');
+  }
+  function armExit() {
+    if (armed) return;
+    armed = true;
+    showToast(EXIT_MSG);
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+  }
+  window.addEventListener('popstate', function () {
+    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
+    if (closeOverlay()) {              /* 열린 모달이 있으면 모달만 닫고 가드 복구 */
+      pushGuard();
+      return;
+    }
+    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+  });
+  function onGesture() { pushGuard(); }
+  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
+  window.addEventListener('click', onGesture, { capture: true });
+  window.addEventListener('keydown', onGesture, { capture: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
+  else pushGuard();
 })();
 </script>
 </body>

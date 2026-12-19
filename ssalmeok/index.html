@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.13</title>
+<title>쌀먹 대시보드 v1.3.14</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.13 — 1차 정렬 다듬기: 좌우 기준선 12/16px 통일 · 카드 패딩 16px · 간격 스케일(4·8·12·16·20·24·32)
+/* v1.3.14 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·팝오버는 뒤로가기로 먼저 닫기(기존 오버레이 히스토리와 통합)
+   v1.3.13 — 1차 정렬 다듬기: 좌우 기준선 12/16px 통일 · 카드 패딩 16px · 간격 스케일(4·8·12·16·20·24·32)
    · 차트 라벨 잘림 수정(첫 라벨 왼쪽·마지막 라벨 오른쪽 정렬) · 터치 타깃 40px */
 *,*::before,*::after{box-sizing:border-box}
 :root{
@@ -833,7 +834,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.13</span>
+      <span class="ver">v1.3.14</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1098,7 +1099,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.13';
+  const APP_VERSION = '1.3.14';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -2207,9 +2208,39 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   let overlayHistActive = false;
   let overlayHistSelfBack = false;
 
+  /* v1.3.14 · 뒤로가기 2번 종료 가드 — 첫 뒤로가기는 안내 토스트(2초), 그 안에 한 번 더 누르면 종료.
+     오버레이(모달·팝오버)가 열려 있으면 뒤로가기로 그것만 닫고, 메인 화면에서는 가드를 세워 둔다. */
+  const BACK_EXIT_GUARD = { __backExitGuard: 1 };
+  let backExitArmed = false;
+  let backExitTimer = null;
+
+  function hasBackExitGuard(){
+    try{ return !!(history.state && history.state.__backExitGuard); }catch(e){ return false; }
+  }
+  function pushBackExitGuard(){
+    if(backExitArmed || hasBackExitGuard()) return;
+    try{ history.pushState(BACK_EXIT_GUARD, ''); }catch(e){}
+  }
+  function armBackExit(){
+    if(backExitArmed) return;
+    backExitArmed = true;
+    toast('한 번 더 뒤로가기를 누르면 종료됩니다');
+    clearTimeout(backExitTimer);
+    backExitTimer = setTimeout(() => {
+      backExitArmed = false;
+      backExitTimer = null;
+      pushBackExitGuard();
+    }, 2000);
+  }
+  window.addEventListener('touchstart', () => { pushBackExitGuard(); }, { capture: true, passive: true });
+  window.addEventListener('mousedown', () => { pushBackExitGuard(); }, { capture: true, passive: true });
+  window.addEventListener('keydown', () => { pushBackExitGuard(); }, { capture: true });
+
   function overlayHistoryPush(name){
     if(overlayHistActive) return;
     try{
+      /* 가드 엔트리가 없으면 먼저 세워 두고 그 위에 오버레이 엔트리를 쌓는다. */
+      if(!hasBackExitGuard() && !backExitArmed) history.pushState(BACK_EXIT_GUARD, '');
       history.pushState({ ssalmeokOverlay: name || 'overlay' }, '');
       overlayHistActive = true;
     }catch(e){}
@@ -2235,7 +2266,13 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     // 뒤로 갔다가 다시 앞으로(forward) 온 빈 오버레이 엔트리는 표시만 지운다.
     if(e.state && e.state.ssalmeokOverlay){
       try{ history.replaceState(null, ''); }catch(err){}
+      return;
     }
+    // 오버레이를 닫고 가드 엔트리로 돌아온 경우는 그대로 둔다.
+    if(e.state && e.state.__backExitGuard) return;
+    // 메인 화면에서 뒤로가기 — 첫 번째는 안내만(가드를 세우지 않아 2초 안 두 번째에 종료), 2초 뒤 가드 복구
+    if(backExitArmed) return;
+    armBackExit();
   });
 
   function openModal(opts){
@@ -4048,6 +4085,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   function init(){
     // 새로고침으로 남은 빈 오버레이 히스토리 표시를 정리한다.
     try{ if(history.state && history.state.ssalmeokOverlay) history.replaceState(null, ''); }catch(e){}
+    pushBackExitGuard();
     loadLocal();
     layout = readLayout();
     applyTheme();

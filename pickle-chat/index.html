@@ -29,11 +29,13 @@
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <style>
-/* v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
+/* v1.3.11 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·사진 확대·검색창은 뒤로가기로 먼저 닫는다
+   v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.10
+   🥒 피클 단톡방 v1.3.11
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.3.11 — 뒤로가기 2번 종료 가드(열린 모달·확대·검색은 먼저 닫기, 첫 뒤로가기 안내 토스트, 2초 안 두 번째에 종료)
    v1.3.10 — 인라인 마크다운 렌더 · 다크 모드(자동/라이트/다크 · localStorage) · 색 토큰화
    v1.3.9  — 1차 정렬 다듬기(좌우 12px 기준선 · 터치 40px · 시간 11px · muted 대비 보정)
             · 안읽음(lastReadId) localStorage 유지 · 탭 제목 배지 · 웹 Notification
@@ -1095,7 +1097,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.10';
+  var VERSION = '1.3.11';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -3241,6 +3243,52 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   }
 
   /* =====================================================================
+     14.5 뒤로가기 2번 종료 가드 (v1.3.11)
+     - 열린 모달·사진 확대·검색창·멘션 목록이 있으면 뒤로가기로 그것만 닫고 가드를 다시 세운다.
+     - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 종료한다.
+     - Android 앱(WebView)은 자체 뒤로가기 처리(BACK_JS → canGoBack → goBack)를 그대로 쓰므로
+       가드 엔트리가 첫 뒤로가기에서 빠지고, 두 번째에 웹뷰가 종료된다.
+     - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+  var backExitGuard = { __backExitGuard: 1 };
+  var backExitArmed = false, backExitTimer = null;
+  function hasBackExitGuard() { try { return !!(history.state && history.state.__backExitGuard); } catch (e) { return false; } }
+  function pushBackExitGuard() {
+    if (backExitArmed || hasBackExitGuard()) return;
+    try { history.pushState(backExitGuard, ''); } catch (e) { /* 무시 */ }
+  }
+  function backExitOverlayOpen() {
+    return !$('zoom').hidden || openStack.length > 0 || !$('searchbar').hidden || ($('mentions') && !$('mentions').hidden);
+  }
+  function closeBackExitOverlay() {
+    if (!$('zoom').hidden) { closeZoom(); return true; }
+    if (openStack.length) { closeModal(); return true; }
+    if (!$('searchbar').hidden) { closeSearch(); return true; }
+    if ($('mentions') && !$('mentions').hidden) { closeMentions(); return true; }
+    return false;
+  }
+  function armBackExit() {
+    if (backExitArmed) return;
+    backExitArmed = true;
+    toast('한 번 더 뒤로가기를 누르면 종료됩니다');
+    if (backExitTimer) clearTimeout(backExitTimer);
+    backExitTimer = setTimeout(function () { backExitArmed = false; backExitTimer = null; pushBackExitGuard(); }, 2000);
+  }
+  window.addEventListener('popstate', function () {
+    if (backExitArmed) return;                 /* 2초 안의 두 번째 뒤로가기 → 기본 뒤로가기로 종료 */
+    if (backExitOverlayOpen()) {
+      closeBackExitOverlay();
+      pushBackExitGuard();
+      return;
+    }
+    armBackExit();                             /* 메인 화면 첫 뒤로가기 → 안내만 */
+  });
+  function onBackExitGesture() { pushBackExitGuard(); }
+  window.addEventListener('touchstart', onBackExitGesture, { capture: true, passive: true });
+  window.addEventListener('mousedown', onBackExitGesture, { capture: true, passive: true });
+  window.addEventListener('click', onBackExitGesture, { capture: true });
+  window.addEventListener('keydown', onBackExitGesture, { capture: true });
+
+  /* =====================================================================
      15. 시작
      ===================================================================== */
   function registerSw() {
@@ -3265,6 +3313,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     registerSw();
     connect();
     setInterval(updateJump, 1200);
+    pushBackExitGuard();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

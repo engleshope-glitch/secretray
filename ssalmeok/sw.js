@@ -1,10 +1,10 @@
-/* 쌀먹 대시보드 v1.3.13 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+/* 쌀먹 대시보드 v1.3.14 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
    · 새 버전을 올리면 새로고침 한 번으로 바로 반영된다(캐시가 옛 화면을 붙잡지 않는다).
    · install → 앱 껍데기를 미리 받아 두고 skipWaiting, activate → 옛 캐시 삭제 + clients.claim.
    · fetch 핸들러가 있어야 Chrome·삼성 인터넷의 '홈 화면에 추가'(PWA 설치) 요건을 통과한다.
    · 모든 GET: 네트워크 우선 → 성공하면 캐시 갱신, 실패(오프라인)하면 캐시로 대신 응답.
      data.json·side-income.json 은 늘 최신을 먼저 보되 오프라인이면 캐시를 쓴다(같은 규칙). */
-const CACHE = 'ssalmeok-dashboard-v1.3.13';
+const CACHE = 'ssalmeok-dashboard-v1.3.14';
 const ASSETS = [
   './',
   './index.html',

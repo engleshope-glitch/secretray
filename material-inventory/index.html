@@ -257,7 +257,8 @@
 <meta name="description" content="코일·판재 자재의 입·출고와 출고 전표·재고를 한 앱에서 기록하는 자재관리 웹앱">
 <title>자재관리</title>
 <style>
-/* v2.0.12 — 백업 권유 배너를 한 달(30일)에 한 번만 띄운다: 마지막 백업 후 30일 경과 + 데이터 변경 시에만 표시, 미루기 30일 뒤.
+/* v2.0.13 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
+   v2.0.12 — 백업 권유 배너를 한 달(30일)에 한 번만 띄운다: 마지막 백업 후 30일 경과 + 데이터 변경 시에만 표시, 미루기 30일 뒤.
    v2.0.11 — 홈 화면에 추가 진입점(상단 배너 · 헤더 📲 · 설치 안내 시트) + 긴 품목명 잘림 수정(줄바꿈 허용).
    v2.0.10 — 앱 헤더 로고를 앱 아이콘(v2.0.9)과 같은 쌓인 자재 박스 3개 모티프로 동기화. */
 
@@ -1618,7 +1619,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.12</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.13</div>
       </div>
     </div>
     <div class="top-r">
@@ -2038,7 +2039,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.12 — 자재 재고 + 완성자재 출고현황 통합판
+   자재관리 v2.0.13 — 자재 재고 + 완성자재 출고현황 통합판
    - 단일 앱 · 단일 저장소(단일 DB) : 입력 · 출고전표 · 출고현황(전체 전표 · 자사재고 사용) · 입고현황 · 집계판 · 사급재고
    - 1차(재질 비중) / 2차(제품 묶음) 기준 관리, 무게·면적·길이 3방향 자동 환산 + 지관 차감
    - 출고전표(발주일·업체·출고일·다품목) → 같은 DB의 출고현황(자사재고 사용) · 사급재고 · 집계판에 즉시 반영
@@ -2054,10 +2055,11 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
      - v2.0.10 — 앱 헤더 로고를 앱 아이콘과 같은 블루 배경 + 쌓인 자재 박스 3개 모티프로 동기화
      - v2.0.11 — 홈 화면에 추가 진입점(상단 설치 배너 · 헤더 📲 버튼 · 설치 안내 시트, 인앱은 Chrome으로 열기) + 긴 품목명 잘림 수정(줄바꿈 허용)
      - v2.0.12 — 백업 권유 배너를 한 달(30일)에 한 번만: 마지막 백업 30일 경과 + 데이터 변경 시에만 표시 · 미루기 30일 뒤
+     - v2.0.13 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트는 뒤로가기로 닫기
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.12';
+const APP_VERSION = '2.0.13';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -7375,7 +7377,7 @@ else boot();
 'use strict';
 
 /* ========================================================================
-   자재관리 v2.0.12 — 출고(전표) 모듈
+   자재관리 v2.0.13 — 출고(전표) 모듈
    - 자재관리와 같은 화면 · 같은 DB(window.__MAT.db)에서 동작한다.
      · 출고전표 저장 → DB.outbounds(자사 출고) · DB.consignmentEntries(사급 사용)에 즉시 반영
      · 출고전용(재고 미연동) 품목은 재고 · 집계에 들어가지 않는다
@@ -7385,7 +7387,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.12';
+const APP_VERSION = '2.0.13';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
@@ -10811,6 +10813,71 @@ else boot();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { Cloud.boot(); });
   else Cloud.boot();
+})();
+</script>
+<script>
+/* v2.0.13 · 뒤로가기 2번 종료 가드
+   - 열려 있는 시트(.sheetwrap)가 있으면 뒤로가기로 그 시트만 닫고 가드를 다시 세운다.
+   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
+   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+(function () {
+  'use strict';
+  var GUARD = { __backExitGuard: 1 };
+  var EXIT_MSG = '한 번 더 뒤로가기를 누르면 종료됩니다';
+  var ARMED_MS = 2000;
+  var armed = false, armTimer = null;
+
+  function hasGuard() { try { return !!(history.state && history.state.__backExitGuard); } catch (e) { return false; } }
+  function pushGuard() {
+    if (armed || hasGuard()) return;
+    try { history.pushState(GUARD, ''); } catch (e) { /* 무시 */ }
+  }
+  function topSheet() {
+    var list = document.querySelectorAll('.sheetwrap');
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (!list[i].classList.contains('head')) return list[i];
+    }
+    return null;
+  }
+  function closeTopSheet() {
+    var wrap = topSheet();
+    if (!wrap) return false;
+    var btn = wrap.querySelector('.sheet-x') || wrap.querySelector('[data-close]');
+    if (!btn) return false;
+    btn.click();
+    return true;
+  }
+  function showToast(msg) {
+    try {
+      if (window.__MAT && typeof window.__MAT.toast === 'function') { window.__MAT.toast(msg); return; }
+    } catch (e) { /* 무시 */ }
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg; t.classList.add('on');
+    setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+  function armExit() {
+    if (armed) return;
+    armed = true;
+    showToast(EXIT_MSG);
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+  }
+  window.addEventListener('popstate', function () {
+    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
+    if (closeTopSheet()) {             /* 열린 시트가 있으면 시트만 닫고 가드 복구 */
+      pushGuard();
+      return;
+    }
+    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+  });
+  function onGesture() { pushGuard(); }
+  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
+  window.addEventListener('click', onGesture, { capture: true });
+  window.addEventListener('keydown', onGesture, { capture: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
+  else pushGuard();
 })();
 </script>
 </body>

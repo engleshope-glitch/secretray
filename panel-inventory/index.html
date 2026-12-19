@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.9</title>
+<title>원판 재고 · v1.0.10</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -206,7 +206,8 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpolygon points='13.5,25.5 52.25,25.5 52.25,28 13.5,28' fill='%23fff' opacity='0.392'/%3E%3Cpolygon points='18.5,13 57.25,13 52.25,25.5 13.5,25.5' fill='%23fff' opacity='0.784'/%3E%3Cpolygon points='10.125,37 48.875,37 48.875,39.5 10.125,39.5' fill='%23fff' opacity='0.447'/%3E%3Cpolygon points='15.125,24.5 53.875,24.5 48.875,37 10.125,37' fill='%23fff' opacity='0.894'/%3E%3Cpolygon points='6.75,48.5 45.5,48.5 45.5,51 6.75,51' fill='%23fff' opacity='0.5'/%3E%3Cpolygon points='11.75,36 50.5,36 45.5,48.5 6.75,48.5' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-/* v1.0.9 — 백업 권유 배너를 한 달(30일)에 한 번만: 마지막 백업 30일 경과 + 데이터 변경 시에만 표시 · 미루기 30일 뒤.
+/* v1.0.10 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
+   v1.0.9 — 백업 권유 배너를 한 달(30일)에 한 번만: 마지막 백업 30일 경과 + 데이터 변경 시에만 표시 · 미루기 30일 뒤.
    v1.0.8 — 원판재고 아이콘 2차 수정: 틸(#0F766E) 배경 + 넓고 얇은 알루미늄 복합판넬 판재 3장(어긋나 겹쳐 쌓임).
    UI·기능 변경 없음(1차 정렬 다듬기 스타일 유지) */
 :root{
@@ -596,7 +597,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.9</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.10</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -660,13 +661,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.9  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.10  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.9';
+  var VERSION = '1.0.10';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -1430,7 +1431,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.9
+   원판 재고 관리 v1.0.10
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -2096,7 +2097,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.9
+   원판 재고 관리 v1.0.10
    파트 3 — Supabase 동기화 · 엑셀/CSV · JSON 백업·복원 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -3392,6 +3393,73 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   P.openImportPicker = openImportPicker;
 })();
 
+</script>
+<script>
+/* v1.0.10 · 뒤로가기 2번 종료 가드
+   - 열린 모달(#overlay)이 있으면 뒤로가기로 모달만 닫고 가드를 다시 세운다.
+   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
+   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+(function () {
+  'use strict';
+  var GUARD = { __backExitGuard: 1 };
+  var EXIT_MSG = '한 번 더 뒤로가기를 누르면 종료됩니다';
+  var ARMED_MS = 2000;
+  var armed = false, armTimer = null;
+
+  function hasGuard() { try { return !!(history.state && history.state.__backExitGuard); } catch (e) { return false; } }
+  function pushGuard() {
+    if (armed || hasGuard()) return;
+    try { history.pushState(GUARD, ''); } catch (e) { /* 무시 */ }
+  }
+  function overlayOpen() {
+    var ov = document.getElementById('overlay');
+    return !!(ov && !ov.hidden);
+  }
+  function closeOverlay() {
+    if (!overlayOpen()) return false;
+    try {
+      if (window.__PANEL && typeof window.__PANEL.closeModal === 'function') { window.__PANEL.closeModal(); return true; }
+    } catch (e) { /* 무시 */ }
+    var ov = document.getElementById('overlay');
+    if (ov) ov.hidden = true;
+    var m = document.getElementById('modal');
+    if (m) m.innerHTML = '';
+    document.body.style.overflow = '';
+    return true;
+  }
+  function showToast(msg) {
+    try {
+      if (window.__PANEL && typeof window.__PANEL.toast === 'function') { window.__PANEL.toast(msg); return; }
+    } catch (e) { /* 무시 */ }
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    if (t.classList) t.classList.add('show');
+  }
+  function armExit() {
+    if (armed) return;
+    armed = true;
+    showToast(EXIT_MSG);
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+  }
+  window.addEventListener('popstate', function () {
+    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
+    if (closeOverlay()) {              /* 열린 모달이 있으면 모달만 닫고 가드 복구 */
+      pushGuard();
+      return;
+    }
+    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+  });
+  function onGesture() { pushGuard(); }
+  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
+  window.addEventListener('click', onGesture, { capture: true });
+  window.addEventListener('keydown', onGesture, { capture: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
+  else pushGuard();
+})();
 </script>
 </body>
 </html>
