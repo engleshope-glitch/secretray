@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-19 15:05",
+  "updatedAt": "2026-12-19 15:50",
   "totalEarned": 2417,
   "channels": {
     "naverPay": {
@@ -152,7 +152,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 · 릴스 2호 게시",
+      "status": "꿀잠노트 · 릴스 3호 게시",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -166,11 +166,11 @@
         ],
         [
           "게시 릴스",
-          "2개"
+          "3개"
         ],
         [
           "최근 게시",
-          "2026-12-18 노을 바다 파도소리"
+          "2026-12-19 눈 내리는 소나무 숲"
         ],
         [
           "담당",
@@ -180,8 +180,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 2,
-      "lastPost": "https://www.instagram.com/reel/DhFHpC0T8q0/"
+      "videos": 3,
+      "lastPost": "https://www.instagram.com/reel/DhHsoGdTCTe/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -189,7 +189,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 소개 변경 · 숏폼 2호 게시 (핸들 변경 2027-01-16 후)",
+      "status": "꿀잠노트 소개 변경 · 숏폼 3호 게시 (핸들 변경 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -207,11 +207,11 @@
         ],
         [
           "게시 영상",
-          "2개"
+          "3개"
         ],
         [
           "최근 게시",
-          "2026-12-18 노을 바다 파도소리"
+          "2026-12-19 눈 내리는 소나무 숲"
         ],
         [
           "담당",
@@ -221,8 +221,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 2,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7720531797943045382"
+      "videos": 3,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7720901754975456518"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -708,6 +708,22 @@
       "title": "힐링 감성 배경 04호 핀 게시 (새벽 눈 내리는 카페 거리)",
       "amount": 0,
       "note": "https://www.pinterest.com/pin/245305510952420755/ · 보드 '힐링 로파이 감성 배경' 핀 4개 확인 · 1000×1500 (2:3) JPG · AI 수정 표시 체크(핀 페이지 'AI 수정' 배지 확인) · 링크 유튜브 misic lofi 채널"
+    },
+    {
+      "date": "2026-12-19",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 3호 게시 — 눈 내리는 소나무 숲",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시. 소재 calm-moment-ep04.mp4(15초 1080×1920, 고요하게 눈 내리는 소나무 숲), AI 콘텐츠 라벨 ON, 공개 범위 전체, 캡션 '고요하게 눈 내리는 소나무 숲, 잠깐 쉬어가세요 ❄️ / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #수면음악 #힐링 #눈내리는풍경 #asmr(5개 — 6개 이상은 마지막 #이 사라지는 증상이 있어 5개로 게시). 게시물: https://www.instagram.com/reel/DhHsoGdTCTe/ (단축 https://www.instagram.com/share/ELAIQrzkP)"
+    },
+    {
+      "date": "2026-12-19",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 3호 게시 — 눈 내리는 소나무 숲",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #수면음악 #힐링 #눈내리는풍경 #asmr. 표시 이름·핸들 변경은 아직 제한 기간(표시 이름 2026-12-24 후, 핸들 2027-01-16 후). 게시물: https://www.tiktok.com/@danjam_lab/video/7720901754975456518"
     }
   ]
 }
