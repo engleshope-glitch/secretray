@@ -1,17 +1,17 @@
-# 💑 우리 둘 · Android 앱 (v1.1.24)
+# 💑 우리 둘 · Android 앱 (v1.1.25)
 
-커플 다이어리 웹앱 **우리 둘 v1.1.21** 를 안드로이드 앱으로 감싸고, 홈 화면 위젯 **세 가지**(월간 달력 · D-day · **1×1 D-day**)와 **상대방 업데이트 실시간 푸시(FCM)** 를 더했습니다.
+커플 다이어리 웹앱 **우리 둘 v1.1.22** 를 안드로이드 앱으로 감싸고, 홈 화면 위젯 **세 가지**(월간 달력 · D-day · **1×1 D-day**)와 **상대방 업데이트 실시간 푸시(FCM)** 를 더했습니다.
 웹앱 파일을 **한 글자도 고치지 않고** `assets/www` 에 그대로 넣고, 앱에서만 필요한 동작을 다리(`bridge.js`)로 더합니다.
 
-- 배포 파일: **`app-release.apk`** (서명 완료 · v2) · 전달본 `couple-diary-v1.1.24-release.apk`
-- 패키지: `com.couplediary.ourtwo` · **versionCode 25 · versionName 1.1.24** · minSdk 26 · targetSdk 35
-- 서명: v1.0.0 ~ v1.1.23 와 **같은 키** (SHA-256 `41:A4:34:51:…:5C:F0:68`) → 기존 앱 위에 덮어 설치(데이터 유지)
-- 문서: [`docs/사용안내.md`](docs/사용안내.md) · [`docs/테스트-결과-v1.1.24.md`](docs/테스트-결과-v1.1.24.md) · [`docs/변경사항-v1.1.24.md`](docs/변경사항-v1.1.24.md) · [`docs/테스트-결과-v1.1.23.md`](docs/테스트-결과-v1.1.23.md) · [`docs/변경사항-v1.1.23.md`](docs/변경사항-v1.1.23.md) · [`docs/테스트-결과-v1.1.22.md`](docs/테스트-결과-v1.1.22.md) · [`docs/변경사항-v1.1.22.md`](docs/변경사항-v1.1.22.md) · [`docs/테스트-결과-v1.1.21.md`](docs/테스트-결과-v1.1.21.md) · [`docs/변경사항-v1.1.21.md`](docs/변경사항-v1.1.21.md) · [`docs/테스트-결과-v1.1.20.md`](docs/테스트-결과-v1.1.20.md) · [`docs/변경사항-v1.1.20.md`](docs/변경사항-v1.1.20.md) · [`docs/테스트-결과-v1.1.19.md`](docs/테스트-결과-v1.1.19.md) · [`docs/변경사항-v1.1.19.md`](docs/변경사항-v1.1.19.md) · [`docs/변경사항-v1.1.18.md`](docs/변경사항-v1.1.18.md) · [`docs/변경사항-v1.1.17.md`](docs/변경사항-v1.1.17.md) · [`docs/변경사항-v1.1.16.md`](docs/변경사항-v1.1.16.md) · [`docs/빌드-및-설치.md`](docs/빌드-및-설치.md) · [`docs/변경사항-v1.1.15.md`](docs/변경사항-v1.1.15.md) · [`docs/변경사항-v1.1.14.md`](docs/변경사항-v1.1.14.md) · [`docs/변경사항-v1.1.13.md`](docs/변경사항-v1.1.13.md) · [`docs/변경사항-v1.1.12.md`](docs/변경사항-v1.1.12.md) · [`docs/변경사항-v1.1.11.md`](docs/변경사항-v1.1.11.md) · [`docs/변경사항-v1.1.10.md`](docs/변경사항-v1.1.10.md) · [`docs/변경사항-v1.1.9.md`](docs/변경사항-v1.1.9.md) · [`docs/변경사항-v1.1.8.md`](docs/변경사항-v1.1.8.md) · [`docs/변경사항-v1.1.7.md`](docs/변경사항-v1.1.7.md) · [`docs/변경사항-v1.1.6.md`](docs/변경사항-v1.1.6.md) · [`docs/변경사항-v1.1.4.md`](docs/변경사항-v1.1.4.md) · [`docs/변경사항-v1.1.3.md`](docs/변경사항-v1.1.3.md)
+- 배포 파일: **`app-release.apk`** (서명 완료 · v2) · 전달본 `couple-diary-v1.1.25-release.apk`
+- 패키지: `com.couplediary.ourtwo` · **versionCode 26 · versionName 1.1.25** · minSdk 26 · targetSdk 35
+- 서명: v1.0.0 ~ v1.1.24 와 **같은 키** (SHA-256 `41:A4:34:51:…:5C:F0:68`) → 기존 앱 위에 덮어 설치(데이터 유지)
+- 문서: [`docs/사용안내.md`](docs/사용안내.md) · [`docs/테스트-결과-v1.1.25.md`](docs/테스트-결과-v1.1.25.md) · [`docs/변경사항-v1.1.25.md`](docs/변경사항-v1.1.25.md) · [`docs/테스트-결과-v1.1.24.md`](docs/테스트-결과-v1.1.24.md) · [`docs/변경사항-v1.1.24.md`](docs/변경사항-v1.1.24.md) · [`docs/테스트-결과-v1.1.23.md`](docs/테스트-결과-v1.1.23.md) · [`docs/변경사항-v1.1.23.md`](docs/변경사항-v1.1.23.md) · [`docs/테스트-결과-v1.1.22.md`](docs/테스트-결과-v1.1.22.md) · [`docs/변경사항-v1.1.22.md`](docs/변경사항-v1.1.22.md) · [`docs/테스트-결과-v1.1.21.md`](docs/테스트-결과-v1.1.21.md) · [`docs/변경사항-v1.1.21.md`](docs/변경사항-v1.1.21.md) · [`docs/테스트-결과-v1.1.20.md`](docs/테스트-결과-v1.1.20.md) · [`docs/변경사항-v1.1.20.md`](docs/변경사항-v1.1.20.md) · [`docs/테스트-결과-v1.1.19.md`](docs/테스트-결과-v1.1.19.md) · [`docs/변경사항-v1.1.19.md`](docs/변경사항-v1.1.19.md) · [`docs/변경사항-v1.1.18.md`](docs/변경사항-v1.1.18.md) · [`docs/변경사항-v1.1.17.md`](docs/변경사항-v1.1.17.md) · [`docs/변경사항-v1.1.16.md`](docs/변경사항-v1.1.16.md) · [`docs/빌드-및-설치.md`](docs/빌드-및-설치.md) · [`docs/변경사항-v1.1.15.md`](docs/변경사항-v1.1.15.md) · [`docs/변경사항-v1.1.14.md`](docs/변경사항-v1.1.14.md) · [`docs/변경사항-v1.1.13.md`](docs/변경사항-v1.1.13.md) · [`docs/변경사항-v1.1.12.md`](docs/변경사항-v1.1.12.md) · [`docs/변경사항-v1.1.11.md`](docs/변경사항-v1.1.11.md) · [`docs/변경사항-v1.1.10.md`](docs/변경사항-v1.1.10.md) · [`docs/변경사항-v1.1.9.md`](docs/변경사항-v1.1.9.md) · [`docs/변경사항-v1.1.8.md`](docs/변경사항-v1.1.8.md) · [`docs/변경사항-v1.1.7.md`](docs/변경사항-v1.1.7.md) · [`docs/변경사항-v1.1.6.md`](docs/변경사항-v1.1.6.md) · [`docs/변경사항-v1.1.4.md`](docs/변경사항-v1.1.4.md) · [`docs/변경사항-v1.1.3.md`](docs/변경사항-v1.1.3.md)
 
 ## 웹앱과 100% 같은 화면
 
-`app/src/main/assets/www/index.html` 은 `repos/couple-diary/index.html`(v1.1.21)과 바이트 단위로 같습니다
-(SHA-256 `088a0c25…4522945`, 494,311 bytes) — **Pretendard Variable 자체 호스팅(`assets/www/fonts/` 94파일 · 약 3.1MB)** 번들 포함. 5개 탭, D-day 배너, 달력 한 줄 머리(`< 2026년 12월 > [오늘/6] ↻`)·
+`app/src/main/assets/www/index.html` 은 `repos/couple-diary/index.html`(v1.1.22)과 바이트 단위로 같습니다
+(SHA-256 `5e043658…f357506a`, 497,102 bytes) — **Pretendard Variable 자체 호스팅(`assets/www/fonts/` 94파일 · 약 3.1MB)** 번들 포함. 5개 탭, D-day 배너, 달력 한 줄 머리(`< 2026년 12월 > [오늘/6] ↻`)·
 날짜별 🩷/❤️ 하트 카운터·다일 막대·하루 색상 칩, 통합 검색, **사진 그리드·라이트박스(Bearer 썸네일, fileId 중복 제거)**, 메모,
 **👶 아이들 설정(0~5명)·담당 칩 다중 토글**, **이메일 로그인 실시간 동기화(`couple_state`)**, Google Drive 사진(한 번 연결하면 **서버가 토큰을 자동 갱신**)까지 모두 웹앱 그대로입니다.
 
@@ -76,6 +76,15 @@ Supabase `couple_state` 를 **읽어** 오고(토큰 만료 시 자동 갱신), 
 Google 로그인은 **버튼을 눌렀을 때만** 시작합니다(앱 실행 시 자동 팝업 없음).
 WebView 안에서는 구글이 `403 disallowed_useragent` 로 막기 때문에 승인 화면은 항상 외부 브라우저에서 엽니다.
 자세한 준비(콘솔에 `http://127.0.0.1:8765/oauth2redirect` 등록)는 `docs/사용안내.md` 4장을 보세요.
+
+## v1.1.25 에서 바뀐 것 (내장 웹앱 v1.1.22 — D-day+기념일 나란히 · 달력 한 달 전체가 한 화면에)
+
+- **내장 웹앱 v1.1.22 동기화** (`tools/sync_assets.py`, 바이트 동일 · `index.html` 497,102 bytes `5e043658…f357506a` · `sw.js` 캐시 `couple-diary-v1.1.22` `3bb5c02d…2365ded`):
+  - **D-day 카드 + 다가오는 기념일 좌우 2열 나란히** — `.dday-row`의 왼쪽 D-day(트랙·점)와 오른쪽 다가오는 기념일이 폭을 반씩 나눠 같은 줄에 섭니다(390px 174+10+174 · 360px 159+10+159 · PC D-day 3열 203px + 기념일 400px). 큰 `D-day 추가` 타일은 제거(머리 ＋ 버튼 유지). D-day가 여러 개면 기존 좌우 이동(‹ › · 스와이프 · 점) 그대로, 제안이 없으면 D-day 카드가 전체 폭, D-day가 없으면 빈 안내 + 사귄 날 안내가 전체 폭.
+  - **달력 한 달 전체가 폰 한 화면에** — 상단 여백 압축 · 달력 분류 줄의 목록용 패딩 제거(57→38px) · 날짜 칸 최소 높이 56→44px(터치 44px 이상 유지) · 범례 두 줄→한 줄 nowrap(20px). 390×844에서 6주 달(2027년 1월)까지 카드 전체가 탭바 위에 들어옵니다(702.3px < 770.7px).
+  - 저장 스키마·동기화 로직 변경 없음.
+- 앱 네이티브 코드(위젯·FCM·OAuth·뒤로가기) 변경 없음 — `versionCode 26` · `versionName 1.1.25` · `bridge.js` 머리 표기만 갱신.
+- 자세한 내용은 `docs/변경사항-v1.1.25.md` · `docs/테스트-결과-v1.1.25.md`.
 
 ## v1.1.24 에서 바뀐 것 (내장 웹앱 v1.1.21 — Pretendard 자체 호스팅 · 자동 기념일 제안 · SVG 탭바 · 토스트 위치)
 

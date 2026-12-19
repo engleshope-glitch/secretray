@@ -60,20 +60,20 @@ class WebAssetsTest {
     }
 
     /**
-     * 앱은 웹앱 **v1.1.21** 을 그대로 담는다 — Pretendard Variable 자체 호스팅 · 자동 D-day 기념일 제안 · SVG 탭바 · 토스트 위치.
+     * 앱은 웹앱 **v1.1.22** 을 그대로 담는다 — D-day 카드+다가오는 기념일 좌우 2열 나란히 · 달력 한 달 전체가 폰 한 화면에 · 범례 한 줄.
      *
      * 기준본(`repos/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
-     * 기준본이 아직 v1.1.21 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
-     * 내장본은 **고정된 v1.1.21 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     * 기준본이 아직 v1.1.22 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.22 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
      */
     @Test
-    fun `index_html 은 v1_1_21 기준본과 같은 파일이다`() {
+    fun `index_html 은 v1_1_22 기준본과 같은 파일이다`() {
         val mine = File(root(), "www/index.html")
         val hash = sha256(mine)
         val baseline = webAppDir()
         val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
         val baselineIsSame = baselineHtml != null &&
-            baselineHtml.readText().contains("var APP_VERSION = '1.1.21'")
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.22'")
         if (baselineIsSame) {
             assertEquals(
                 "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
@@ -82,8 +82,8 @@ class WebAssetsTest {
             )
         } else {
             assertEquals(
-                "내장 웹앱은 v1.1.21 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
-                "088a0c25141cf7e1e457d8fcf9193c9344805ca03c3798c61db515a634522945",
+                "내장 웹앱은 v1.1.22 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "5e04365807d9589bc16624ee6b2e3a836c19b4c28dbf1eb649f96012f357506a",
                 hash,
             )
         }
@@ -91,11 +91,11 @@ class WebAssetsTest {
 
     /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
     @Test
-    fun `sw_js 는 v1_1_21 캐시본이다`() {
+    fun `sw_js 는 v1_1_22 캐시본이다`() {
         val mine = File(root(), "www/sw.js")
         val js = mine.readText()
-        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.21'"))
-        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.20'"))
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.22'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.21'"))
         assertTrue("font CSS 미리 받기", js.contains("'./fonts/pretendard-variable.css'"))
         val baseline = webAppDir()
         val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
@@ -126,7 +126,7 @@ class WebAssetsTest {
         assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
         assertTrue("couple_state 테이블", html.contains("couple_state"))
         assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
-        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.21'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
+        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.22'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
         assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
         assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
         assertTrue("변경 요약 이름", html.contains("changeSummary"))
@@ -227,7 +227,7 @@ class WebAssetsTest {
         assertTrue("재연결 한도 없음 주석", html.contains("재연결 횟수 제한을 두지 않는다"))
         assertTrue("online 즉시 재연결", html.contains("function reconnectWsIfClosed") && html.contains("window.addEventListener('online'"))
         // v1.1.17 — 1차 정렬 다듬기: 좌우 16px 기준선 · 카드 패딩 16/20px · 탭바 라벨 11px · 이모지 고정폭 .em
-        assertTrue("본문 좌우 16px 기준선", html.contains(".app-main{max-width:1080px;margin:0 auto;padding:12px 16px"))
+        assertTrue("본문 좌우 16px 기준선(v1.1.22 위 여백 6px)", html.contains(".app-main{max-width:1080px;margin:0 auto;padding:6px 16px"))
         assertTrue("이모지 고정폭 span", html.contains(".em{display:inline-block;width:1.3em;min-width:1.3em;text-align:center;line-height:1;font-style:normal;flex:none}"))
         assertTrue("이모지 헬퍼", html.contains("function emIcon(e)") && html.contains("function emLabel(e, label)"))
         assertTrue("탭바 라벨 11px", html.contains("border-radius:14px;font-size:11px;font-weight:700;color:var(--muted)"))
@@ -259,6 +259,17 @@ class WebAssetsTest {
         assertTrue("SVG 탭 활성/비활성 굵기", html.contains(".tabbar button .tb-ic svg{width:23px;height:23px;stroke-width:1.75") && html.contains(".tabbar button.on .tb-ic svg{stroke-width:2.15}"))
         assertTrue("토스트 막대 높이 실측", html.contains("window.innerHeight - tr.top") && html.contains("querySelector('.modal:not([hidden]) .modal-foot')"))
         assertTrue("토스트 폭 제한", html.contains("max-width:min(340px,calc(100vw - 48px))"))
+        // v1.1.22 — D-day 카드+다가오는 기념일 좌우 2열 나란히 · 달력 한 달 전체가 폰 한 화면에
+        assertTrue("D-day 2열 줄 id", html.contains("id=\"ddayRow\"") && html.contains("class=\"dday-row\""))
+        assertTrue("D-day 2열 그리드", html.contains(".dday-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}"))
+        assertTrue("D-day 왼쪽 칸(트랙+점)", html.contains("class=\"dday-main\"") && html.contains("class=\"dday-track\" id=\"ddayTrack\""))
+        assertFalse("큰 D-day 추가 타일 제거", html.contains("class=\"dday-add\""))
+        assertTrue("기념일 카드 2열 컴팩트 항목", html.contains("class=\"an-l1\"") && html.contains("class=\"an-sub\""))
+        assertTrue("제안 없음(single)·안내(is-guide) 상태 전환", html.contains("'dday-row' + (box.hidden ? ' single' : '') + (guide ? ' is-guide' : '')"))
+        assertTrue("달력 분류 줄 패딩 제거", html.contains(".cal-card .cat-row{padding:0;border-top:0}"))
+        assertTrue("달력 칸 최소 높이 44px", html.contains(".cal-cell{min-height:max(44px,calc(var(--ltop) + var(--lcount) * (var(--lrow) + var(--lgap)) + 10px))}"))
+        assertTrue("범례 한 줄 nowrap", html.contains(".cal-legend{display:flex;flex-wrap:nowrap;overflow-x:auto"))
+        assertTrue("PC 2열(제안 280~400px)", html.contains(".dday-row{grid-template-columns:minmax(0,1fr) minmax(280px,400px);gap:14px}"))
     }
 
     @Test
