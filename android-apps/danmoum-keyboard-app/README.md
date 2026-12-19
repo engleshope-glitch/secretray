@@ -7,6 +7,7 @@
 - 버전: `v1.0.0` (versionCode 1)
 - minSdk 26 / targetSdk 35 / compileSdk 35
 - 언어: Kotlin (안드로이드 프레임워크 View + 순수 Kotlin 오토마타)
+- 소스 저장소: `engleshope-glitch/secretray` 의 `android-apps/danmoum-keyboard-app/` (별도 비공개 저장소 생성 권한이 없어 기존 앱 소스와 같은 위치에 올렸습니다)
 
 ## 주요 기능
 
