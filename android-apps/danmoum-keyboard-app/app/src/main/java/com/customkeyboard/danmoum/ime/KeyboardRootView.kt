@@ -9,10 +9,14 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.customkeyboard.danmoum.core.ClipEntry
 import com.customkeyboard.danmoum.core.KeyRow
+import com.customkeyboard.danmoum.core.KeyboardGeometry
 import com.customkeyboard.danmoum.core.KeyboardSettings
 import com.customkeyboard.danmoum.core.ThemePreset
+import kotlin.math.roundToInt
 
 /**
  * 키보드 전체 화면: 상단 툴바(클립보드·이모지·숫자열·숨기기·설정) + 본체(키보드/클립보드 패널/이모지 패널).
@@ -51,10 +55,28 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
     private val settingsButton = TextView(context)
 
     private var palette: Palette = KeyboardTheme.palette(ThemePreset.LIGHT)
+    private var bottomInsetPx = 0
 
     init {
         orientation = VERTICAL
         setBackgroundColor(palette.toolbarBackground)
+
+        // v1.0.4: 제스처 내비게이션(하단 홈 바) 영역과 키보드 맨 아래 줄이 겹치지 않게
+        // 시스템이 알려 주는 하단 인셋만큼 여백을 둔다. 그래야 스페이스 드래그가
+        // 시스템 제스처로 먹히거나 키보드가 내려가지 않는다.
+        try {
+            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                val gestures = insets.getInsets(WindowInsetsCompat.Type.systemGestures()).bottom
+                val bottom = maxOf(bars, gestures)
+                if (bottom != bottomInsetPx) {
+                    bottomInsetPx = bottom
+                    view.setPadding(0, 0, 0, bottomInsetPx)
+                }
+                insets
+            }
+        } catch (_: Throwable) {
+        }
 
         toolbar.orientation = HORIZONTAL
         toolbar.gravity = Gravity.CENTER_VERTICAL
@@ -122,6 +144,10 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
                 keyEvents?.onSymbolsToggle()
             }
 
+            override fun onSymbolsPageToggle() {
+                keyEvents?.onSymbolsPageToggle()
+            }
+
             override fun onCursorMove(direction: Int) {
                 keyEvents?.onCursorMove(direction)
             }
@@ -167,14 +193,22 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
     ) {
         this.palette = palette
 
+        // v1.0.4: 키보드 높이를 낮추면 상단 툴바의 여백·글자도 함께 줄어 전체 세로 높이가 비례해서 낮아진다.
+        val toolbarRatio = KeyboardGeometry.toolbarRatio(settings)
+        val toolbarPadH = dp((4f * toolbarRatio).roundToInt())
+        val toolbarPadV = dp((3f * toolbarRatio).roundToInt())
+        val buttonPadV = dp((7f * toolbarRatio).roundToInt())
+        toolbar.setPadding(toolbarPadH, toolbarPadV, toolbarPadH, toolbarPadV)
+        val toolbarTextSp = 13f * (0.8f + 0.2f * toolbarRatio)
+
         toolbar.setBackgroundColor(palette.toolbarBackground)
         divider.setBackgroundColor(palette.panelDivider)
 
-        styleButton(clipboardButton, "📋 클립보드", clipboardOpen)
-        styleButton(emojiButton, "😊 이모지", emojiOpen)
-        styleButton(numberButton, "123", numberRowVisible)
-        styleButton(hideButton, "⌨", false)
-        styleButton(settingsButton, "⚙ 설정", false)
+        styleButton(clipboardButton, "📋 클립보드", clipboardOpen, buttonPadV, toolbarTextSp)
+        styleButton(emojiButton, "😊 이모지", emojiOpen, buttonPadV, toolbarTextSp)
+        styleButton(numberButton, "123", numberRowVisible, buttonPadV, toolbarTextSp)
+        styleButton(hideButton, "⌨", false, buttonPadV, toolbarTextSp)
+        styleButton(settingsButton, "⚙ 설정", false, buttonPadV, toolbarTextSp)
 
         keyboardView.configure(rows, settings, palette, shiftActive)
         keyboardView.visibility = if (clipboardOpen || emojiOpen) GONE else VISIBLE
@@ -184,11 +218,8 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
         emojiPanel.setPalette(palette)
 
         val rowCount = rows.size.coerceAtLeast(1)
-        val baseRowDp = 52f
-        val gapDp = settings.keyGapDp.toFloat()
-        val rawDp = rowCount * baseRowDp + maxOf(0, rowCount - 1) * gapDp + 12f
-        val heightDp = rawDp * settings.keyboardHeightPercent / 100f
-        val targetPx = (heightDp * resources.displayMetrics.density).toInt()
+        val heightDp = KeyboardGeometry.contentHeightDp(rowCount, settings)
+        val targetPx = (heightDp * resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
         val lp = content.layoutParams
         if (lp.height != targetPx) {
             lp.height = targetPx
@@ -196,8 +227,10 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
         }
     }
 
-    private fun styleButton(button: TextView, label: String, active: Boolean) {
+    private fun styleButton(button: TextView, label: String, active: Boolean, padV: Int, textSp: Float) {
         button.text = label
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
+        button.setPadding(dp(4), padV, dp(4), padV)
         button.setTextColor(if (active) palette.accentText else palette.toolbarText)
         button.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE

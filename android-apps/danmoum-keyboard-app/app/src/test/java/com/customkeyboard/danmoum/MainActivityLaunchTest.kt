@@ -101,6 +101,17 @@ class MainActivityLaunchTest {
     }
 
     @Test
+    fun `키보드 높이 프리셋에 아주작게 55퍼센트가 있고 누르면 저장된다`() {
+        val activity = launch()
+        val views = collectViews(contentRoot(activity))
+        val texts = views.filterIsInstance<TextView>().map { it.text.toString() }
+        assertTrue(texts.any { it.contains("50% ~ 150%") })
+        val chip = views.filterIsInstance<TextView>().first { it.text == "아주작게 55%" }
+        chip.performClick()
+        assertEquals(55, Prefs(activity).loadSettings().keyboardHeightPercent)
+    }
+
+    @Test
     fun `고정 문구가 있어도 시작 화면은 EditText 없이 TextView로 보여 준다`() {
         val prefs = Prefs(RuntimeEnvironment.getApplication() as Context)
         val store = ClipboardStore()

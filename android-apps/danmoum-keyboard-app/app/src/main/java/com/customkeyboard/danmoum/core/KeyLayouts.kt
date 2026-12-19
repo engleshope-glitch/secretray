@@ -1,7 +1,7 @@
 package com.customkeyboard.danmoum.core
 
 /** 키의 기능 종류 */
-enum class KeyKind { CHAR, SHIFT, BACKSPACE, ENTER, SPACE, LANGUAGE, SYMBOLS }
+enum class KeyKind { CHAR, SHIFT, BACKSPACE, ENTER, SPACE, LANGUAGE, SYMBOLS, SYMBOLS_PAGE, SPACER }
 
 /**
  * 키 하나의 정의.
@@ -21,8 +21,18 @@ data class KeySpec(
 
 data class KeyRow(val keys: List<KeySpec>)
 
-/** 단모음 한글·영문·기호 자판 정의(순수 Kotlin). */
+/**
+ * 삼성 기본 키보드(한국어 단모음 · 영문 QWERTY · 특수문자 !#1 2페이지)와 같은 배열을 정의한다(순수 Kotlin).
+ *
+ * 한국어 단모음(삼성 기본 키보드와 동일):
+ *   1줄  ㅂ ㅈ ㄷ ㄱ ㅅ ㅗ ㅐ ㅔ
+ *   2줄  ㅁ ㄴ ㅇ ㄹ ㅎ ㅓ ㅏ ㅣ
+ *   3줄  (빈칸) ㅋ ㅌ ㅊ ㅍ ㅜ ㅡ ⌫      ← 시프트 방식일 때만 빈칸 자리에 ⇧
+ *   4줄  !#1  한/영  ,  스페이스  .  ↵
+ */
 object KeyLayouts {
+    const val SYMBOL_PAGE_COUNT = 2
+
     fun korean(
         settings: KeyboardSettings,
         shiftActive: Boolean,
@@ -31,7 +41,7 @@ object KeyLayouts {
         val rows = ArrayList<KeyRow>()
         if (numberRowVisible) rows.add(numberRow())
 
-        // 1줄: ㅂㅈㄷㄱㅅ + ㅗㅐㅔ  (삼성/구글 단모음 배열)
+        // 1줄: ㅂㅈㄷㄱㅅ + ㅗㅐㅔ  (삼성 단모음 배열)
         rows.add(
             KeyRow(
                 listOf(
@@ -61,13 +71,13 @@ object KeyLayouts {
                 ),
             ),
         )
-        // 3줄: (시프트 또는 쉼표) + ㅋㅌㅊㅍ + ㅜㅡ + 백스페이스
+        // 3줄: 삼성 단모음과 같이 왼쪽 첫 칸은 빈칸(시프트 방식일 때만 ⇧) + ㅋㅌㅊㅍ + ㅜㅡ + ⌫
         val showShiftKey = settings.doubleConsonantMode == DoubleConsonantMode.SHIFT
         val row3 = ArrayList<KeySpec>()
         if (showShiftKey) {
-            row3.add(KeySpec(if (shiftActive) "⇪" else "⇧", KeyKind.SHIFT, 1.15f))
+            row3.add(KeySpec(if (shiftActive) "⇪" else "⇧", KeyKind.SHIFT, 1.0f))
         } else {
-            row3.add(KeySpec(",", KeyKind.CHAR, 1.15f, alternate = "?"))
+            row3.add(KeySpec("", KeyKind.SPACER, 1.0f))
         }
         row3.add(jamo("ㅋ"))
         row3.add(jamo("ㅌ"))
@@ -75,10 +85,10 @@ object KeyLayouts {
         row3.add(jamo("ㅍ"))
         row3.add(jamo("ㅜ", "ㅠ"))
         row3.add(jamo("ㅡ"))
-        row3.add(KeySpec("⌫", KeyKind.BACKSPACE, 1.15f))
+        row3.add(KeySpec("⌫", KeyKind.BACKSPACE, 1.2f))
         rows.add(KeyRow(row3))
 
-        rows.add(bottomRow(languageLabel = "한/영", lettersLabel = "?123", includeComma = showShiftKey))
+        rows.add(bottomRow(lettersLabel = "!#1", languageLabel = "한/영"))
         return rows
     }
 
@@ -92,28 +102,89 @@ object KeyLayouts {
         row3.addAll("zxcvbnm".map { letterKey(it, shiftActive) })
         row3.add(KeySpec("⌫", KeyKind.BACKSPACE, 1.3f))
         rows.add(KeyRow(row3))
-        rows.add(bottomRow(languageLabel = "한/영", lettersLabel = "?123", includeComma = true))
+        rows.add(bottomRow(lettersLabel = "!#1", languageLabel = "한/영"))
         return rows
     }
 
-    fun symbols(lettersLabel: String): List<KeyRow> {
+    /**
+     * 삼성 기본 키보드 특수문자 `!#1` 레이어.
+     * @param lettersLabel 왼쪽 아래 글자 자판으로 돌아가는 키의 글자("한글"/"ABC")
+     * @param page 0 = 1페이지, 1 = 2페이지
+     *
+     * 1페이지: 1234567890 / +×÷=/_<>[] / !@#₩%^&*() / [1/2] - ' " : ; , ? ⌫
+     * 2페이지: 1234567890 / `~\|{}€£¥$ / °•○●□■♤♡◇♧ / [2/2] ☆ ・ ¤ 《 》 ¡ ¿ ⌫
+     * 두 페이지 모두 아래 줄은 [한글/ABC] [한/영] [,] [스페이스] [.] [↵].
+     */
+    fun symbols(
+        lettersLabel: String,
+        page: Int = 0,
+        languageLabel: String = "한/영",
+    ): List<KeyRow> {
+        val p = if (page == 1) 1 else 0
         val rows = ArrayList<KeyRow>()
         rows.add(numberRow())
-        rows.add(KeyRow("!@#$%^&*()".map { KeySpec(it.toString()) }))
-        rows.add(KeyRow(listOf("-", "_", "=", "+", "/", "\\", "[", "]", "{", "}").map { KeySpec(it) }))
+        if (p == 0) {
+            rows.add(
+                KeyRow(
+                    listOf("+", "×", "÷", "=", "/", "_", "<", ">", "[", "]").map { KeySpec(it) },
+                ),
+            )
+            rows.add(
+                KeyRow(
+                    listOf("!", "@", "#", "₩", "%", "^", "&", "*", "(", ")").map { KeySpec(it) },
+                ),
+            )
+            rows.add(
+                KeyRow(
+                    listOf(
+                        KeySpec("1/2", KeyKind.SYMBOLS_PAGE, 1f),
+                        KeySpec("-"),
+                        KeySpec("'"),
+                        KeySpec("\""),
+                        KeySpec(":"),
+                        KeySpec(";"),
+                        KeySpec(","),
+                        KeySpec("?"),
+                        KeySpec("⌫", KeyKind.BACKSPACE, 2f),
+                    ),
+                ),
+            )
+        } else {
+            rows.add(
+                KeyRow(
+                    listOf("`", "~", "\\", "|", "{", "}", "€", "£", "¥", "$").map { KeySpec(it) },
+                ),
+            )
+            rows.add(
+                KeyRow(
+                    listOf("°", "•", "○", "●", "□", "■", "♤", "♡", "◇", "♧").map { KeySpec(it) },
+                ),
+            )
+            rows.add(
+                KeyRow(
+                    listOf(
+                        KeySpec("2/2", KeyKind.SYMBOLS_PAGE, 1f),
+                        KeySpec("☆"),
+                        KeySpec("・"),
+                        KeySpec("¤"),
+                        KeySpec("《"),
+                        KeySpec("》"),
+                        KeySpec("¡"),
+                        KeySpec("¿"),
+                        KeySpec("⌫", KeyKind.BACKSPACE, 2f),
+                    ),
+                ),
+            )
+        }
         rows.add(
             KeyRow(
                 listOf(
                     KeySpec(lettersLabel, KeyKind.SYMBOLS, 1.2f),
-                    KeySpec(";", KeyKind.CHAR, 1.0f),
-                    KeySpec(":", KeyKind.CHAR, 1.0f),
-                    KeySpec("스페이스", KeyKind.SPACE, 2.8f),
-                    KeySpec(",", KeyKind.CHAR, 1.0f),
-                    KeySpec(".", KeyKind.CHAR, 1.0f),
-                    KeySpec("\"", KeyKind.CHAR, 1.0f),
-                    KeySpec("'", KeyKind.CHAR, 1.0f),
-                    KeySpec("⌫", KeyKind.BACKSPACE, 1.2f),
-                    KeySpec("↵", KeyKind.ENTER, 1.4f),
+                    KeySpec(languageLabel, KeyKind.LANGUAGE, 0.85f),
+                    KeySpec(",", KeyKind.CHAR, 0.9f, alternate = "!"),
+                    KeySpec("스페이스", KeyKind.SPACE, 3.5f),
+                    KeySpec(".", KeyKind.CHAR, 0.9f, alternate = "?"),
+                    KeySpec("↵", KeyKind.ENTER, 1.25f),
                 ),
             ),
         )
@@ -128,18 +199,15 @@ object KeyLayouts {
     private fun letterKey(c: Char, shiftActive: Boolean): KeySpec =
         KeySpec(if (shiftActive) c.uppercaseChar().toString() else c.toString())
 
-    private fun bottomRow(languageLabel: String, lettersLabel: String, includeComma: Boolean): KeyRow {
-        val keys = ArrayList<KeySpec>()
-        keys.add(KeySpec(lettersLabel, KeyKind.SYMBOLS, 1.15f))
-        keys.add(KeySpec(languageLabel, KeyKind.LANGUAGE, 1.15f))
-        if (includeComma) {
-            keys.add(KeySpec("스페이스", KeyKind.SPACE, 2.9f))
-            keys.add(KeySpec(",", KeyKind.CHAR, 1.0f, alternate = "?"))
-        } else {
-            keys.add(KeySpec("스페이스", KeyKind.SPACE, 3.8f))
-        }
-        keys.add(KeySpec(".", KeyKind.CHAR, 1.0f, alternate = "!"))
-        keys.add(KeySpec("↵", KeyKind.ENTER, 1.4f))
-        return KeyRow(keys)
-    }
+    /** 삼성 기본 키보드 하단 줄: !#1 · 한/영 · , · 스페이스 · . · ↵ (`.` 길게 눌러 `?`, `,` 길게 눌러 `!`). */
+    private fun bottomRow(lettersLabel: String, languageLabel: String): KeyRow = KeyRow(
+        listOf(
+            KeySpec(lettersLabel, KeyKind.SYMBOLS, 1.3f),
+            KeySpec(languageLabel, KeyKind.LANGUAGE, 0.85f),
+            KeySpec(",", KeyKind.CHAR, 0.9f, alternate = "!"),
+            KeySpec("스페이스", KeyKind.SPACE, 3.5f),
+            KeySpec(".", KeyKind.CHAR, 0.9f, alternate = "?"),
+            KeySpec("↵", KeyKind.ENTER, 1.3f),
+        ),
+    )
 }

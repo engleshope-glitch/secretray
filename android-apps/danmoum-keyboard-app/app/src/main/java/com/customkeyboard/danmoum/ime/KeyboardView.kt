@@ -16,6 +16,7 @@ import com.customkeyboard.danmoum.core.BackspaceLongPress
 import com.customkeyboard.danmoum.core.KeyKind
 import com.customkeyboard.danmoum.core.KeyRow
 import com.customkeyboard.danmoum.core.KeySpec
+import com.customkeyboard.danmoum.core.KeyboardGeometry
 import com.customkeyboard.danmoum.core.KeyboardSettings
 import kotlin.math.abs
 import kotlin.math.max
@@ -46,6 +47,7 @@ class KeyboardView(context: Context) : View(context) {
         fun onSpace()
         fun onLanguageToggle()
         fun onSymbolsToggle()
+        fun onSymbolsPageToggle()
         fun onCursorMove(direction: Int)
     }
 
@@ -113,9 +115,10 @@ class KeyboardView(context: Context) : View(context) {
             return
         }
         val margin = settings.screenMarginDp * density
-        val gap = settings.keyGapDp * density
-        val topPad = 4f * density
-        val bottomPad = 4f * density
+        // v1.0.4: 높이 비율이 낮아지면 행 간격·상하 패딩도 함께 줄어 빈 공간이 남지 않는다.
+        val gap = KeyboardGeometry.rowGapDp(settings) * density
+        val topPad = KeyboardGeometry.verticalPadDp(settings) * density
+        val bottomPad = topPad
         val rowCount = rows.size
         val availW = width - margin * 2f
         val availH = height - topPad - bottomPad - gap * (rowCount - 1)
@@ -140,7 +143,12 @@ class KeyboardView(context: Context) : View(context) {
     /** 좌표에 해당하는 키 찾기. 여백에 떨어지면 근접 보정으로 가장 가까운 키 중심의 키를 고른다. */
     private fun indexAt(x: Float, y: Float): Int {
         for (i in placed.indices) {
+            if (placed[i].key.kind == KeyKind.SPACER) continue
             if (placed[i].rect.contains(x, y)) return i
+        }
+        // 삼성 단모음 3줄 왼쪽의 빈칸(SPACER)은 눌러도 아무 키도 입력되지 않는다.
+        for (i in placed.indices) {
+            if (placed[i].key.kind == KeyKind.SPACER && placed[i].rect.contains(x, y)) return -1
         }
         if (!settings.touchCorrection) return -1
         val tolH = settings.keyGapDp * density + 14f * density
@@ -148,6 +156,7 @@ class KeyboardView(context: Context) : View(context) {
         var best = -1
         var bestDist = Float.MAX_VALUE
         for (i in placed.indices) {
+            if (placed[i].key.kind == KeyKind.SPACER) continue
             val r = placed[i].rect
             if (x >= r.left - tolH && x <= r.right + tolH && y >= r.top - tolV && y <= r.bottom + tolV) {
                 val dx = x - r.centerX()
@@ -221,11 +230,13 @@ class KeyboardView(context: Context) : View(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val idx = indexAt(event.x, event.y)
-                if (idx < 0) {
+                if (idx < 0 || placed[idx].key.kind == KeyKind.SPACER) {
                     pressedIndex = -1
                     return false
                 }
                 cancelTimers()
+                // 스페이스 좌우 드래그(커서 이동) 중 부모 뷰가 터치를 가로채지 않게 한다.
+                parent?.requestDisallowInterceptTouchEvent(true)
                 pressedIndex = idx
                 longPressTriggered = false
                 showAlternateInPopup = false
@@ -250,12 +261,15 @@ class KeyboardView(context: Context) : View(context) {
                 if (idx < 0) return false
                 val pk = placed.getOrNull(idx) ?: return true
                 if (pk.key.kind == KeyKind.SPACE && settings.spaceCursorSwipe) {
+                    // 오른쪽으로 +26dp 마다 한 글자, 왼쪽으로 -26dp 마다 한 글자.
+                    // 되돌리면(desired 가 줄면) 커서도 반대로 돌아온다.
                     val total = event.x - downX
                     val stepPx = 26f * density
-                    val desired = (abs(total) / stepPx).toInt()
-                    if (desired > spaceSteps) {
-                        val dir = if (total > 0) 1 else -1
-                        repeat(desired - spaceSteps) { events?.onCursorMove(dir) }
+                    val desired = (total / stepPx).toInt()
+                    if (desired != spaceSteps) {
+                        val diff = desired - spaceSteps
+                        val dir = if (diff > 0) 1 else -1
+                        repeat(abs(diff)) { events?.onCursorMove(dir) }
                         spaceSteps = desired
                         spaceMoved = true
                         invalidate()
@@ -295,6 +309,7 @@ class KeyboardView(context: Context) : View(context) {
 
             MotionEvent.ACTION_UP -> {
                 cancelTimers()
+                parent?.requestDisallowInterceptTouchEvent(false)
                 val idx = pressedIndex
                 val wasLong = longPressTriggered
                 val wasSpaceMoved = spaceMoved
@@ -314,12 +329,15 @@ class KeyboardView(context: Context) : View(context) {
                     KeyKind.SPACE -> if (!wasSpaceMoved) events?.onSpace()
                     KeyKind.LANGUAGE -> events?.onLanguageToggle()
                     KeyKind.SYMBOLS -> events?.onSymbolsToggle()
+                    KeyKind.SYMBOLS_PAGE -> events?.onSymbolsPageToggle()
+                    KeyKind.SPACER -> Unit
                 }
                 return true
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 cancelTimers()
+                parent?.requestDisallowInterceptTouchEvent(false)
                 pressedIndex = -1
                 longPressTriggered = false
                 showAlternateInPopup = false
@@ -348,9 +366,15 @@ class KeyboardView(context: Context) : View(context) {
     private fun drawKeys(canvas: Canvas) {
         canvas.drawColor(palette.background)
         val radius = settings.cornerRadiusDp * density
-        val baseTextSize = settings.fontSizeSp * scaledDensity
+        // 낮은 높이에서 글자가 키 밖으로 잘리지 않도록 글자 크기도 비율만큼 줄이고
+        // 줄 높이의 일정 비율을 넘지 않게 제한한다.
+        val baseTextSize = settings.fontSizeSp * scaledDensity * KeyboardGeometry.fontRatio(settings)
+        val rowHeightPx = placed.firstOrNull()?.rect?.height() ?: height.toFloat()
+        val maxTextByHeight = rowHeightPx * 0.72f
+        val subTopPad = 4f * density * KeyboardGeometry.shrinkRatio(settings)
 
         for ((index, pk) in placed.withIndex()) {
+            if (pk.key.kind == KeyKind.SPACER) continue
             val pressed = index == pressedIndex
             val isSpace = pk.key.kind == KeyKind.SPACE
             val isSpecial = pk.key.kind != KeyKind.CHAR && !isSpace
@@ -383,6 +407,7 @@ class KeyboardView(context: Context) : View(context) {
             } else if (label.length > 1) {
                 textSize = baseTextSize * 0.72f
             }
+            textSize = min(textSize, maxTextByHeight)
             textPaint.textSize = textSize
             val maxTextW = pk.rect.width() * 0.86f
             val measured = textPaint.measureText(label)
@@ -399,7 +424,7 @@ class KeyboardView(context: Context) : View(context) {
                 subTextPaint.alpha = 190
                 subTextPaint.textSize = baseTextSize * 0.44f
                 val fm2 = subTextPaint.fontMetrics
-                val subBaseline = pk.rect.top + 4f * density - fm2.ascent
+                val subBaseline = pk.rect.top + subTopPad - fm2.ascent
                 canvas.drawText(alt, pk.rect.right - 6f * density, subBaseline, subTextPaint)
             }
         }
@@ -430,6 +455,10 @@ class KeyboardView(context: Context) : View(context) {
         val fm = popupTextPaint.fontMetrics
         canvas.drawText(label, rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2f, popupTextPaint)
     }
+
+    /** 테스트에서 배치된 키의 위치를 확인하기 위한 도우미. */
+    internal fun keyRectFor(label: String, kind: KeyKind? = null): RectF? =
+        placed.firstOrNull { it.key.label == label && (kind == null || it.key.kind == kind) }?.rect
 
     companion object {
         private const val LONG_PRESS_MS = 380L

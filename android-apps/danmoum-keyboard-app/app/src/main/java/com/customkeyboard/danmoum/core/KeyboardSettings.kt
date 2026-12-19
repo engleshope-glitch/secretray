@@ -82,7 +82,8 @@ data class KeyboardSettings(
     )
 
     companion object {
-        const val MIN_HEIGHT_PERCENT = 70
+        // v1.0.4: 손이 작은 사용자를 위해 최소 50%까지 줄일 수 있게 확장(기존 70%).
+        const val MIN_HEIGHT_PERCENT = 50
         const val MAX_HEIGHT_PERCENT = 150
         const val MIN_KEY_GAP_DP = 0
         const val MAX_KEY_GAP_DP = 10

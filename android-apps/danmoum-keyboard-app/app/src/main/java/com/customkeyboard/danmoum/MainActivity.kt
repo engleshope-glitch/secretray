@@ -461,8 +461,8 @@ class MainActivity : ComponentActivity() {
         head.addView(valueView)
         card.addView(head)
 
-        // 빠른 선택 칩: 작게/보통/크게
-        val presets = listOf("작게" to 85, "보통" to 100, "크게" to 125)
+        // 빠른 선택 칩: 아주 작게/작게/보통/크게 (v1.0.4: 최소 50%까지 확장)
+        val presets = listOf("아주작게" to 55, "작게" to 75, "보통" to 100, "크게" to 125)
         val chipRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, 0)
@@ -481,8 +481,9 @@ class MainActivity : ComponentActivity() {
             val chip = TextView(this).apply {
                 text = "$label $percent%"
                 gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setPadding(dp(8), dp(9), dp(8), dp(9))
+                setSingleLine(true)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setPadding(dp(4), dp(9), dp(4), dp(9))
                 isClickable = true
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (i > 0) marginStart = dp(6)
@@ -519,7 +520,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         card.addView(slider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        card.addView(bodyText("70% ~ 150% 사이에서 세밀하게 조절할 수 있습니다. 키가 클수록 오타가 줄어듭니다."))
+        card.addView(bodyText("50% ~ 150% 사이에서 세밀하게 조절할 수 있습니다. 낮추면 키 높이뿐 아니라 상단 툴바·행 간격·여백·글자도 함께 줄어 전체 높이가 비례해서 낮아집니다. 키가 클수록 오타가 줄어듭니다."))
         return card
     }
 

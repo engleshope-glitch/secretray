@@ -108,18 +108,42 @@ class KeyLayoutsTest {
         assertEquals("ㅕ", byLabel["ㅓ"]?.alternate)
         assertEquals("ㅑ", byLabel["ㅏ"]?.alternate)
         assertEquals("ㅠ", byLabel["ㅜ"]?.alternate)
+        // v1.0.4: `.` 길게 누르면 `?`, `,` 길게 누르면 `!`
+        assertEquals("?", byLabel["."]?.alternate)
+        assertEquals("!", byLabel[","]?.alternate)
     }
 
     @Test
-    fun `시프트 방식이면 시프트 키가 생기고 아니면 쉼표 키가 그 자리에 있다`() {
+    fun `한글 단모음 배열은 삼성 기본 키보드와 같다`() {
+        val rows = KeyLayouts.korean(KeyboardSettings.DEFAULT, shiftActive = false, numberRowVisible = false)
+        assertEquals("ㅂㅈㄷㄱㅅㅗㅐㅔ", rows[0].keys.joinToString("") { it.label })
+        assertEquals("ㅁㄴㅇㄹㅎㅓㅏㅣ", rows[1].keys.joinToString("") { it.label })
+        // 3줄 왼쪽 첫 칸은 빈칸(SPACER), 그 다음 ㅋㅌㅊㅍ ㅜㅡ ⌫
+        assertEquals(KeyKind.SPACER, rows[2].keys.first().kind)
+        assertEquals("ㅋㅌㅊㅍㅜㅡ⌫", rows[2].keys.drop(1).joinToString("") { it.label })
+        // 하단 줄: !#1 · 한/영 · , · 스페이스 · . · ↵
+        assertEquals(
+            listOf("!#1", "한/영", ",", "스페이스", ".", "↵"),
+            rows[3].keys.map { it.label },
+        )
+        assertEquals(KeyKind.SPACER, rows[2].keys.first().kind)
+        assertEquals(KeyKind.SYMBOLS, rows[3].keys.first().kind)
+    }
+
+    @Test
+    fun `시프트 방식이면 3줄 첫 칸에 시프트 키가 생기고 아니면 빈칸이다`() {
         val shiftSettings = KeyboardSettings.DEFAULT.copy(doubleConsonantMode = DoubleConsonantMode.SHIFT)
         val shiftRows = KeyLayouts.korean(shiftSettings, shiftActive = false, numberRowVisible = false)
         assertEquals(KeyKind.SHIFT, shiftRows[2].keys.first().kind)
-        assertTrue(shiftRows[3].keys.any { it.label == "," })
+        assertEquals("ㅋㅌㅊㅍㅜㅡ⌫", shiftRows[2].keys.drop(1).joinToString("") { it.label })
+        // 하단 줄 쉼표·마침표 위치는 입력 방식과 관계없이 삼성 기본 키보드와 같다.
+        assertEquals(",", shiftRows[3].keys[2].label)
+        assertEquals(".", shiftRows[3].keys[4].label)
 
         val tapRows = KeyLayouts.korean(KeyboardSettings.DEFAULT, shiftActive = false, numberRowVisible = false)
-        assertEquals(",", tapRows[2].keys.first().label)
-        assertEquals("?", tapRows[2].keys.first().alternate)
+        assertEquals(KeyKind.SPACER, tapRows[2].keys.first().kind)
+        assertEquals(",", tapRows[3].keys[2].label)
+        assertEquals(".", tapRows[3].keys[4].label)
     }
 
     @Test
@@ -146,16 +170,108 @@ class KeyLayoutsTest {
     }
 
     @Test
-    fun `기호 레이어에는 숫자와 문장부호와 돌아가기 키가 있다`() {
-        val rows = KeyLayouts.symbols("한글")
+    fun `영문 자판 하단 줄도 삼성 기본 키보드와 같다`() {
+        val rows = KeyLayouts.english(shiftActive = false, numberRowVisible = false)
+        assertEquals(4, rows.size)
+        assertEquals("qwertyuiop", rows[0].keys.joinToString("") { it.label })
+        assertEquals("asdfghjkl", rows[1].keys.joinToString("") { it.label })
+        assertEquals("⇧zxcvbnm⌫", rows[2].keys.joinToString("") { it.label })
+        assertEquals(
+            listOf("!#1", "한/영", ",", "스페이스", ".", "↵"),
+            rows[3].keys.map { it.label },
+        )
+        val byLabel = rows.flatMap { it.keys }.associateBy { it.label }
+        assertEquals("?", byLabel["."]?.alternate)
+        assertEquals("!", byLabel[","]?.alternate)
+    }
+
+    @Test
+    fun `기호 1페이지는 삼성 기본 키보드 특수문자 배열과 물음표를 포함한다`() {
+        val rows = KeyLayouts.symbols("한글", page = 0)
         assertEquals("1234567890", rows[0].keys.joinToString("") { it.label })
+        assertEquals("+×÷=/_<>[]", rows[1].keys.joinToString("") { it.label })
+        assertEquals("!@#₩%^&*()", rows[2].keys.joinToString("") { it.label })
+        assertEquals("1/2-'\":;,?⌫", rows[3].keys.joinToString("") { it.label })
+        assertEquals(
+            listOf("한글", "한/영", ",", "스페이스", ".", "↵"),
+            rows[4].keys.map { it.label },
+        )
         val all = rows.flatMap { it.keys }
+        assertTrue(all.any { it.kind == KeyKind.SYMBOLS_PAGE && it.label == "1/2" })
         assertTrue(all.any { it.kind == KeyKind.SYMBOLS && it.label == "한글" })
         assertTrue(all.any { it.kind == KeyKind.SPACE })
         assertTrue(all.any { it.kind == KeyKind.BACKSPACE })
         assertTrue(all.any { it.kind == KeyKind.ENTER })
-        assertNotNull(all.firstOrNull { it.label == "!" })
-        assertNotNull(all.firstOrNull { it.label == "," })
-        assertNotNull(all.firstOrNull { it.label == "." })
+        assertTrue(all.any { it.kind == KeyKind.LANGUAGE })
+        // 예전에 빠져 있던 물음표와 핵심 문장부호 (`$`·`~` 는 삼성 기본 키보드처럼 2페이지에 있다)
+        for (ch in listOf("?", "!", "@", "#", "₩", "%", "^", "&", "*", "(", ")", "-", "_", "=", "+", "/", ":", ";", "\"", "'", ",", ".")) {
+            assertNotNull("기호 1페이지에 '$ch' 가 없습니다", all.firstOrNull { it.label == ch && it.kind == KeyKind.CHAR })
+        }
+    }
+
+    @Test
+    fun `기호 2페이지는 삼성 기본 키보드 특수문자 2페이지와 같다`() {
+        val rows = KeyLayouts.symbols("ABC", page = 1)
+        assertEquals("1234567890", rows[0].keys.joinToString("") { it.label })
+        assertEquals("`~\\|{}€£¥$", rows[1].keys.joinToString("") { it.label })
+        assertEquals("°•○●□■♤♡◇♧", rows[2].keys.joinToString("") { it.label })
+        assertEquals("2/2☆・¤《》¡¿⌫", rows[3].keys.joinToString("") { it.label })
+        assertEquals(
+            listOf("ABC", "한/영", ",", "스페이스", ".", "↵"),
+            rows[4].keys.map { it.label },
+        )
+        val all = rows.flatMap { it.keys }
+        assertTrue(all.any { it.kind == KeyKind.SYMBOLS_PAGE && it.label == "2/2" })
+        assertNotNull(all.firstOrNull { it.label == "~" })
+        assertNotNull(all.firstOrNull { it.label == "$" })
+        assertNotNull(all.firstOrNull { it.label == "€" })
+        assertNotNull(all.firstOrNull { it.label == "☆" })
+    }
+}
+
+class KeyboardGeometryTest {
+
+    @Test
+    fun `100퍼센트 기준 높이는 4줄에 225dp 다`() {
+        val s = KeyboardSettings.DEFAULT
+        assertEquals(52f, KeyboardGeometry.rowHeightDp(s), 0.001f)
+        assertEquals(3f, KeyboardGeometry.rowGapDp(s), 0.001f)
+        assertEquals(4f, KeyboardGeometry.verticalPadDp(s), 0.001f)
+        assertEquals(225f, KeyboardGeometry.contentHeightDp(4, s), 0.001f)
+        assertEquals(1f, KeyboardGeometry.toolbarRatio(s), 0.001f)
+        assertEquals(1f, KeyboardGeometry.fontRatio(s), 0.001f)
+    }
+
+    @Test
+    fun `50퍼센트로 낮추면 키 높이와 간격 패딩 툴바 글자가 함께 줄어든다`() {
+        val s = KeyboardSettings.DEFAULT.copy(keyboardHeightPercent = 50)
+        assertEquals(26f, KeyboardGeometry.rowHeightDp(s), 0.001f)
+        assertEquals(1.5f, KeyboardGeometry.rowGapDp(s), 0.001f)
+        assertEquals(2f, KeyboardGeometry.verticalPadDp(s), 0.001f)
+        // 4줄: 104 + 4.5 + 4 = 112.5dp (기존 70% 최소 158.6dp, 100% 225dp 에서 크게 줄었다)
+        assertEquals(112.5f, KeyboardGeometry.contentHeightDp(4, s), 0.001f)
+        assertEquals(0.75f, KeyboardGeometry.toolbarRatio(s), 0.001f)
+        assertEquals(0.72f, KeyboardGeometry.fontRatio(s), 0.001f)
+        // 글자가 키 높이에 맞게 줄어 잘리지 않는다: 기본 21sp * 0.72 = 15.1sp
+        assertTrue(s.fontSizeSp * KeyboardGeometry.fontRatio(s) <= 16f)
+    }
+
+    @Test
+    fun `100퍼센트 위로 키우면 줄 높이만 커지고 간격 패딩 툴바는 그대로다`() {
+        val s = KeyboardSettings.DEFAULT.copy(keyboardHeightPercent = 150)
+        assertEquals(78f, KeyboardGeometry.rowHeightDp(s), 0.001f)
+        assertEquals(3f, KeyboardGeometry.rowGapDp(s), 0.001f)
+        assertEquals(4f, KeyboardGeometry.verticalPadDp(s), 0.001f)
+        assertEquals(4 * 78f + 3 * 3f + 8f, KeyboardGeometry.contentHeightDp(4, s), 0.001f)
+        assertEquals(1f, KeyboardGeometry.toolbarRatio(s), 0.001f)
+        assertEquals(1f, KeyboardGeometry.fontRatio(s), 0.001f)
+    }
+
+    @Test
+    fun `높이 설정 범위는 50부터 150까지다`() {
+        assertEquals(50, KeyboardSettings.MIN_HEIGHT_PERCENT)
+        assertEquals(150, KeyboardSettings.MAX_HEIGHT_PERCENT)
+        assertEquals(50, KeyboardSettings(keyboardHeightPercent = 10).normalized().keyboardHeightPercent)
+        assertEquals(150, KeyboardSettings(keyboardHeightPercent = 300).normalized().keyboardHeightPercent)
     }
 }

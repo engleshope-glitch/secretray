@@ -16,6 +16,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
+import android.view.inputmethod.InputConnection
 import android.widget.TextView
 import com.customkeyboard.danmoum.MainActivity
 import com.customkeyboard.danmoum.core.DoubleConsonantMode
@@ -54,6 +56,7 @@ class DanmoumImeService : InputMethodService(),
 
     private var korean = true
     private var symbolsLayer = false
+    private var symbolPage = 0
     private var shiftActive = false
     private var emojiPanelOpen = false
     private var clipboardPanelOpen = false
@@ -148,6 +151,7 @@ class DanmoumImeService : InputMethodService(),
             composingShown = ""
             korean = shouldStartKorean(info)
             symbolsLayer = false
+            symbolPage = 0
             shiftActive = false
             emojiPanelOpen = false
             clipboardPanelOpen = false
@@ -217,7 +221,10 @@ class DanmoumImeService : InputMethodService(),
         try {
             val showNumberRow = settings.numberRow xor numberRowToggled
             val rows: List<KeyRow> = when {
-                symbolsLayer -> KeyLayouts.symbols(lettersLabel = if (korean) "한글" else "ABC")
+                symbolsLayer -> KeyLayouts.symbols(
+                    lettersLabel = if (korean) "한글" else "ABC",
+                    page = symbolPage,
+                )
                 korean -> KeyLayouts.korean(settings, shiftActive, showNumberRow)
                 else -> KeyLayouts.english(shiftActive, showNumberRow)
             }
@@ -324,6 +331,7 @@ class DanmoumImeService : InputMethodService(),
         if (automaton.hasComposing) applyEdit(automaton.commitComposing())
         korean = !korean
         symbolsLayer = false
+        symbolPage = 0
         shiftActive = false
         refreshUi()
     }
@@ -335,21 +343,85 @@ class DanmoumImeService : InputMethodService(),
             if (automaton.hasComposing) applyEdit(automaton.commitComposing())
             symbolsLayer = true
         }
+        symbolPage = 0
         shiftActive = false
         refreshUi()
     }
 
+    override fun onSymbolsPageToggle() {
+        if (!symbolsLayer) return
+        symbolPage = if (symbolPage == 0) 1 else 0
+        refreshUi()
+    }
+
+    /**
+     * 스페이스 좌우 드래그로 커서를 한 글자 옮긴다(v1.0.4).
+     *
+     * 기존에는 InputConnection.sendKeyEvent(KEYCODE_DPAD_LEFT/RIGHT) 를 보냈는데,
+     * WebView(단톡방 앱 등)나 포커스를 옮기는 앱에서는 방향키가 다음 포커스 가능한 요소로
+     * 포커스를 넘겨 입력창 포커스가 풀리고 키보드가 내려갔다.
+     * 그래서 이제는 getExtractedText 로 현재 커서 위치를 읽고 setSelection(위치, 위치)으로
+     * 텍스트 안에서만 커서를 옮긴다. 글자 맨 앞/끝에서는 아무것도 보내지 않는다.
+     */
     override fun onCursorMove(direction: Int) {
         if (!settings.spaceCursorSwipe) return
-        if (automaton.hasComposing) applyEdit(automaton.commitComposing())
+        if (direction == 0) return
         val ic = currentInputConnection ?: return
         try {
-            val keyCode = if (direction < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+            if (automaton.hasComposing) applyEdit(automaton.commitComposing())
+            val step = if (direction < 0) -1 else 1
+            when (moveCursorWithSelection(ic, step)) {
+                CursorMoveResult.MOVED, CursorMoveResult.AT_EDGE -> return
+                CursorMoveResult.UNSUPPORTED -> {
+                    // 선택 영역 API 를 지원하지 않는 입력 연결만 마지막 수단으로 방향키를 보낸다.
+                    val keyCode = if (step < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+                }
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "커서 이동 실패", t)
         }
+    }
+
+    private enum class CursorMoveResult { MOVED, AT_EDGE, UNSUPPORTED }
+
+    private fun moveCursorWithSelection(ic: InputConnection, step: Int): CursorMoveResult {
+        val request = ExtractedTextRequest().apply {
+            token = 0
+            flags = 0
+            hintMaxChars = 5000
+            hintMaxLines = 100
+        }
+        val extracted = try {
+            ic.getExtractedText(request, 0)
+        } catch (t: Throwable) {
+            null
+        }
+        if (extracted == null) return CursorMoveResult.UNSUPPORTED
+        val text = extracted.text ?: return CursorMoveResult.UNSUPPORTED
+        val base = extracted.startOffset
+        val len = text.length
+        val relStart = extracted.selectionStart - base
+        val relEnd = extracted.selectionEnd - base
+        if (relStart !in 0..len || relEnd !in 0..len) return CursorMoveResult.UNSUPPORTED
+        val target: Int = if (relStart != relEnd) {
+            // 드래그 방향 쪽으로 선택 영역을 접는다.
+            if (step < 0) relStart else relEnd
+        } else {
+            val next = relStart + step
+            if (next < 0 || next > len) return CursorMoveResult.AT_EDGE
+            next
+        }
+        val abs = base + target
+        if (abs < 0) return CursorMoveResult.AT_EDGE
+        lastOwnEditAt = SystemClock.uptimeMillis()
+        val ok = try {
+            ic.setSelection(abs, abs)
+        } catch (t: Throwable) {
+            false
+        }
+        return if (ok) CursorMoveResult.MOVED else CursorMoveResult.UNSUPPORTED
     }
 
     // ---- 상단 툴바·패널 이벤트 ----
