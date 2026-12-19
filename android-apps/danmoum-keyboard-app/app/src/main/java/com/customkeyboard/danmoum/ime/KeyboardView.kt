@@ -337,6 +337,15 @@ class KeyboardView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        try {
+            drawKeys(canvas)
+        } catch (t: Throwable) {
+            // 그리기 중 예외가 나도 키보드 프로세스가 종료되지 않게 한다.
+            android.util.Log.w("DanmoumKeyboardView", "키보드 그리기 실패", t)
+        }
+    }
+
+    private fun drawKeys(canvas: Canvas) {
         canvas.drawColor(palette.background)
         val radius = settings.cornerRadiusDp * density
         val baseTextSize = settings.fontSizeSp * scaledDensity

@@ -1,5 +1,6 @@
 package com.customkeyboard.danmoum
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -7,6 +8,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.text.TextUtils
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -15,8 +18,6 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.SeekBar
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -30,6 +31,8 @@ import com.customkeyboard.danmoum.core.KeyboardSettings
 import com.customkeyboard.danmoum.core.ThemePreset
 import com.customkeyboard.danmoum.data.Prefs
 import com.customkeyboard.danmoum.ime.KeyboardTheme
+import com.customkeyboard.danmoum.ui.SliderView
+import com.customkeyboard.danmoum.ui.ToggleSwitch
 
 /**
  * 설정 화면.
@@ -50,6 +53,7 @@ class MainActivity : ComponentActivity() {
     private var step1Button: TextView? = null
     private var step2Status: TextView? = null
     private var step2Button: TextView? = null
+    private var inFallback = false
 
     private val accent = Color.parseColor("#4F6BFF")
     private val textColor = Color.parseColor("#1B1F27")
@@ -61,9 +65,28 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = Prefs(this)
-        settings = prefs.loadSettings()
+        try {
+            prefs = Prefs(this)
+            settings = prefs.loadSettings()
+            showSettingsScreen()
+        } catch (t: Throwable) {
+            Log.e(TAG, "설정 화면 초기화 실패", t)
+            showFallbackScreen(t)
+        }
+    }
 
+    override fun onResume() {
+        super.onResume()
+        if (inFallback) return
+        try {
+            refreshSetupStatus()
+        } catch (t: Throwable) {
+            Log.w(TAG, "설정 상태 갱신 실패", t)
+        }
+    }
+
+    private fun showSettingsScreen() {
+        inFallback = false
         val scroll = ScrollView(this).apply { setBackgroundColor(bgColor) }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -71,20 +94,114 @@ class MainActivity : ComponentActivity() {
         }
         scroll.addView(content)
         setContentView(scroll)
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(0, bars.top, 0, bars.bottom)
-            insets
+        try {
+            ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+                try {
+                    val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                    view.setPadding(0, bars.top, 0, bars.bottom)
+                } catch (_: Throwable) {
+                }
+                insets
+            }
+        } catch (_: Throwable) {
         }
 
         buildContent()
-        refreshSetupStatus()
-        refreshHistoryCount()
+        try {
+            refreshSetupStatus()
+        } catch (t: Throwable) {
+            Log.w(TAG, "설정 상태 갱신 실패", t)
+        }
+        try {
+            refreshHistoryCount()
+        } catch (t: Throwable) {
+            Log.w(TAG, "클립보드 개수 갱신 실패", t)
+        }
     }
 
-    override fun onResume() {
-        super.onResume()
-        refreshSetupStatus()
+    /**
+     * 설정 화면을 그리는 도중 예외가 나도 앱이 종료되지 않도록 최소 화면을 대신 보여 준다.
+     * 기기 제조사·OS 버전에 따른 위젯/테마 문제를 막기 위한 안전망이다.
+     */
+    private fun showFallbackScreen(error: Throwable) {
+        inFallback = true
+        try {
+            val scroll = ScrollView(this).apply { setBackgroundColor(bgColor) }
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(24), dp(20), dp(24))
+            }
+            box.addView(
+                TextView(this).apply {
+                    text = "단모음 키보드"
+                    setTextColor(textColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                    setTypeface(null, Typeface.BOLD)
+                },
+            )
+            box.addView(
+                TextView(this).apply {
+                    text = "설정 화면을 준비하는 중 문제가 생겨 간단 모드로 열었습니다.\n다시 시도해 보시고, 계속 같은 문제가 생기면 아래 오류 내용을 알려 주세요."
+                    setTextColor(subColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    setLineSpacing(dp(2).toFloat(), 1f)
+                    setPadding(0, dp(10), 0, 0)
+                },
+            )
+            val detail = "오류: ${error.javaClass.simpleName}" +
+                (error.message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")
+            box.addView(
+                TextView(this).apply {
+                    text = detail.take(300)
+                    setTextColor(warnColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setPadding(0, dp(10), 0, 0)
+                    importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+                },
+            )
+            box.addView(
+                primaryButton("다시 시도") {
+                    try {
+                        prefs = Prefs(this)
+                        settings = prefs.loadSettings()
+                        showSettingsScreen()
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "설정 화면 재시도 실패", t)
+                        showFallbackScreen(t)
+                    }
+                }.also { btn ->
+                    btn.layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dp(18) }
+                },
+            )
+            box.addView(
+                smallButton("키보드 설정 열기") { openKeyboardSettings() }.also { btn ->
+                    btn.layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dp(10) }
+                },
+            )
+            box.addView(
+                TextView(this).apply {
+                    text = "v${BuildConfig.VERSION_NAME} · com.customkeyboard.danmoum"
+                    setTextColor(subColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(18), 0, 0)
+                },
+            )
+            scroll.addView(box)
+            setContentView(scroll)
+        } catch (t: Throwable) {
+            Log.e(TAG, "간단 모드 화면도 실패", t)
+            try {
+                setContentView(View(this))
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -351,7 +468,7 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(8), 0, 0)
         }
         val chips = ArrayList<Pair<Int, TextView>>()
-        lateinit var seek: SeekBar
+        var seek: SliderView? = null
         fun applyChips(percent: Int) {
             chips.forEach { (p, view) ->
                 val selected = p == percent
@@ -373,7 +490,7 @@ class MainActivity : ComponentActivity() {
                 setOnClickListener {
                     change { it.copy(keyboardHeightPercent = percent) }
                     valueView.text = "$percent%"
-                    seek.progress = (percent - KeyboardSettings.MIN_HEIGHT_PERCENT)
+                    seek?.progress = (percent - KeyboardSettings.MIN_HEIGHT_PERCENT)
                         .coerceIn(0, KeyboardSettings.MAX_HEIGHT_PERCENT - KeyboardSettings.MIN_HEIGHT_PERCENT)
                     applyChips(percent)
                 }
@@ -385,27 +502,23 @@ class MainActivity : ComponentActivity() {
         card.addView(chipRow)
 
         val range = KeyboardSettings.MAX_HEIGHT_PERCENT - KeyboardSettings.MIN_HEIGHT_PERCENT
-        seek = SeekBar(this).apply {
+        val slider = SliderView(this).apply {
             max = range
             progress = (settings.keyboardHeightPercent - KeyboardSettings.MIN_HEIGHT_PERCENT).coerceIn(0, range)
             contentDescription = "키보드 높이 조절"
         }
-        seek.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val percent = KeyboardSettings.MIN_HEIGHT_PERCENT + progress
-                    valueView.text = "$percent%"
-                    if (fromUser) {
-                        change { it.copy(keyboardHeightPercent = percent) }
-                        applyChips(percent)
-                    }
+        seek = slider
+        slider.onChangeListener = object : SliderView.OnChangeListener {
+            override fun onProgressChanged(progress: Int, fromUser: Boolean) {
+                val percent = KeyboardSettings.MIN_HEIGHT_PERCENT + progress
+                valueView.text = "$percent%"
+                if (fromUser) {
+                    change { it.copy(keyboardHeightPercent = percent) }
+                    applyChips(percent)
                 }
-
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-            },
-        )
-        card.addView(seek, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
+        }
+        card.addView(slider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         card.addView(bodyText("70% ~ 150% 사이에서 세밀하게 조절할 수 있습니다. 키가 클수록 오타가 줄어듭니다."))
         return card
     }
@@ -482,25 +595,20 @@ class MainActivity : ComponentActivity() {
             setTypeface(null, Typeface.BOLD)
         }
         head.addView(valueView)
-        val seek = SeekBar(this).apply {
+        val slider = SliderView(this).apply {
             this.max = max - min
-            progress = (value - min).coerceIn(0, this.max)
+            progress = (value - min).coerceIn(0, max - min)
             contentDescription = title
         }
-        seek.setOnSeekBarChangeListener(
-            object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val v = min + progress
-                    valueView.text = "$v$unit"
-                    if (fromUser) onChanged(v)
-                }
-
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-            },
-        )
+        slider.onChangeListener = object : SliderView.OnChangeListener {
+            override fun onProgressChanged(progress: Int, fromUser: Boolean) {
+                val v = min + progress
+                valueView.text = "$v$unit"
+                if (fromUser) onChanged(v)
+            }
+        }
         block.addView(head)
-        block.addView(seek, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        block.addView(slider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         parent.addView(block)
     }
 
@@ -567,10 +675,10 @@ class MainActivity : ComponentActivity() {
                 setPadding(0, dp(2), dp(8), 0)
             },
         )
-        val sw = Switch(this).apply {
+        val sw = ToggleSwitch(this).apply {
             isChecked = checked
             contentDescription = title
-            setOnCheckedChangeListener { _, isChecked -> onChanged(isChecked) }
+            onCheckedChanged = { isChecked -> onChanged(isChecked) }
         }
         row.addView(texts)
         row.addView(sw)
@@ -910,27 +1018,26 @@ class MainActivity : ComponentActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(10), 0, 0)
             }
-            val edit = EditText(this).apply {
-                setText(phrase)
+            val label = TextView(this).apply {
+                text = phrase
                 setTextColor(textColor)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                hint = "문구"
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 maxLines = 3
-                isSingleLine = false
-                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, dp(6), dp(8), dp(6))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val save = smallButton("저장") {
-                val updated = edit.text.toString()
-                if (updated.isBlank()) {
-                    toast("내용을 입력하세요.")
-                } else {
-                    val s = loadClipboardStore()
-                    if (s.updatePinnedAt(index, updated)) {
-                        saveClipboardStore(s)
-                        rebuildPinnedCard()
-                        toast("고정 문구를 저장했습니다.")
+            val edit = smallButton("수정") {
+                showPhraseDialog(title = "고정 문구 수정", initial = phrase) { updated ->
+                    if (updated.isBlank()) {
+                        toast("내용을 입력하세요.")
+                    } else {
+                        val s = loadClipboardStore()
+                        if (s.updatePinnedAt(index, updated)) {
+                            saveClipboardStore(s)
+                            rebuildPinnedCard()
+                            toast("고정 문구를 저장했습니다.")
+                        }
                     }
                 }
             }.also {
@@ -952,40 +1059,40 @@ class MainActivity : ComponentActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                 ).apply { marginStart = dp(4) }
             }
+            row.addView(label)
             row.addView(edit)
-            row.addView(save)
             row.addView(delete)
             card.addView(row)
         }
 
-        // 새 문구 추가
+        // 새 문구 추가 — 입력창(EditText)은 버튼을 눌렀을 때만 만든다.
         val addRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(14), 0, 0)
         }
-        val newEdit = EditText(this).apply {
-            hint = "새 고정 문구 입력 (예: 계좌번호, 자주 쓰는 인사)"
-            setTextColor(textColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            maxLines = 3
-            isSingleLine = false
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
+        addRow.addView(
+            TextView(this).apply {
+                text = "자주 쓰는 문구를 추가해 두면 클립보드 패널의 '고정' 탭에서 한 번에 입력할 수 있습니다."
+                setTextColor(subColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setLineSpacing(dp(2).toFloat(), 1f)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            },
+        )
         val addButton = smallButton("추가") {
-            val text = newEdit.text.toString()
-            if (text.isBlank()) {
-                toast("내용을 입력하세요.")
-            } else {
-                val s = loadClipboardStore()
-                if (s.pin(text)) {
-                    saveClipboardStore(s)
-                    rebuildPinnedCard()
-                    toast("고정 문구를 추가했습니다.")
+            showPhraseDialog(title = "새 고정 문구", initial = "") { text ->
+                if (text.isBlank()) {
+                    toast("내용을 입력하세요.")
                 } else {
-                    toast("이미 고정된 문구입니다.")
+                    val s = loadClipboardStore()
+                    if (s.pin(text)) {
+                        saveClipboardStore(s)
+                        rebuildPinnedCard()
+                        toast("고정 문구를 추가했습니다.")
+                    } else {
+                        toast("이미 고정된 문구입니다.")
+                    }
                 }
             }
         }.also { btn ->
@@ -997,11 +1104,47 @@ class MainActivity : ComponentActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { marginStart = dp(6) }
         }
-        addRow.addView(newEdit)
         addRow.addView(addButton)
         card.addView(addRow)
 
         pinnedCard.addView(card)
+    }
+
+    /** 문구 입력 창. 플랫폼 EditText 는 사용자가 직접 누를 때만 만든다. */
+    private fun showPhraseDialog(title: String, initial: String, onSave: (String) -> Unit) {
+        try {
+            val input = EditText(this).apply {
+                setText(initial)
+                setTextColor(textColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                hint = "문구 입력 (예: 계좌번호, 자주 쓰는 인사)"
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                maxLines = 3
+                isSingleLine = false
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+            }
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(8), dp(20), 0)
+            }
+            container.addView(
+                input,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(container)
+                .setPositiveButton("저장") { _, _ -> onSave(input.text.toString()) }
+                .setNegativeButton("취소", null)
+                .show()
+        } catch (t: Throwable) {
+            Log.e(TAG, "문구 입력 창 열기 실패", t)
+            toast("문구 입력 창을 열 수 없습니다.")
+        }
     }
 
     private fun loadClipboardStore(): ClipboardStore {
@@ -1082,5 +1225,9 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             openKeyboardSettings()
         }
+    }
+
+    private companion object {
+        const val TAG = "DanmoumKeyboard"
     }
 }

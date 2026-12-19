@@ -210,13 +210,15 @@ class ClipboardPanelView(context: Context) : LinearLayout(context) {
         setOnClickListener { onClick() }
     }
 
-    private fun selectableBackground(): android.graphics.drawable.Drawable? {
+    private fun selectableBackground(): android.graphics.drawable.Drawable? = try {
         val out = TypedValue()
-        return if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)) {
+        if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)) {
             context.getDrawable(out.resourceId)
         } else {
             null
         }
+    } catch (t: Throwable) {
+        null
     }
 
     private fun roundedBg(color: Int, radius: Float): GradientDrawable = GradientDrawable().apply {

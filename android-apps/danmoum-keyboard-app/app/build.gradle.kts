@@ -33,8 +33,8 @@ android {
         applicationId = "com.customkeyboard.danmoum"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -89,8 +89,17 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
-            it.jvmArgs("-Xmx512m", "-Xss512k", "-XX:ActiveProcessorCount=1", "-XX:+UseSerialGC")
+            // Robolectric 이 android-all jar 와 잠금 파일을 둘 로컬 홈. test 작업 JVM 의 user.home 이
+            // 환경에 따라 "?" 로 잡혀 다운로드가 실패하는 것을 막기 위해 build/ 아래로 고정한다.
+            val robolectricHome = rootProject.layout.buildDirectory.dir("robolectric-home").get().asFile
+            robolectricHome.mkdirs()
+            val robolectricTmp = rootProject.layout.buildDirectory.dir("robolectric-tmp").get().asFile
+            robolectricTmp.mkdirs()
+            it.systemProperty("user.home", robolectricHome.absolutePath)
+            it.systemProperty("java.io.tmpdir", robolectricTmp.absolutePath)
+            it.jvmArgs("-Xmx1024m", "-Xss1m", "-XX:ActiveProcessorCount=1", "-XX:+UseSerialGC")
             it.testLogging {
                 events("passed", "skipped", "failed")
             }
@@ -110,4 +119,6 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
 }

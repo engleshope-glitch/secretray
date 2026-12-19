@@ -2,6 +2,7 @@ package com.customkeyboard.danmoum.ime
 
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.SystemClock
@@ -9,9 +10,13 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.text.InputType
+import android.util.Log
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.TextView
 import com.customkeyboard.danmoum.MainActivity
 import com.customkeyboard.danmoum.core.DoubleConsonantMode
 import com.customkeyboard.danmoum.core.Edit
@@ -53,6 +58,7 @@ class DanmoumImeService : InputMethodService(),
     private var emojiPanelOpen = false
     private var clipboardPanelOpen = false
     private var numberRowToggled = false
+    private var initFailed = false
 
     private var clipboardManager: ClipboardManager? = null
     private var vibrator: Vibrator? = null
@@ -60,46 +66,96 @@ class DanmoumImeService : InputMethodService(),
 
     override fun onCreate() {
         super.onCreate()
-        prefs = Prefs(this)
-        settings = prefs.loadSettings()
-        palette = KeyboardTheme.palette(settings.theme)
-        clipboardRepo = ClipboardRepository(prefs)
-        clipboardManager = getSystemService(ClipboardManager::class.java)
-        clipboardManager?.addPrimaryClipChangedListener(clipboardListener)
-        vibrator = obtainVibrator()
-        applyAutomatonSettings()
+        try {
+            prefs = Prefs(this)
+            settings = prefs.loadSettings()
+            palette = KeyboardTheme.palette(settings.theme)
+            clipboardRepo = ClipboardRepository(prefs)
+            applyAutomatonSettings()
+        } catch (t: Throwable) {
+            initFailed = true
+            Log.e(TAG, "입력기 초기화 실패", t)
+        }
+        try {
+            clipboardManager = getSystemService(ClipboardManager::class.java)
+            clipboardManager?.addPrimaryClipChangedListener(clipboardListener)
+        } catch (t: Throwable) {
+            Log.w(TAG, "클립보드 감시 등록 실패", t)
+        }
+        try {
+            vibrator = obtainVibrator()
+        } catch (t: Throwable) {
+            Log.w(TAG, "진동기 준비 실패", t)
+        }
     }
 
     override fun onDestroy() {
-        clipboardManager?.removePrimaryClipChangedListener(clipboardListener)
+        try {
+            clipboardManager?.removePrimaryClipChangedListener(clipboardListener)
+        } catch (_: Throwable) {
+        }
         super.onDestroy()
     }
 
-    override fun onCreateInputView(): View {
-        val view = KeyboardRootView(this)
-        view.keyEvents = this
-        view.events = this
-        view.onHaptic = { performKeyHaptic() }
-        root = view
-        refreshUi()
-        return view
+    override fun onCreateInputView(): View? {
+        return try {
+            val view = KeyboardRootView(this)
+            view.keyEvents = this
+            view.events = this
+            view.onHaptic = { performKeyHaptic() }
+            root = view
+            refreshUi()
+            view
+        } catch (t: Throwable) {
+            Log.e(TAG, "입력 뷰 생성 실패", t)
+            root = null
+            buildFallbackInputView()
+        }
+    }
+
+    /** 입력 뷰를 만들지 못한 기기에서도 앱이 죽지 않도록 간단한 안내 뷰를 돌려준다. */
+    private fun buildFallbackInputView(): View? = try {
+        val density = resources.displayMetrics.density
+        TextView(this).apply {
+            text = "단모음 키보드를 표시하지 못했습니다.\n눌러서 설정을 열 수 있습니다."
+            setTextColor(Color.parseColor("#333C4E"))
+            setBackgroundColor(Color.parseColor("#F2F4F8"))
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(
+                (16 * density).toInt(),
+                (24 * density).toInt(),
+                (16 * density).toInt(),
+                (24 * density).toInt(),
+            )
+            setOnClickListener { openSettings() }
+        }
+    } catch (t: Throwable) {
+        Log.e(TAG, "대체 입력 뷰 생성도 실패", t)
+        null
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
-        super.onStartInputView(info, restarting)
-        settings = prefs.loadSettings()
-        palette = KeyboardTheme.palette(settings.theme)
-        clipboardRepo.reload()
-        applyAutomatonSettings()
-        automaton.reset()
-        composingShown = ""
-        korean = shouldStartKorean(info)
-        symbolsLayer = false
-        shiftActive = false
-        emojiPanelOpen = false
-        clipboardPanelOpen = false
-        numberRowToggled = false
-        refreshUi()
+        try {
+            super.onStartInputView(info, restarting)
+            if (!initFailed && ::prefs.isInitialized) {
+                settings = prefs.loadSettings()
+                palette = KeyboardTheme.palette(settings.theme)
+                clipboardRepo.reload()
+            }
+            applyAutomatonSettings()
+            automaton.reset()
+            composingShown = ""
+            korean = shouldStartKorean(info)
+            symbolsLayer = false
+            shiftActive = false
+            emojiPanelOpen = false
+            clipboardPanelOpen = false
+            numberRowToggled = false
+            refreshUi()
+        } catch (t: Throwable) {
+            Log.e(TAG, "입력 시작 준비 실패", t)
+        }
     }
 
     override fun onFinishInput() {
@@ -158,23 +214,27 @@ class DanmoumImeService : InputMethodService(),
     }
 
     private fun refreshUi() {
-        val showNumberRow = settings.numberRow xor numberRowToggled
-        val rows: List<KeyRow> = when {
-            symbolsLayer -> KeyLayouts.symbols(lettersLabel = if (korean) "한글" else "ABC")
-            korean -> KeyLayouts.korean(settings, shiftActive, showNumberRow)
-            else -> KeyLayouts.english(shiftActive, showNumberRow)
+        try {
+            val showNumberRow = settings.numberRow xor numberRowToggled
+            val rows: List<KeyRow> = when {
+                symbolsLayer -> KeyLayouts.symbols(lettersLabel = if (korean) "한글" else "ABC")
+                korean -> KeyLayouts.korean(settings, shiftActive, showNumberRow)
+                else -> KeyLayouts.english(shiftActive, showNumberRow)
+            }
+            root?.configure(
+                rows = rows,
+                settings = settings,
+                palette = palette,
+                shiftActive = shiftActive,
+                clipboardOpen = clipboardPanelOpen,
+                emojiOpen = emojiPanelOpen,
+                numberRowVisible = showNumberRow,
+                clipboardHistory = clipboardRepo.history(),
+                clipboardPinned = clipboardRepo.pinned(),
+            )
+        } catch (t: Throwable) {
+            Log.e(TAG, "입력 화면 갱신 실패", t)
         }
-        root?.configure(
-            rows = rows,
-            settings = settings,
-            palette = palette,
-            shiftActive = shiftActive,
-            clipboardOpen = clipboardPanelOpen,
-            emojiOpen = emojiPanelOpen,
-            numberRowVisible = showNumberRow,
-            clipboardHistory = clipboardRepo.history(),
-            clipboardPinned = clipboardRepo.pinned(),
-        )
     }
 
     // ---- 키보드 본체 이벤트 ----
@@ -243,8 +303,12 @@ class DanmoumImeService : InputMethodService(),
     override fun onEnter() {
         if (automaton.hasComposing) applyEdit(automaton.commitComposing())
         val ic = currentInputConnection ?: return
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        try {
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        } catch (t: Throwable) {
+            Log.w(TAG, "엔터 전송 실패", t)
+        }
     }
 
     override fun onSpace() {
@@ -274,9 +338,13 @@ class DanmoumImeService : InputMethodService(),
         if (!settings.spaceCursorSwipe) return
         if (automaton.hasComposing) applyEdit(automaton.commitComposing())
         val ic = currentInputConnection ?: return
-        val keyCode = if (direction < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        try {
+            val keyCode = if (direction < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        } catch (t: Throwable) {
+            Log.w(TAG, "커서 이동 실패", t)
+        }
     }
 
     // ---- 상단 툴바·패널 이벤트 ----
@@ -359,43 +427,51 @@ class DanmoumImeService : InputMethodService(),
 
     private fun applyEdit(edit: Edit) {
         val ic = currentInputConnection ?: return
-        lastOwnEditAt = SystemClock.uptimeMillis()
-        if (edit.deleteBeforeCursor > 0) {
-            val ok = ic.deleteSurroundingText(edit.deleteBeforeCursor, 0)
-            if (!ok) {
-                repeat(edit.deleteBeforeCursor) {
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+        try {
+            lastOwnEditAt = SystemClock.uptimeMillis()
+            if (edit.deleteBeforeCursor > 0) {
+                val ok = ic.deleteSurroundingText(edit.deleteBeforeCursor, 0)
+                if (!ok) {
+                    repeat(edit.deleteBeforeCursor) {
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+                    }
                 }
+                return
             }
-            return
+            if (edit.commit.isNotEmpty()) {
+                ic.commitText(edit.commit, 1)
+            }
+            if (edit.composing.isNotEmpty()) {
+                ic.setComposingText(edit.composing, 1)
+            } else if (edit.commit.isEmpty() && composingShown.isNotEmpty()) {
+                ic.deleteSurroundingText(composingShown.length, 0)
+            }
+            composingShown = edit.composing
+        } catch (t: Throwable) {
+            Log.w(TAG, "입력 적용 실패", t)
         }
-        if (edit.commit.isNotEmpty()) {
-            ic.commitText(edit.commit, 1)
-        }
-        if (edit.composing.isNotEmpty()) {
-            ic.setComposingText(edit.composing, 1)
-        } else if (edit.commit.isEmpty() && composingShown.isNotEmpty()) {
-            ic.deleteSurroundingText(composingShown.length, 0)
-        }
-        composingShown = edit.composing
     }
 
     private fun deleteWord() {
         if (automaton.hasComposing) applyEdit(automaton.commitComposing())
         val ic = currentInputConnection ?: return
-        val before = ic.getTextBeforeCursor(200, 0)?.toString() ?: ""
-        val count = WordDelete.countToDelete(before)
-        if (count > 0) {
-            val ok = ic.deleteSurroundingText(count, 0)
-            if (!ok) {
-                repeat(count) {
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
-                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+        try {
+            val before = ic.getTextBeforeCursor(200, 0)?.toString() ?: ""
+            val count = WordDelete.countToDelete(before)
+            if (count > 0) {
+                val ok = ic.deleteSurroundingText(count, 0)
+                if (!ok) {
+                    repeat(count) {
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+                        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+                    }
                 }
+            } else {
+                applyEdit(automaton.backspace())
             }
-        } else {
-            applyEdit(automaton.backspace())
+        } catch (t: Throwable) {
+            Log.w(TAG, "단어 삭제 실패", t)
         }
     }
 
@@ -442,5 +518,9 @@ class DanmoumImeService : InputMethodService(),
         } catch (e: Exception) {
             // 진동을 못 쓰는 기기면 조용히 넘어간다.
         }
+    }
+
+    private companion object {
+        const val TAG = "DanmoumIme"
     }
 }

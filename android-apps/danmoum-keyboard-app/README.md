@@ -4,7 +4,7 @@
 설치한 뒤 두 단계(키보드 활성화 → 기본 키보드 선택)만 거치면 어디서든 사용할 수 있습니다.
 
 - 패키지: `com.customkeyboard.danmoum`
-- 버전: `v1.0.0` (versionCode 1)
+- 버전: `v1.0.1` (versionCode 2)
 - minSdk 26 / targetSdk 35 / compileSdk 35
 - 언어: Kotlin (안드로이드 프레임워크 View + 순수 Kotlin 오토마타)
 - 소스 저장소: `engleshope-glitch/secretray` 의 `android-apps/danmoum-keyboard-app/` (별도 비공개 저장소 생성 권한이 없어 기존 앱 소스와 같은 위치에 올렸습니다)
@@ -35,7 +35,7 @@
 - 고정 문구 관리(추가·수정·삭제), 클립보드 기록 개수 확인·전체 삭제.
 
 ## 설치 방법
-1. `danmoum-keyboard-v1.0.0-release.apk`를 기기에 설치합니다.
+1. `danmoum-keyboard-v1.0.1-release.apk`를 기기에 설치합니다.
 2. 앱을 열고 **1. 키보드 활성화** → 설정 목록에서 '단모음 키보드'를 켭니다.
 3. 앱으로 돌아와 **2. 기본 키보드로 선택** → '단모음 키보드'를 고릅니다.
 
@@ -67,6 +67,6 @@ app/src/main/java/com/customkeyboard/danmoum/
   ime/      DanmoumImeService.kt · KeyboardView.kt · KeyboardRootView.kt
             ClipboardPanelView.kt · EmojiPanelView.kt · KeyboardTheme.kt
   MainActivity.kt                                       (설정 화면)
-app/src/test/java/com/customkeyboard/danmoum/core/      (단위 테스트 66개)
+app/src/test/java/com/customkeyboard/danmoum/           (단위·Robolectric 테스트 79개)
 docs/        사용안내.md · 테스트-결과.md
 ```

@@ -18,6 +18,7 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
             android:exported="true"
+            android:importantForAutofill="noExcludeDescendants"
             android:launchMode="singleTop"
             android:theme="@style/Theme.DanmoumKeyboard"
             android:windowSoftInputMode="adjustResize">

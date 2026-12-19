@@ -61,6 +61,14 @@ class EmojiPanelView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        try {
+            drawEmojis(canvas)
+        } catch (t: Throwable) {
+            android.util.Log.w("DanmoumEmojiPanel", "이모지 패널 그리기 실패", t)
+        }
+    }
+
+    private fun drawEmojis(canvas: Canvas) {
         canvas.drawColor(palette.panelBackground)
         val cellW = width.toFloat() / cols
         val cellH = height.toFloat() / rows
