@@ -29,12 +29,14 @@
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <style>
-/* v1.3.11 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·사진 확대·검색창은 뒤로가기로 먼저 닫는다
+/* v1.3.12 — 읽음 동기화: PC(웹)에서 메시지를 읽으면 Edge Function(read_sync)을 통해 안드로이드 폰 알림을 자동 삭제
+   v1.3.11 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·사진 확대·검색창은 뒤로가기로 먼저 닫는다
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.11
+   🥒 피클 단톡방 v1.3.12
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.3.12 — 읽음 동기화: PC(웹)에서 읽으면 Edge Function(notify-pickle-chat read_sync) → 안드로이드 폰 알림 자동 삭제
    v1.3.11 — 뒤로가기 2번 종료 가드(열린 모달·확대·검색은 먼저 닫기, 첫 뒤로가기 안내 토스트, 2초 안 두 번째에 종료)
    v1.3.10 — 인라인 마크다운 렌더 · 다크 모드(자동/라이트/다크 · localStorage) · 색 토큰화
    v1.3.9  — 1차 정렬 다듬기(좌우 12px 기준선 · 터치 40px · 시간 11px · muted 대비 보정)
@@ -1097,7 +1099,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.11';
+  var VERSION = '1.3.12';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -1160,6 +1162,9 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     unread: 0,
     nearBottom: true,
     lastReadId: 0,          /* 마지막으로 읽은 메시지 id (localStorage 유지) */
+    readSyncTimer: null,    /* v1.3.12 읽음 동기화 디바운스 타이머 */
+    readSyncPendingId: 0,   /* 아직 서버에 알리지 않은 마지막 읽은 id */
+    readSyncSentId: 0,      /* 서버에 마지막으로 알린 id(중복 호출 방지) */
     autoScrolling: false,   /* 코드로 스크롤 중일 때는 읽음 처리하지 않음 */
     hasMore: false,         /* 불러오지 않은 더 오래된 메시지가 있는지 */
     loadingOlder: false,
@@ -1227,9 +1232,46 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   }
   function markRead() {
     var mx = maxIdOf(st.msgs);
-    if (mx > (Number(st.lastReadId) || 0)) { st.lastReadId = mx; saveLastRead(mx); }
+    if (mx > (Number(st.lastReadId) || 0)) { st.lastReadId = mx; saveLastRead(mx); scheduleReadSync(mx); }
     st.unread = 0;
     updateJump();
+  }
+  /* ---------- 읽음 동기화 — v1.3.12 ----------
+     PC(웹 브라우저)에서 메시지를 읽으면 Edge Function(notify-pickle-chat, type: read_sync)을
+     조용히 불러, 그 멤버의 안드로이드 폰에 떠 있는 단톡방 알림을 지우게 한다.
+     · last_read_id 가 실제로 늘었을 때만 — 디바운스로 짧은 사이 여러 번 읽어도 호출은 한 번.
+     · 같은 번호는 두 번 보내지 않는다(readSyncSentId).
+     · 실패해도 채팅 동작에는 영향이 없다. keepalive 라서 탭을 바로 닫아도 전송은 나간다.
+     · 안드로이드 앱(WebView) 안에서는 앱이 직접 알림을 지우므로 보내지 않는다. */
+  var READ_SYNC_DEBOUNCE_MS = 600;
+  function readSyncFunctionUrl() { return CFG.URL + '/functions/v1/notify-pickle-chat'; }
+  function inAndroidApp() { return !!(window.PickleChatAndroid); }
+  function scheduleReadSync(id) {
+    id = Number(id) || 0;
+    if (id <= 0) return;
+    if (id <= (Number(st.readSyncSentId) || 0)) return;
+    st.readSyncPendingId = Math.max(Number(st.readSyncPendingId) || 0, id);
+    if (st.readSyncTimer) clearTimeout(st.readSyncTimer);
+    st.readSyncTimer = setTimeout(function () {
+      st.readSyncTimer = null;
+      flushReadSync();
+    }, READ_SYNC_DEBOUNCE_MS);
+  }
+  function flushReadSync() {
+    var id = Number(st.readSyncPendingId) || 0;
+    var member = String(st.sender || '').trim();
+    if (id <= 0 || !member) return;
+    if (id <= (Number(st.readSyncSentId) || 0)) return;
+    if (inAndroidApp()) { st.readSyncSentId = id; return; }
+    st.readSyncSentId = id;
+    try {
+      fetch(readSyncFunctionUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': CFG.KEY },
+        body: JSON.stringify({ type: 'read_sync', member_id: member, last_read_id: id }),
+        keepalive: true
+      }).catch(function () { /* 실패해도 채팅 동작에는 영향 없음 */ });
+    } catch (e) { /* 무시 */ }
   }
   /* 처음 연결됐을 때: 저장된 lastReadId 가 있으면 그 뒤 메시지를 안읽음으로 되살리고,
      한 번도 저장한 적이 없으면 지금까지 불러온 메시지를 모두 읽은 것으로 시작한다. */
@@ -1238,6 +1280,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     if (saved == null) {
       st.lastReadId = maxIdOf(st.msgs);
       saveLastRead(st.lastReadId);
+      scheduleReadSync(st.lastReadId);
       st.unread = 0;
       updateJump();
     } else {
@@ -3314,6 +3357,9 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     connect();
     setInterval(updateJump, 1200);
     pushBackExitGuard();
+    /* 읽음 동기화: 탭을 떠나거나 닫기 직전에 남은 신호를 바로 내려보낸다(keepalive). */
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flushReadSync(); });
+    window.addEventListener('pagehide', flushReadSync);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

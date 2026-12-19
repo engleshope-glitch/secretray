@@ -110,3 +110,39 @@ Supabase 대시보드 → **Database** → **Webhooks** → **Create a new hook*
 - 앱은 **앱을 열어 둔 동안**은 웹앱이 3.5초마다 직접 받아 오고, **앱 밖에 있을 때**는 이 푸시가 즉시 알립니다.
 - 기존 15분 주기 확인(WorkManager)은 푸시가 실패해도 알림이 끊기지 않게 하는 **안전망**으로 남겨 둡니다.
 - 알림을 누르면 단톡방이 열리고, 같은 글은 두 번 알리지 않습니다(마지막으로 알린 id 기억).
+
+---
+
+## ⑤ 읽음 동기화 — PC에서 읽으면 폰 알림 자동 삭제 (앱 v1.3.5 · 웹 v1.3.12)
+
+PC(웹앱)에서 메시지를 읽으면, 그 멤버의 폰에 떠 있는 단톡방 알림이 자동으로 사라집니다.
+
+1. 웹앱 `markRead()`가 마지막으로 읽은 번호(`last_read_id`)가 늘었을 때만, 디바운스해서
+   `POST https://zzrgjdzybrjemkorrlmj.supabase.co/functions/v1/notify-pickle-chat` 로
+   `{"type":"read_sync","member_id":"kimjinhyun","last_read_id":186}` 를 보냅니다
+   (`keepalive`, 실패해도 채팅에는 영향 없음 · 안드로이드 앱 내부에서는 앱이 직접 지우므로 보내지 않음).
+2. `notify-pickle-chat` 이 `type: "read_sync"` 를 받으면 `pickle_chat_fcm_tokens` 에서 그 `member_id` 의
+   토큰들만 골라, **`notification` 블록 없이 `data` 만 있는** FCM 메시지
+   `{ type: "read_sync", member_id, last_read_id }` (android priority `high`, ttl `600s`)를 보냅니다.
+3. 앱(v1.3.5+)은 `PickleFirebaseMessagingService` 에서 이 신호를 받으면 새 알림을 띄우지 않고
+   기존 단톡방 알림을 바로 지우고(`MessageNotifier.cancelAll`), 커서를 `last_read_id` 까지 올립니다.
+
+### 준비 — 함수 코드만 다시 배포
+
+- Supabase 대시보드 → **Edge Functions** → `notify-pickle-chat` → 편집기에
+  `supabase/functions/notify-pickle-chat/index.ts` 전문을 다시 붙여 넣고 **Deploy** 합니다.
+- **Verify JWT 는 계속 끈 상태(OFF)** 로 둡니다. 이제 CORS 헤더와 `OPTIONS` 응답이 들어 있어
+  GitHub Pages 웹앱에서 `apikey`(publishable) 헤더만으로 바로 부를 수 있습니다.
+- 새 Secret 이나 새 함수는 필요 없습니다.
+
+배포 확인
+
+```bash
+# 1) 상태(GET, 토큰 수)
+curl "https://zzrgjdzybrjemkorrlmj.supabase.co/functions/v1/notify-pickle-chat"
+# 2) 읽음 동기화 테스트 (폰에 알림을 하나 띄운 뒤 실행 → 알림이 사라지면 성공)
+curl -X POST "https://zzrgjdzybrjemkorrlmj.supabase.co/functions/v1/notify-pickle-chat" \
+     -H "Content-Type: application/json" \
+     -d '{"type":"read_sync","member_id":"kimjinhyun","last_read_id":1}'
+# 응답 예: {"ok":true,"type":"read_sync","member_id":"kimjinhyun","last_read_id":"1","tokens":1,"sent":1,"failed":0,"errors":[]}
+```

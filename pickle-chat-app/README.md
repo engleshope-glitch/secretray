@@ -1,16 +1,16 @@
-# 🥒 피클 단톡방 Android 앱 v1.3.4
+# 🥒 피클 단톡방 Android 앱 v1.3.5
 
 배포된 단톡방 웹앱(<https://engleshope-glitch.github.io/secretray/pickle-chat/>)을 폰에 앱으로 설치해
-쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고(현재 웹앱 v1.3.10 — 인라인 마크다운·다크 모드), 앱은 폰에만 있는 것들을 붙입니다.
+쓰기 위한 Android 껍데기(WebView) 앱입니다. 화면·기능은 웹앱 그대로이고(현재 웹앱 v1.3.12 — PC 읽음 시 폰 알림 자동 삭제), 앱은 폰에만 있는 것들을 붙입니다.
 
 | 항목 | 값 |
 |---|---|
 | 패키지 | `com.picklechat.app` (범용 — 특정인·회사명 없음) |
-| 버전 | versionCode `8` / versionName `1.3.4` |
+| 버전 | versionCode `9` / versionName `1.3.5` |
 | 최소·대상 SDK | minSdk 26 (Android 8.0) / targetSdk 35 |
 | 스택 | Kotlin 2.0.21 · Android Gradle Plugin 8.7.3 · Activity + WebView + SwipeRefreshLayout + WorkManager + Firebase Messaging |
-| APK | `pickle-chat-app-v1.3.4-release.apk` (2,967,787 bytes) |
-| SHA-256 | `6d2728ee0c350d7f6d96037b853563a4d55182e4290009a337da73eee9783785` |
+| APK | `pickle-chat-app-v1.3.5-release.apk` (2,969,239 bytes) |
+| SHA-256 | `7e77941a6c40a334c3a8521d545644439445388e5453d7d6eab03bdc333b1e61` |
 | 서명 | v2 · v3 (`keystore/picklechat-release.keystore`, 인증서 SHA-256 `bb68bda2…f2493f`) |
 
 ## 앱이 더하는 것
@@ -25,6 +25,7 @@
 | 파일 저장 | SQL 모달의 `파일 저장`(`a[download]`)을 가로채 이름 그대로 **다운로드 폴더**에 저장(Android 10+ 권한 불필요) |
 | 새 메시지 실시간 알림 (v1.2.0) | 서버(Supabase Edge Function `notify-pickle-chat`)가 새 글을 **FCM 푸시**로 바로 보냄. 앱을 닫아 두어도 몇 초 안에 알림. **연결 정보 → 🔔 새 메시지 알림**에서 켜고 끔 |
 | 알림 자동 지우기 (v1.2.1) | 앱 화면이 뜨는 순간(아이콘·최근 앱·알림 탭) 알림을 모두 지우고, 알린 글을 다 받아 오면 그 알림도 지움. 앱을 보는 동안에는 안전망 점검도 알리지 않음 |
+| PC 읽음 → 폰 알림 삭제 (v1.3.5) | PC(웹앱 v1.3.12)에서 메시지를 읽으면 Edge Function `notify-pickle-chat`(type `read_sync`)이 그 멤버의 기기에 조용한 data 푸시를 보내고, 앱은 새 알림 없이 기존 단톡방 알림을 바로 지움(커서도 읽은 번호까지 올림) |
 | 새 메시지 알림 (15분 안전망) | 푸시가 막힌 환경을 대비해 앱 밖에서는 15분마다 Supabase 를 한 번 더 확인 |
 | 오류 화면 | 인터넷이 없거나 페이지가 안 열리면 "다시 시도" 화면 |
 
@@ -47,8 +48,9 @@
 | `push/PushSync` | 지금 토큰 + 지금 고른 멤버를 `pickle_chat_fcm_tokens` 에 upsert(바뀐 게 없으면 요청 없음) |
 | `push/FcmTokens` | upsert 주소·본문 규칙(순수 함수) |
 | `core/PushPayload` | data 페이로드 파싱 · 내 글 판별 · 중복 판별(순수 함수) |
+| `core/ReadSyncPayload` | `type=read_sync` 신호 파싱 · 내 멤버 판별 · 커서 전진(순수 함수, v1.3.5) |
 | `supabase/fcm_tokens.sql` | 토큰 표 + RLS |
-| `supabase/functions/notify-pickle-chat/index.ts` | 메시지 INSERT → FCM 발송 Edge Function |
+| `supabase/functions/notify-pickle-chat/index.ts` | 메시지 INSERT → FCM 발송 + `type: read_sync`(PC 읽음 → 그 멤버 기기 알림 취소) Edge Function · CORS/OPTIONS 포함 |
 | `docs/supabase-fcm-설정.md` | Supabase 에 넣는 순서(표·Secret·함수·웹훅) |
 
 - 서버는 **data 전용** 메시지를 보내고 알림 문구는 앱이 만듭니다. 앱을 보고 있는 동안은 알림을 띄우지 않습니다(화면에 이미 붙음).
@@ -58,7 +60,7 @@
 ## 빌드
 
 ```bash
-./build.sh :app:testReleaseUnitTest   # 단위 테스트 83개
+./build.sh :app:testReleaseUnitTest   # 단위 테스트 89개
 ./build.sh :app:lintRelease           # Lint (오류 0)
 ./build.sh :app:assembleRelease       # app/build/outputs/apk/release/app-release.apk
 ```
@@ -78,6 +80,7 @@ app/src/main/java/com/picklechat/app/
   core/MessageAlert.kt       알림 제목·본문 규칙
   core/MessagePoller.kt      백그라운드 점검 로직(HTTP 주입 가능)
   core/PushPayload.kt        FCM data 파싱 · 내 글·중복 판별
+  core/ReadSyncPayload.kt    read_sync(PC 읽음) 파싱 · 내 멤버 판별 · 커서 전진
   core/HttpPost.kt           POST 한 번(토큰 등록, 테스트 주입)
   core/DownloadName.kt       파일 이름 다듬기
   core/FilePickerMimes.kt    accept → 문서 선택기 MIME
@@ -85,7 +88,7 @@ app/src/main/java/com/picklechat/app/
   alarm/…                    AlertPrefs · Worker · Notifier · Scheduler · HttpUrlGet
   push/…                     FCM 서비스 · PushSync · FcmTokens · HttpUrlPost · AppForeground
   ui/…                       InsetsPolicy · ChatSwipeRefresh
-app/src/test/…               단위 테스트 83개
+app/src/test/…               단위 테스트 89개
 supabase/…                   FCM 토큰 표 SQL · notify-pickle-chat Edge Function
 tools/make_launcher_icon.py  런처 아이콘(말풍선+오이) 생성
 tools/qa_webview.py          페이지 주입 스크립트 QA(Playwright)

@@ -12,6 +12,17 @@
 //      · 보낸 사람과 같은 member_id 의 토큰에는 보내지 않습니다(내 글은 알리지 않음).
 //      · 더 이상 쓰이지 않는 토큰(UNREGISTERED/404)은 표에서 지웁니다.
 //
+//  읽음 동기화 (v1.3.12 웹앱 → PC에서 읽으면 폰 알림 자동 삭제)
+//   · 웹앱이 { type: "read_sync", member_id, last_read_id } 를 POST 하면
+//     그 member_id 의 토큰들에만 { type: "read_sync", member_id, last_read_id } data 전용
+//     (notification 블록 없음) 고우선순위 푸시를 보냅니다.
+//   · 앱(v1.3.5+)은 이 신호를 받으면 새 알림을 띄우지 않고 기존 단톡방 알림을 바로 지웁니다.
+//   · 브라우저(GitHub Pages)에서 직접 부를 수 있게 CORS 헤더와 OPTIONS 응답을 넣었습니다.
+//     Verify JWT 를 끈(OFF) 환경에서 Authorization 헤더 없이 동작합니다.
+//
+//  함수를 바꿨으면 대시보드 Edge Functions → notify-pickle-chat 편집기에 이 파일 전체를
+//  다시 붙여 넣고 Deploy 합니다(Verify JWT OFF 유지).
+//
 //  필요한 Secret (Supabase → Edge Functions → Secrets)
 //   · FIREBASE_SERVICE_ACCOUNT_JSON : Firebase 서비스 계정 비공개 키 JSON 전체
 //     (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase 가 자동으로 넣어 줍니다)
@@ -34,6 +45,9 @@ interface WebhookPayload {
   record?: Record<string, unknown> | null;
   old_record?: Record<string, unknown> | null;
   test?: boolean;
+  /** 읽음 동기화 요청(type: "read_sync") */
+  member_id?: unknown;
+  last_read_id?: unknown;
 }
 
 interface FcmTokenRow {
@@ -46,6 +60,14 @@ const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const FCM_SEND_URL = "https://fcm.googleapis.com/v1/projects";
 const TOKEN_TABLE = "pickle_chat_fcm_tokens";
 
+/** 웹앱(GitHub Pages)이 브라우저에서 직접 부를 수 있게 하는 CORS 헤더. */
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Max-Age": "86400",
+};
+
 /** 같은 인스턴스가 살아 있는 동안 OAuth2 토큰을 재사용합니다(만료 5분 전에 새로 받음). */
 let cachedAccessToken: { value: string; expiresAtMs: number } | null = null;
 
@@ -54,7 +76,7 @@ let cachedAccessToken: { value: string; expiresAtMs: number } | null = null;
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8" },
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS },
   });
 }
 
@@ -190,9 +212,11 @@ function supabaseEnv(): { url: string; key: string } {
   return { url: url.replace(/\/+$/, ""), key };
 }
 
-async function loadTokens(): Promise<FcmTokenRow[]> {
+async function loadTokens(memberId?: string): Promise<FcmTokenRow[]> {
   const { url, key } = supabaseEnv();
-  const res = await fetch(`${url}/rest/v1/${TOKEN_TABLE}?select=token,member_id`, {
+  let query = `${url}/rest/v1/${TOKEN_TABLE}?select=token,member_id`;
+  if (memberId) query += `&member_id=eq.${encodeURIComponent(memberId)}`;
+  const res = await fetch(query, {
     headers: {
       apikey: key,
       Authorization: "Bearer " + key,
@@ -241,7 +265,9 @@ async function sendToToken(
   bearer: string,
   token: string,
   data: Record<string, string>,
+  ttl = "86400s",
 ): Promise<SendOutcome> {
+  // notification 블록 없이 data 만 보냅니다 — 알림 문구·취소는 전부 앱이 직접 합니다.
   const res = await fetch(`${FCM_SEND_URL}/${projectId}/messages:send`, {
     method: "POST",
     headers: {
@@ -254,7 +280,7 @@ async function sendToToken(
         data,
         android: {
           priority: "high",
-          ttl: "86400s",
+          ttl,
         },
       },
     }),
@@ -295,9 +321,104 @@ const TEST_DATA: Record<string, string> = {
   created_at: new Date().toISOString(),
 };
 
+/* ------------------------------------------------------- 읽음 동기화 (read_sync) */
+
+/**
+ * 웹앱이 PC에서 메시지를 읽었을 때 보내는 신호를, 그 멤버의 기기 토큰들로 내려보냅니다.
+ *
+ * 요청: { type: "read_sync", member_id: "kimjinhyun", last_read_id: 186 }
+ * FCM : { type: "read_sync", member_id, last_read_id: "186" } — notification 블록 없는 data 전용,
+ *        android.priority high (앱이 잠들어 있어도 바로 깨어나 알림을 지움)
+ */
+async function handleReadSync(
+  body: WebhookPayload,
+  account: ServiceAccount,
+  bearer: string,
+): Promise<Response> {
+  const memberId = String(body?.member_id ?? "").trim();
+  const rawLastRead = String(body?.last_read_id ?? "").trim();
+  const lastReadId = Number(rawLastRead);
+  if (
+    !memberId ||
+    memberId.length > 64 ||
+    !rawLastRead ||
+    !Number.isFinite(lastReadId) ||
+    lastReadId < 0
+  ) {
+    return jsonResponse({
+      ok: false,
+      error: "member_id 와 last_read_id(0 이상의 숫자)가 필요합니다.",
+    }, 400);
+  }
+
+  let tokens: FcmTokenRow[];
+  try {
+    tokens = await loadTokens(memberId);
+  } catch (e) {
+    return jsonResponse({ ok: false, error: message(e) }, 500);
+  }
+  if (tokens.length === 0) {
+    return jsonResponse({
+      ok: true,
+      type: "read_sync",
+      member_id: memberId,
+      last_read_id: String(Math.floor(lastReadId)),
+      tokens: 0,
+      sent: 0,
+      failed: 0,
+      reason: "이 멤버의 등록된 토큰이 없습니다.",
+    });
+  }
+
+  const data: Record<string, string> = {
+    type: "read_sync",
+    member_id: memberId,
+    last_read_id: String(Math.floor(lastReadId)),
+  };
+
+  let sent = 0;
+  let failed = 0;
+  const errors: string[] = [];
+  const results = await Promise.allSettled(
+    tokens.map(async (row) => ({
+      token: row.token,
+      outcome: await sendToToken(account.project_id, bearer, row.token, data, "600s"),
+    })),
+  );
+  for (const result of results) {
+    if (result.status === "rejected") {
+      failed++;
+      errors.push(String(result.reason).slice(0, 200));
+      continue;
+    }
+    if (result.value.outcome.ok) {
+      sent++;
+    } else {
+      failed++;
+      errors.push(result.value.outcome.detail);
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    type: "read_sync",
+    member_id: memberId,
+    last_read_id: data.last_read_id,
+    tokens: tokens.length,
+    sent,
+    failed,
+    errors: errors.slice(0, 5),
+  });
+}
+
 /* ------------------------------------------------------------------- 핸들러 */
 
 export async function handle(req: Request): Promise<Response> {
+  // 브라우저 CORS 프리플라이트(Content-Type: application/json 요청 전에 OPTIONS 가 먼저 옵니다)
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
   if (req.method === "GET") {
     let tokenCount = -1;
     try {
@@ -308,7 +429,7 @@ export async function handle(req: Request): Promise<Response> {
     return jsonResponse({
       ok: true,
       function: "notify-pickle-chat",
-      hint: 'POST {"test":true} 로 테스트 푸시를 보낼 수 있습니다.',
+      hint: 'POST {"test":true} 로 테스트 푸시, POST {"type":"read_sync","member_id":"…","last_read_id":186} 로 읽음 동기화.',
       tokens: tokenCount,
     });
   }
@@ -324,15 +445,6 @@ export async function handle(req: Request): Promise<Response> {
     return jsonResponse({ ok: false, error: "본문이 JSON 이 아닙니다." }, 400);
   }
 
-  const isTest = body?.test === true;
-  const record = body?.record ?? null;
-  if (!isTest && (!record || record.id == null)) {
-    return jsonResponse({
-      ok: false,
-      error: "record 가 없습니다. Database Webhook(INSERT)으로 부르거나 {\"test\":true} 를 보내세요.",
-    }, 400);
-  }
-
   let account: ServiceAccount;
   try {
     account = readServiceAccount();
@@ -345,6 +457,20 @@ export async function handle(req: Request): Promise<Response> {
     bearer = await accessToken(account);
   } catch (e) {
     return jsonResponse({ ok: false, error: message(e) }, 500);
+  }
+
+  // PC(웹앱)에서 읽음 → 그 멤버의 기기들에 알림 취소 신호를 보냅니다.
+  if (body?.type === "read_sync") {
+    return handleReadSync(body, account, bearer);
+  }
+
+  const isTest = body?.test === true;
+  const record = body?.record ?? null;
+  if (!isTest && (!record || record.id == null)) {
+    return jsonResponse({
+      ok: false,
+      error: "record 가 없습니다. Database Webhook(INSERT)으로 부르거나 {\"test\":true} 를 보내세요.",
+    }, 400);
   }
 
   let tokens: FcmTokenRow[];

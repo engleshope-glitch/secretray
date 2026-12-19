@@ -6,6 +6,7 @@ import com.google.firebase.messaging.RemoteMessage
 import com.picklechat.app.alarm.AlertPrefs
 import com.picklechat.app.alarm.MessageNotifier
 import com.picklechat.app.core.PushPayload
+import com.picklechat.app.core.ReadSyncPayload
 
 /**
  * FCM 푸시를 받는 서비스 — 앱을 닫아 둔 사이 온 새 글을 몇 초 안에 알린다.
@@ -15,6 +16,9 @@ import com.picklechat.app.core.PushPayload
  * ③ 앱을 보고 있는 동안은 화면에 이미 떠 있으니 알림을 띄우지 않는다.
  *
  * 알림은 평범한 한 줄 알림이다(상단 고정·진행 중 알림이 아니다). 누르면 단톡방이 열린다.
+ *
+ * v1.3.5 — `type = read_sync` 는 새 글이 아니라 "PC(웹앱)에서 이 번호까지 읽었다"는 신호다.
+ * 이때는 알림을 띄우지 않고 기존 단톡방 알림을 바로 지운다.
  */
 class PickleFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -30,7 +34,15 @@ class PickleFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        val push = PushPayload.parse(message.data) ?: return
+        val data = message.data
+
+        // PC(웹앱)에서 읽음 → 폰에 떠 있는 단톡방 알림을 바로 지운다(새 알림은 띄우지 않음).
+        if (ReadSyncPayload.isReadSync(data)) {
+            handleReadSync(data)
+            return
+        }
+
+        val push = PushPayload.parse(data) ?: return
         val prefs = AlertPrefs(this)
 
         // 이미 알린 글이거나 화면에서 이미 본 글(15분 확인이 먼저 잡은 경우)이면 조용히 넘어간다.
@@ -50,6 +62,21 @@ class PickleFirebaseMessagingService : FirebaseMessagingService() {
         if (!prefs.enabled) return
 
         MessageNotifier.notifyNew(this, listOf(PushPayload.toChatMessage(push)))
+    }
+
+    /**
+     * 다른 기기(PC 웹앱)가 읽은 번호까지 기존 알림을 지운다.
+     *
+     * · 다른 멤버의 신호면 무시한다(기기에서 보내는 사람을 바꾼 경우).
+     * · 커서를 읽은 번호까지 올려, 뒤늦게 도착한 그 이하 번호의 푸시가 다시 알림을 띄우지 않게 한다.
+     * · 알림 취소에는 권한이 필요 없어서 알림을 꺼 둔 기기에서도 안전하다.
+     */
+    private fun handleReadSync(data: Map<String, String>) {
+        val sync = ReadSyncPayload.parse(data) ?: return
+        val prefs = AlertPrefs(this)
+        if (!ReadSyncPayload.isForMember(sync, prefs.sender)) return
+        prefs.cursor = ReadSyncPayload.nextCursor(prefs.cursor, sync)
+        MessageNotifier.cancelAll(this)
     }
 
     private companion object {
