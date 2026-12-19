@@ -55,24 +55,25 @@ class WebAssetsTest {
         for (name in listOf("index.html", "manifest.webmanifest", "sw.js", "icons/icon-192.png")) {
             assertTrue("assets/www/$name 가 필요해요", File(assets, "www/$name").isFile)
         }
+        assertTrue("assets/www/fonts/pretendard-variable.css 가 필요해요", File(assets, "www/fonts/pretendard-variable.css").isFile)
         assertTrue("assets/android/bridge.js 가 필요해요", File(assets, "android/bridge.js").isFile)
     }
 
     /**
-     * 앱은 웹앱 **v1.1.20** 을 그대로 담는다 — 뒤로가기 2번 종료 가드(v1.1.19) + 위시 필터 칩 아래 여백 16px(v1.1.20).
+     * 앱은 웹앱 **v1.1.21** 을 그대로 담는다 — Pretendard Variable 자체 호스팅 · 자동 D-day 기념일 제안 · SVG 탭바 · 토스트 위치.
      *
      * 기준본(`repos/couple-diary/index.html`)은 웹앱 작업이 **동시에** 고칠 수 있으므로,
-     * 기준본이 아직 v1.1.20 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
-     * 내장본은 **고정된 v1.1.20 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
+     * 기준본이 아직 v1.1.21 을 선언할 때만 바이트 동일을 요구한다. 기준본이 다음 버전으로 넘어갔으면
+     * 내장본은 **고정된 v1.1.21 해시**와 같은지만 본다(그때는 웹앱을 다시 복사하고 앱 버전을 올리는 별도 작업).
      */
     @Test
-    fun `index_html 은 v1_1_20 기준본과 같은 파일이다`() {
+    fun `index_html 은 v1_1_21 기준본과 같은 파일이다`() {
         val mine = File(root(), "www/index.html")
         val hash = sha256(mine)
         val baseline = webAppDir()
         val baselineHtml = baseline?.let { File(it, "index.html") }?.takeIf { it.isFile }
         val baselineIsSame = baselineHtml != null &&
-            baselineHtml.readText().contains("var APP_VERSION = '1.1.20'")
+            baselineHtml.readText().contains("var APP_VERSION = '1.1.21'")
         if (baselineIsSame) {
             assertEquals(
                 "index.html 이 기준본과 다릅니다 — 웹앱 파일을 assets/www 로 다시 복사해 주세요",
@@ -81,8 +82,8 @@ class WebAssetsTest {
             )
         } else {
             assertEquals(
-                "내장 웹앱은 v1.1.20 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
-                "99376d2296df7bf47f276557a872b79ccbfc7d3f8cd25619858b7253c0c10aa1",
+                "내장 웹앱은 v1.1.21 그대로여야 합니다(기준본이 다음 버전으로 넘어갔습니다)",
+                "088a0c25141cf7e1e457d8fcf9193c9344805ca03c3798c61db515a634522945",
                 hash,
             )
         }
@@ -90,11 +91,12 @@ class WebAssetsTest {
 
     /** 서비스 워커의 캐시 이름이 내장 웹앱 버전과 같아야 새 화면으로 갱신된다. */
     @Test
-    fun `sw_js 는 v1_1_20 캐시본이다`() {
+    fun `sw_js 는 v1_1_21 캐시본이다`() {
         val mine = File(root(), "www/sw.js")
         val js = mine.readText()
-        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.20'"))
-        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.19'"))
+        assertTrue("캐시 이름", js.contains("'couple-diary-v1.1.21'"))
+        assertFalse("옛 캐시 이름", js.contains("'couple-diary-v1.1.20'"))
+        assertTrue("font CSS 미리 받기", js.contains("'./fonts/pretendard-variable.css'"))
         val baseline = webAppDir()
         val baselineSw = baseline?.let { File(it, "sw.js") }?.takeIf { it.isFile }
         if (baselineSw != null) {
@@ -124,7 +126,7 @@ class WebAssetsTest {
         assertTrue("내장 서버", html.contains("https://ltksbnrgvqwjfqdrcmjf.supabase.co"))
         assertTrue("couple_state 테이블", html.contains("couple_state"))
         assertTrue("Auth 세션 저장 키", html.contains("jinhyun.couple.auth.v1"))
-        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.20'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
+        assertTrue("버전 표시", html.contains("var APP_VERSION = '1.1.21'") && html.contains("우리 둘 v' + esc(C.APP_VERSION)"))
         assertTrue("기기 ID 저장 키", html.contains("jinhyun.couple.device.v1"))
         assertTrue("마지막 변경 요약", html.contains("lastUpdate"))
         assertTrue("변경 요약 이름", html.contains("changeSummary"))
@@ -244,6 +246,41 @@ class WebAssetsTest {
         // v1.1.20 — 위시리스트 필터 칩(전체 · 가고 싶어요 · 다녀왔어요) 아래 여백 16px
         assertTrue("위시 필터 칩 아래 여백 14px", html.contains("#wishChips{margin-bottom:14px}"))
         assertTrue("위시 필터 칩 세 가지", html.contains("['all', '전체'], ['want', '가고 싶어요'], ['visited', '다녀왔어요']"))
+        // v1.1.21 — Pretendard Variable 자체 호스팅 · 자동 D-day 기념일 제안 · SVG 탭바 · 토스트 위치
+        assertTrue("Pretendard CSS 링크", html.contains("<link rel=\"stylesheet\" href=\"./fonts/pretendard-variable.css\">"))
+        assertTrue("자동 기념일 기준 찾기", html.contains("function annivAnchor(ddays)"))
+        assertTrue("자동 기념일 제안 계산", html.contains("function annivSuggestions(ddays, todayK)"))
+        assertTrue("자동 기념일 제안 카드", html.contains("id=\"annivSuggest\"") && html.contains("data-act=\"add-anniv\""))
+        assertTrue("빈 상태 사귄 날 추가", html.contains("data-act=\"add-saju\"") && html.contains("100일 · 200일 · 1주년을 자동으로 제안"))
+        assertTrue("기념일 코어 노출", html.contains("annivSuggestions: annivSuggestions"))
+        assertTrue("SVG 탭바 심볼", listOf("i-tab-cal", "i-tab-todo", "i-tab-review", "i-tab-photos", "i-tab-memo").all { html.contains("<symbol id=\"$it\"") })
+        assertFalse("이모지 탭바가 남아 있지 않다", html.contains("<span class=\"tb-ic\">📅</span>"))
+        assertFalse("이모지 grayscale 필터가 남아 있지 않다", html.contains("filter:grayscale(.55)"))
+        assertTrue("SVG 탭 활성/비활성 굵기", html.contains(".tabbar button .tb-ic svg{width:23px;height:23px;stroke-width:1.75") && html.contains(".tabbar button.on .tb-ic svg{stroke-width:2.15}"))
+        assertTrue("토스트 막대 높이 실측", html.contains("window.innerHeight - tr.top") && html.contains("querySelector('.modal:not([hidden]) .modal-foot')"))
+        assertTrue("토스트 폭 제한", html.contains("max-width:min(340px,calc(100vw - 48px))"))
+    }
+
+    @Test
+    fun `웹앱은 v1_1_21 Pretendard Variable 자체 호스팅을 담는다`() {
+        val assets = root()
+        val css = File(assets, "www/fonts/pretendard-variable.css")
+        assertTrue("fonts/pretendard-variable.css 가 필요해요", css.isFile)
+        val cssText = css.readText()
+        assertTrue("@font-face 92개", Regex("@font-face").findAll(cssText).count() == 92)
+        assertTrue("Variable 굵기", cssText.contains("font-weight: 45 920"))
+        assertTrue("font-display swap", cssText.contains("font-display: swap"))
+        assertTrue("unicode-range 조각", cssText.contains("unicode-range:"))
+        assertTrue("OFL 라이선스", File(assets, "www/fonts/OFL.txt").isFile)
+        val woffs = File(assets, "www/fonts").listFiles { f -> f.name.startsWith("PretendardVariable.subset.") && f.name.endsWith(".woff2") } ?: emptyArray()
+        assertEquals("woff2 92조각", 92, woffs.size)
+        var bad = 0
+        for (w in woffs) {
+            val head = ByteArray(4)
+            w.inputStream().use { it.read(head) }
+            if (String(head, Charsets.ISO_8859_1) != "wOF2") bad += 1
+        }
+        assertEquals("모든 조각이 wOF2", 0, bad)
     }
 
     @Test

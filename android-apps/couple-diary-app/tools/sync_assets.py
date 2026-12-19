@@ -24,6 +24,8 @@ ASSETS = ROOT / 'app' / 'src' / 'main' / 'assets' / 'www'
 
 FILES = ['index.html', 'manifest.webmanifest', 'sw.js']
 ICONS = ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
+# v1.1.24 · Pretendard Variable 자체 호스팅(v1.1.21) — CSS + woff2 조각 + OFL 을 그대로 번들한다.
+FONTS = 'fonts'
 
 
 def sha256(path: pathlib.Path) -> str:
@@ -61,6 +63,18 @@ def main() -> int:
         if not check and not same:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
+
+    font_dir = WEB / FONTS
+    if font_dir.is_dir():
+        for src in sorted(font_dir.iterdir()):
+            if not src.is_file():
+                continue
+            dst = ASSETS / FONTS / src.name
+            same = dst.is_file() and sha256(src) == sha256(dst)
+            rows.append((FONTS + '/' + src.name, sha256(src), same))
+            if not check and not same:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
 
     stale = [r for r in rows if not r[2]]
     for name, digest, same in rows:
