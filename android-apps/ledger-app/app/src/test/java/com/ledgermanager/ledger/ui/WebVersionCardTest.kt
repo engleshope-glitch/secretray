@@ -114,27 +114,66 @@ class WebVersionCardTest {
     }
 
     @Test
-    fun `버전은 1_0_20`() {
+    fun `버전은 1_0_21`() {
         val source = appGradle().readText()
-        assertTrue("versionCode 21", source.contains("versionCode = 21"))
-        assertTrue("versionName 1.0.20", source.contains("versionName = \"1.0.20\""))
-        // 웹 자산도 v2.42(1차 정렬 다듬기)로 올라갔다.
-        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.42';"))
-        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.42';"))
+        assertTrue("versionCode 22", source.contains("versionCode = 22"))
+        assertTrue("versionName 1.0.21", source.contains("versionName = \"1.0.21\""))
+        // 웹 자산도 v2.44(Pretendard · 화면 테마)로 올라갔다.
+        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.44';"))
+        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.44';"))
     }
 
     /**
      * v1.0.20 — 가계부 웹앱 **v2.42 1차 정렬 다듬기**가 앱 자산에 그대로 들어 있는지 고정한다.
-     * (좌우 16px 기준선 · 카드 패딩 16/20px · .card-h 가운데 정렬 · icon-btn.xs 40px · muted #6B7684)
+     * (좌우 16px 기준선 · 카드 패딩 16/20px · .card-h 가운데 정렬 · icon-btn.xs 40px)
+     * v1.0.21 — `--muted` 가 대비 보정으로 #576270(v2.44)이 됐다.
      */
     @Test
     fun `웹앱에 v2_42 1차 정렬 다듬기가 들어 있다`() {
         val html = text(htmlPath)
-        assertTrue("라이트 보조 글자색 #6B7684", html.contains("--muted:#6B7684"))
+        assertTrue("라이트 보조 글자색 #576270(v2.44 대비 보정)", html.contains("--muted:#576270"))
         assertTrue("카드 패딩 16px", html.contains(".card{background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius);padding:16px"))
         assertTrue("PC 카드 패딩 20px", html.contains(".card{padding:20px}"))
         assertTrue("card-h 가운데 정렬", html.contains(".card-h{display:flex;align-items:center;justify-content:space-between"))
         assertTrue("icon-btn.xs 40px", html.contains(".icon-btn.xs{width:40px;height:40px;border-radius:12px"))
+    }
+
+    /**
+     * v1.0.21 — 가계부 웹앱 **v2.44 Pretendard 자체 호스팅 · 화면 테마(자동/라이트/다크)** 가
+     * 앱 자산에 그대로 들어 있고, 앱 다리가 상태바·내비게이션 바를 웹 테마에 맞추는지 고정한다.
+     */
+    @Test
+    fun `웹앱에 v2_44 Pretendard와 화면 테마가 들어 있다`() {
+        val html = text(htmlPath)
+        // Pretendard Variable 자체 호스팅 — CSS 와 woff2 조각(92개), @font-face
+        assertTrue("폰트 CSS 링크", html.contains("<link rel=\"stylesheet\" href=\"./fonts/pretendard-variable.css\">"))
+        val fontCss = find("assets/www/fonts/pretendard-variable.css").readText()
+        assertTrue("@font-face Pretendard Variable", fontCss.contains("font-family: 'Pretendard Variable'"))
+        assertTrue("가변 굵기 45 920", fontCss.contains("font-weight: 45 920"))
+        assertTrue("font-display swap", fontCss.contains("font-display: swap"))
+        val woff = find("assets/www/fonts").listFiles()?.count { it.name.endsWith(".woff2") } ?: 0
+        assertTrue("woff2 조각 92개(실제 $woff)", woff == 92)
+        assertTrue("sw 가 폰트 CSS 를 미리 받는다", text("assets/www/sw.js").contains("'./fonts/pretendard-variable.css'"))
+        // 화면 테마 — html[data-theme], 설정 › 🎨 화면 테마, localStorage, 브리지
+        assertTrue("data-theme 토큰", html.contains("html[data-theme=\"dark\"]{"))
+        assertTrue("테마 저장 키", html.contains("jinhyun.ledger.theme.v1"))
+        assertTrue("설정 테마 카드", html.contains("id=\"themeSeg\"") && html.contains("data-action=\"theme-set\""))
+        assertTrue("자동/라이트/다크", html.contains("opt('auto', '자동')") && html.contains("opt('light', '라이트')") && html.contains("opt('dark', '다크')"))
+        assertTrue("테마 적용 함수", html.contains("function applyTheme(mode, persist)"))
+        assertTrue("APK 브리지 호출", html.contains("LedgerAndroid.setTheme(dark ? 'dark' : 'light')"))
+        // 대비 보정 · 탭바 강조
+        assertTrue("라이트 --line #E5E8EB", html.contains("--line:#E5E8EB"))
+        assertTrue("다크 muted #9AA4B2", html.contains("--muted:#9AA4B2"))
+        assertTrue("가운데 ＋ 기록 강조", html.contains("data-tab=\"input\" class=\"tab-add\"") && html.contains(".tabbar .tab-plus{"))
+
+        // 네이티브 — setTheme 브리지 · 상태바 아이콘·배경
+        val main = text(mainPath)
+        assertTrue("setTheme 브리지", main.contains("fun setTheme(mode: String?)"))
+        assertTrue("상태바 아이콘을 웹 테마에 맞춘다", main.contains("isAppearanceLightStatusBars = !dark"))
+        assertTrue("내비게이션 바 아이콘도", main.contains("isAppearanceLightNavigationBars = !dark"))
+        assertTrue("다크 배경 색", main.contains("R.color.app_bg_dark"))
+        val colors = text("res/values/colors.xml")
+        assertTrue("app_bg_dark #0F1115", colors.contains("<color name=\"app_bg_dark\">#0F1115</color>"))
     }
 
     /**

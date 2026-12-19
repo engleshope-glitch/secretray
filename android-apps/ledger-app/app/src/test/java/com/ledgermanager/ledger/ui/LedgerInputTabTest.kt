@@ -39,7 +39,8 @@ class LedgerInputTabTest {
 
     @Test
     fun `하단 탭에 기록 탭이 내역 다음에 있다`() {
-        order("""<button data-tab="entries" class="on">""", """<button data-tab="input">""", """<button data-tab="fixed">""")
+        // v1.0.21(웹 v2.44) — 가운데 ＋ 기록 버튼은 파란 강조용 class="tab-add" 가 붙는다
+        order("""<button data-tab="entries" class="on">""", """<button data-tab="input" class="tab-add">""", """<button data-tab="fixed">""")
         assertTrue("기록 탭 이름", html.contains("<span class=\"short\">기록</span>"))
         // 탭 세는 법: data-tab 버튼 6개
         val tabs = Regex("""<button data-tab="[a-z]+""").findAll(html).count()

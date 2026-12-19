@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="app_bg">#F2F4F6</color>
+    <!-- v1.0.21 — 웹 다크 테마 배경(#0F1115). 상태바·내비게이션 바 배경과 WebView 배경에 쓴다. -->
+    <color name="app_bg_dark">#0F1115</color>
     <!-- 위젯 목록 미리보기(initialLayout)의 기본 글자색 — 실제 위젯은 코드가 스타일대로 다시 칠한다. -->
     <color name="widget_preview_fg">#1B1B1F</color>
     <color name="ic_launcher_background">#0CAE90</color>

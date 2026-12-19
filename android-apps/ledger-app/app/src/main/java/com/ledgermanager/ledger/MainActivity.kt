@@ -131,10 +131,9 @@ class MainActivity : ComponentActivity() {
 
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        WindowInsetsControllerCompat(window, root).apply {
-            isAppearanceLightStatusBars = !night
-            isAppearanceLightNavigationBars = !night
-        }
+        // v1.0.21 — 첫 값은 시스템 야간 설정. 페이지가 뜨면 웹의 화면 테마(자동/라이트/다크)가
+        // LedgerAndroid.setTheme(...) 으로 알려 와 상태바·내비게이션 바 아이콘과 배경을 맞춘다.
+        applyBarTheme(night)
 
         onBackPressedDispatcher.addCallback(
             this,
@@ -342,6 +341,22 @@ class MainActivity : ComponentActivity() {
         else -> "application/octet-stream"
     }
 
+    /* ------------------------------------------------------------ 테마 (v1.0.21) */
+
+    /**
+     * 웹앱의 화면 테마에 맞춰 상태바·내비게이션 바 아이콘 색(어두운 테마면 밝은 아이콘)과
+     * WebView 배경을 바꾼다. 테마를 "자동"으로 둔 경우 웹이 시스템 설정을 따라 계산한 값을 보낸다.
+     */
+    private fun applyBarTheme(dark: Boolean) {
+        WindowInsetsControllerCompat(window, root).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+        val bg = ContextCompat.getColor(this, if (dark) R.color.app_bg_dark else R.color.app_bg)
+        root.setBackgroundColor(bg)
+        if (::webView.isInitialized) webView.setBackgroundColor(bg)
+    }
+
     /* ------------------------------------------------------------ 하단 안전영역 */
 
     /** 계산된 하단 안전영역(CSS px)을 기억해 두고, 화면이 준비됐으면 페이지에 넘긴다. */
@@ -408,6 +423,18 @@ class MainActivity : ComponentActivity() {
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "로그인 정보를 읽지 못했어요", t)
+            }
+        }
+
+        /**
+         * v1.0.21 — 웹의 화면 테마(자동/라이트/다크)를 앱 상태바·내비게이션 바에 반영한다.
+         * 웹 index.html 의 applyTheme() 이 `LedgerAndroid.setTheme('dark' | 'light')` 로 부른다.
+         */
+        @JavascriptInterface
+        fun setTheme(mode: String?) {
+            val dark = mode == "dark"
+            runOnUiThread {
+                if (!isDestroyed) applyBarTheme(dark)
             }
         }
 
