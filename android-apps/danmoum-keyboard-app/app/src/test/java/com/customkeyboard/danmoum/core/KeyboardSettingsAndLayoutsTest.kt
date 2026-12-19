@@ -18,7 +18,7 @@ class KeyboardSettingsTest {
         assertEquals(false, d.numberRow)
         assertEquals(ThemePreset.LIGHT, d.theme)
         assertEquals(DoubleConsonantMode.DOUBLE_TAP, d.doubleConsonantMode)
-        assertEquals(280, d.doubleTapWindowMs)
+        assertEquals(320, d.doubleTapWindowMs)
         assertEquals(BackspaceLongPress.REPEAT, d.backspaceLongPress)
         assertTrue(d.hapticEnabled)
         assertTrue(d.keyPopup)

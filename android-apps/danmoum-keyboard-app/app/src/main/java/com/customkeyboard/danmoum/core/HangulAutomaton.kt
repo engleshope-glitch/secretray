@@ -33,14 +33,18 @@ data class Edit(
  *       받침으로 합쳐진다. '게'+ㅅ+ㅅ='겠', '하'+ㄱ+ㄱ='핚', '이'+ㅅ+ㅅ='있'.
  *       뒤에 모음이 오면 도깨비불로 'ㄲ'/'ㅆ' 전체가 다음 초성으로 넘어가
  *       '게써', '하꾜'가 된다. ('밖'·'닦'처럼 받침 ㄲ 이 필요한 말도 정확히 써진다.)
+ *     · 겹받침 뒤에서 그 둘째 자음을 연타하면 겹받침을 둘로 나누고 둘째 자음의
+ *       쌍자음을 다음 초성으로 시작한다. '될'(ㄷㅗㅣㄹ)+ㄱ+ㄱ+ㅏ = '될'+'ㄲ'+'ㅏ' = '될까',
+ *       '핡'(ㄹ+ㅂ)+ㅂ+ㅂ+ㅜ = '할'+'ㅃ'+'ㅜ' = '할뿐', '앉'(ㄴ+ㅈ)+ㅈ+ㅈ+ㅏ = '안짜'.
+ *       (ㄺ+ㄱ→ㄹ+ㄲ, ㄼ+ㅂ→ㄹ+ㅃ, ㄽ+ㅅ→ㄹ+ㅆ, ㄵ+ㅈ→ㄴ+ㅉ, ㄳ+ㅅ→ㄱ+ㅆ, ㅄ+ㅅ→ㅂ+ㅆ)
  *     · 종성이 될 수 없는 ㄸ·ㅃ·ㅉ 는 앞 음절을 확정하고 다음 초성으로 시작한다('아따').
- *     · 그래서 '학교'를 '하'+ㄱ+ㄱ+ㅛ 로 연타하면 '하꾜'가 되는 삼성 단모음 특유의 오타가
- *       남는다(길게 누르기·시프트 모드에는 없다).
+ *     · 그래서 '학교'를 '하'+ㄱ+ㄱ+ㅛ 로 연타하면 '하꾜'가, '읽고'를 '이'+ㄹ+ㄱ+ㄱ+ㅗ 로
+ *       연타하면 '일꼬'가 되는 삼성 단모음 특유의 오타가 남는다(길게 누르기·시프트 모드에는 없다).
  *   LONG_PRESS·SHIFT 모드에서는 받침과 다음 자음을 합치지 않아 이 오타가 없다.
  */
 class HangulAutomaton(
     var mode: DoubleConsonantMode = DoubleConsonantMode.DOUBLE_TAP,
-    var doubleTapWindowMs: Long = 280L,
+    var doubleTapWindowMs: Long = 320L,
 ) {
     private var cho: Char = Hangul.NONE
     private var jung: Char = Hangul.NONE
@@ -90,11 +94,15 @@ class HangulAutomaton(
             now >= lastConsonantTapAt && now - lastConsonantTapAt <= doubleTapWindowMs
 
         if (mode == DoubleConsonantMode.DOUBLE_TAP && withinWindow) {
+            val d = dbl!!
             val choOnlySame = cho == c && jung == Hangul.NONE && jong == Hangul.NONE
-            val finalSame = cho != Hangul.NONE && jung != Hangul.NONE && jong == c && dbl != null
+            val finalSame = cho != Hangul.NONE && jung != Hangul.NONE && jong == c
+            val compound = Hangul.splitFinal(jong)
+            val compoundFinalSame = cho != Hangul.NONE && jung != Hangul.NONE &&
+                compound != null && compound.second == c
             if (choOnlySame) {
                 markConsonantTap(c, now)
-                cho = dbl!!
+                cho = d
                 return Edit(composing = composingText())
             }
             if (finalSame) {
@@ -102,13 +110,25 @@ class HangulAutomaton(
                 // 삼성 단모음 연타 규칙: 종성으로 쓸 수 있는 쌍자음(ㄲ·ㅆ)은 받침으로 합친다.
                 // '게'+ㅅ+ㅅ='겠', '하'+ㄱ+ㄱ='핚'. 뒤에 모음이 오면 도깨비불이
                 // 'ㄲ'·'ㅆ' 전체를 다음 초성으로 넘겨 '게써', '하꾜'가 된다.
-                if (Hangul.isValidFinal(dbl!!)) {
-                    jong = dbl
+                if (Hangul.isValidFinal(d)) {
+                    jong = d
                     return Edit(composing = composingText())
                 }
                 // ㄸ·ㅃ·ㅉ 는 종성이 될 수 없어 앞 음절을 확정하고 새 초성으로 시작한다('아따').
                 val committed = Hangul.composeSyllable(cho, jung, Hangul.NONE)
-                cho = dbl
+                cho = d
+                jung = Hangul.NONE
+                jong = Hangul.NONE
+                return Edit(commit = committed, composing = composingText())
+            }
+            if (compoundFinalSame) {
+                // 겹받침 뒤에서 그 둘째 자음을 연타한 경우(삼성 단모음 규칙):
+                // 겹받침을 둘로 나눠 첫째는 받침으로 남기고, 둘째 자음의 쌍자음을 다음 초성으로 시작한다.
+                // '될'(ㄷㅗㅣㄹ) + ㄱ + ㄱ + ㅏ = '될' 확정 + 'ㄲ' 합성 → '될까'
+                // '할뿐'(ㄹ+ㅂ 뒤 ㅂ연타) · '안짜'(ㄴ+ㅈ 뒤 ㅈ연타) · '먹싸'(ㄱ+ㅅ 뒤 ㅅ연타) 도 같다.
+                markConsonantTap(c, now)
+                val committed = Hangul.composeSyllable(cho, jung, compound!!.first)
+                cho = d
                 jung = Hangul.NONE
                 jong = Hangul.NONE
                 return Edit(commit = committed, composing = composingText())

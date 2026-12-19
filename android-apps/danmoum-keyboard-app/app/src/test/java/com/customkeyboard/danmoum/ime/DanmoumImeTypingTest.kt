@@ -28,7 +28,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class DanmoumImeTypingTest {
 
-    private inner class Session(val mode: DoubleConsonantMode) {
+    private inner class Session(
+        val mode: DoubleConsonantMode,
+        windowMs: Int = KeyboardSettings.DEFAULT.doubleTapWindowMs,
+    ) {
         private val context: Context = ApplicationProvider.getApplicationContext()
         private val edit = EditText(context)
         private val service: DanmoumImeService
@@ -36,7 +39,10 @@ class DanmoumImeTypingTest {
 
         init {
             Prefs(context).saveSettings(
-                KeyboardSettings.DEFAULT.copy(doubleConsonantMode = mode),
+                KeyboardSettings.DEFAULT.copy(
+                    doubleConsonantMode = mode,
+                    doubleTapWindowMs = windowMs,
+                ),
             )
             service = Robolectric.buildService(DanmoumImeService::class.java).create().get()
             service.onCreateInputView()
@@ -262,4 +268,246 @@ class DanmoumImeTypingTest {
         s.backspace()
         assertEquals("", s.text)
     }
+
+    // ---- v1.0.3 : 겹받침 뒤 둘째 자음 연타 '될까' (김진현님 제보) ----
+
+    @Test
+    fun `될까 가 두 번 탭 모드에서 정확히 입력된다`() {
+        typeAndExpect(DoubleConsonantMode.DOUBLE_TAP, "ㄷㅗㅣㄹㄱㄱㅏ", "될까")
+    }
+
+    @Test
+    fun `될까 는 길게 누르기와 시프트 모드에서도 정확히 입력된다`() {
+        typeAndExpect(DoubleConsonantMode.LONG_PRESS, "ㄷㅗㅣㄹLㄲㅏ", "될까")
+        typeAndExpect(DoubleConsonantMode.SHIFT, "ㄷㅗㅣㄹSㄱㅏ", "될까")
+    }
+
+    @Test
+    fun `겹받침 연타가 모든 겹받침 쌍에서 정확히 입력된다`() {
+        val t = DoubleConsonantMode.DOUBLE_TAP
+        // ㄺ + ㄱ -> ㄹ + ㄲ
+        typeAndExpect(t, "ㄷㅗㅣㄹㄱㄱㅏ", "될까")
+        typeAndExpect(t, "ㅎㅏㄹㄱㄱㅏ", "할까")
+        typeAndExpect(t, "ㄱㅏㄹㄱㄱㅏ", "갈까")
+        typeAndExpect(t, "ㅂㅗㄹㄱㄱㅏ", "볼까")
+        typeAndExpect(t, "ㅅㅏㄹㄱㄱㅏ", "살까")
+        typeAndExpect(t, "ㅎㅏㄹㄱㄱㅔ", "할께")
+        // ㄼ + ㅂ -> ㄹ + ㅃ
+        typeAndExpect(t, "ㅎㅏㄹㅂㅂㅜㄴ", "할뿐")
+        typeAndExpect(t, "ㅁㅏㄹㅂㅂㅜㄴ", "말뿐")
+        // ㄽ + ㅅ -> ㄹ + ㅆ
+        typeAndExpect(t, "ㅎㅏㄹㅅㅅㅗ", "할쏘")
+        // ㄵ + ㅈ -> ㄴ + ㅉ
+        typeAndExpect(t, "ㅇㅏㄴㅈㅈㅏ", "안짜")
+        typeAndExpect(t, "ㅁㅏㄴㅈㅈㅏ", "만짜")
+        // ㄳ + ㅅ -> ㄱ + ㅆ
+        typeAndExpect(t, "ㅁㅓㄱㅅㅅㅏ", "먹싸")
+        typeAndExpect(t, "ㄱㅜㄱㅅㅅㅏㄴ", "국싼")
+        // ㅄ + ㅅ -> ㅂ + ㅆ
+        typeAndExpect(t, "ㄱㅏㅂㅅㅅㅏ", "갑싸")
+    }
+
+    @Test
+    fun `될까 는 연타 간격 300ms 에서 되고 400ms 에서는 됡가 가 된다`() {
+        // 기본 간격 320ms: 300ms 연타는 '될까'
+        val ok = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(ok, "ㄷㅗㅣㄹ", 100)
+        ok.tap("ㄱ", 100)
+        ok.tap("ㄱ", 300)
+        ok.tap("ㅏ", 100)
+        assertEquals("될까", ok.text)
+
+        // 400ms 는 간격 밖이라 됡가
+        val slow = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(slow, "ㄷㅗㅣㄹ", 100)
+        slow.tap("ㄱ", 100)
+        slow.tap("ㄱ", 400)
+        slow.tap("ㅏ", 100)
+        assertEquals("됡가", slow.text)
+
+        // 설정에서 간격을 450ms 로 올리면 400ms 연타도 '될까'
+        val wide = Session(DoubleConsonantMode.DOUBLE_TAP, windowMs = 450)
+        type(wide, "ㄷㅗㅣㄹ", 100)
+        wide.tap("ㄱ", 100)
+        wide.tap("ㄱ", 400)
+        wide.tap("ㅏ", 100)
+        assertEquals("될까", wide.text)
+    }
+
+    @Test
+    fun `실전 문장 20개 이상이 두 번 탭 모드에서 정확히 입력된다`() {
+        val t = DoubleConsonantMode.DOUBLE_TAP
+        val cases = listOf(
+            "ㄷㅗㅣㄹㄱㄱㅏ" to "될까",
+            "ㅎㅏㄹㄱㄱㅏ" to "할까",
+            "ㅇㅣㅅㅅㅇㅡㄹㄱㄱㅏ" to "있을까",
+            "ㅇㅓㅂㅅㅇㅡㄹㄱㄱㅏ" to "없을까",
+            "ㅇㅏㄴㄷㅗㅣㄹㄱㄱㅏ" to "안될까",
+            "ㅎㅏㄹㄱㄱㅏㅇㅗㅗ" to "할까요",
+            "ㅂㅗㄹㄱㄱㅏㅇㅗㅗ" to "볼까요",
+            "ㄱㅏㅅㅅㅇㅓㅅㅅㅇㅓ" to "갔었어",
+            "ㅇㅏㄴㅈㅇㅏ" to "앉아",
+            "ㅇㅏㄴㅈㅇㅏㅅㅓ" to "앉아서",
+            "ㅇㅏㄴㅈㅇㅏㅅㅅㄷㅏ" to "앉았다",
+            "ㄱㅏㅂㅅㅇㅣ" to "값이",
+            "ㅁㅏㄹㄱㄷㅏ" to "맑다",
+            "ㅁㅏㄴㅎㅇㅏ" to "많아",
+            "ㅅㅣㄹㅎㅇㅓ" to "싫어",
+            "ㅈㅗㅎㅇㅏ" to "좋아",
+            "ㄱㅗㅐㄴㅊㅏㄴㅎㅇㅏ" to "괜찮아",
+            "ㅇㅏㄹㄱㅔㅅㅅㅇㅓ" to "알겠어",
+            "ㄱㅔㅅㅅㅇㅓㅇㅗㅗ" to "겠어요",
+            "ㅇㅗㅏㅅㅅㅇㅓ" to "왔어",
+            "ㅎㅐㅅㅅㅇㅓ" to "했어",
+            "ㅁㅜㅓㅎㅐ" to "뭐해",
+            "ㅇㅗㅐㄱㅡㄹㅐ" to "왜그래",
+            "ㅂㅏㄱㄱㅇㅔ" to "밖에",
+            "ㅇㅣㅅㅅㅇㅓ" to "있어",
+            "ㅇㅏㄴㅈㅈㅏ" to "안짜",
+            "ㅁㅓㄱㅅㅅㅏ" to "먹싸",
+        )
+        for ((spec, expected) in cases) {
+            typeAndExpect(t, spec, expected, dt = 100)
+        }
+    }
+
+    @Test
+    fun `실전 문장이 길게 누르기와 시프트 모드에서도 정확히 입력된다`() {
+        for (mode in listOf(DoubleConsonantMode.LONG_PRESS, DoubleConsonantMode.SHIFT)) {
+            typeAndExpect(mode, "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ", "안녕하세요", dt = 300)
+            typeAndExpect(mode, "ㅎㅏㄴㄱㅜㄱㅇㅓ", "한국어", dt = 300)
+            typeAndExpect(mode, "ㅇㅣㄹㄱㄱㅗ", "읽고", dt = 300)
+            typeAndExpect(mode, "ㄷㅏㄹㄱㄱㅗㅏ", "닭과", dt = 300)
+        }
+    }
+
+    @Test
+    fun `학교 와 하꾜 그리고 천천히 친 학교 를 모두 확인한다`() {
+        // 두 번 탭에서 ㄱ+ㄱ 을 빠르게 치면 삼성 단모음처럼 하꾜 가 된다
+        typeAndExpect(DoubleConsonantMode.DOUBLE_TAP, "ㅎㅏㄱㄱㅗㅗ", "하꾜", dt = 100)
+        // 천천히 치면 학교
+        val s = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(s, "ㅎㅏㄱ", 100)
+        s.tap("ㄱ", 400)
+        s.tap("ㅗ", 100)
+        s.tap("ㅗ", 100)
+        assertEquals("학교", s.text)
+        // 길게 누르기·시프트에서는 바로 학교
+        typeAndExpect(DoubleConsonantMode.LONG_PRESS, "ㅎㅏㄱㄱㅛ", "학교", dt = 300)
+        typeAndExpect(DoubleConsonantMode.SHIFT, "ㅎㅏㄱㄱㅛ", "학교", dt = 300)
+    }
+
+    @Test
+    fun `읽고 와 닭과 는 연타 간격에 따라 겹받침 규칙대로 나뉜다`() {
+        // 빠르게 ㄱ+ㄱ: 겹받침 ㄺ 을 나눠 쌍자음이 된다 — 일꼬, 달꽈
+        typeAndExpect(DoubleConsonantMode.DOUBLE_TAP, "ㅇㅣㄹㄱㄱㅗ", "일꼬", dt = 100)
+        typeAndExpect(DoubleConsonantMode.DOUBLE_TAP, "ㄷㅏㄹㄱㄱㅗㅏ", "달꽈", dt = 100)
+        // 천천히 치면 읽고, 닭과
+        val a = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(a, "ㅇㅣㄹㄱ", 100)
+        a.tap("ㄱ", 400)
+        a.tap("ㅗ", 100)
+        assertEquals("읽고", a.text)
+        val b = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(b, "ㄷㅏㄹㄱ", 100)
+        b.tap("ㄱ", 400)
+        b.tap("ㅗ", 100)
+        b.tap("ㅏ", 100)
+        assertEquals("닭과", b.text)
+        // 길게 누르기·시프트에서는 연타 규칙 없이 바로 읽고, 닭과
+        typeAndExpect(DoubleConsonantMode.LONG_PRESS, "ㅇㅣㄹㄱㄱㅗ", "읽고", dt = 300)
+        typeAndExpect(DoubleConsonantMode.SHIFT, "ㄷㅏㄹㄱㄱㅗㅏ", "닭과", dt = 300)
+    }
+
+    @Test
+    fun `답변 은 두 번 탭에서 ㅂ 을 천천히 치면 답변, 길게 누르기와 시프트에서는 바로 답변이다`() {
+        // 두 번 탭: ㅂ 을 간격 밖에서 치면 답변
+        val slow = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(slow, "ㄷㅏㅂ", 100)
+        slow.tap("ㅂ", 400)
+        slow.tap("ㅓ", 100)
+        slow.tap("ㅓ", 100)
+        slow.tap("ㄴ", 100)
+        assertEquals("답변", slow.text)
+        // 두 번 탭: ㅂ 을 간격 안에 연타하면 ㅃ 연타로 해석되어 다뼌 이 된다(삼성 단모음과 같은 한계)
+        typeAndExpect(DoubleConsonantMode.DOUBLE_TAP, "ㄷㅏㅂㅂㅓㅓㄴ", "다뼌", dt = 100)
+        // 길게 누르기·시프트: 바로 답변
+        typeAndExpect(DoubleConsonantMode.LONG_PRESS, "ㄷㅏㅂㅂLㅕㄴ", "답변", dt = 300)
+        typeAndExpect(DoubleConsonantMode.SHIFT, "ㄷㅏㅂㅂLㅕㄴ", "답변", dt = 300)
+    }
+
+    @Test
+    fun `겹모음 뒤 모음 연타와 겹모음 단어도 문제없다`() {
+        val t = DoubleConsonantMode.DOUBLE_TAP
+        typeAndExpect(t, "ㅇㅗㅏ", "와")
+        typeAndExpect(t, "ㅇㅗㅐ", "왜")
+        typeAndExpect(t, "ㅇㅗㅣ", "외")
+        typeAndExpect(t, "ㅇㅜㅓ", "워")
+        typeAndExpect(t, "ㅇㅜㅔ", "웨")
+        typeAndExpect(t, "ㅇㅜㅣ", "위")
+        typeAndExpect(t, "ㅇㅡㅣ", "의")
+        // 겹모음 뒤 같은 모음을 한 번 더 누르면 겹모음을 깨지 않고 새 모음이 된다
+        typeAndExpect(t, "ㅇㅗㅏㅏ", "와ㅏ")
+        typeAndExpect(t, "ㅇㅜㅓㅓ", "워ㅓ")
+        // 겹모음 뒤 새 모음 연타는 그 모음의 겹모음이 된다
+        typeAndExpect(t, "ㅇㅗㅏㅓㅓ", "와ㅕ")
+        typeAndExpect(t, "ㅇㅗㅏㅅㅅㅇㅓ", "왔어")
+        typeAndExpect(t, "ㅇㅡㅣㅅㅏ", "의사")
+    }
+
+    @Test
+    fun `됡 은 백스페이스로 될 되 도 ㄷ 으로 차례로 풀린다`() {
+        val s = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(s, "ㄷㅗㅣㄹㄱ", 100)
+        assertEquals("됡", s.text)
+        s.backspace()
+        assertEquals("될", s.text)
+        s.backspace()
+        assertEquals("되", s.text)
+        s.backspace()
+        assertEquals("도", s.text)
+        s.backspace()
+        assertEquals("ㄷ", s.text)
+        s.backspace()
+        assertEquals("", s.text)
+    }
+
+    @Test
+    fun `될까 를 친 뒤 백스페이스로 까 의 ㅏ 와 ㄲ 을 차례로 지운다`() {
+        val s = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(s, "ㄷㅗㅣㄹㄱㄱㅏ", 100)
+        assertEquals("될까", s.text)
+        s.backspace()
+        assertEquals("될ㄲ", s.text)
+        s.backspace()
+        assertEquals("될", s.text)
+        s.backspace()
+        assertEquals("", s.text)
+    }
+
+    @Test
+    fun `겹받침 단어를 친 뒤 백스페이스로 한 자소씩 풀린다`() {
+        val s = Session(DoubleConsonantMode.DOUBLE_TAP)
+        type(s, "ㅇㅏㄴㅈㅈㅏ", 100)
+        assertEquals("안짜", s.text)
+        s.backspace()
+        assertEquals("안ㅉ", s.text)
+        s.backspace()
+        assertEquals("안", s.text)
+        s.backspace()
+        assertEquals("", s.text)
+    }
+
+    @Test
+    fun `까까 와 꼬꼬 처럼 쌍자음이 연달아 와도 연타 추적이 꼬이지 않는다`() {
+        val t = DoubleConsonantMode.DOUBLE_TAP
+        typeAndExpect(t, "ㄱㄱㅏㄱㄱㅏ", "까까")
+        typeAndExpect(t, "ㄱㄱㅗㄱㄱㅗ", "꼬꼬")
+        typeAndExpect(t, "ㄷㄷㅏㄷㄷㅏ", "따따")
+        typeAndExpect(t, "ㅂㅂㅏㅂㅂㅏ", "빠빠")
+        typeAndExpect(t, "ㅈㅈㅏㅈㅈㅏ", "짜짜")
+        typeAndExpect(t, "ㅅㅅㅏㅅㅅㅏ", "싸싸")
+        typeAndExpect(t, "ㄱㅏㄱㄱㅏ", "가까")
+    }
+
 }

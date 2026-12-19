@@ -68,7 +68,7 @@ data class KeyboardSettings(
     val touchCorrection: Boolean = true,
     val spaceCursorSwipe: Boolean = true,
     val doubleConsonantMode: DoubleConsonantMode = DoubleConsonantMode.DOUBLE_TAP,
-    val doubleTapWindowMs: Int = 280,
+    val doubleTapWindowMs: Int = 320,
     val backspaceLongPress: BackspaceLongPress = BackspaceLongPress.REPEAT,
     val clipboardAutoCapture: Boolean = true,
 ) {

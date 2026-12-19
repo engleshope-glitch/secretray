@@ -2,13 +2,14 @@ package com.customkeyboard.danmoum.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 오토마타를 실제 IME 처럼 편집 결과(commit/composing)까지 누적해 확인하는 테스트 도우미. */
 class AutomatonHarness(
     mode: DoubleConsonantMode = DoubleConsonantMode.LONG_PRESS,
-    windowMs: Long = 280L,
+    windowMs: Long = 320L,
 ) {
     val automaton = HangulAutomaton(mode, windowMs)
     private val committed = StringBuilder()
@@ -72,7 +73,7 @@ class AutomatonHarness(
         fun typing(
             sequence: String,
             mode: DoubleConsonantMode = DoubleConsonantMode.LONG_PRESS,
-            windowMs: Long = 280L,
+            windowMs: Long = 320L,
             dt: Long = 300L,
         ): String {
             val h = AutomatonHarness(mode, windowMs)
@@ -609,5 +610,238 @@ class HangulAutomatonTest {
         h.backspace()
         assertEquals("", h.fullText)
         assertFalse(h.automaton.hasComposing)
+    }
+
+    // ---- 겹받침 뒤 둘째 자음 연타 (v1.0.3 '될까' 수정) ----
+
+    @Test
+    fun `겹받침 뒤 둘째 자음을 연타하면 겹받침을 나누고 쌍자음을 다음 초성으로 시작한다 - 될까`() {
+        val h = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        h.tap('ㄷ').tap('ㅗ').tap('ㅣ').tap('ㄹ').tap('ㄱ')
+        assertEquals("됡", h.fullText)
+        assertEquals("됡", h.composing)
+        h.tap('ㄱ', 100)
+        // 'ㄺ' 을 'ㄹ' 로 남기고 'ㄲ' 을 새 초성으로 시작한다.
+        assertEquals("될", h.lastEdit.commit)
+        assertEquals("ㄲ", h.lastEdit.composing)
+        assertEquals("될ㄲ", h.fullText)
+        h.tap('ㅏ', 100)
+        assertEquals("될까", h.fullText)
+    }
+
+    @Test
+    fun `겹받침별 둘째 자음 연타가 모두 올바른 쌍자음으로 나뉜다 - ㄺ ㄼ ㄽ ㄵ ㄳ ㅄ`() {
+        val tap = DoubleConsonantMode.DOUBLE_TAP
+        // ㄺ + ㄱ 연타 -> ㄹ + ㄲ
+        assertEquals("될까", AutomatonHarness.typing("ㄷㅗㅣㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("할까", AutomatonHarness.typing("ㅎㅏㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("갈까", AutomatonHarness.typing("ㄱㅏㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("볼까", AutomatonHarness.typing("ㅂㅗㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("살까", AutomatonHarness.typing("ㅅㅏㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("할께", AutomatonHarness.typing("ㅎㅏㄹㄱㄱㅔ", tap, dt = 100))
+        // ㄼ + ㅂ 연타 -> ㄹ + ㅃ
+        assertEquals("할뿐", AutomatonHarness.typing("ㅎㅏㄹㅂㅂㅜㄴ", tap, dt = 100))
+        assertEquals("말뿐", AutomatonHarness.typing("ㅁㅏㄹㅂㅂㅜㄴ", tap, dt = 100))
+        // ㄽ + ㅅ 연타 -> ㄹ + ㅆ
+        assertEquals("할쏘", AutomatonHarness.typing("ㅎㅏㄹㅅㅅㅗ", tap, dt = 100))
+        // ㄵ + ㅈ 연타 -> ㄴ + ㅉ
+        assertEquals("안짜", AutomatonHarness.typing("ㅇㅏㄴㅈㅈㅏ", tap, dt = 100))
+        assertEquals("만짜", AutomatonHarness.typing("ㅁㅏㄴㅈㅈㅏ", tap, dt = 100))
+        // ㄳ + ㅅ 연타 -> ㄱ + ㅆ
+        assertEquals("먹싸", AutomatonHarness.typing("ㅁㅓㄱㅅㅅㅏ", tap, dt = 100))
+        assertEquals("국싼", AutomatonHarness.typing("ㄱㅜㄱㅅㅅㅏㄴ", tap, dt = 100))
+        // ㅄ + ㅅ 연타 -> ㅂ + ㅆ
+        assertEquals("갑싸", AutomatonHarness.typing("ㄱㅏㅂㅅㅅㅏ", tap, dt = 100))
+    }
+
+    @Test
+    fun `겹받침 뒤 둘째 자음을 연타 간격 밖에서 치면 겹받침을 그대로 두고 새 음절을 시작한다`() {
+        // '됡' 다음 ㄱ 을 느리게(400ms) 치면 됡가 (삼성 단모음에서도 연타로만 '될까'가 된다)
+        val h = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        h.tap('ㄷ').tap('ㅗ').tap('ㅣ').tap('ㄹ').tap('ㄱ')
+        h.tap('ㄱ', 400)
+        h.tap('ㅏ', 100)
+        assertEquals("됡가", h.fullText)
+        // '닭과' 를 천천히 치면 닭과
+        val h2 = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        h2.tap('ㄷ').tap('ㅏ').tap('ㄹ').tap('ㄱ')
+        h2.tap('ㄱ', 400)
+        h2.tap('ㅗ', 100).tap('ㅏ', 100)
+        assertEquals("닭과", h2.fullText)
+        // '읽고' 를 천천히 치면 읽고
+        val h3 = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        h3.tap('ㅇ').tap('ㅣ').tap('ㄹ').tap('ㄱ')
+        h3.tap('ㄱ', 400)
+        h3.tap('ㅗ', 100)
+        assertEquals("읽고", h3.fullText)
+    }
+
+    @Test
+    fun `둘째 자음이 쌍자음이 없는 겹받침은 연타해도 나뉘지 않는다`() {
+        val tap = DoubleConsonantMode.DOUBLE_TAP
+        assertEquals("많다", AutomatonHarness.typing("ㅁㅏㄴㅎㄷㅏ", tap, dt = 100))
+        assertEquals("삶다", AutomatonHarness.typing("ㅅㅏㄹㅁㄷㅏ", tap, dt = 100))
+        assertEquals("핥다", AutomatonHarness.typing("ㅎㅏㄹㅌㄷㅏ", tap, dt = 100))
+    }
+
+    @Test
+    fun `겹받침 연타 규칙은 길게 누르기와 시프트 모드에서는 작동하지 않는다`() {
+        // 길게 누르기: ㄷㅗㅣㄹ + 길게 ㄲ + ㅏ = 될까 (첫 ㄱ 탭 없이 바로 ㄲ)
+        val longPress = AutomatonHarness(DoubleConsonantMode.LONG_PRESS)
+        longPress.tap('ㄷ').tap('ㅗ').tap('ㅣ').tap('ㄹ').jamo('ㄲ')
+        longPress.tap('ㅏ')
+        assertEquals("될까", longPress.fullText)
+        // 길게 누르기: 받침 ㄹ 뒤 ㄱ 탭(됡) 후 ㄲ 을 보내면 됡까 로 남는다(연타 규칙 없음)
+        val h = AutomatonHarness(DoubleConsonantMode.LONG_PRESS)
+        h.tap('ㄷ').tap('ㅗ').tap('ㅣ').tap('ㄹ').tap('ㄱ').tap('ㄱ', 60).jamo('ㅏ', 60)
+        assertEquals("됡가", h.fullText)
+        // 시프트: ㄷㅗㅣㄹ + ㄲ + ㅏ = 될까
+        val shift = AutomatonHarness(DoubleConsonantMode.SHIFT)
+        shift.tap('ㄷ').tap('ㅗ').tap('ㅣ').tap('ㄹ').jamo('ㄲ').tap('ㅏ')
+        assertEquals("될까", shift.fullText)
+    }
+
+    @Test
+    fun `겹받침 연타 규칙 뒤 이어 치는 말도 자연스럽게 이어진다`() {
+        val tap = DoubleConsonantMode.DOUBLE_TAP
+        assertEquals("있을까", AutomatonHarness.typing("ㅇㅣㅅㅅㅇㅡㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("없을까", AutomatonHarness.typing("ㅇㅓㅂㅅㅇㅡㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("안될까", AutomatonHarness.typing("ㅇㅏㄴㄷㅗㅣㄹㄱㄱㅏ", tap, dt = 100))
+        assertEquals("할까요", AutomatonHarness.typing("ㅎㅏㄹㄱㄱㅏㅇㅗㅗ", tap, dt = 100))
+        assertEquals("될까요", AutomatonHarness.typing("ㄷㅗㅣㄹㄱㄱㅏㅇㅗㅗ", tap, dt = 100))
+    }
+
+    // ---- v1.0.3 전수 점검: 백스페이스 분해·모음 연타·연타 추적 ----
+
+    @Test
+    fun `됡 백스페이스는 될 되 도 ㄷ 으로 차례로 풀린다`() {
+        val h = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        for (c in "ㄷㅗㅣㄹㄱ") h.tap(c)
+        assertEquals("됡", h.fullText)
+        h.backspace()
+        assertEquals("될", h.fullText)
+        h.backspace()
+        assertEquals("되", h.fullText)
+        h.backspace()
+        assertEquals("도", h.fullText)
+        h.backspace()
+        assertEquals("ㄷ", h.fullText)
+        h.backspace()
+        assertEquals("", h.fullText)
+        assertFalse(h.automaton.hasComposing)
+        h.backspace()
+        assertEquals(1, h.lastEdit.deleteBeforeCursor)
+    }
+
+    @Test
+    fun `될까 백스페이스는 까 의 ㅏ 와 ㄲ 을 차례로 지운다`() {
+        val h = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        for (c in "ㄷㅗㅣㄹㄱㄱㅏ") h.tap(c, 100)
+        assertEquals("될까", h.fullText)
+        h.backspace()
+        assertEquals("될ㄲ", h.fullText)
+        h.backspace()
+        assertEquals("될", h.fullText)
+        // '될' 은 앞서 확정된 글자라 다음 백스페이스는 커서 앞 글자 삭제 요청이다.
+        h.backspace()
+        assertEquals(1, h.lastEdit.deleteBeforeCursor)
+    }
+
+    @Test
+    fun `겹모음 뒤에 같은 모음을 연타해도 겹모음이 깨지지 않는다`() {
+        val tap = DoubleConsonantMode.DOUBLE_TAP
+        // ㅗ+ㅏ=ㅘ 뒤 ㅏ 한 번 더 → '와' 확정 + 새 'ㅏ' (ㅘ 를 ㅑ 로 바꾸지 않는다)
+        assertEquals("와ㅏ", AutomatonHarness.typing("ㅇㅗㅏㅏ", tap, dt = 100))
+        assertEquals("왜ㅐ", AutomatonHarness.typing("ㅇㅗㅐㅐ", tap, dt = 100))
+        assertEquals("외ㅣ", AutomatonHarness.typing("ㅇㅗㅣㅣ", tap, dt = 100))
+        assertEquals("워ㅓ", AutomatonHarness.typing("ㅇㅜㅓㅓ", tap, dt = 100))
+        assertEquals("웨ㅔ", AutomatonHarness.typing("ㅇㅜㅔㅔ", tap, dt = 100))
+        assertEquals("위ㅣ", AutomatonHarness.typing("ㅇㅜㅣㅣ", tap, dt = 100))
+        assertEquals("의ㅣ", AutomatonHarness.typing("ㅇㅡㅣㅣ", tap, dt = 100))
+        // 겹모음 뒤 새 모음을 두 번 탭하면 그 모음의 겹모음이 된다
+        assertEquals("와ㅑ", AutomatonHarness.typing("ㅇㅗㅏㅏㅏ", tap, dt = 100))
+        assertEquals("왜ㅒ", AutomatonHarness.typing("ㅇㅗㅐㅐㅐ", tap, dt = 100))
+        assertEquals("와ㅕ", AutomatonHarness.typing("ㅇㅗㅏㅓㅓ", tap, dt = 100))
+        // 겹모음 뒤 받침 조합도 그대로 동작한다
+        assertEquals("왔", AutomatonHarness.typing("ㅇㅗㅏㅅㅅ", tap, dt = 100))
+        assertEquals("원", AutomatonHarness.typing("ㅇㅜㅓㄴ", tap, dt = 100))
+        assertEquals("의사", AutomatonHarness.typing("ㅇㅡㅣㅅㅏ", tap, dt = 100))
+    }
+
+    @Test
+    fun `겹모음 백스페이스는 한 자소씩 기본 모음으로 되돌린다`() {
+        val h = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        h.tap('ㅇ').tap('ㅗ').tap('ㅏ')
+        assertEquals("와", h.fullText)
+        h.backspace()
+        assertEquals("오", h.fullText)
+        h.backspace()
+        assertEquals("ㅇ", h.fullText)
+        h.backspace()
+        assertEquals("", h.fullText)
+    }
+
+    @Test
+    fun `쌍자음 초성 뒤 바로 다음 쌍자음을 연타해도 앞 음절 연타가 꼬이지 않는다`() {
+        val tap = DoubleConsonantMode.DOUBLE_TAP
+        assertEquals("까까", AutomatonHarness.typing("ㄱㄱㅏㄱㄱㅏ", tap, dt = 100))
+        assertEquals("꼬꼬", AutomatonHarness.typing("ㄱㄱㅗㄱㄱㅗ", tap, dt = 100))
+        assertEquals("꺼꺼", AutomatonHarness.typing("ㄱㄱㅓㄱㄱㅓ", tap, dt = 100))
+        assertEquals("까가", AutomatonHarness.typing("ㄱㄱㅏㄱㅏ", tap, dt = 100))
+        assertEquals("가까", AutomatonHarness.typing("ㄱㅏㄱㄱㅏ", tap, dt = 100))
+        assertEquals("발꾼", AutomatonHarness.typing("ㅂㅏㄹㄱㄱㅜㄴ", tap, dt = 100))
+        assertEquals("따따", AutomatonHarness.typing("ㄷㄷㅏㄷㄷㅏ", tap, dt = 100))
+        assertEquals("빠빠", AutomatonHarness.typing("ㅂㅂㅏㅂㅂㅏ", tap, dt = 100))
+        assertEquals("짜짜", AutomatonHarness.typing("ㅈㅈㅏㅈㅈㅏ", tap, dt = 100))
+        assertEquals("싸싸", AutomatonHarness.typing("ㅅㅅㅏㅅㅅㅏ", tap, dt = 100))
+    }
+
+    @Test
+    fun `연타 간격 기본값은 320ms 이다`() {
+        val h = HangulAutomaton()
+        assertEquals(320L, h.doubleTapWindowMs)
+    }
+
+    @Test
+    fun `모든 겹받침 11종의 조합·분해·도깨비불이 서로 맞는다`() {
+        val compounds = listOf(
+            Triple('ㄱ', 'ㅅ', "각사"),
+            Triple('ㄴ', 'ㅈ', "간자"),
+            Triple('ㄴ', 'ㅎ', "간하"),
+            Triple('ㄹ', 'ㄱ', "갈가"),
+            Triple('ㄹ', 'ㅁ', "갈마"),
+            Triple('ㄹ', 'ㅂ', "갈바"),
+            Triple('ㄹ', 'ㅅ', "갈사"),
+            Triple('ㄹ', 'ㅌ', "갈타"),
+            Triple('ㄹ', 'ㅍ', "갈파"),
+            Triple('ㄹ', 'ㅎ', "갈하"),
+            Triple('ㅂ', 'ㅅ', "갑사"),
+        )
+        assertEquals(11, compounds.size)
+        for ((first, second, expected) in compounds) {
+            val combined = Hangul.combineFinal(first, second)
+            assertTrue("$first+$second 조합", combined != null)
+            assertEquals("$combined 분해", first to second, Hangul.splitFinal(combined!!))
+            assertTrue("$combined 종성 유효", Hangul.isValidFinal(combined))
+            // 겹받침이 만들어지고 바로 모음이 오면 첫째 받침은 남고 둘째가 도깨비불로 넘어간다
+            val seq = "ㄱㅏ" + first + second + "ㅏ"
+            assertEquals(
+                "$combined 도깨비불",
+                expected,
+                AutomatonHarness.typing(seq, DoubleConsonantMode.DOUBLE_TAP, dt = 100),
+            )
+        }
+        // 겹받침이 아닌 자음은 분해되지 않는다
+        assertNull(Hangul.splitFinal('ㄱ'))
+        assertNull(Hangul.splitFinal('ㅇ'))
+        assertNull(Hangul.splitFinal('ㄲ'))
+        assertNull(Hangul.splitFinal('ㅆ'))
+    }
+
+    @Test
+    fun `두 번 탭 모드에서 길게 누르기로 겹받침 뒤 쌍자음을 넣어도 될까 가 된다`() {
+        val h = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP)
+        h.tap('ㄷ').tap('ㅗ').tap('ㅣ').tap('ㄹ').jamo('ㄲ').tap('ㅏ')
+        assertEquals("될까", h.fullText)
     }
 }
