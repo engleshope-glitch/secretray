@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-19 10:19",
+  "updatedAt": "2026-12-19 14:39",
   "totalEarned": 2417,
   "channels": {
     "naverPay": {
@@ -33,10 +33,10 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 8,
+      "videos": 9,
       "estimated": 0,
       "actual": 0,
-      "status": "로파이 EP.03 공개됨"
+      "status": "힐링 쇼츠 EP.04 공개됨"
     },
     "threads": {
       "label": "스레드",
@@ -692,6 +692,14 @@
       "title": "10:00 클릭 미션 루틴 — 클릭 앱 실행 + 비금융 미션 6건 확인",
       "amount": 1,
       "note": "10:07 클릭 앱에 미션 8건 명령 전송 → '신규 15원 미션은 0/8개 완료, 확인한 미션들은 이미 적립된 상태' 보고(최종 잔액 50,943원) · 포인트 내역에 10:07 '클릭 미션_클릭 적립' +1원 확인 · 폴백으로 비금융 미션 6건(덴프스·리드볼트·위기브·CJ제일제당·종근당건강·네이버 캘린더) 확인했으나 모두 '클릭 적립은 캠페인 당 1회만 적립됩니다' 팝업(이미 적립)이라 중단 · 금융·보험·카드·쿠폰·알림동의 미션 미터치 · 잔액 50,942 → 50,943원"
+    },
+    {
+      "date": "2026-12-19",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "잠깐 힐링 Calm Moment EP.04 쇼츠 공개 (눈 내리는 소나무 숲)",
+      "amount": 0,
+      "note": "https://www.youtube.com/shorts/fyLMSk56p3E · 공개(Public) 확인 · 15초 1080×1920 17.57MB · 태그 22개·AI 사용 고지 적용 · 수익화 전"
     }
   ]
 }
