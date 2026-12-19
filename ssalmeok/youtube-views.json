@@ -3,8 +3,8 @@
  "kind": "youtube-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-19 07:36",
- "date": "2026-12-19",
+ "updatedAt": "2026-12-20 07:36",
+ "date": "2026-12-20",
  "channels": [
   {
    "key": "misic_lofi",
@@ -12,14 +12,14 @@
    "handle": "@misiclofi-u8e",
    "channelId": "UCWruqrW_SV5v_0NdKufPHcA",
    "url": "https://www.youtube.com/channel/UCWruqrW_SV5v_0NdKufPHcA",
-   "views": 46,
+   "views": 50,
    "videos": 3,
    "counted": 3,
    "missing": [],
-   "delta_views": 20,
+   "delta_views": 4,
    "first_record": false,
-   "prev_date": "2026-12-18",
-   "prev_views": 26
+   "prev_date": "2026-12-19",
+   "prev_views": 46
   },
   {
    "key": "deep_rain_sleep",
@@ -31,10 +31,10 @@
    "videos": 2,
    "counted": 2,
    "missing": [],
-   "delta_views": 1,
+   "delta_views": 0,
    "first_record": false,
-   "prev_date": "2026-12-18",
-   "prev_views": 2
+   "prev_date": "2026-12-19",
+   "prev_views": 3
   },
   {
    "key": "calm_moment",
@@ -42,19 +42,19 @@
    "handle": "@calmmoment-y4g",
    "channelId": "UCn4TmIuvgdy7iubRwVfo98Q",
    "url": "https://www.youtube.com/channel/UCn4TmIuvgdy7iubRwVfo98Q",
-   "views": 1332,
-   "videos": 3,
-   "counted": 3,
+   "views": 2388,
+   "videos": 4,
+   "counted": 4,
    "missing": [],
-   "delta_views": 18,
+   "delta_views": 1056,
    "first_record": false,
-   "prev_date": "2026-12-18",
-   "prev_views": 1314
+   "prev_date": "2026-12-19",
+   "prev_views": 1332
   }
  ],
  "totals": {
-  "views": 1381,
-  "videos": 8
+  "views": 2441,
+  "videos": 9
  },
  "history": {
   "2026-12-17": {
@@ -110,6 +110,24 @@
     }
    },
    "totalViews": 1381
+  },
+  "2026-12-20": {
+   "updatedAt": "2026-12-20 07:36",
+   "channels": {
+    "misic_lofi": {
+     "views": 50,
+     "videos": 3
+    },
+    "deep_rain_sleep": {
+     "views": 3,
+     "videos": 2
+    },
+    "calm_moment": {
+     "views": 2388,
+     "videos": 4
+    }
+   },
+   "totalViews": 2441
   }
  }
 }
