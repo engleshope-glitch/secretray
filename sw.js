@@ -1,4 +1,5 @@
-/* 일정수첩 v1.43 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+/* 일정수첩 v1.44 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+   · v1.44: Pretendard 자가호스팅(같은 출처의 woff2 폰트도 첫 요청 때 이 캐시에 담긴다) · 달력 글자 상향 · 헤더/토스트 정리에 맞춰 캐시 이름을 올린다.
    · v1.43: 일정 분류 색 48색 · 직접 고르기(#RRGGBB)에 맞춰 캐시 이름을 올린다.
    · v1.42: 웹앱 뒤로가기 2번 종료 가드 추가에 맞춰 캐시 이름을 올린다.
    · v1.41: 매니페스트 scope 를 ./index.html 로 좁혀(다른 하위 웹앱 링크에 일정수첩 WebAPK 아이콘이 뜨지 않게) 캐시 이름도 올린다.
@@ -6,7 +7,7 @@
    · install → 앱 껍데기를 미리 받아 두고 skipWaiting, activate → 옛 캐시 삭제 + clients.claim.
    · fetch 핸들러가 있어야 Chrome·삼성 인터넷의 '홈 화면에 추가'(PWA 설치) 요건을 통과한다.
    · 모든 GET: 네트워크 우선 → 성공하면 캐시 갱신, 실패(오프라인)하면 캐시로 대신 응답. */
-const CACHE = 'secretray-v1.43';
+const CACHE = 'secretray-v1.44';
 const ASSETS = [
   './',
   './index.html',
