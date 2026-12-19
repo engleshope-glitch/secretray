@@ -1,13 +1,16 @@
 package com.customkeyboard.danmoum.core
 
-/** 쌍자음·겹모음 입력 방식 */
+/**
+ * 쌍자음·겹모음 입력 방식.
+ * 삼성 단모음처럼 같은 키를 연타하는 DOUBLE_TAP 이 기본값이다(2026-12-20 v1.0.2부터).
+ */
 enum class DoubleConsonantMode(val key: String, val label: String) {
-    SHIFT("SHIFT", "시프트 키"),
+    DOUBLE_TAP("DOUBLE_TAP", "두 번 탭"),
     LONG_PRESS("LONG_PRESS", "길게 누르기"),
-    DOUBLE_TAP("DOUBLE_TAP", "두 번 탭");
+    SHIFT("SHIFT", "시프트 키");
 
     companion object {
-        fun fromKey(key: String?, fallback: DoubleConsonantMode = LONG_PRESS): DoubleConsonantMode =
+        fun fromKey(key: String?, fallback: DoubleConsonantMode = DOUBLE_TAP): DoubleConsonantMode =
             entries.firstOrNull { it.key == key } ?: fallback
     }
 }
@@ -64,7 +67,7 @@ data class KeyboardSettings(
     val keyPopup: Boolean = true,
     val touchCorrection: Boolean = true,
     val spaceCursorSwipe: Boolean = true,
-    val doubleConsonantMode: DoubleConsonantMode = DoubleConsonantMode.LONG_PRESS,
+    val doubleConsonantMode: DoubleConsonantMode = DoubleConsonantMode.DOUBLE_TAP,
     val doubleTapWindowMs: Int = 280,
     val backspaceLongPress: BackspaceLongPress = BackspaceLongPress.REPEAT,
     val clipboardAutoCapture: Boolean = true,

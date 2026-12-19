@@ -501,4 +501,113 @@ class HangulAutomatonTest {
         assertEquals("원", AutomatonHarness.typing("ㅇㅜㅓㄴ"))
         assertEquals("의사", AutomatonHarness.typing("ㅇㅡㅣㅅㅏ"))
     }
+
+    // ---- 받침 쌍자음(ㄲ·ㅆ) 연타 규칙 (v1.0.2 ㅆ 입력·삭제 오류 수정) ----
+
+    @Test
+    fun `겠 은 세 가지 입력 모드 모두에서 정확히 조합된다`() {
+        // 길게 누르기·시프트: 완성 자모 ㅆ 을 inputJamo 로 받아 종성으로 조합
+        assertEquals("겠", AutomatonHarness.typing("ㄱㅔㅆ", DoubleConsonantMode.LONG_PRESS))
+        assertEquals("겠", AutomatonHarness.typing("ㄱㅔㅆ", DoubleConsonantMode.SHIFT))
+        // 두 번 탭: 받침 ㅅ 뒤 ㅅ 연타는 초성으로 쪼개지 않고 종성 ㅆ 으로 합쳐진다
+        assertEquals("겠", AutomatonHarness.typing("ㄱㅔㅅㅅ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+    }
+
+    @Test
+    fun `있 었 갔 쎘 이 세 가지 입력 모드 모두에서 정확히 조합된다`() {
+        for (mode in DoubleConsonantMode.entries) {
+            val dt = if (mode == DoubleConsonantMode.DOUBLE_TAP) 100L else 300L
+            val doubleTap = mode == DoubleConsonantMode.DOUBLE_TAP
+            fun ss(base: String): String = if (doubleTap) base + "ㅅㅅ" else base + "ㅆ"
+            assertEquals("모드 $mode 있", "있", AutomatonHarness.typing(ss("ㅇㅣ"), mode, dt = dt))
+            assertEquals("모드 $mode 었", "었", AutomatonHarness.typing(ss("ㅇㅓ"), mode, dt = dt))
+            assertEquals("모드 $mode 갔", "갔", AutomatonHarness.typing(ss("ㄱㅏ"), mode, dt = dt))
+            val 쎘 = if (doubleTap) "ㅅㅅㅔㅅㅅ" else "ㅆㅔㅆ"
+            assertEquals("모드 $mode 쎘", "쎘", AutomatonHarness.typing(쎘, mode, dt = dt))
+        }
+    }
+
+    @Test
+    fun `두 번 탭 모드에서 받침 ㅆ 뒤 모음은 도깨비불로 넘어간다`() {
+        assertEquals("게써", AutomatonHarness.typing("ㄱㅔㅅㅅㅓ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("이써", AutomatonHarness.typing("ㅇㅣㅅㅅㅓ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("갔어", AutomatonHarness.typing("ㄱㅏㅅㅅㅇㅓ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("했어", AutomatonHarness.typing("ㅎㅐㅅㅅㅇㅓ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+    }
+
+    @Test
+    fun `두 번 탭 모드에서 받침 ㅆ 뒤 자음은 겠고 처럼 이어진다`() {
+        assertEquals("겠다", AutomatonHarness.typing("ㄱㅔㅅㅅㄷㅏ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("겠고", AutomatonHarness.typing("ㄱㅔㅅㅅㄱㅗ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("있어", AutomatonHarness.typing("ㅇㅣㅅㅅㅇㅓ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+    }
+
+    @Test
+    fun `두 번 탭 모드에서 받침 ㄲ 도 종성으로 합쳐진다`() {
+        assertEquals("밖", AutomatonHarness.typing("ㅂㅏㄱㄱ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("닦", AutomatonHarness.typing("ㄷㅏㄱㄱ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("꺾", AutomatonHarness.typing("ㄱㄱㅓㄱㄱ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("밖에", AutomatonHarness.typing("ㅂㅏㄱㄱㅇㅔ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        // 받침 ㄲ 뒤 모음은 'ㄲ' 전체가 도깨비불로 넘어간다
+        assertEquals("바까", AutomatonHarness.typing("ㅂㅏㄱㄱㅏ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+    }
+
+    @Test
+    fun `두 번 탭 모드에서 종성이 될 수 없는 ㄸㅃㅉ 는 다음 초성으로 분리된다`() {
+        assertEquals("아따", AutomatonHarness.typing("ㅇㅏㄷㄷㅏ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("아빠", AutomatonHarness.typing("ㅇㅏㅂㅂㅏ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+        assertEquals("아짜", AutomatonHarness.typing("ㅇㅏㅈㅈㅏ", DoubleConsonantMode.DOUBLE_TAP, dt = 100))
+    }
+
+    @Test
+    fun `길게 누르기 모드에서 ㅅ을 느리게 두 번 눌러도 받침 ㅆ 으로 합쳐진다`() {
+        // 키보드에서 ㅅ 탭 후 길게 누르기(또는 시프트+ㅅ)로 ㅆ 을 보내는 흐름도 겠 이 된다
+        val h = AutomatonHarness(DoubleConsonantMode.LONG_PRESS)
+        h.tap('ㄱ').tap('ㅔ').tap('ㅅ').jamo('ㅆ')
+        assertEquals("겠", h.fullText)
+        // 두 번 탭 모드에서도 인식 간격을 넘긴 ㅅ 두 번은 받침 ㅆ 으로 합쳐진다
+        val h2 = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP, windowMs = 280)
+        h2.tap('ㄱ').tap('ㅔ').tap('ㅅ', 400).tap('ㅅ', 400)
+        assertEquals("겠", h2.fullText)
+    }
+
+    @Test
+    fun `받침 ㅆ 을 백스페이스로 지운다 - 세 가지 모드 모두`() {
+        for ((mode, dt) in listOf(
+            DoubleConsonantMode.LONG_PRESS to 300L,
+            DoubleConsonantMode.SHIFT to 300L,
+            DoubleConsonantMode.DOUBLE_TAP to 100L,
+        )) {
+            val h = AutomatonHarness(mode)
+            if (mode == DoubleConsonantMode.DOUBLE_TAP) {
+                h.tap('ㄱ', dt).tap('ㅔ', dt).tap('ㅅ', dt).tap('ㅅ', dt)
+            } else {
+                h.tap('ㄱ', dt).tap('ㅔ', dt).jamo('ㅆ', dt)
+            }
+            assertEquals("모드 $mode 겠", "겠", h.fullText)
+            h.backspace()
+            assertEquals("모드 $mode 1차", "게", h.fullText)
+            h.backspace()
+            assertEquals("모드 $mode 2차", "ㄱ", h.fullText)
+            h.backspace()
+            assertEquals("모드 $mode 3차", "", h.fullText)
+            assertFalse("모드 $mode 합성 비어 있음", h.automaton.hasComposing)
+            h.backspace()
+            assertEquals("모드 $mode 합성 밖 삭제 요청", 1, h.lastEdit.deleteBeforeCursor)
+        }
+    }
+
+    @Test
+    fun `두 번 탭 모드에서 있 의 ㅆ 받침을 백스페이스로 지운다`() {
+        val h = AutomatonHarness(DoubleConsonantMode.DOUBLE_TAP, windowMs = 280)
+        h.tap('ㅇ', 100).tap('ㅣ', 100).tap('ㅅ', 100).tap('ㅅ', 100)
+        assertEquals("있", h.fullText)
+        h.backspace()
+        assertEquals("이", h.fullText)
+        h.backspace()
+        assertEquals("ㅇ", h.fullText)
+        h.backspace()
+        assertEquals("", h.fullText)
+        assertFalse(h.automaton.hasComposing)
+    }
 }

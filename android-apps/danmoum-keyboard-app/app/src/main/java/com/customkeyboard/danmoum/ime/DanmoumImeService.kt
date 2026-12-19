@@ -255,20 +255,25 @@ class DanmoumImeService : InputMethodService(),
             return
         }
         // 한국어 단모음 자판
-        if (label.length == 1 && (Hangul.isBaseConsonant(label[0]) || Hangul.isBaseVowel(label[0]))) {
+        // 기본 자모는 연타 판정을 거치고, 쌍자음·겹모음 같은 완성 자모 라벨(예: 시프트로
+        // 바뀐 ㅆ)은 inputJamo 로 직접 조합한다. 완성 자모를 inputText 로 보내면 앞 글자가
+        // 확정된 채 '게ㅆ'처럼 따로 붙어 버리므로 반드시 한글 조합 경로로 보낸다.
+        if (label.length == 1 && (Hangul.isConsonant(label[0]) || Hangul.isVowel(label[0]))) {
             val c = label[0]
-            if (settings.doubleConsonantMode == DoubleConsonantMode.SHIFT && shiftActive) {
-                val shifted = Hangul.doubleConsonantOf(c) ?: Hangul.doubleVowelOf(c) ?: c
-                applyEdit(automaton.inputJamo(shifted))
+            val isBase = Hangul.isBaseConsonant(c) || Hangul.isBaseVowel(c)
+            val edit = when {
+                isBase && settings.doubleConsonantMode == DoubleConsonantMode.SHIFT && shiftActive -> {
+                    val shifted = Hangul.doubleConsonantOf(c) ?: Hangul.doubleVowelOf(c) ?: c
+                    automaton.inputJamo(shifted)
+                }
+                isBase && Hangul.isBaseConsonant(c) -> automaton.tapConsonant(c, now)
+                isBase -> automaton.tapVowel(c, now)
+                else -> automaton.inputJamo(c)
+            }
+            applyEdit(edit)
+            if (shiftActive) {
                 shiftActive = false
                 refreshUi()
-            } else {
-                val edit = if (Hangul.isBaseConsonant(c)) {
-                    automaton.tapConsonant(c, now)
-                } else {
-                    automaton.tapVowel(c, now)
-                }
-                applyEdit(edit)
             }
             return
         }
@@ -445,7 +450,26 @@ class DanmoumImeService : InputMethodService(),
             if (edit.composing.isNotEmpty()) {
                 ic.setComposingText(edit.composing, 1)
             } else if (edit.commit.isEmpty() && composingShown.isNotEmpty()) {
-                ic.deleteSurroundingText(composingShown.length, 0)
+                // 백스페이스로 합성 중이던 마지막 자소를 지우는 경우.
+                // AOSP BaseInputConnection.deleteSurroundingText 는 활성 합성 영역을 건드리지 않고
+                // 그 앞의 확정 글자부터 지워 버린다('게ㅆ'에서 백스페이스 -> '게'가 지워지고 'ㅆ'만 남음).
+                // 그래서 먼저 setComposingText("") 로 합성 영역을 지우고,
+                // 앱이 이미 합성 글자를 일반 글자로 확정해 둔 경우에만 커서 앞 글자를 지운다.
+                ic.setComposingText("", 1)
+                val remaining = try {
+                    ic.getTextBeforeCursor(composingShown.length, 0)?.toString()
+                } catch (t: Throwable) {
+                    null
+                }
+                if (remaining == composingShown) {
+                    val ok = ic.deleteSurroundingText(composingShown.length, 0)
+                    if (!ok) {
+                        repeat(composingShown.length) {
+                            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+                            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+                        }
+                    }
+                }
             }
             composingShown = edit.composing
         } catch (t: Throwable) {

@@ -730,14 +730,14 @@ class MainActivity : ComponentActivity() {
         ) { key ->
             change { it.copy(backspaceLongPress = BackspaceLongPress.fromKey(key)) }
         }
-        card.addView(bodyText("· 시프트 키: ⇧ 를 누른 뒤 자음·모음을 치면 쌍자음·겹모음이 되고, 받침과 다음 자음을 합치지 않아 '학교→하꾜' 오타가 없습니다.\n· 길게 누르기: 키를 길게 눌러 쌍자음·겹모음을 넣습니다. (오타 방지 추천)\n· 두 번 탭: 같은 키를 빠르게 두 번 탭합니다. 가장 빠르지만 받침 뒤 같은 자음을 빠르게 치면 쌍자음으로 합쳐질 수 있습니다."))
+        card.addView(bodyText("· 두 번 탭 (기본·삼성 단모음 방식): 같은 키를 연타 인식 간격 안에 두 번 탭하면 쌍자음·겹모음이 됩니다. 받침 자리의 ㅅ+ㅅ은 받침 ㅆ('겠'·'있'·'었')으로, ㄱ+ㄱ은 받침 ㄲ('밖'·'닦')으로 조합되고, 뒤에 모음이 오면 도깨비불로 넘어갑니다('게써'·'하꾜').\n· 길게 누르기: 키를 길게 눌러 쌍자음·겹모음을 넣습니다. 받침 뒤 같은 자음을 합치지 않아 '학교→하꾜' 오타가 없습니다.\n· 시프트 키: ⇧ 를 누른 뒤 자음·모음을 치면 쌍자음·겹모음이 되고, 받침과 다음 자음을 합치지 않아 '학교→하꾜' 오타가 없습니다."))
         return card
     }
 
     private fun modeDescription(mode: DoubleConsonantMode): String = when (mode) {
         DoubleConsonantMode.SHIFT -> "지금은 '시프트 키' 방식입니다. ⇧ 키를 누른 다음 자음(ㄲ·ㄸ·ㅃ·ㅆ·ㅉ)이나 모음(ㅑ·ㅕ·ㅛ·ㅠ·ㅒ·ㅖ)을 누르세요. '학교' 오타가 없습니다."
         DoubleConsonantMode.LONG_PRESS -> "지금은 '길게 누르기' 방식입니다. 키를 길게 누르면 쌍자음·겹모음이 입력됩니다. 받침 뒤 같은 자음이 합쳐지지 않아 '학교→하꾜' 오타가 가장 적습니다."
-        DoubleConsonantMode.DOUBLE_TAP -> "지금은 '두 번 탭' 방식입니다. 같은 키를 연타 인식 간격 안에 두 번 누르면 쌍자음·겹모음이 됩니다. 삼성 단모음처럼 빠르지만 받침 뒤 연타 시 오타가 날 수 있습니다."
+        DoubleConsonantMode.DOUBLE_TAP -> "지금은 '두 번 탭' 방식(기본·삼성 단모음식)입니다. 같은 키를 연타 인식 간격 안에 두 번 누르면 쌍자음·겹모음이 됩니다. 받침 ㅅ+ㅅ은 '겠'·'있'처럼 받침 ㅆ으로, ㄱ+ㄱ은 '밖'처럼 받침 ㄲ으로 조합되고 뒤에 모음이 오면 '게써'·'하꾜'처럼 넘어갑니다."
     }
 
     private class ChipControl(val setSelected: (String) -> Unit)

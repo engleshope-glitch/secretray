@@ -28,12 +28,18 @@ data class Edit(
  *     · SHIFT / LONG_PRESS: 키보드가 ㄲ·ㅛ 같은 완성 자모를 [inputJamo] 로 직접 보낸다.
  *     · DOUBLE_TAP: 같은 기본 키를 [doubleTapWindowMs] 안에 두 번 누르면
  *       [tapConsonant] / [tapVowel] 이 쌍자음·겹모음으로 바꾼다.
- *   DOUBLE_TAP 모드에서 받침 뒤 같은 자음을 빠르게 누르면 쌍자음이 되어
- *   '학교'가 '하꾜'로 입력되는 현상(삼성 단모음의 알려진 오타)이 재현된다.
- *   기본값인 LONG_PRESS 모드와 SHIFT 모드에서는 받침과 다음 자음을 합치지 않아 이 오타가 없다.
+ *   DOUBLE_TAP 모드(기본값)는 삼성 단모음의 연타 규칙을 따른다:
+ *     · 받침 자리에서 같은 자음을 연타하면 종성으로 쓸 수 있는 쌍자음(ㄲ·ㅆ)은
+ *       받침으로 합쳐진다. '게'+ㅅ+ㅅ='겠', '하'+ㄱ+ㄱ='핚', '이'+ㅅ+ㅅ='있'.
+ *       뒤에 모음이 오면 도깨비불로 'ㄲ'/'ㅆ' 전체가 다음 초성으로 넘어가
+ *       '게써', '하꾜'가 된다. ('밖'·'닦'처럼 받침 ㄲ 이 필요한 말도 정확히 써진다.)
+ *     · 종성이 될 수 없는 ㄸ·ㅃ·ㅉ 는 앞 음절을 확정하고 다음 초성으로 시작한다('아따').
+ *     · 그래서 '학교'를 '하'+ㄱ+ㄱ+ㅛ 로 연타하면 '하꾜'가 되는 삼성 단모음 특유의 오타가
+ *       남는다(길게 누르기·시프트 모드에는 없다).
+ *   LONG_PRESS·SHIFT 모드에서는 받침과 다음 자음을 합치지 않아 이 오타가 없다.
  */
 class HangulAutomaton(
-    var mode: DoubleConsonantMode = DoubleConsonantMode.LONG_PRESS,
+    var mode: DoubleConsonantMode = DoubleConsonantMode.DOUBLE_TAP,
     var doubleTapWindowMs: Long = 280L,
 ) {
     private var cho: Char = Hangul.NONE
@@ -93,8 +99,16 @@ class HangulAutomaton(
             }
             if (finalSame) {
                 markConsonantTap(c, now)
+                // 삼성 단모음 연타 규칙: 종성으로 쓸 수 있는 쌍자음(ㄲ·ㅆ)은 받침으로 합친다.
+                // '게'+ㅅ+ㅅ='겠', '하'+ㄱ+ㄱ='핚'. 뒤에 모음이 오면 도깨비불이
+                // 'ㄲ'·'ㅆ' 전체를 다음 초성으로 넘겨 '게써', '하꾜'가 된다.
+                if (Hangul.isValidFinal(dbl!!)) {
+                    jong = dbl
+                    return Edit(composing = composingText())
+                }
+                // ㄸ·ㅃ·ㅉ 는 종성이 될 수 없어 앞 음절을 확정하고 새 초성으로 시작한다('아따').
                 val committed = Hangul.composeSyllable(cho, jung, Hangul.NONE)
-                cho = dbl!!
+                cho = dbl
                 jung = Hangul.NONE
                 jong = Hangul.NONE
                 return Edit(commit = committed, composing = composingText())
@@ -224,6 +238,12 @@ class HangulAutomaton(
         val combined = Hangul.combineFinal(jong, c)
         if (combined != null) {
             jong = combined
+            return Edit(composing = composingText())
+        }
+        // 홑받침 ㅅ 뒤에 ㅅ/ㅆ 이 오면 받침 ㅆ 으로 합친다('겟'+ㅆ='겠', ㅅ을 느리게 두 번 눌러도 '겠').
+        // ㄱ+ㄱ 은 합치지 않는다('먹고'·'학교'처럼 받침 ㄱ 뒤 다음 초성 ㄱ 이 흔하다).
+        if (jong == 'ㅅ' && (c == 'ㅅ' || c == 'ㅆ')) {
+            jong = 'ㅆ'
             return Edit(composing = composingText())
         }
         val prev = composingText()
