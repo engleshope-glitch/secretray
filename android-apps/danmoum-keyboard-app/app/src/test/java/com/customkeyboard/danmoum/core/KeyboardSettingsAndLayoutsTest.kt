@@ -98,7 +98,7 @@ class KeyLayoutsTest {
         assertTrue(rows[3].keys.any { it.kind == KeyKind.ENTER })
         assertTrue(rows[3].keys.any { it.kind == KeyKind.LANGUAGE })
         assertTrue(rows[3].keys.any { it.kind == KeyKind.SYMBOLS })
-        // 길게 누르기/시프트용 보조 글자
+        // 길게 누르기/시프트용 보조 글자(길게 누르기 모드 전용)
         val byLabel = rows.flatMap { it.keys }.associateBy { it.label }
         assertEquals("ㄲ", byLabel["ㄱ"]?.alternate)
         assertEquals("ㅃ", byLabel["ㅂ"]?.alternate)
@@ -108,9 +108,10 @@ class KeyLayoutsTest {
         assertEquals("ㅕ", byLabel["ㅓ"]?.alternate)
         assertEquals("ㅑ", byLabel["ㅏ"]?.alternate)
         assertEquals("ㅠ", byLabel["ㅜ"]?.alternate)
-        // v1.0.4: `.` 길게 누르면 `?`, `,` 길게 누르면 `!`
-        assertEquals("?", byLabel["."]?.alternate)
-        assertEquals("!", byLabel[","]?.alternate)
+        // v1.0.5: `.` 꾹 누르면 `?`, `,` 꾹 누르면 `!` (기호는 symbol 로 분리)
+        assertEquals("?", byLabel["."]?.symbol)
+        assertEquals("!", byLabel[","]?.symbol)
+        assertTrue("v1.0.5: 꾹 누르기는 기호 전용이라 문장부호에는 alternate 가 없다", byLabel["."]?.alternate == null && byLabel[","]?.alternate == null)
     }
 
     @Test
@@ -181,8 +182,59 @@ class KeyLayoutsTest {
             rows[3].keys.map { it.label },
         )
         val byLabel = rows.flatMap { it.keys }.associateBy { it.label }
-        assertEquals("?", byLabel["."]?.alternate)
-        assertEquals("!", byLabel[","]?.alternate)
+        assertEquals("?", byLabel["."]?.symbol)
+        assertEquals("!", byLabel[","]?.symbol)
+    }
+
+    @Test
+    fun `한글 자모 키마다 꾹 누르기 기호가 붙어 있다`() {
+        val rows = KeyLayouts.korean(KeyboardSettings.DEFAULT, shiftActive = false, numberRowVisible = false)
+        val jamo = rows.flatMap { it.keys }.filter { it.kind == KeyKind.CHAR && it.isJamoTap }
+        // 꾹 누르기 기호가 없는 자모 키는 ㅡ 하나만 허용한다.
+        val withSymbol = jamo.filter { it.symbol != null }
+        assertEquals(jamo.size - 1, withSymbol.size)
+        val symbols = withSymbol.mapNotNull { it.symbol }.toSet()
+        for (ch in listOf("!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "~", "-", "_", "=", "+", ";", ":", "'", "\"", "/", "?")) {
+            assertTrue("한글 자모 기호에 '$ch' 가 없습니다", ch in symbols)
+        }
+        val byLabel = rows.flatMap { it.keys }.associateBy { it.label }
+        assertEquals("!", byLabel["ㅂ"]?.symbol)
+        assertEquals("@", byLabel["ㅈ"]?.symbol)
+        assertEquals("#", byLabel["ㄷ"]?.symbol)
+        assertEquals("$", byLabel["ㄱ"]?.symbol)
+        assertEquals("%", byLabel["ㅅ"]?.symbol)
+        assertEquals("(", byLabel["ㅁ"]?.symbol)
+        assertEquals("?", byLabel["ㅜ"]?.symbol)
+        assertEquals("?", byLabel["."]?.symbol)
+    }
+
+    @Test
+    fun `영문 자판 1~3줄 글자 키에도 꾹 누르기 기호가 붙어 있다`() {
+        val rows = KeyLayouts.english(shiftActive = false, numberRowVisible = false)
+        val letters = rows.flatMap { it.keys }.filter { it.kind == KeyKind.CHAR && it.label.length == 1 && it.label[0] in 'a'..'z' }
+        assertEquals(26, letters.size)
+        assertTrue("모든 영문 글자 키에 꾹 누르기 기호가 있어야 합니다", letters.all { it.symbol != null })
+        val byLabel = rows.flatMap { it.keys }.associateBy { it.label }
+        assertEquals("1", byLabel["q"]?.symbol)
+        assertEquals("0", byLabel["p"]?.symbol)
+        assertEquals("@", byLabel["a"]?.symbol)
+        assertEquals("$", byLabel["d"]?.symbol)
+        assertEquals(")", byLabel["k"]?.symbol)
+        assertEquals("/", byLabel["l"]?.symbol)
+        assertEquals("?", byLabel["."]?.symbol)
+        assertEquals("!", byLabel[","]?.symbol)
+        val symbols = letters.mapNotNull { it.symbol }.toSet() + setOf("!", "?")
+        for (ch in listOf("!", "@", "#", "$", "%", "&", "*", "(", ")", "-", "=", "+", ";", ":", "'", "\"", "/", "?", "1", "0")) {
+            assertTrue("영문 기호에 '$ch' 가 없습니다", ch in symbols)
+        }
+    }
+
+    @Test
+    fun `기호 레이어 하단 문장부호도 꾹 누르기 기호가 있다`() {
+        val rows = KeyLayouts.symbols("한글", page = 0)
+        val byLabel = rows.last().keys.associateBy { it.label }
+        assertEquals("!", byLabel[","]?.symbol)
+        assertEquals("?", byLabel["."]?.symbol)
     }
 
     @Test
@@ -243,7 +295,7 @@ class KeyboardGeometryTest {
     }
 
     @Test
-    fun `50퍼센트로 낮추면 키 높이와 간격 패딩 툴바 글자가 함께 줄어든다`() {
+    fun `50퍼센트로 낮추면 키 높이와 간격 패딩 툴바 여백만 줄고 글자 크기는 유지된다`() {
         val s = KeyboardSettings.DEFAULT.copy(keyboardHeightPercent = 50)
         assertEquals(26f, KeyboardGeometry.rowHeightDp(s), 0.001f)
         assertEquals(1.5f, KeyboardGeometry.rowGapDp(s), 0.001f)
@@ -251,9 +303,17 @@ class KeyboardGeometryTest {
         // 4줄: 104 + 4.5 + 4 = 112.5dp (기존 70% 최소 158.6dp, 100% 225dp 에서 크게 줄었다)
         assertEquals(112.5f, KeyboardGeometry.contentHeightDp(4, s), 0.001f)
         assertEquals(0.75f, KeyboardGeometry.toolbarRatio(s), 0.001f)
-        assertEquals(0.72f, KeyboardGeometry.fontRatio(s), 0.001f)
-        // 글자가 키 높이에 맞게 줄어 잘리지 않는다: 기본 21sp * 0.72 = 15.1sp
-        assertTrue(s.fontSizeSp * KeyboardGeometry.fontRatio(s) <= 16f)
+        // v1.0.5: 높이를 낮춰도 글자 크기는 줄이지 않는다.
+        assertEquals(1f, KeyboardGeometry.fontRatio(s), 0.001f)
+        assertEquals(21f, s.fontSizeSp * KeyboardGeometry.fontRatio(s), 0.001f)
+    }
+
+    @Test
+    fun `높이 50부터 150까지 모두 글자 크기 비율은 1이다`() {
+        for (p in 50..150) {
+            val s = KeyboardSettings.DEFAULT.copy(keyboardHeightPercent = p)
+            assertEquals("높이 $p%", 1f, KeyboardGeometry.fontRatio(s), 0.001f)
+        }
     }
 
     @Test

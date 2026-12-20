@@ -8,8 +8,9 @@ enum class KeyKind { CHAR, SHIFT, BACKSPACE, ENTER, SPACE, LANGUAGE, SYMBOLS, SY
  * @param label 화면에 보이는 글자(영문 시프트면 대문자)
  * @param kind 기능 키 종류
  * @param weight 한 줄 안에서 차지하는 너비 비율
- * @param alternate 길게 누르기/시프트로 입력되는 다른 글자(쌍자음·겹모음·문장부호)
+ * @param alternate 길게 누르기/시프트로 입력되는 다른 글자(쌍자음·겹모음 — LONG_PRESS 모드 전용)
  * @param isJamoTap 단모음 기본 자모 키인지(탭하면 오토마타의 연타 판정을 거친다)
+ * @param symbol 꾹 누르면(롱프레스) 입력되는 보조 기호(기본·두 번 탭·시프트 모드 전용, v1.0.5)
  */
 data class KeySpec(
     val label: String,
@@ -17,6 +18,7 @@ data class KeySpec(
     val weight: Float = 1f,
     val alternate: String? = null,
     val isJamoTap: Boolean = false,
+    val symbol: String? = null,
 )
 
 data class KeyRow(val keys: List<KeySpec>)
@@ -29,6 +31,10 @@ data class KeyRow(val keys: List<KeySpec>)
  *   2줄  ㅁ ㄴ ㅇ ㄹ ㅎ ㅓ ㅏ ㅣ
  *   3줄  (빈칸) ㅋ ㅌ ㅊ ㅍ ㅜ ㅡ ⌫      ← 시프트 방식일 때만 빈칸 자리에 ⇧
  *   4줄  !#1  한/영  ,  스페이스  .  ↵
+ *
+ * v1.0.5: 한국어 1~3줄 자모 키와 영문 QWERTY 1~3줄 글자 키마다 꾹 누르면 입력되는 기호([KeySpec.symbol])를
+ * 붙였다. 두 번 탭(기본)·시프트 모드에서는 길게 누르기가 기호 전용이고(쌍자음·겹모음은 두 번 탭/시프트로),
+ * 길게 누르기 모드에서는 쌍자음·겹모음이 있는 키만 길게 누르기가 쌍자음·겹모음에 쓰이며 나머지 키는 기호가 나온다.
  */
 object KeyLayouts {
     const val SYMBOL_PAGE_COUNT = 2
@@ -45,14 +51,14 @@ object KeyLayouts {
         rows.add(
             KeyRow(
                 listOf(
-                    jamo("ㅂ", "ㅃ"),
-                    jamo("ㅈ", "ㅉ"),
-                    jamo("ㄷ", "ㄸ"),
-                    jamo("ㄱ", "ㄲ"),
-                    jamo("ㅅ", "ㅆ"),
-                    jamo("ㅗ", "ㅛ"),
-                    jamo("ㅐ", "ㅒ"),
-                    jamo("ㅔ", "ㅖ"),
+                    jamo("ㅂ", "ㅃ", "!"),
+                    jamo("ㅈ", "ㅉ", "@"),
+                    jamo("ㄷ", "ㄸ", "#"),
+                    jamo("ㄱ", "ㄲ", "$"),
+                    jamo("ㅅ", "ㅆ", "%"),
+                    jamo("ㅗ", "ㅛ", "^"),
+                    jamo("ㅐ", "ㅒ", "&"),
+                    jamo("ㅔ", "ㅖ", "*"),
                 ),
             ),
         )
@@ -60,14 +66,14 @@ object KeyLayouts {
         rows.add(
             KeyRow(
                 listOf(
-                    jamo("ㅁ"),
-                    jamo("ㄴ"),
-                    jamo("ㅇ"),
-                    jamo("ㄹ"),
-                    jamo("ㅎ"),
-                    jamo("ㅓ", "ㅕ"),
-                    jamo("ㅏ", "ㅑ"),
-                    jamo("ㅣ"),
+                    jamo("ㅁ", symbol = "("),
+                    jamo("ㄴ", symbol = ")"),
+                    jamo("ㅇ", symbol = "-"),
+                    jamo("ㄹ", symbol = "_"),
+                    jamo("ㅎ", symbol = "="),
+                    jamo("ㅓ", "ㅕ", "+"),
+                    jamo("ㅏ", "ㅑ", "~"),
+                    jamo("ㅣ", symbol = "/"),
                 ),
             ),
         )
@@ -79,11 +85,11 @@ object KeyLayouts {
         } else {
             row3.add(KeySpec("", KeyKind.SPACER, 1.0f))
         }
-        row3.add(jamo("ㅋ"))
-        row3.add(jamo("ㅌ"))
-        row3.add(jamo("ㅊ"))
-        row3.add(jamo("ㅍ"))
-        row3.add(jamo("ㅜ", "ㅠ"))
+        row3.add(jamo("ㅋ", symbol = "'"))
+        row3.add(jamo("ㅌ", symbol = "\""))
+        row3.add(jamo("ㅊ", symbol = ":"))
+        row3.add(jamo("ㅍ", symbol = ";"))
+        row3.add(jamo("ㅜ", "ㅠ", "?"))
         row3.add(jamo("ㅡ"))
         row3.add(KeySpec("⌫", KeyKind.BACKSPACE, 1.2f))
         rows.add(KeyRow(row3))
@@ -95,11 +101,32 @@ object KeyLayouts {
     fun english(shiftActive: Boolean, numberRowVisible: Boolean): List<KeyRow> {
         val rows = ArrayList<KeyRow>()
         if (numberRowVisible) rows.add(numberRow())
-        rows.add(KeyRow("qwertyuiop".map { letterKey(it, shiftActive) }))
-        rows.add(KeyRow("asdfghjkl".map { letterKey(it, shiftActive) }))
+        // 1줄: q~p → 꾹 누르면 1~0
+        rows.add(
+            KeyRow(
+                "qwertyuiop".mapIndexed { i, c ->
+                    letterKey(c, shiftActive, symbol = if (i == 9) "0" else (i + 1).toString())
+                },
+            ),
+        )
+        // 2줄: a~l → @ # $ % & * ( ) /
+        val row2Symbols = "@#$%&*()/"
+        rows.add(
+            KeyRow(
+                "asdfghjkl".mapIndexed { i, c ->
+                    letterKey(c, shiftActive, symbol = row2Symbols[i].toString())
+                },
+            ),
+        )
         val row3 = ArrayList<KeySpec>()
         row3.add(KeySpec(if (shiftActive) "⇪" else "⇧", KeyKind.SHIFT, 1.3f))
-        row3.addAll("zxcvbnm".map { letterKey(it, shiftActive) })
+        // 3줄: z~m → + - = : ; ' "
+        val row3Symbols = "+-=:;'\""
+        row3.addAll(
+            "zxcvbnm".mapIndexed { i, c ->
+                letterKey(c, shiftActive, symbol = row3Symbols[i].toString())
+            },
+        )
         row3.add(KeySpec("⌫", KeyKind.BACKSPACE, 1.3f))
         rows.add(KeyRow(row3))
         rows.add(bottomRow(lettersLabel = "!#1", languageLabel = "한/영"))
@@ -112,7 +139,7 @@ object KeyLayouts {
      * @param page 0 = 1페이지, 1 = 2페이지
      *
      * 1페이지: 1234567890 / +×÷=/_<>[] / !@#₩%^&*() / [1/2] - ' " : ; , ? ⌫
-     * 2페이지: 1234567890 / `~\|{}€£¥$ / °•○●□■♤♡◇♧ / [2/2] ☆ ・ ¤ 《 》 ¡ ¿ ⌫
+     * 2페이지: 1234567890 / `~\|\{}€£¥$ / °•○●□■♤♡◇♧ / [2/2] ☆ ・ ¤ 《 》 ¡ ¿ ⌫
      * 두 페이지 모두 아래 줄은 [한글/ABC] [한/영] [,] [스페이스] [.] [↵].
      */
     fun symbols(
@@ -181,9 +208,9 @@ object KeyLayouts {
                 listOf(
                     KeySpec(lettersLabel, KeyKind.SYMBOLS, 1.2f),
                     KeySpec(languageLabel, KeyKind.LANGUAGE, 0.85f),
-                    KeySpec(",", KeyKind.CHAR, 0.9f, alternate = "!"),
+                    KeySpec(",", KeyKind.CHAR, 0.9f, symbol = "!"),
                     KeySpec("스페이스", KeyKind.SPACE, 3.5f),
-                    KeySpec(".", KeyKind.CHAR, 0.9f, alternate = "?"),
+                    KeySpec(".", KeyKind.CHAR, 0.9f, symbol = "?"),
                     KeySpec("↵", KeyKind.ENTER, 1.25f),
                 ),
             ),
@@ -193,20 +220,20 @@ object KeyLayouts {
 
     private fun numberRow(): KeyRow = KeyRow("1234567890".map { KeySpec(it.toString()) })
 
-    private fun jamo(label: String, alternate: String? = null): KeySpec =
-        KeySpec(label, KeyKind.CHAR, 1f, alternate = alternate, isJamoTap = true)
+    private fun jamo(label: String, alternate: String? = null, symbol: String? = null): KeySpec =
+        KeySpec(label, KeyKind.CHAR, 1f, alternate = alternate, isJamoTap = true, symbol = symbol)
 
-    private fun letterKey(c: Char, shiftActive: Boolean): KeySpec =
-        KeySpec(if (shiftActive) c.uppercaseChar().toString() else c.toString())
+    private fun letterKey(c: Char, shiftActive: Boolean, symbol: String? = null): KeySpec =
+        KeySpec(if (shiftActive) c.uppercaseChar().toString() else c.toString(), symbol = symbol)
 
-    /** 삼성 기본 키보드 하단 줄: !#1 · 한/영 · , · 스페이스 · . · ↵ (`.` 길게 눌러 `?`, `,` 길게 눌러 `!`). */
+    /** 삼성 기본 키보드 하단 줄: !#1 · 한/영 · , · 스페이스 · . · ↵ (`.` 꾹 누르면 `?`, `,` 꾹 누르면 `!`). */
     private fun bottomRow(lettersLabel: String, languageLabel: String): KeyRow = KeyRow(
         listOf(
             KeySpec(lettersLabel, KeyKind.SYMBOLS, 1.3f),
             KeySpec(languageLabel, KeyKind.LANGUAGE, 0.85f),
-            KeySpec(",", KeyKind.CHAR, 0.9f, alternate = "!"),
+            KeySpec(",", KeyKind.CHAR, 0.9f, symbol = "!"),
             KeySpec("스페이스", KeyKind.SPACE, 3.5f),
-            KeySpec(".", KeyKind.CHAR, 0.9f, alternate = "?"),
+            KeySpec(".", KeyKind.CHAR, 0.9f, symbol = "?"),
             KeySpec("↵", KeyKind.ENTER, 1.3f),
         ),
     )

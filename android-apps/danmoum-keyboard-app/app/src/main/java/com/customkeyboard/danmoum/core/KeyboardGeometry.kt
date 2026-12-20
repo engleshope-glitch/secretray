@@ -4,15 +4,17 @@ package com.customkeyboard.danmoum.core
  * 키보드 세로 크기 계산 공통 규칙(순수 Kotlin).
  *
  * - keyboardHeightPercent 100% 기준: 키 줄 높이 52dp, 위/아래 패딩 각 4dp, 행 사이 간격은 keyGapDp.
- * - 100% 아래로 줄이면 키 줄 높이뿐 아니라 행 간격·상하 패딩·상단 툴바 여백·글자 크기도
- *   함께 비례해서 줄어, 작은 손 사용자가 높이를 낮춰도 빈 공간이나 잘린 글자가 생기지 않는다.
+ * - 100% 아래로 줄이면 키 줄 높이·행 간격·상하 패딩·상단 툴바 여백만 줄어 전체 세로 높이가 낮아진다.
+ *   글자 크기는 높이 설정에 따라 줄이지 않는다(v1.0.5 — "글자크기를 줄이지 말고 상하 크기를 줄여").
  * - 100% 위로 키우면 키 줄 높이만 키운다(간격·패딩·툴바·글자는 그대로).
  */
 object KeyboardGeometry {
     const val BASE_ROW_DP = 52f
     const val BASE_VERTICAL_PAD_DP = 4f
-    const val MIN_FONT_RATIO = 0.72f
     const val MIN_TOOLBAR_RATIO = 0.75f
+
+    /** 키 높이 대비 글자 세로 크기의 상한(잘림 방지). 기기 글꼴 배율이 클 때만 제한한다. */
+    const val MAX_GLYPH_HEIGHT_RATIO = 0.96f
 
     /** 설정된 키보드 높이 비율(0.5 ~ 1.5). */
     fun heightRatio(settings: KeyboardSettings): Float =
@@ -39,13 +41,16 @@ object KeyboardGeometry {
             2f * verticalPadDp(settings)
     }
 
-    /** 상단 툴바 높이·여백·글자 크기 비율 (50%에서 0.75, 100%에서 1.0). */
+    /** 상단 툴바 여백 비율 (50%에서 0.75, 100%에서 1.0). 글자 크기는 줄이지 않는다. */
     fun toolbarRatio(settings: KeyboardSettings): Float {
         val s = shrinkRatio(settings)
         return (0.5f + 0.5f * s).coerceIn(MIN_TOOLBAR_RATIO, 1f)
     }
 
-    /** 작은 높이에서도 글자가 잘리지 않도록 줄이는 글자 크기 비율 (50%에서 0.72, 100% 이상 1.0). */
-    fun fontRatio(settings: KeyboardSettings): Float =
-        heightRatio(settings).coerceIn(MIN_FONT_RATIO, 1f)
+    /**
+     * 글자 크기 비율. v1.0.5부터 키보드 높이를 낮춰도 글자 크기는 줄이지 않고
+     * 100% 기본 크기(설정의 fontSizeSp)를 그대로 유지한다.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun fontRatio(settings: KeyboardSettings): Float = 1f
 }

@@ -193,13 +193,14 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
     ) {
         this.palette = palette
 
-        // v1.0.4: 키보드 높이를 낮추면 상단 툴바의 여백·글자도 함께 줄어 전체 세로 높이가 비례해서 낮아진다.
+        // v1.0.4: 키보드 높이를 낮추면 상단 툴바의 여백이 줄어 전체 세로 높이가 비례해서 낮아진다.
+        // v1.0.5: 툴바 글자 크기는 높이 설정과 무관하게 기본 크기(13sp)를 그대로 유지한다.
         val toolbarRatio = KeyboardGeometry.toolbarRatio(settings)
         val toolbarPadH = dp((4f * toolbarRatio).roundToInt())
         val toolbarPadV = dp((3f * toolbarRatio).roundToInt())
         val buttonPadV = dp((7f * toolbarRatio).roundToInt())
         toolbar.setPadding(toolbarPadH, toolbarPadV, toolbarPadH, toolbarPadV)
-        val toolbarTextSp = 13f * (0.8f + 0.2f * toolbarRatio)
+        val toolbarTextSp = 13f
 
         toolbar.setBackgroundColor(palette.toolbarBackground)
         divider.setBackgroundColor(palette.panelDivider)

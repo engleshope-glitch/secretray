@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import com.customkeyboard.danmoum.core.BackspaceLongPress
+import com.customkeyboard.danmoum.core.DoubleConsonantMode
 import com.customkeyboard.danmoum.core.KeyKind
 import com.customkeyboard.danmoum.core.KeyRow
 import com.customkeyboard.danmoum.core.KeySpec
@@ -32,7 +33,8 @@ import kotlin.math.min
  *  - 손가락을 다른 키로 밀면 누르기 전에 키를 바꿀 수 있다.
  *  - 스페이스바를 좌우로 밀면 커서를 옮긴다([KeyboardSettings.spaceCursorSwipe]).
  *  - 백스페이스를 길게 누르면 연속 삭제 또는 단어 삭제.
- *  - 길게 누르기로 쌍자음·겹모음·문장부호 대체 글자 입력.
+ *  - v1.0.5: 두 번 탭·시프트 모드에서 키를 꾹 누르면 키 위에 작게 표시된 보조 기호를 입력한다.
+ *    (길게 누르기 모드에서는 쌍자음·겹모음이 있는 키만 길게 누르기가 쌍자음·겹모음에 쓰인다.)
  */
 @SuppressLint("ClickableViewAccessibility")
 class KeyboardView(context: Context) : View(context) {
@@ -171,6 +173,19 @@ class KeyboardView(context: Context) : View(context) {
         return best
     }
 
+    /**
+     * 키를 길게 누르면 입력할 글자(v1.0.5).
+     * - 두 번 탭(기본)·시프트 모드: 기호([KeySpec.symbol]) 전용. 쌍자음·겹모음은 두 번 탭/시프트로 넣는다.
+     * - 길게 누르기 모드: 쌍자음·겹모음이 있는 키는 그 글자([KeySpec.alternate]), 나머지 키는 기호.
+     */
+    private fun longPressTarget(key: KeySpec): String? {
+        if (key.kind != KeyKind.CHAR) return null
+        if (settings.doubleConsonantMode == DoubleConsonantMode.LONG_PRESS && key.alternate != null) {
+            return key.alternate
+        }
+        return key.symbol
+    }
+
     private val longPressRunnable = Runnable {
         val pk = placed.getOrNull(pressedIndex) ?: return@Runnable
         when (pk.key.kind) {
@@ -188,7 +203,7 @@ class KeyboardView(context: Context) : View(context) {
             }
 
             KeyKind.CHAR -> {
-                val alt = pk.key.alternate ?: return@Runnable
+                val alt = longPressTarget(pk.key) ?: return@Runnable
                 longPressTriggered = true
                 showAlternateInPopup = true
                 onHaptic?.invoke()
@@ -250,7 +265,7 @@ class KeyboardView(context: Context) : View(context) {
                 onHaptic?.invoke()
                 when {
                     key.kind == KeyKind.BACKSPACE -> handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
-                    key.kind == KeyKind.CHAR && key.alternate != null -> handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
+                    key.kind == KeyKind.CHAR && longPressTarget(key) != null -> handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
                 }
                 invalidate()
                 return true
@@ -289,7 +304,7 @@ class KeyboardView(context: Context) : View(context) {
                             showAlternateInPopup = false
                             val nk = placed[newIdx].key
                             if (nk.kind == KeyKind.BACKSPACE ||
-                                (nk.kind == KeyKind.CHAR && nk.alternate != null)
+                                (nk.kind == KeyKind.CHAR && longPressTarget(nk) != null)
                             ) {
                                 handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
                             }
@@ -363,15 +378,48 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
+    /** v1.0.5: 높이를 낮춰도 글자 크기는 줄이지 않는다(설정 fontSizeSp 기본 크기 유지). */
+    private fun baseTextSizePx(): Float =
+        settings.fontSizeSp * scaledDensity * KeyboardGeometry.fontRatio(settings)
+
+    /**
+     * 키 하나에 그릴 기본 글자 크기(px). 높이 설정과 무관하게 100% 기본 크기를 쓰고,
+     * 기기 글꼴 배율이 커서 글자 세로가 키 높이를 넘는 경우에만 잘리지 않게 최소한으로 맞춘다.
+     */
+    internal fun mainTextSizePx(key: KeySpec, rowHeightPx: Float): Float {
+        val base = baseTextSizePx()
+        var size = when {
+            key.kind == KeyKind.SPACE -> base * 0.58f
+            key.kind != KeyKind.CHAR -> base * 0.95f
+            key.label.length > 1 -> base * 0.72f
+            else -> base
+        }
+        textPaint.textSize = size
+        val fm = textPaint.fontMetrics
+        val glyphHeight = fm.descent - fm.ascent
+        val maxGlyph = rowHeightPx * KeyboardGeometry.MAX_GLYPH_HEIGHT_RATIO
+        if (glyphHeight > maxGlyph && glyphHeight > 0f) {
+            size *= maxGlyph / glyphHeight
+        }
+        return size
+    }
+
+    /** 키 오른쪽 위 보조 기호 글자 크기(px). 작은 높이에서도 키 밖으로 나가지 않게 제한한다. */
+    internal fun subLabelTextSizePx(rowHeightPx: Float): Float =
+        min(baseTextSizePx() * 0.44f, rowHeightPx * 0.34f)
+
+    /** 보조 기호 상단 여백(px). */
+    internal fun subLabelTopPadPx(rowHeightPx: Float): Float =
+        min(4f * density * KeyboardGeometry.shrinkRatio(settings), rowHeightPx * 0.06f)
+
+    /** 보조 기호 오른쪽 여백(px). */
+    internal fun subLabelRightPadPx(): Float =
+        max(2f * density, 4f * density * KeyboardGeometry.shrinkRatio(settings))
+
     private fun drawKeys(canvas: Canvas) {
         canvas.drawColor(palette.background)
         val radius = settings.cornerRadiusDp * density
-        // 낮은 높이에서 글자가 키 밖으로 잘리지 않도록 글자 크기도 비율만큼 줄이고
-        // 줄 높이의 일정 비율을 넘지 않게 제한한다.
-        val baseTextSize = settings.fontSizeSp * scaledDensity * KeyboardGeometry.fontRatio(settings)
         val rowHeightPx = placed.firstOrNull()?.rect?.height() ?: height.toFloat()
-        val maxTextByHeight = rowHeightPx * 0.72f
-        val subTopPad = 4f * density * KeyboardGeometry.shrinkRatio(settings)
 
         for ((index, pk) in placed.withIndex()) {
             if (pk.key.kind == KeyKind.SPACER) continue
@@ -389,8 +437,9 @@ class KeyboardView(context: Context) : View(context) {
             val r = min(radius, min(pk.rect.width(), pk.rect.height()) / 2f)
             canvas.drawRoundRect(pk.rect, r, r, keyPaint)
 
+            val longTarget = longPressTarget(pk.key)
             val label = if (pressed && showAlternateInPopup) {
-                pk.key.alternate ?: pk.displayLabel
+                longTarget ?: pk.displayLabel
             } else {
                 pk.displayLabel
             }
@@ -399,33 +448,25 @@ class KeyboardView(context: Context) : View(context) {
                 isSpecial || isSpace -> palette.specialText
                 else -> palette.keyText
             }
-            var textSize = baseTextSize
-            if (isSpace) {
-                textSize = baseTextSize * 0.58f
-            } else if (pk.key.kind != KeyKind.CHAR) {
-                textSize = baseTextSize * 0.95f
-            } else if (label.length > 1) {
-                textSize = baseTextSize * 0.72f
-            }
-            textSize = min(textSize, maxTextByHeight)
+            var textSize = mainTextSizePx(pk.key, rowHeightPx)
             textPaint.textSize = textSize
             val maxTextW = pk.rect.width() * 0.86f
             val measured = textPaint.measureText(label)
             if (measured > maxTextW && measured > 0f) {
-                textPaint.textSize = textSize * (maxTextW / measured)
+                textSize *= maxTextW / measured
+                textPaint.textSize = textSize
             }
             val fm = textPaint.fontMetrics
             val baseline = pk.rect.centerY() - (fm.ascent + fm.descent) / 2f
             canvas.drawText(label, pk.rect.centerX(), baseline, textPaint)
 
-            val alt = pk.key.alternate
-            if (alt != null && pk.key.kind == KeyKind.CHAR && label != alt) {
+            if (longTarget != null && pk.key.kind == KeyKind.CHAR && label != longTarget) {
                 subTextPaint.color = palette.subText
                 subTextPaint.alpha = 190
-                subTextPaint.textSize = baseTextSize * 0.44f
+                subTextPaint.textSize = subLabelTextSizePx(rowHeightPx)
                 val fm2 = subTextPaint.fontMetrics
-                val subBaseline = pk.rect.top + subTopPad - fm2.ascent
-                canvas.drawText(alt, pk.rect.right - 6f * density, subBaseline, subTextPaint)
+                val subBaseline = pk.rect.top + subLabelTopPadPx(rowHeightPx) - fm2.ascent
+                canvas.drawText(longTarget, pk.rect.right - subLabelRightPadPx(), subBaseline, subTextPaint)
             }
         }
         drawPopup(canvas)
@@ -435,7 +476,7 @@ class KeyboardView(context: Context) : View(context) {
         val pk = placed.getOrNull(pressedIndex) ?: return
         if (!settings.keyPopup) return
         if (pk.key.kind != KeyKind.CHAR) return
-        val label = if (showAlternateInPopup) (pk.key.alternate ?: pk.displayLabel) else pk.displayLabel
+        val label = if (showAlternateInPopup) (longPressTarget(pk.key) ?: pk.displayLabel) else pk.displayLabel
         val popupW = max(pk.rect.width() * 0.96f, 46f * density)
         val popupH = max(pk.rect.height() * 1.22f, 54f * density)
         var left = pk.rect.centerX() - popupW / 2f
@@ -459,6 +500,21 @@ class KeyboardView(context: Context) : View(context) {
     /** 테스트에서 배치된 키의 위치를 확인하기 위한 도우미. */
     internal fun keyRectFor(label: String, kind: KeyKind? = null): RectF? =
         placed.firstOrNull { it.key.label == label && (kind == null || it.key.kind == kind) }?.rect
+
+    /** 테스트에서 특정 키의 길게 누르기 입력값을 확인하기 위한 도우미. */
+    internal fun longPressTargetFor(label: String, kind: KeyKind? = null): String? {
+        val pk = placed.firstOrNull { it.key.label == label && (kind == null || it.key.kind == kind) }
+            ?: return null
+        return longPressTarget(pk.key)
+    }
+
+    /** 테스트에서 배치된 키의 정의를 확인하기 위한 도우미. */
+    internal fun keySpecFor(label: String, kind: KeyKind? = null): KeySpec? =
+        placed.firstOrNull { it.key.label == label && (kind == null || it.key.kind == kind) }?.key
+
+    /** 테스트에서 현재 행 높이(px)를 확인하기 위한 도우미. */
+    internal fun rowHeightPxForTest(): Float =
+        placed.firstOrNull()?.rect?.height() ?: height.toFloat()
 
     companion object {
         private const val LONG_PRESS_MS = 380L
