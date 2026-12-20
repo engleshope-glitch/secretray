@@ -546,7 +546,7 @@ class MainActivity : ComponentActivity() {
 
     private fun buildShapeCard(): View {
         val card = card()
-        card.addView(sectionTitle("키 모양"))
+        card.addView(sectionTitle("키 모양 · 여백"))
         addSlider(
             parent = card,
             title = "키 간격",
@@ -579,7 +579,119 @@ class MainActivity : ComponentActivity() {
             value = settings.screenMarginDp,
             unit = "dp",
         ) { v -> change { it.copy(screenMarginDp = v) } }
+        // v1.0.7: 상하 여백 조절 — 툴바 위(0~32dp)와 키보드 아래~내비게이션 바 위(0~48dp)
+        addMarginSlider(
+            parent = card,
+            title = "위 여백",
+            min = KeyboardSettings.MIN_TOP_MARGIN_DP,
+            max = KeyboardSettings.MAX_TOP_MARGIN_DP,
+            value = settings.topMarginDp,
+            presets = listOf(0, 8, 16, 24),
+        ) { v -> change { it.copy(topMarginDp = v) } }
+        addMarginSlider(
+            parent = card,
+            title = "아래 여백",
+            min = KeyboardSettings.MIN_BOTTOM_MARGIN_DP,
+            max = KeyboardSettings.MAX_BOTTOM_MARGIN_DP,
+            value = settings.bottomMarginDp,
+            presets = listOf(0, 16, 32, 48),
+        ) { v -> change { it.copy(bottomMarginDp = v) } }
+        card.addView(
+            bodyText("위 여백은 툴바 위쪽, 아래 여백은 키보드 본체 아래쪽에 배경색 공간을 더합니다. 아래 여백은 시스템 내비게이션 바 높이에 더해져 제스처 바에 가려지지 않습니다. 키보드 높이 비율과 관계없이 고른 값 그대로 유지됩니다."),
+        )
         return card
+    }
+
+    /** v1.0.7: 상하 여백 슬라이더 + 빠른 선택 프리셋 칩. */
+    private fun addMarginSlider(
+        parent: LinearLayout,
+        title: String,
+        min: Int,
+        max: Int,
+        value: Int,
+        presets: List<Int>,
+        onChanged: (Int) -> Unit,
+    ) {
+        val block = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(10), 0, dp(2))
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            TextView(this).apply {
+                text = title
+                setTextColor(textColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            },
+        )
+        val valueView = TextView(this).apply {
+            text = "${value}dp"
+            setTextColor(accent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTypeface(null, Typeface.BOLD)
+        }
+        head.addView(valueView)
+
+        val chipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        val chips = ArrayList<Pair<Int, TextView>>()
+        var slider: SliderView? = null
+        fun applyChips(current: Int) {
+            chips.forEach { (p, view) ->
+                val selected = p == current
+                view.setTextColor(if (selected) Color.WHITE else textColor)
+                view.background = roundedBg(if (selected) accent else chipColor, dp(10).toFloat())
+                view.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+            }
+        }
+        presets.forEachIndexed { i, preset ->
+            val chip = TextView(this).apply {
+                text = "${preset}dp"
+                gravity = Gravity.CENTER
+                setSingleLine(true)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setPadding(dp(4), dp(9), dp(4), dp(9))
+                isClickable = true
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (i > 0) marginStart = dp(6)
+                }
+                setOnClickListener {
+                    slider?.progress = (preset - min).coerceIn(0, max - min)
+                    valueView.text = "${preset}dp"
+                    applyChips(preset)
+                    onChanged(preset.coerceIn(min, max))
+                }
+            }
+            chips.add(preset to chip)
+            chipRow.addView(chip)
+        }
+        applyChips(value)
+
+        val range = max - min
+        val s = SliderView(this).apply {
+            this.max = range
+            progress = (value - min).coerceIn(0, range)
+            contentDescription = title
+        }
+        slider = s
+        s.onChangeListener = object : SliderView.OnChangeListener {
+            override fun onProgressChanged(progress: Int, fromUser: Boolean) {
+                val v = min + progress
+                valueView.text = "${v}dp"
+                applyChips(v)
+                if (fromUser) onChanged(v)
+            }
+        }
+        block.addView(head)
+        block.addView(chipRow)
+        block.addView(s, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        parent.addView(block)
     }
 
     private fun addSlider(

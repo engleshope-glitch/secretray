@@ -22,6 +22,8 @@ class Prefs(context: Context) {
             cornerRadiusDp = sp.getInt(KEY_RADIUS, d.cornerRadiusDp),
             fontSizeSp = sp.getInt(KEY_FONT, d.fontSizeSp),
             screenMarginDp = sp.getInt(KEY_MARGIN, d.screenMarginDp),
+            topMarginDp = sp.getInt(KEY_TOP_MARGIN, d.topMarginDp),
+            bottomMarginDp = sp.getInt(KEY_BOTTOM_MARGIN, d.bottomMarginDp),
             numberRow = sp.getBoolean(KEY_NUMBER_ROW, d.numberRow),
             theme = ThemePreset.fromKey(sp.getString(KEY_THEME, d.theme.key), d.theme),
             hapticEnabled = sp.getBoolean(KEY_HAPTIC, d.hapticEnabled),
@@ -54,6 +56,8 @@ class Prefs(context: Context) {
             .putInt(KEY_RADIUS, v.cornerRadiusDp)
             .putInt(KEY_FONT, v.fontSizeSp)
             .putInt(KEY_MARGIN, v.screenMarginDp)
+            .putInt(KEY_TOP_MARGIN, v.topMarginDp)
+            .putInt(KEY_BOTTOM_MARGIN, v.bottomMarginDp)
             .putBoolean(KEY_NUMBER_ROW, v.numberRow)
             .putString(KEY_THEME, v.theme.key)
             .putBoolean(KEY_HAPTIC, v.hapticEnabled)
@@ -81,6 +85,15 @@ class Prefs(context: Context) {
             sp.edit().putString(KEY_CLIPBOARD_PINNED, value).apply()
         }
 
+    /** 설정 변경을 즉시 감지해 화면을 다시 그리기 위한 리스너 등록(v1.0.7). */
+    fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        sp.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        sp.unregisterOnSharedPreferenceChangeListener(listener)
+    }
+
     companion object {
         const val NAME = "danmoum_keyboard_prefs"
 
@@ -89,6 +102,8 @@ class Prefs(context: Context) {
         private const val KEY_RADIUS = "corner_radius_dp"
         private const val KEY_FONT = "font_size_sp"
         private const val KEY_MARGIN = "screen_margin_dp"
+        private const val KEY_TOP_MARGIN = "top_margin_dp"
+        private const val KEY_BOTTOM_MARGIN = "bottom_margin_dp"
         private const val KEY_NUMBER_ROW = "number_row"
         private const val KEY_THEME = "theme"
         private const val KEY_HAPTIC = "haptic_enabled"

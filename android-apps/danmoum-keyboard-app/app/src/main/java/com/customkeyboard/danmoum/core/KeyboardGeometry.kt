@@ -36,6 +36,24 @@ object KeyboardGeometry {
     /** 키보드 본체의 위/아래 패딩(dp 각각). 100% 아래에서는 비율만큼 함께 줄어든다. */
     fun verticalPadDp(settings: KeyboardSettings): Float = BASE_VERTICAL_PAD_DP * shrinkRatio(settings)
 
+    /**
+     * v1.0.7: 툴바 위쪽 바깥 여백(dp). 사용자가 고른 값 그대로이며 높이 비율에 따라 줄지 않는다.
+     * 시스템 내비게이션 바 인셋과 무관하게 그 위에 더해진다.
+     */
+    fun topMarginDp(settings: KeyboardSettings): Float =
+        settings.topMarginDp
+            .coerceIn(KeyboardSettings.MIN_TOP_MARGIN_DP, KeyboardSettings.MAX_TOP_MARGIN_DP)
+            .toFloat()
+
+    /**
+     * v1.0.7: 키보드 본체 아래~시스템 내비게이션 바 위쪽 바깥 여백(dp).
+     * 실제 화면에서는 시스템 내비게이션 바 하단 인셋에 이 값을 더해 패딩으로 적용한다.
+     */
+    fun bottomMarginDp(settings: KeyboardSettings): Float =
+        settings.bottomMarginDp
+            .coerceIn(KeyboardSettings.MIN_BOTTOM_MARGIN_DP, KeyboardSettings.MAX_BOTTOM_MARGIN_DP)
+            .toFloat()
+
     /** 본체(키 영역) 전체 높이(dp). 상단 툴바는 별도로 계산한다. */
     fun contentHeightDp(rowCount: Int, settings: KeyboardSettings): Float {
         val n = rowCount.coerceAtLeast(1)
@@ -43,6 +61,10 @@ object KeyboardGeometry {
             (n - 1) * rowGapDp(settings) +
             2f * verticalPadDp(settings)
     }
+
+    /** 본체 + 상하 바깥 여백을 합친 키보드 높이(dp). 툴바·내비게이션 바 인셋은 별도. */
+    fun bodyWithMarginsHeightDp(rowCount: Int, settings: KeyboardSettings): Float =
+        contentHeightDp(rowCount, settings) + topMarginDp(settings) + bottomMarginDp(settings)
 
     /** 상단 툴바 여백 비율 (50%에서 0.75, 100%에서 1.0). 글자 크기는 줄이지 않는다. */
     fun toolbarRatio(settings: KeyboardSettings): Float {

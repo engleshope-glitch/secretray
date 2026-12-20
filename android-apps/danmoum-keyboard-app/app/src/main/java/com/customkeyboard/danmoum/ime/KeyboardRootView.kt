@@ -58,23 +58,24 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
 
     private var palette: Palette = KeyboardTheme.palette(ThemePreset.LIGHT)
     private var bottomInsetPx = 0
+    private var topMarginPx = 0
+    private var bottomMarginPx = 0
 
     init {
         orientation = VERTICAL
-        setBackgroundColor(palette.toolbarBackground)
+        setBackgroundColor(palette.background)
 
         // v1.0.4: 제스처 내비게이션(하단 홈 바) 영역과 키보드 맨 아래 줄이 겹치지 않게
         // 시스템이 알려 주는 하단 인셋만큼 여백을 둔다. 그래야 스페이스 드래그가
         // 시스템 제스처로 먹히거나 키보드가 내려가지 않는다.
+        // v1.0.7: 사용자가 고른 상하 여백(topMarginDp/bottomMarginDp)을 더해 패딩으로 적용한다.
+        // 하단 여백은 내비게이션 바 인셋 바깥(위)에 더해져 시스템 바에 가려지지 않는다.
         try {
             ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
                 val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
                 val gestures = insets.getInsets(WindowInsetsCompat.Type.systemGestures()).bottom
-                val bottom = maxOf(bars, gestures)
-                if (bottom != bottomInsetPx) {
-                    bottomInsetPx = bottom
-                    view.setPadding(0, 0, 0, bottomInsetPx)
-                }
+                bottomInsetPx = maxOf(bars, gestures)
+                applyVerticalPadding()
                 insets
             }
         } catch (_: Throwable) {
@@ -172,6 +173,18 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
+    /**
+     * 상단 여백(툴바 위)과 하단 여백 + 시스템 내비게이션 바 인셋을 하나의 패딩으로 적용한다.
+     * 배경색(palette.background)이 여백 영역을 채운다.
+     */
+    private fun applyVerticalPadding() {
+        val top = topMarginPx
+        val bottom = bottomInsetPx + bottomMarginPx
+        if (paddingTop != top || paddingBottom != bottom) {
+            setPadding(0, top, 0, bottom)
+        }
+    }
+
     private fun addToolbarButton(button: TextView, weight: Float, onClick: () -> Unit) {
         button.gravity = Gravity.CENTER
         button.setSingleLine(true)
@@ -198,6 +211,17 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
         clipboardPinned: List<String>,
     ) {
         this.palette = palette
+        setBackgroundColor(palette.background)
+
+        // v1.0.7: 상하 여백은 설정 변경 즉시 패딩으로 반영한다(높이 비율과 무관하게 고른 dp 그대로).
+        val density = resources.displayMetrics.density
+        val newTopMargin = (KeyboardGeometry.topMarginDp(settings) * density).roundToInt().coerceAtLeast(0)
+        val newBottomMargin = (KeyboardGeometry.bottomMarginDp(settings) * density).roundToInt().coerceAtLeast(0)
+        if (newTopMargin != topMarginPx || newBottomMargin != bottomMarginPx) {
+            topMarginPx = newTopMargin
+            bottomMarginPx = newBottomMargin
+        }
+        applyVerticalPadding()
 
         // v1.0.4: 키보드 높이를 낮추면 상단 툴바의 여백이 줄어 전체 세로 높이가 비례해서 낮아진다.
         // v1.0.5: 툴바 글자 크기는 높이 설정과 무관하게 기본 크기(13sp)를 그대로 유지한다.

@@ -72,6 +72,10 @@ data class KeyboardSettings(
     val cornerRadiusDp: Int = 12,
     val fontSizeSp: Int = 21,
     val screenMarginDp: Int = 4,
+    /** v1.0.7: 키보드 툴바 위쪽 바깥 여백(dp). 기본 0dp, 0~32dp. */
+    val topMarginDp: Int = 0,
+    /** v1.0.7: 키보드 본체 아래~시스템 내비게이션 바 위쪽 바깥 여백(dp). 기본 0dp, 0~48dp. */
+    val bottomMarginDp: Int = 0,
     val numberRow: Boolean = false,
     val theme: ThemePreset = ThemePreset.LIGHT,
     val hapticEnabled: Boolean = true,
@@ -91,6 +95,8 @@ data class KeyboardSettings(
         cornerRadiusDp = cornerRadiusDp.coerceIn(MIN_CORNER_RADIUS_DP, MAX_CORNER_RADIUS_DP),
         fontSizeSp = fontSizeSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP),
         screenMarginDp = screenMarginDp.coerceIn(MIN_SCREEN_MARGIN_DP, MAX_SCREEN_MARGIN_DP),
+        topMarginDp = topMarginDp.coerceIn(MIN_TOP_MARGIN_DP, MAX_TOP_MARGIN_DP),
+        bottomMarginDp = bottomMarginDp.coerceIn(MIN_BOTTOM_MARGIN_DP, MAX_BOTTOM_MARGIN_DP),
         doubleTapWindowMs = doubleTapWindowMs.coerceIn(MIN_DOUBLE_TAP_MS, MAX_DOUBLE_TAP_MS),
     )
 
@@ -106,6 +112,11 @@ data class KeyboardSettings(
         const val MAX_FONT_SIZE_SP = 30
         const val MIN_SCREEN_MARGIN_DP = 0
         const val MAX_SCREEN_MARGIN_DP = 16
+        // v1.0.7: 상하 여백. 위(툴바 위) 0~32dp, 아래(내비게이션 바 위) 0~48dp.
+        const val MIN_TOP_MARGIN_DP = 0
+        const val MAX_TOP_MARGIN_DP = 32
+        const val MIN_BOTTOM_MARGIN_DP = 0
+        const val MAX_BOTTOM_MARGIN_DP = 48
         const val MIN_DOUBLE_TAP_MS = 150
         const val MAX_DOUBLE_TAP_MS = 500
 

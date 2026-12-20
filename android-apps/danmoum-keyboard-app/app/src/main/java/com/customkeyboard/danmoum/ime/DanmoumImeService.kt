@@ -2,6 +2,7 @@ package com.customkeyboard.danmoum.ime
 
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -68,6 +69,15 @@ class DanmoumImeService : InputMethodService(),
     private var vibrator: Vibrator? = null
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener { captureClipboard() }
 
+    /**
+     * v1.0.7: 설정 화면에서 상하 여백 등을 바꾸면 키보드가 떠 있는 동안에도
+     * 다음 입력을 기다리지 않고 바로 새 값으로 다시 그린다.
+     */
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (initFailed) return@OnSharedPreferenceChangeListener
+        reloadSettingsAndRefresh()
+    }
+
     override fun onCreate() {
         super.onCreate()
         try {
@@ -76,6 +86,7 @@ class DanmoumImeService : InputMethodService(),
             palette = KeyboardTheme.palette(settings.theme)
             clipboardRepo = ClipboardRepository(prefs)
             applyAutomatonSettings()
+            prefs.registerChangeListener(prefsListener)
         } catch (t: Throwable) {
             initFailed = true
             Log.e(TAG, "입력기 초기화 실패", t)
@@ -98,7 +109,24 @@ class DanmoumImeService : InputMethodService(),
             clipboardManager?.removePrimaryClipChangedListener(clipboardListener)
         } catch (_: Throwable) {
         }
+        try {
+            if (::prefs.isInitialized) prefs.unregisterChangeListener(prefsListener)
+        } catch (_: Throwable) {
+        }
         super.onDestroy()
+    }
+
+    private fun reloadSettingsAndRefresh() {
+        try {
+            if (!::prefs.isInitialized) return
+            settings = prefs.loadSettings()
+            palette = KeyboardTheme.palette(settings.theme)
+            if (::clipboardRepo.isInitialized) clipboardRepo.reload()
+            applyAutomatonSettings()
+            refreshUi()
+        } catch (t: Throwable) {
+            Log.w(TAG, "설정 변경 반영 실패", t)
+        }
     }
 
     override fun onCreateInputView(): View? {
