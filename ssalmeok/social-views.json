@@ -1,0 +1,82 @@
+{
+ "app": "ssalmeok-social-views",
+ "kind": "social-views",
+ "schema": 1,
+ "unit": "views",
+ "updatedAt": "2026-12-20 09:10",
+ "date": "2026-12-20",
+ "platforms": [
+  {
+   "key": "naver_clip",
+   "name": "네이버 클립",
+   "handle": "@parwen11",
+   "url": "https://clip.naver.com/@parwen11",
+   "views": 8,
+   "posts": 4,
+   "delta_views": null,
+   "first_record": true
+  },
+  {
+   "key": "instagram",
+   "name": "인스타그램",
+   "handle": "@gguljam_note",
+   "url": "https://www.instagram.com/gguljam_note/",
+   "views": null,
+   "posts": null,
+   "delta_views": null,
+   "first_record": false,
+   "note": "공개 조회수 비공개 (로그인 필요)"
+  },
+  {
+   "key": "tiktok",
+   "name": "틱톡",
+   "handle": "@danjam_lab",
+   "url": "https://www.tiktok.com/@danjam_lab",
+   "views": 178,
+   "posts": 3,
+   "delta_views": null,
+   "first_record": true
+  },
+  {
+   "key": "pinterest",
+   "name": "핀터레스트",
+   "handle": "misiclofi",
+   "url": "https://www.pinterest.com/misiclofi/",
+   "views": null,
+   "posts": null,
+   "delta_views": null,
+   "first_record": false,
+   "note": "공개 조회수 비공개 (소유자 분석 전용)"
+  }
+ ],
+ "totals": {
+  "views": 186,
+  "posts": 7,
+  "platforms_counted": 2,
+  "platforms_total": 4
+ },
+ "history": {
+  "2026-12-20": {
+   "updatedAt": "2026-12-20 09:10",
+   "platforms": {
+    "naver_clip": {
+     "views": 8,
+     "posts": 4
+    },
+    "instagram": {
+     "views": null,
+     "posts": null
+    },
+    "tiktok": {
+     "views": 178,
+     "posts": 3
+    },
+    "pinterest": {
+     "views": null,
+     "posts": null
+    }
+   },
+   "totalViews": 186
+  }
+ }
+}
