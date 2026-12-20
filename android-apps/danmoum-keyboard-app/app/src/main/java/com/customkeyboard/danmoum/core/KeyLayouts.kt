@@ -39,6 +39,14 @@ data class KeyRow(val keys: List<KeySpec>)
 object KeyLayouts {
     const val SYMBOL_PAGE_COUNT = 2
 
+    /**
+     * v1.0.10: 기호 자판 4번째 줄 ⌫ 키의 weight.
+     * 기호 줄은 [1/2] + 기호 7키 + ⌫ = 9키(가중치 합 8 + w)이고, 한글 3줄은 [빈칸/⇧] + 자모 6키 + ⌫ = 8키(가중치 합 7 + 1.2 = 8.2)다.
+     * ⌫의 실제 비율이 한글 자판과 같아지도록 w / (8 + w) = 1.2 / 8.2 로 두면 w = 9.6 / 7 이다.
+     * (9.6 / 7) / (65.6 / 7) = 9.6 / 65.6 = 1.2 / 8.2.
+     */
+    const val SYMBOL_BACKSPACE_WEIGHT = 9.6f / 7f
+
     fun korean(
         settings: KeyboardSettings,
         shiftActive: Boolean,
@@ -172,7 +180,7 @@ object KeyLayouts {
                         KeySpec(";"),
                         KeySpec(","),
                         KeySpec("?"),
-                        KeySpec("⌫", KeyKind.BACKSPACE, 2f),
+                        KeySpec("⌫", KeyKind.BACKSPACE, SYMBOL_BACKSPACE_WEIGHT),
                     ),
                 ),
             )
@@ -198,7 +206,7 @@ object KeyLayouts {
                         KeySpec("》"),
                         KeySpec("¡"),
                         KeySpec("¿"),
-                        KeySpec("⌫", KeyKind.BACKSPACE, 2f),
+                        KeySpec("⌫", KeyKind.BACKSPACE, SYMBOL_BACKSPACE_WEIGHT),
                     ),
                 ),
             )
