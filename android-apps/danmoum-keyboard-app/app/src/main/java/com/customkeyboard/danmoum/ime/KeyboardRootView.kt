@@ -46,6 +46,9 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
     private val keyboardView = KeyboardView(context)
     private val toolbar = LinearLayout(context)
     private val divider = View(context)
+
+    /** v1.0.8: 툴바(divider)와 첫 키 줄(본체) 사이의 위 여백. 배경색으로 채운다. */
+    private val topSpacer = View(context)
     private val content = FrameLayout(context)
     private val clipboardPanel = ClipboardPanelView(context)
     private val emojiPanel = EmojiPanelView(context)
@@ -68,7 +71,8 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
         // v1.0.4: 제스처 내비게이션(하단 홈 바) 영역과 키보드 맨 아래 줄이 겹치지 않게
         // 시스템이 알려 주는 하단 인셋만큼 여백을 둔다. 그래야 스페이스 드래그가
         // 시스템 제스처로 먹히거나 키보드가 내려가지 않는다.
-        // v1.0.7: 사용자가 고른 상하 여백(topMarginDp/bottomMarginDp)을 더해 패딩으로 적용한다.
+        // v1.0.8: 위 여백은 루트 패딩이 아니라 divider 와 본체(content) 사이의 spacer 높이로 적용해
+        // 툴바가 키보드 맨 위에 붙고, 툴바와 첫 키 줄 사이가 벌어지게 한다.
         // 하단 여백은 내비게이션 바 인셋 바깥(위)에 더해져 시스템 바에 가려지지 않는다.
         try {
             ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
@@ -93,6 +97,11 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
 
         divider.setBackgroundColor(palette.panelDivider)
         addView(divider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
+
+        // v1.0.8: divider 바로 아래·본체 위의 위 여백 spacer(0dp면 높이 0, 보이지 않음).
+        topSpacer.setBackgroundColor(palette.background)
+        topSpacer.visibility = GONE
+        addView(topSpacer, LayoutParams(LayoutParams.MATCH_PARENT, 0))
 
         content.addView(
             keyboardView,
@@ -174,16 +183,32 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     /**
-     * 상단 여백(툴바 위)과 하단 여백 + 시스템 내비게이션 바 인셋을 하나의 패딩으로 적용한다.
+     * v1.0.8: 위 여백은 divider 와 본체 사이 spacer 높이로, 하단 여백 + 시스템 내비게이션 바
+     * 인셋은 루트 아래 패딩으로 적용한다. 루트 위 패딩은 항상 0이라 툴바가 맨 위에 붙는다.
      * 배경색(palette.background)이 여백 영역을 채운다.
      */
     private fun applyVerticalPadding() {
-        val top = topMarginPx
+        val top = topMarginPx.coerceAtLeast(0)
+        val spacerLp = topSpacer.layoutParams
+        if (spacerLp.height != top) {
+            spacerLp.height = top
+            topSpacer.layoutParams = spacerLp
+        }
+        val spacerVisibility = if (top > 0) VISIBLE else GONE
+        if (topSpacer.visibility != spacerVisibility) {
+            topSpacer.visibility = spacerVisibility
+        }
         val bottom = bottomInsetPx + bottomMarginPx
-        if (paddingTop != top || paddingBottom != bottom) {
-            setPadding(0, top, 0, bottom)
+        if (paddingTop != 0 || paddingBottom != bottom) {
+            setPadding(0, 0, 0, bottom)
         }
     }
+
+    /** 테스트에서 divider 와 본체 사이 위 여백 spacer 의 높이(px)를 확인한다. */
+    internal fun topSpacerHeightPxForTest(): Int = topSpacer.layoutParams.height
+
+    /** 테스트에서 spacer 가 보이는지 확인한다. */
+    internal fun topSpacerVisibleForTest(): Boolean = topSpacer.visibility == VISIBLE
 
     private fun addToolbarButton(button: TextView, weight: Float, onClick: () -> Unit) {
         button.gravity = Gravity.CENTER
@@ -213,7 +238,8 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
         this.palette = palette
         setBackgroundColor(palette.background)
 
-        // v1.0.7: 상하 여백은 설정 변경 즉시 패딩으로 반영한다(높이 비율과 무관하게 고른 dp 그대로).
+        // v1.0.8: 상하 여백은 설정 변경 즉시 반영한다(위는 divider 아래 spacer, 아래는 루트 패딩).
+        // 높이 비율과 무관하게 고른 dp 그대로다.
         val density = resources.displayMetrics.density
         val newTopMargin = (KeyboardGeometry.topMarginDp(settings) * density).roundToInt().coerceAtLeast(0)
         val newBottomMargin = (KeyboardGeometry.bottomMarginDp(settings) * density).roundToInt().coerceAtLeast(0)
@@ -234,6 +260,7 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
 
         toolbar.setBackgroundColor(palette.toolbarBackground)
         divider.setBackgroundColor(palette.panelDivider)
+        topSpacer.setBackgroundColor(palette.background)
 
         styleButton(clipboardButton, "📋 클립보드", clipboardOpen, buttonPadV, toolbarTextSp)
         styleButton(emojiButton, "😊 이모지", emojiOpen, buttonPadV, toolbarTextSp)

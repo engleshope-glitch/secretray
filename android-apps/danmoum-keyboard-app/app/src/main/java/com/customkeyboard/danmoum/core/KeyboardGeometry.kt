@@ -37,8 +37,8 @@ object KeyboardGeometry {
     fun verticalPadDp(settings: KeyboardSettings): Float = BASE_VERTICAL_PAD_DP * shrinkRatio(settings)
 
     /**
-     * v1.0.7: 툴바 위쪽 바깥 여백(dp). 사용자가 고른 값 그대로이며 높이 비율에 따라 줄지 않는다.
-     * 시스템 내비게이션 바 인셋과 무관하게 그 위에 더해진다.
+     * v1.0.8: 툴바(divider)와 첫 키 줄 사이의 여백(dp). 사용자가 고른 값 그대로이며 높이 비율에 따라 줄지 않는다.
+     * 실제 화면에서는 divider 아래 spacer 높이로 적용해 툴바가 키보드 맨 위에 붙는다.
      */
     fun topMarginDp(settings: KeyboardSettings): Float =
         settings.topMarginDp
@@ -47,7 +47,7 @@ object KeyboardGeometry {
 
     /**
      * v1.0.7: 키보드 본체 아래~시스템 내비게이션 바 위쪽 바깥 여백(dp).
-     * 실제 화면에서는 시스템 내비게이션 바 하단 인셋에 이 값을 더해 패딩으로 적용한다.
+     * 실제 화면에서는 시스템 내비게이션 바 하단 인셋에 이 값을 더해 루트 아래 패딩으로 적용한다.
      */
     fun bottomMarginDp(settings: KeyboardSettings): Float =
         settings.bottomMarginDp

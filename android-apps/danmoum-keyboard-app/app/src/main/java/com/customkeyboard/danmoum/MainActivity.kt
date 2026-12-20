@@ -579,10 +579,11 @@ class MainActivity : ComponentActivity() {
             value = settings.screenMarginDp,
             unit = "dp",
         ) { v -> change { it.copy(screenMarginDp = v) } }
-        // v1.0.7: 상하 여백 조절 — 툴바 위(0~32dp)와 키보드 아래~내비게이션 바 위(0~48dp)
+        // v1.0.8: 상하 여백 조절 — 위 여백은 툴바와 첫 키 줄 사이(0~32dp),
+        // 아래 여백은 키보드 아래~시스템 내비게이션 바 위(0~48dp)
         addMarginSlider(
             parent = card,
-            title = "위 여백",
+            title = "위 여백 (툴바와 키 사이)",
             min = KeyboardSettings.MIN_TOP_MARGIN_DP,
             max = KeyboardSettings.MAX_TOP_MARGIN_DP,
             value = settings.topMarginDp,
@@ -590,14 +591,14 @@ class MainActivity : ComponentActivity() {
         ) { v -> change { it.copy(topMarginDp = v) } }
         addMarginSlider(
             parent = card,
-            title = "아래 여백",
+            title = "아래 여백 (키보드 아래)",
             min = KeyboardSettings.MIN_BOTTOM_MARGIN_DP,
             max = KeyboardSettings.MAX_BOTTOM_MARGIN_DP,
             value = settings.bottomMarginDp,
             presets = listOf(0, 16, 32, 48),
         ) { v -> change { it.copy(bottomMarginDp = v) } }
         card.addView(
-            bodyText("위 여백은 툴바 위쪽, 아래 여백은 키보드 본체 아래쪽에 배경색 공간을 더합니다. 아래 여백은 시스템 내비게이션 바 높이에 더해져 제스처 바에 가려지지 않습니다. 키보드 높이 비율과 관계없이 고른 값 그대로 유지됩니다."),
+            bodyText("위 여백은 툴바와 첫 키 줄 사이의 간격, 아래 여백은 키보드 아래쪽 여백(시스템 내비게이션 바 위)입니다. 아래 여백은 시스템 내비게이션 바 높이에 더해져 제스처 바에 가려지지 않습니다. 키보드 높이 비율과 관계없이 고른 값 그대로 유지됩니다."),
         )
         return card
     }

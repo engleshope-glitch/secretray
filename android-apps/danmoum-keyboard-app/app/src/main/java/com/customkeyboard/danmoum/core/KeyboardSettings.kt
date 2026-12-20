@@ -72,7 +72,7 @@ data class KeyboardSettings(
     val cornerRadiusDp: Int = 12,
     val fontSizeSp: Int = 21,
     val screenMarginDp: Int = 4,
-    /** v1.0.7: 키보드 툴바 위쪽 바깥 여백(dp). 기본 0dp, 0~32dp. */
+    /** v1.0.8: 툴바(divider)와 첫 키 줄 사이의 위 여백(dp). 기본 0dp, 0~32dp. */
     val topMarginDp: Int = 0,
     /** v1.0.7: 키보드 본체 아래~시스템 내비게이션 바 위쪽 바깥 여백(dp). 기본 0dp, 0~48dp. */
     val bottomMarginDp: Int = 0,
@@ -112,7 +112,7 @@ data class KeyboardSettings(
         const val MAX_FONT_SIZE_SP = 30
         const val MIN_SCREEN_MARGIN_DP = 0
         const val MAX_SCREEN_MARGIN_DP = 16
-        // v1.0.7: 상하 여백. 위(툴바 위) 0~32dp, 아래(내비게이션 바 위) 0~48dp.
+        // v1.0.8: 상하 여백. 위(툴바와 첫 키 줄 사이) 0~32dp, 아래(키보드 아래~내비게이션 바 위) 0~48dp.
         const val MIN_TOP_MARGIN_DP = 0
         const val MAX_TOP_MARGIN_DP = 32
         const val MIN_BOTTOM_MARGIN_DP = 0
