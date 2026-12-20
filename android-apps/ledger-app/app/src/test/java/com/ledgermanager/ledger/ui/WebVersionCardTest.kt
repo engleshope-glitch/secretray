@@ -114,13 +114,30 @@ class WebVersionCardTest {
     }
 
     @Test
-    fun `버전은 1_0_21`() {
+    fun `버전은 1_0_22`() {
         val source = appGradle().readText()
-        assertTrue("versionCode 22", source.contains("versionCode = 22"))
-        assertTrue("versionName 1.0.21", source.contains("versionName = \"1.0.21\""))
-        // 웹 자산도 v2.44(Pretendard · 화면 테마)로 올라갔다.
-        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.44';"))
-        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.44';"))
+        assertTrue("versionCode 23", source.contains("versionCode = 23"))
+        assertTrue("versionName 1.0.22", source.contains("versionName = \"1.0.22\""))
+        // 웹 자산도 v2.45(토큰 만료·오프라인 상태 구분)로 올라갔다.
+        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.45';"))
+        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.45';"))
+    }
+
+    /**
+     * v1.0.22 — 가계부 웹앱 **v2.45 토큰 만료·오프라인 상태 구분**이 앱 자산에 그대로 들어 있는지 고정한다.
+     * (401·403·갱신 실패는 '재로그인 필요' 경고, 실제 오프라인만 '오프라인 대기')
+     */
+    @Test
+    fun `웹앱에 v2_45 토큰 만료 상태 구분이 들어 있다`() {
+        val html = text(htmlPath)
+        assertTrue("SYNC_LABEL auth", html.contains("auth:'재로그인 필요'"))
+        assertTrue("토큰 만료 판정", html.contains("function isAuthFailure(res){"))
+        assertTrue("401·403 구분", html.contains("res.auth || res.status === 401 || res.status === 403"))
+        assertTrue("auth 상태 설정", html.contains("setStatus('auth')"))
+        assertTrue("실시간 재연결 중단", html.contains("setStatus('auth'); stopRealtime();"))
+        assertTrue("auth 배지 경고", html.contains("if (st === 'auth') return SYNC_LABEL.auth;"))
+        assertTrue("재로그인 안내 토스트", html.contains("로그인이 만료됐어요 · 설정에서 다시 로그인해 주세요"))
+        assertTrue("리프레시 토큰 단일 갱신 큐", html.contains("var refreshWaiters = null;") && html.contains("if (refreshing){ refreshWaiters.push(cb); return; }"))
     }
 
     /**
