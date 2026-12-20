@@ -2,6 +2,7 @@ package com.customkeyboard.danmoum
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -55,6 +56,8 @@ class MainActivity : ComponentActivity() {
     private var step2Status: TextView? = null
     private var step2Button: TextView? = null
     private var inFallback = false
+    private var themeCard: LinearLayout? = null
+    private var themeSystemDarkBuilt: Boolean? = null
 
     private val accent = Color.parseColor("#4F6BFF")
     private val textColor = Color.parseColor("#1B1F27")
@@ -83,6 +86,25 @@ class MainActivity : ComponentActivity() {
             refreshSetupStatus()
         } catch (t: Throwable) {
             Log.w(TAG, "설정 상태 갱신 실패", t)
+        }
+        try {
+            // v1.0.9: 폰의 라이트/다크 모드가 바뀌고 돌아오면 '지금 시스템 모드' 표시를 갱신한다.
+            if (themeCard != null && settings.themeFollowSystem && themeSystemDarkBuilt != isSystemDarkNow()) {
+                rebuildThemeCard()
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "테마 카드 갱신 실패", t)
+        }
+    }
+
+    /** v1.0.9: 설정 화면이 열린 채로 폰의 라이트/다크 모드가 바뀌면 시스템 모드 표시를 갱신한다. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (inFallback) return
+        try {
+            if (themeCard != null && settings.themeFollowSystem) rebuildThemeCard()
+        } catch (t: Throwable) {
+            Log.w(TAG, "시스템 테마 변경 반영 실패", t)
         }
     }
 
@@ -965,22 +987,110 @@ class MainActivity : ComponentActivity() {
         return card
     }
 
-    // ---- 7. 테마 ----
+    // ---- 7. 테마 (v1.0.9: 시스템 라이트/다크 자동 전환) ----
 
     private fun buildThemeCard(): View {
         val card = card()
-        card.addView(sectionTitle("테마"))
-        card.addView(bodyText("키보드 색상 프리셋 6가지를 고를 수 있습니다."))
+        themeCard = card
+        populateThemeCard()
+        return card
+    }
 
+    /** 테마 카드 내용만 다시 채운다. 화면 전체를 다시 조립하지 않아 스크롤 위치가 그대로 유지된다. */
+    private fun rebuildThemeCard() {
+        val card = themeCard ?: return
+        card.removeAllViews()
+        populateThemeCard()
+    }
+
+    private fun isSystemDarkNow(): Boolean =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    private fun populateThemeCard() {
+        val card = themeCard ?: return
+        card.addView(sectionTitle("테마"))
+        card.addView(
+            bodyText(
+                "키보드 색상 프리셋 6가지를 고를 수 있습니다. '시스템 설정 따르기'를 켜면 폰의 라이트/다크 모드 설정에 맞춰 라이트용·다크용 스킨을 각각 따로 골라 자동으로 바뀝니다.",
+            ),
+        )
+        addSwitchRow(
+            parent = card,
+            title = "시스템 설정 따르기",
+            desc = "폰의 라이트/다크 모드 설정에 맞춰 키보드 스킨이 자동으로 바뀝니다.",
+            checked = settings.themeFollowSystem,
+        ) { v ->
+            change { it.withThemeFollowSystem(v) }
+            rebuildThemeCard()
+        }
+
+        if (settings.themeFollowSystem) {
+            val systemDark = isSystemDarkNow()
+            themeSystemDarkBuilt = systemDark
+            card.addView(
+                TextView(this).apply {
+                    text = if (systemDark) {
+                        "지금 폰 설정: 🌙 다크 모드 — 아래 '다크 모드일 때' 스킨이 적용 중입니다."
+                    } else {
+                        "지금 폰 설정: ☀️ 라이트 모드 — 아래 '라이트 모드일 때' 스킨이 적용 중입니다."
+                    }
+                    setTextColor(accent)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setLineSpacing(dp(2).toFloat(), 1f)
+                    setPadding(0, dp(8), 0, 0)
+                },
+            )
+            addThemeGrid(
+                parent = card,
+                title = "☀️ 라이트 모드일 때",
+                selected = settings.lightTheme,
+                descPrefix = "라이트 모드 스킨",
+            ) { preset -> change { it.copy(lightTheme = preset) } }
+            addThemeGrid(
+                parent = card,
+                title = "🌙 다크 모드일 때",
+                selected = settings.darkTheme,
+                descPrefix = "다크 모드 스킨",
+            ) { preset -> change { it.copy(darkTheme = preset) } }
+        } else {
+            themeSystemDarkBuilt = null
+            addThemeGrid(
+                parent = card,
+                title = null,
+                selected = settings.theme,
+                descPrefix = "테마",
+            ) { preset -> change { it.copy(theme = preset) } }
+        }
+    }
+
+    /** 프리셋 6개 타일(3열 2줄) 그리드. [selected] 타일에 강조 테두리를 두른다. */
+    private fun addThemeGrid(
+        parent: LinearLayout,
+        title: String?,
+        selected: ThemePreset,
+        descPrefix: String,
+        onSelect: (ThemePreset) -> Unit,
+    ) {
+        if (title != null) {
+            parent.addView(
+                TextView(this).apply {
+                    text = title
+                    setTextColor(textColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                    setTypeface(null, Typeface.BOLD)
+                    setPadding(0, dp(14), 0, 0)
+                },
+            )
+        }
         val grid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(10), 0, 0)
         }
         val tiles = ArrayList<Pair<ThemePreset, LinearLayout>>()
         var row: LinearLayout? = null
-        fun applySelection(selected: ThemePreset) {
+        fun applySelection(sel: ThemePreset) {
             tiles.forEach { (preset, tile) ->
-                val isSelected = preset == selected
+                val isSelected = preset == sel
                 tile.background = roundedBg(
                     Color.WHITE,
                     dp(12).toFloat(),
@@ -1003,11 +1113,12 @@ class MainActivity : ComponentActivity() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(dp(6), dp(8), dp(6), dp(8))
                 isClickable = true
+                contentDescription = "$descPrefix: ${preset.label}"
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (index % 3 > 0) marginStart = dp(6)
                 }
                 setOnClickListener {
-                    change { it.copy(theme = preset) }
+                    onSelect(preset)
                     applySelection(preset)
                 }
             }
@@ -1065,9 +1176,8 @@ class MainActivity : ComponentActivity() {
             tiles.add(preset to tile)
             row?.addView(tile)
         }
-        applySelection(settings.theme)
-        card.addView(grid)
-        return card
+        applySelection(selected)
+        parent.addView(grid)
     }
 
     // ---- 8. 클립보드 ----

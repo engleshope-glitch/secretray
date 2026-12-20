@@ -50,14 +50,18 @@ enum class HandMode(val key: String, val label: String) {
     }
 }
 
-/** 키보드 테마 프리셋 */
-enum class ThemePreset(val key: String, val label: String) {
-    LIGHT("LIGHT", "라이트"),
-    DARK("DARK", "다크"),
-    SOFT_INDIGO("SOFT_INDIGO", "소프트 인디고"),
-    DEEP_GREEN("DEEP_GREEN", "딥 그린"),
-    WARM_SAND("WARM_SAND", "웜 샌드"),
-    MIDNIGHT("MIDNIGHT", "미드나잇");
+/**
+ * 키보드 테마 프리셋.
+ * v1.0.9: 라이트/다크 중 어느 계열인지 [isLight] 로 구분해 '시스템 설정 따르기'를 켤 때
+ * 지금 쓰던 스킨을 밝은 계열·어두운 계열 중 맞는 쪽으로 이어받는다.
+ */
+enum class ThemePreset(val key: String, val label: String, val isLight: Boolean) {
+    LIGHT("LIGHT", "라이트", true),
+    DARK("DARK", "다크", false),
+    SOFT_INDIGO("SOFT_INDIGO", "소프트 인디고", true),
+    DEEP_GREEN("DEEP_GREEN", "딥 그린", false),
+    WARM_SAND("WARM_SAND", "웜 샌드", true),
+    MIDNIGHT("MIDNIGHT", "미드나잇", false);
 
     companion object {
         fun fromKey(key: String?, fallback: ThemePreset = LIGHT): ThemePreset =
@@ -77,7 +81,14 @@ data class KeyboardSettings(
     /** v1.0.7: 키보드 본체 아래~시스템 내비게이션 바 위쪽 바깥 여백(dp). 기본 0dp, 0~48dp. */
     val bottomMarginDp: Int = 0,
     val numberRow: Boolean = false,
+    /** 수동 모드(themeFollowSystem=false)에서 쓰는 테마. */
     val theme: ThemePreset = ThemePreset.LIGHT,
+    /** v1.0.9: 폰의 라이트/다크 모드 설정에 맞춰 스킨을 자동으로 바꿀지 여부. 기본 꺼짐(기존 동작 유지). */
+    val themeFollowSystem: Boolean = false,
+    /** v1.0.9: 시스템이 라이트 모드일 때 적용할 스킨. */
+    val lightTheme: ThemePreset = ThemePreset.LIGHT,
+    /** v1.0.9: 시스템이 다크 모드일 때 적용할 스킨. */
+    val darkTheme: ThemePreset = ThemePreset.DARK,
     val hapticEnabled: Boolean = true,
     val hapticStrength: HapticStrength = HapticStrength.MEDIUM,
     val keyPopup: Boolean = true,
@@ -99,6 +110,19 @@ data class KeyboardSettings(
         bottomMarginDp = bottomMarginDp.coerceIn(MIN_BOTTOM_MARGIN_DP, MAX_BOTTOM_MARGIN_DP),
         doubleTapWindowMs = doubleTapWindowMs.coerceIn(MIN_DOUBLE_TAP_MS, MAX_DOUBLE_TAP_MS),
     )
+
+    /**
+     * v1.0.9: '시스템 설정 따르기' 토글 전환.
+     * 켤 때 지금 쓰던 [theme] 이 밝은 계열이면 [lightTheme] 으로, 어두운 계열이면 [darkTheme] 으로
+     * 이어받아 기존 스킨이 사라지지 않게 한다. 다른 쪽은 이미 고른 값을 그대로 둔다.
+     * 끌 때는 [theme](수동 모드 스킨)을 그대로 유지한다.
+     */
+    fun withThemeFollowSystem(enabled: Boolean): KeyboardSettings = when {
+        enabled == themeFollowSystem -> this
+        enabled -> if (theme.isLight) copy(themeFollowSystem = true, lightTheme = theme)
+        else copy(themeFollowSystem = true, darkTheme = theme)
+        else -> copy(themeFollowSystem = false)
+    }
 
     companion object {
         // v1.0.4: 손이 작은 사용자를 위해 최소 50%까지 줄일 수 있게 확장(기존 70%).

@@ -1,6 +1,7 @@
 package com.customkeyboard.danmoum.ime
 
 import android.graphics.Color
+import com.customkeyboard.danmoum.core.KeyboardSettings
 import com.customkeyboard.danmoum.core.ThemePreset
 
 /** 테마 프리셋이 실제로 쓰는 색 묶음 */
@@ -28,6 +29,18 @@ data class Palette(
 )
 
 object KeyboardTheme {
+    /**
+     * v1.0.9: 설정과 시스템 라이트/다크 여부로 지금 적용할 프리셋을 결정한다.
+     * '시스템 설정 따르기'가 켜져 있으면 시스템이 다크일 때 [KeyboardSettings.darkTheme],
+     * 라이트일 때 [KeyboardSettings.lightTheme] 을 쓰고, 꺼져 있으면 수동 [KeyboardSettings.theme] 을 쓴다.
+     */
+    fun resolve(settings: KeyboardSettings, systemDark: Boolean): ThemePreset =
+        if (settings.themeFollowSystem) {
+            if (systemDark) settings.darkTheme else settings.lightTheme
+        } else {
+            settings.theme
+        }
+
     fun palette(preset: ThemePreset): Palette = when (preset) {
         ThemePreset.LIGHT -> Palette(
             background = Color.parseColor("#F2F4F8"),

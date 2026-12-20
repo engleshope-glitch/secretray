@@ -3,6 +3,7 @@ package com.customkeyboard.danmoum.ime
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -83,7 +84,7 @@ class DanmoumImeService : InputMethodService(),
         try {
             prefs = Prefs(this)
             settings = prefs.loadSettings()
-            palette = KeyboardTheme.palette(settings.theme)
+            palette = resolvePalette()
             clipboardRepo = ClipboardRepository(prefs)
             applyAutomatonSettings()
             prefs.registerChangeListener(prefsListener)
@@ -120,12 +121,39 @@ class DanmoumImeService : InputMethodService(),
         try {
             if (!::prefs.isInitialized) return
             settings = prefs.loadSettings()
-            palette = KeyboardTheme.palette(settings.theme)
+            palette = resolvePalette()
             if (::clipboardRepo.isInitialized) clipboardRepo.reload()
             applyAutomatonSettings()
             refreshUi()
         } catch (t: Throwable) {
             Log.w(TAG, "설정 변경 반영 실패", t)
+        }
+    }
+
+    /** v1.0.9: 폰이 지금 다크 모드인지 확인한다. */
+    private fun isSystemDark(): Boolean =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    /** v1.0.9: 설정과 시스템 라이트/다크 모드로 지금 적용할 팔레트를 정한다. */
+    private fun resolvePalette(systemDark: Boolean = isSystemDark()): Palette =
+        KeyboardTheme.palette(KeyboardTheme.resolve(settings, systemDark))
+
+    /**
+     * v1.0.9: 폰의 라이트/다크 모드가 바뀌면 키보드가 떠 있는 동안에도
+     * '시스템 설정 따르기' 중인 스킨을 새 모드에 맞게 바로 전환한다.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        try {
+            if (initFailed) return
+            val newDark = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val next = resolvePalette(newDark)
+            if (next != palette) {
+                palette = next
+                refreshUi()
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "시스템 테마 변경 반영 실패", t)
         }
     }
 
@@ -172,7 +200,7 @@ class DanmoumImeService : InputMethodService(),
             super.onStartInputView(info, restarting)
             if (!initFailed && ::prefs.isInitialized) {
                 settings = prefs.loadSettings()
-                palette = KeyboardTheme.palette(settings.theme)
+                palette = resolvePalette()
                 clipboardRepo.reload()
             }
             applyAutomatonSettings()

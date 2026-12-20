@@ -26,6 +26,9 @@ class Prefs(context: Context) {
             bottomMarginDp = sp.getInt(KEY_BOTTOM_MARGIN, d.bottomMarginDp),
             numberRow = sp.getBoolean(KEY_NUMBER_ROW, d.numberRow),
             theme = ThemePreset.fromKey(sp.getString(KEY_THEME, d.theme.key), d.theme),
+            themeFollowSystem = sp.getBoolean(KEY_THEME_FOLLOW_SYSTEM, d.themeFollowSystem),
+            lightTheme = ThemePreset.fromKey(sp.getString(KEY_LIGHT_THEME, d.lightTheme.key), d.lightTheme),
+            darkTheme = ThemePreset.fromKey(sp.getString(KEY_DARK_THEME, d.darkTheme.key), d.darkTheme),
             hapticEnabled = sp.getBoolean(KEY_HAPTIC, d.hapticEnabled),
             hapticStrength = HapticStrength.fromLevel(
                 sp.getInt(KEY_HAPTIC_LEVEL, d.hapticStrength.level),
@@ -60,6 +63,9 @@ class Prefs(context: Context) {
             .putInt(KEY_BOTTOM_MARGIN, v.bottomMarginDp)
             .putBoolean(KEY_NUMBER_ROW, v.numberRow)
             .putString(KEY_THEME, v.theme.key)
+            .putBoolean(KEY_THEME_FOLLOW_SYSTEM, v.themeFollowSystem)
+            .putString(KEY_LIGHT_THEME, v.lightTheme.key)
+            .putString(KEY_DARK_THEME, v.darkTheme.key)
             .putBoolean(KEY_HAPTIC, v.hapticEnabled)
             .putInt(KEY_HAPTIC_LEVEL, v.hapticStrength.level)
             .putBoolean(KEY_POPUP, v.keyPopup)
@@ -106,6 +112,9 @@ class Prefs(context: Context) {
         private const val KEY_BOTTOM_MARGIN = "bottom_margin_dp"
         private const val KEY_NUMBER_ROW = "number_row"
         private const val KEY_THEME = "theme"
+        private const val KEY_THEME_FOLLOW_SYSTEM = "theme_follow_system"
+        private const val KEY_LIGHT_THEME = "light_theme"
+        private const val KEY_DARK_THEME = "dark_theme"
         private const val KEY_HAPTIC = "haptic_enabled"
         private const val KEY_HAPTIC_LEVEL = "haptic_level"
         private const val KEY_POPUP = "key_popup"
