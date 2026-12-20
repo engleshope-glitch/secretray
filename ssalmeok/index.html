@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.15</title>
+<title>쌀먹 대시보드 v1.3.16</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.15 — '📈 조회수' 탭 신설·첫 화면 기본 탭: '조회수 모아보기' 카드(유튜브 3채널 + 네이버 클립·틱톡 공개 조회수, 인스타그램·핀터레스트는 비공개 안내·링크) · social-views.json · 탭바 5개
+/* v1.3.16 — '📈 조회수' 탭이 활성일 때 상단 수익 요약(부수입 파이프라인·KPI·목표·차트)을 숨겨 '조회수 모아보기' 카드가 헤더 바로 아래 첫 화면에 오게 함 · 다른 4개 탭은 요약 유지
+   v1.3.15 — '📈 조회수' 탭 신설·첫 화면 기본 탭: '조회수 모아보기' 카드(유튜브 3채널 + 네이버 클립·틱톡 공개 조회수, 인스타그램·핀터레스트는 비공개 안내·링크) · social-views.json · 탭바 5개
    v1.3.14 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·팝오버는 뒤로가기로 먼저 닫기(기존 오버레이 히스토리와 통합)
    v1.3.13 — 1차 정렬 다듬기: 좌우 기준선 12/16px 통일 · 카드 패딩 16px · 간격 스케일(4·8·12·16·20·24·32)
    · 차트 라벨 잘림 수정(첫 라벨 왼쪽·마지막 라벨 오른쪽 정렬) · 터치 타깃 40px */
@@ -853,7 +854,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.15</span>
+      <span class="ver">v1.3.16</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -869,7 +870,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 
 <main class="wrap">
   <div class="pwa-bar" id="pwaBar" hidden></div>
-  <section aria-label="수익 요약" id="home-tiles" class="tile-col">
+  <!-- v1.3.16 · 첫 화면(views 탭)에서는 숨김 — switchTab 에서 views 일 때만 hidden -->
+  <section aria-label="수익 요약" id="home-tiles" class="tile-col" hidden>
     <div class="cards" id="home-cards">
       <article class="card sum">
         <p class="sum-label">총 누적 적립액</p>
@@ -1144,7 +1146,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.15';
+  const APP_VERSION = '1.3.16';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -4091,20 +4093,27 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       const el = $('#tab-' + n);
       if(el) el.hidden = n !== name;
     });
-    // 탭 전환 시 상단 요약은 유지, 목록만 다시 그린다
+    // v1.3.16 · '조회수' 탭에서는 상단 수익 요약을 숨겨 조회수 카드가 헤더 바로 아래 첫 화면에 보이게 한다. 다른 탭은 요약을 그대로 보여 준다.
+    const homeTiles = $('#home-tiles');
+    if(homeTiles) homeTiles.hidden = (name === 'views');
     if(name === 'views'){ renderViews(); loadYtViews({}); loadSocialViews({}); }
     if(name === 'income') renderIncomes();
     if(name === 'side'){ renderSide(); loadSideIncome({}); }
     if(name === 'giveaway') renderGiveaways();
     if(name === 'routine') renderRoutines();
     // v1.3.3 · 탭을 누르면 해당 섹션 상단이 헤더 바로 아래에 보이게 스크롤한다(하단 고정 탭바).
+    // v1.3.16 · views 탭은 요약이 숨겨져 패널이 이미 맨 위라 스크롤 0으로 올린다.
     if(!(opts && opts.skipScroll)){
-      const panel = $('#tab-' + name);
-      const header = $('.topbar');
-      const headH = header ? header.getBoundingClientRect().height : 56;
-      if(panel){
-        const top = panel.getBoundingClientRect().top + window.scrollY - headH - 8;
-        window.scrollTo({ top: Math.max(0, Math.round(top)), behavior:'smooth' });
+      if(name === 'views'){
+        window.scrollTo({ top:0, behavior:'smooth' });
+      }else{
+        const panel = $('#tab-' + name);
+        const header = $('.topbar');
+        const headH = header ? header.getBoundingClientRect().height : 56;
+        if(panel){
+          const top = panel.getBoundingClientRect().top + window.scrollY - headH - 8;
+          window.scrollTo({ top: Math.max(0, Math.round(top)), behavior:'smooth' });
+        }
       }
     }
   }
