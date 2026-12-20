@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.14</title>
+<title>쌀먹 대시보드 v1.3.15</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.14 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·팝오버는 뒤로가기로 먼저 닫기(기존 오버레이 히스토리와 통합)
+/* v1.3.15 — '📈 조회수' 탭 신설·첫 화면 기본 탭: '조회수 모아보기' 카드(유튜브 3채널 + 네이버 클립·틱톡 공개 조회수, 인스타그램·핀터레스트는 비공개 안내·링크) · social-views.json · 탭바 5개
+   v1.3.14 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·팝오버는 뒤로가기로 먼저 닫기(기존 오버레이 히스토리와 통합)
    v1.3.13 — 1차 정렬 다듬기: 좌우 기준선 12/16px 통일 · 카드 패딩 16px · 간격 스케일(4·8·12·16·20·24·32)
    · 차트 라벨 잘림 수정(첫 라벨 왼쪽·마지막 라벨 오른쪽 정렬) · 터치 타깃 40px */
 *,*::before,*::after{box-sizing:border-box}
@@ -243,7 +244,7 @@ html[data-theme="dark"] .bar{background:linear-gradient(180deg,color-mix(in srgb
 .tabs{
   position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:40;
   width:min(100%, 640px);
-  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
   margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
   background:color-mix(in srgb,var(--surface) 94%, transparent);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -581,6 +582,24 @@ html[data-theme="dark"] .wk-ch .bar > i.yt{background:#f87171}
   .yt-fig{margin-top:auto;align-items:flex-start;gap:4px}
   .yt-ch .vw b{font-size:19px}
 }
+/* ---------- v1.3.15 조회수 모아보기 (views 탭) ---------- */
+.views-card{margin-bottom:12px}
+.views-hero{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 12px;margin-bottom:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;min-width:0}
+.views-hero .vh-lbl{display:block;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.3}
+.views-hero .vh-total{display:flex;align-items:baseline;gap:3px;margin:3px 0 0;line-height:1}
+.views-hero .vh-total b{font-size:26px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.05}
+.views-hero .vh-total span{font-size:11px;font-weight:700;color:var(--muted)}
+.views-hero .vh-split{display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.views-hero .vh-split b{color:var(--text-2);font-weight:800}
+a.yt-ch{color:inherit;text-decoration:none;transition:background .15s,border-color .15s}
+a.yt-ch:hover{background:var(--surface-3);border-color:var(--border-strong)}
+.yt-ch .hd.note{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;line-height:1.4}
+.yt-ch .vw-none{font-size:11.5px;font-weight:800;color:var(--muted);line-height:1.2;white-space:nowrap}
+@media (min-width:640px){
+  .views-hero{padding:14px 16px}
+  .views-hero .vh-total b{font-size:28px}
+  .views-hero .vh-split{text-align:right}
+}
 
 .schart{display:flex;align-items:stretch;gap:4px;height:164px;padding-top:20px;margin-top:8px}
 .schart[data-n="30"]{gap:2px}
@@ -834,7 +853,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.14</span>
+      <span class="ver">v1.3.15</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -924,11 +943,37 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   </section>
 
   <div class="tabs" role="tablist" aria-label="쌀먹 대시보드 메뉴">
+    <button class="tab" id="tabbtn-views" role="tab" data-tab="views" aria-selected="true" aria-controls="tab-views"><span class="ic" aria-hidden="true">📈</span>조회수</button>
     <button class="tab" id="tabbtn-income" role="tab" data-tab="income" aria-selected="false" aria-controls="tab-income"><span class="ic" aria-hidden="true">💰</span>수익 내역</button>
-    <button class="tab" id="tabbtn-side" role="tab" data-tab="side" aria-selected="true" aria-controls="tab-side"><span class="ic" aria-hidden="true">💸</span>부수입</button>
+    <button class="tab" id="tabbtn-side" role="tab" data-tab="side" aria-selected="false" aria-controls="tab-side"><span class="ic" aria-hidden="true">💸</span>부수입</button>
     <button class="tab" id="tabbtn-giveaway" role="tab" data-tab="giveaway" aria-selected="false" aria-controls="tab-giveaway"><span class="ic" aria-hidden="true">🎁</span>경품 응모</button>
     <button class="tab" id="tabbtn-routine" role="tab" data-tab="routine" aria-selected="false" aria-controls="tab-routine"><span class="ic" aria-hidden="true">✅</span>루틴</button>
   </div>
+
+  <!-- ⓞ 조회수 모아보기 (v1.3.15 · 첫 화면 기본 탭) -->
+  <section class="tab-panel tile-col" id="tab-views" role="tabpanel" aria-labelledby="tabbtn-views">
+    <article class="card yt-card views-card" id="views-card" aria-labelledby="views-title">
+      <div class="card-head">
+        <div>
+          <h2 id="views-title">조회수 모아보기</h2>
+          <p class="muted yt-sub" id="views-sub">불러오는 중…</p>
+        </div>
+        <button class="btn sm" type="button" id="btn-views-reload" aria-label="조회수 새로 읽기">↻</button>
+      </div>
+      <div class="views-hero" id="views-hero">
+        <div>
+          <span class="vh-lbl">전체 공개 조회수</span>
+          <p class="vh-total"><b id="views-total">–</b><span>회</span></p>
+        </div>
+        <div class="vh-split">
+          <span>유튜브 3채널 <b id="views-yt">–</b>회</span>
+          <span>소셜 공개 <b id="views-soc">–</b>회</span>
+        </div>
+      </div>
+      <div class="yt-grid" id="views-grid"></div>
+      <p class="chart-tip" id="views-tip">공개 페이지만으로 읽히는 조회수예요. 유튜브·네이버 클립·틱톡은 매일 오전에 자동 갱신되고, 인스타그램·핀터레스트는 공개 조회수가 없어 링크만 보여 줘요. 항목을 누르면 프로필이 열려요.</p>
+    </article>
+  </section>
 
   <!-- ① 수익 내역 -->
   <section class="tab-panel tile-col" id="tab-income" role="tabpanel" aria-labelledby="tabbtn-income" hidden>
@@ -969,7 +1014,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   </section>
 
   <!-- ② 부수입 파이프라인 -->
-  <section class="tab-panel tile-col" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side">
+  <section class="tab-panel tile-col" id="tab-side" role="tabpanel" aria-labelledby="tabbtn-side" hidden>
     <div class="panel-head">
       <div>
         <h2 class="panel-title">부수입 파이프라인</h2>
@@ -1099,7 +1144,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.14';
+  const APP_VERSION = '1.3.15';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1112,6 +1157,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   const SIDE_URL = './side-income.json';
   /* v1.3.1 · 유튜브 3채널 조회수 스냅샷 — 방울의 side-income.json 과 분리된 읽기 전용 파일. */
   const YT_URL = './youtube-views.json';
+  /* v1.3.15 · 소셜 조회수 스냅샷 — 네이버 클립·틱톡은 공개 조회수, 인스타·핀터는 비공개 안내만. youtube-views.json 과 분리. */
+  const SOCIAL_URL = './social-views.json';
   /* v1.2.0 · 월간 목표 기본값 — side-income.json 의 monthlyGoal 이 있으면 그 값이 우선한다. */
   const DEFAULT_MONTHLY_GOAL = 50000;
   const DEFAULT_STALE_DAYS = 3;
@@ -1793,6 +1840,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     renderSummary();
     renderChart();
     renderSide();
+    renderViews();
     renderIncomes();
     renderGiveaways();
     renderRoutines();
@@ -3564,6 +3612,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     renderSideStats();
     renderWeeklyReport();
     renderYtViews();
+    renderViews();
     renderSideChannels();
     renderSideChart();
     renderSideTimeline();
@@ -3685,6 +3734,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     if(location.protocol === 'file:'){
       ytSync = { at:'', status:'fail' };
       renderYtViews();
+      renderViews();
       if(manual) toast('file:// 에서는 youtube-views.json 을 읽을 수 없어요. 웹에 올리면 자동으로 불러와요.', 'error');
       return;
     }
@@ -3702,6 +3752,170 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(manual) toast('유튜브 조회수를 불러오지 못했어요', 'error');
     }
     renderYtViews();
+    renderViews();
+  }
+
+  /* ============================================================
+     9d. 소셜 조회수 (social-views.json) · v1.3.15
+     ------------------------------------------------------------
+     · tools/social_views.py 가 공개 페이지에서 읽히는 플랫폼만 실제 값을
+       기록한다(네이버 클립 count 합, 틱톡 embed playCount 합).
+       인스타그램·핀터레스트는 공개 조회수가 없어 views=null + note 로 온다.
+     · 조회수 탭의 '조회수 모아보기' 카드는 youtube-views.json 과 이 파일을 합쳐
+       renderViews() 하나로 그린다.
+     ============================================================ */
+  let socialViews = null;
+  let socialSync = { at:'', status:'idle' };     // idle | loading | ok | fail
+
+  function normalizeSocialViews(raw){
+    const out = { updatedAt:'', date:'', platforms:[], totals:{ views:0, posts:0, platforms_counted:0, platforms_total:0 }, history:{} };
+    if(!raw || typeof raw !== 'object') return out;
+    out.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
+    out.date = raw.date ? String(raw.date) : '';
+    const list = Array.isArray(raw.platforms) ? raw.platforms : [];
+    const num = v => (v == null || v === '' || !Number.isFinite(Number(v))) ? null : Math.round(Number(v));
+    out.platforms = list.filter(p => p && typeof p === 'object').map(p => ({
+      key: String(p.key || ''),
+      name: String(p.name || p.handle || '채널'),
+      handle: String(p.handle || ''),
+      url: String(p.url || ''),
+      views: num(p.views),
+      posts: num(p.posts),
+      delta_views: num(p.delta_views),
+      first_record: !!p.first_record,
+      note: p.note ? String(p.note) : ''
+    }));
+    const t = raw.totals && typeof raw.totals === 'object' ? raw.totals : {};
+    const sumViews = out.platforms.reduce((a, p) => a + (p.views || 0), 0);
+    const sumPosts = out.platforms.reduce((a, p) => a + (p.posts || 0), 0);
+    out.totals = {
+      views: num(t.views) == null ? sumViews : num(t.views),
+      posts: num(t.posts) == null ? sumPosts : num(t.posts),
+      platforms_counted: out.platforms.filter(p => p.views != null).length,
+      platforms_total: out.platforms.length
+    };
+    out.history = raw.history && typeof raw.history === 'object' ? raw.history : {};
+    return out;
+  }
+
+  async function loadSocialViews(opts){
+    const manual = !!(opts && opts.manual);
+    if(location.protocol === 'file:'){
+      socialSync = { at:'', status:'fail' };
+      renderViews();
+      if(manual) toast('file:// 에서는 social-views.json 을 읽을 수 없어요. 웹에 올리면 자동으로 불러와요.', 'error');
+      return;
+    }
+    if(!socialViews) socialSync = { at:'', status:'loading' };
+    try{
+      const res = await fetch(SOCIAL_URL, { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      socialViews = normalizeSocialViews(json);
+      const d = new Date();
+      socialSync = { at:`${pad(d.getHours())}:${pad(d.getMinutes())}`, status:'ok' };
+      if(manual) toast(`소셜 조회수를 새로 읽었어요 (공개 ${fmtNum(socialViews.totals.views)}회)`,'ok');
+    }catch(err){
+      socialSync = { at:'', status:'fail' };
+      if(manual) toast('소셜 조회수를 불러오지 못했어요', 'error');
+    }
+    renderViews();
+  }
+
+  /* 유튜브 3채널 + 소셜 4곳을 한 목록으로: 읽히는 곳 먼저, 비공개는 링크 카드만. */
+  function viewEntries(){
+    const list = [];
+    if(ytViews){
+      ytViews.channels.forEach(ch => list.push({
+        id: 'yt_' + ch.key,
+        name: ch.name,
+        handle: ch.handle,
+        url: ch.url,
+        views: ch.views,
+        delta_views: ch.delta_views,
+        first_record: ch.first_record,
+        postsLabel: `영상 ${ch.videos == null ? '–' : fmtNum(ch.videos)}편`
+      }));
+    }
+    if(socialViews){
+      const readable = socialViews.platforms.filter(p => p.views != null);
+      const hidden = socialViews.platforms.filter(p => p.views == null);
+      readable.forEach(p => list.push({
+        id: 'soc_' + p.key,
+        name: p.name,
+        handle: p.handle,
+        url: p.url,
+        views: p.views,
+        delta_views: p.delta_views,
+        first_record: p.first_record,
+        postsLabel: `${p.key === 'naver_clip' ? '클립' : '영상'} ${p.posts == null ? '–' : fmtNum(p.posts)}개`
+      }));
+      hidden.forEach(p => list.push({
+        id: 'soc_' + p.key,
+        name: p.name,
+        handle: p.handle,
+        url: p.url,
+        views: null,
+        note: p.note || '공개 조회수 없음'
+      }));
+    }
+    return list;
+  }
+
+  function renderViews(){
+    const grid = $('#views-grid');
+    if(!grid) return;
+    const sub = $('#views-sub');
+    const totalEl = $('#views-total'), ytEl = $('#views-yt'), socEl = $('#views-soc');
+    if(!ytViews && !socialViews){
+      const fail = ytSync.status === 'fail' && socialSync.status === 'fail';
+      if(sub) sub.textContent = fail ? '조회수 파일을 읽지 못했어요' : '불러오는 중…';
+      if(totalEl) totalEl.textContent = '–';
+      if(ytEl) ytEl.textContent = '–';
+      if(socEl) socEl.textContent = '–';
+      grid.innerHTML = `<p class="yt-empty">${fail
+        ? '조회수 파일을 읽을 수 없어요. 잠시 뒤 새로고침을 눌러 주세요.'
+        : '조회수를 불러오고 있어요.'}</p>`;
+      return;
+    }
+    const ytN = ytViews ? (ytViews.totals.views || 0) : null;
+    const socN = socialViews ? (socialViews.totals.views || 0) : null;
+    const total = (ytN || 0) + (socN || 0);
+    const stamp = [ytViews && ytViews.updatedAt, socialViews && socialViews.updatedAt]
+      .filter(Boolean).sort().pop() || '';
+    if(sub) sub.textContent = `전체 ${fmtNum(total)}회 · 유튜브 ${ytN == null ? '–' : fmtNum(ytN)}회 + 소셜 ${socN == null ? '–' : fmtNum(socN)}회${stamp ? ' · ' + stamp + ' 기준' : ''}`;
+    if(totalEl) totalEl.textContent = fmtNum(total);
+    if(ytEl) ytEl.textContent = ytN == null ? '–' : fmtNum(ytN);
+    if(socEl) socEl.textContent = socN == null ? '–' : fmtNum(socN);
+    const entries = viewEntries();
+    if(!entries.length){
+      grid.innerHTML = `<p class="yt-empty">조회수 기록이 아직 없어요.</p>`;
+      return;
+    }
+    grid.innerHTML = entries.map(e => {
+      if(e.views == null){
+        return `<a class="yt-ch" href="${esc(e.url)}" target="_blank" rel="noopener">
+          <div class="yt-id">
+            <span class="nm">${esc(e.name)}</span>
+            <span class="hd note">${esc(e.handle)}${e.handle && e.note ? ' · ' : ''}${esc(e.note || '')}</span>
+          </div>
+          <div class="yt-fig">
+            <span class="vw-none">비공개</span>
+            <span class="mt"><span class="vc">프로필 열기 ↗</span></span>
+          </div>
+        </a>`;
+      }
+      return `<a class="yt-ch" href="${esc(e.url)}" target="_blank" rel="noopener">
+        <div class="yt-id">
+          <span class="nm">${esc(e.name)}</span>
+          ${e.handle ? `<span class="hd">${esc(e.handle)}</span>` : ''}
+        </div>
+        <div class="yt-fig">
+          <span class="vw"><b>${fmtNum(e.views)}</b><span>회</span></span>
+          <span class="mt">${ytDeltaHTML(e)}<span class="sep" aria-hidden="true">·</span><span class="vc">${esc(e.postsLabel || '')}</span></span>
+        </div>
+      </a>`;
+    }).join('');
   }
 
   /* ============================================================
@@ -3863,14 +4077,14 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      13. UI 상태 / 이벤트
      ============================================================ */
   const ui = {
-    tab:'side',
+    tab:'views',
     income: { period:'all', from:'', to:'', cat:'all', q:'' },
     giveaway: { status:'all', sort:'announce' }
   };
-  const TAB_NAMES = ['income','side','giveaway','routine'];
+  const TAB_NAMES = ['views','income','side','giveaway','routine'];
 
   function switchTab(name, opts){
-    if(!TAB_NAMES.includes(name)) name = 'side';
+    if(!TAB_NAMES.includes(name)) name = 'views';
     ui.tab = name;
     $$('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
     TAB_NAMES.forEach(n => {
@@ -3878,6 +4092,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(el) el.hidden = n !== name;
     });
     // 탭 전환 시 상단 요약은 유지, 목록만 다시 그린다
+    if(name === 'views'){ renderViews(); loadYtViews({}); loadSocialViews({}); }
     if(name === 'income') renderIncomes();
     if(name === 'side'){ renderSide(); loadSideIncome({}); }
     if(name === 'giveaway') renderGiveaways();
@@ -3923,6 +4138,19 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     if(sideReload) sideReload.addEventListener('click', () => { loadSideIncome({ manual:true }); loadYtViews({ manual:true }); });
     const ytReload = $('#btn-yt-reload');
     if(ytReload) ytReload.addEventListener('click', () => loadYtViews({ manual:true }));
+    const viewsReload = $('#btn-views-reload');
+    if(viewsReload) viewsReload.addEventListener('click', async () => {
+      await Promise.all([loadYtViews({}), loadSocialViews({})]);
+      const okY = ytSync.status === 'ok', okS = socialSync.status === 'ok';
+      if(okY && okS){
+        const total = ((ytViews && ytViews.totals.views) || 0) + ((socialViews && socialViews.totals.views) || 0);
+        toast(`조회수를 새로 읽었어요 (전체 ${fmtNum(total)}회)`, 'ok');
+      }else if(okY || okS){
+        toast('일부 조회수 파일만 읽었어요', 'error');
+      }else{
+        toast('조회수를 불러오지 못했어요', 'error');
+      }
+    });
     const sideRange = $('#side-range');
     if(sideRange) sideRange.addEventListener('click', e => {
       const b = e.target.closest('[data-srange]');
@@ -4092,7 +4320,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     bindEvents();
     renderAll();
     applyLayout();
-    switchTab('side', { skipScroll: true });
+    switchTab('views', { skipScroll: true });
     registerSW();
     renderPwaBar();
     window.addEventListener('pwa-available', pwaRefreshUi);
@@ -4101,6 +4329,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     syncDataJson({});
     loadSideIncome({});
     loadYtViews({});
+    loadSocialViews({});
   }
 
   // 개발/테스트용 읽기 전용 훅
@@ -4109,6 +4338,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     getState: () => clone(state),
     getSide: () => clone(side),
     getSideSync: () => Object.assign({}, sideSync),
+    getSocial: () => clone(socialViews),
+    getSocialSync: () => Object.assign({}, socialSync),
     getGoal: () => goalInfo(),
     getPipeline: () => pipelineStatus(),
     getWeekly: () => weeklyReport(),
