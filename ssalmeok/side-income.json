@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-20 14:41",
+  "updatedAt": "2026-12-20 15:30",
   "totalEarned": 2456,
   "channels": {
     "naverPay": {
@@ -152,7 +152,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 · 릴스 3호 게시",
+      "status": "꿀잠노트 · 릴스 4호 게시",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -166,11 +166,11 @@
         ],
         [
           "게시 릴스",
-          "3개"
+          "4개"
         ],
         [
           "최근 게시",
-          "2026-12-19 눈 내리는 소나무 숲"
+          "2026-12-20 숲속 폭포"
         ],
         [
           "담당",
@@ -180,8 +180,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 3,
-      "lastPost": "https://www.instagram.com/reel/DhHsoGdTCTe/"
+      "videos": 4,
+      "lastPost": "https://www.instagram.com/reel/DhKP4B-TLPk/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -189,7 +189,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 소개 변경 · 숏폼 3호 게시 (핸들 변경 2027-01-16 후)",
+      "status": "꿀잠노트 소개 변경 · 숏폼 4호 게시 (핸들 변경 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -207,11 +207,11 @@
         ],
         [
           "게시 영상",
-          "3개"
+          "4개"
         ],
         [
           "최근 게시",
-          "2026-12-19 눈 내리는 소나무 숲"
+          "2026-12-20 숲속 폭포"
         ],
         [
           "담당",
@@ -221,8 +221,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 3,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7720901754975456518"
+      "videos": 4,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7721268769934396724"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -778,6 +778,22 @@
       "title": "잠깐 힐링 Calm Moment EP.05 쇼츠 공개 (아침 햇살 숲속 작은 폭포와 계곡 물소리)",
       "amount": 0,
       "note": "https://www.youtube.com/shorts/7j2noB7PtOM · 공개(Public) 확인 · 15초 1080×1920 17.16MB · 루프 0.3초 디졸브·첫 프레임 문구·자연 폭포/계곡 물소리 적용 · 태그 22개·AI 사용 고지 적용 · 수익화 전"
+    },
+    {
+      "date": "2026-12-20",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 4호 게시 — 숲속 폭포",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시. 소재 calm-moment-ep05.mp4(15초 1080×1920, 아침 햇살 드는 숲속 작은 폭포와 계곡 물소리), AI 콘텐츠 라벨 ON, 공개 범위 전체, 캡션 '아침 햇살 드는 숲속 폭포와 계곡 물소리, 잠깐 쉬어가세요 🌿 / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #수면음악 #힐링 #숲속폭포 #asmr(5개). 게시물: https://www.instagram.com/reel/DhKP4B-TLPk/ (단축 https://www.instagram.com/share/F_xMxeRiF)"
+    },
+    {
+      "date": "2026-12-20",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 4호 게시 — 숲속 폭포",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #수면음악 #힐링 #숲속폭포 #asmr. 표시 이름·핸들 변경은 아직 제한 기간(표시 이름 2026-12-24 후, 핸들 2027-01-16 후). 게시물: https://www.tiktok.com/@danjam_lab/video/7721268769934396724"
     }
   ]
 }
