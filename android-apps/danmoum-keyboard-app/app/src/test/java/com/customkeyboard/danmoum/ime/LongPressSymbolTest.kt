@@ -178,6 +178,7 @@ class LongPressSymbolTest {
         assertEquals("(", h.view.longPressTargetFor("ㅁ"))
         assertEquals(")", h.view.longPressTargetFor("ㄴ"))
         assertEquals("?", h.view.longPressTargetFor("ㅜ"))
+        assertEquals("₩", h.view.longPressTargetFor("ㅡ"))
     }
 
     @Test

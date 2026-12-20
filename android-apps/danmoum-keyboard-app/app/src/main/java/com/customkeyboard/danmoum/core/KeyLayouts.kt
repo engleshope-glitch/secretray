@@ -90,7 +90,7 @@ object KeyLayouts {
         row3.add(jamo("ㅊ", symbol = ":"))
         row3.add(jamo("ㅍ", symbol = ";"))
         row3.add(jamo("ㅜ", "ㅠ", "?"))
-        row3.add(jamo("ㅡ"))
+        row3.add(jamo("ㅡ", symbol = "₩"))
         row3.add(KeySpec("⌫", KeyKind.BACKSPACE, 1.2f))
         rows.add(KeyRow(row3))
 

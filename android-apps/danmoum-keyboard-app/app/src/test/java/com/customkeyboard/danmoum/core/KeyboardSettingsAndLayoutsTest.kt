@@ -190,11 +190,11 @@ class KeyLayoutsTest {
     fun `한글 자모 키마다 꾹 누르기 기호가 붙어 있다`() {
         val rows = KeyLayouts.korean(KeyboardSettings.DEFAULT, shiftActive = false, numberRowVisible = false)
         val jamo = rows.flatMap { it.keys }.filter { it.kind == KeyKind.CHAR && it.isJamoTap }
-        // 꾹 누르기 기호가 없는 자모 키는 ㅡ 하나만 허용한다.
+        // 모든 자모 키(22개)에 꾹 누르기 기호가 붙어 있다.
         val withSymbol = jamo.filter { it.symbol != null }
-        assertEquals(jamo.size - 1, withSymbol.size)
+        assertEquals(jamo.size, withSymbol.size)
         val symbols = withSymbol.mapNotNull { it.symbol }.toSet()
-        for (ch in listOf("!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "~", "-", "_", "=", "+", ";", ":", "'", "\"", "/", "?")) {
+        for (ch in listOf("!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "~", "-", "_", "=", "+", ";", ":", "'", "\"", "/", "?", "₩")) {
             assertTrue("한글 자모 기호에 '$ch' 가 없습니다", ch in symbols)
         }
         val byLabel = rows.flatMap { it.keys }.associateBy { it.label }
@@ -205,6 +205,7 @@ class KeyLayoutsTest {
         assertEquals("%", byLabel["ㅅ"]?.symbol)
         assertEquals("(", byLabel["ㅁ"]?.symbol)
         assertEquals("?", byLabel["ㅜ"]?.symbol)
+        assertEquals("₩", byLabel["ㅡ"]?.symbol)
         assertEquals("?", byLabel["."]?.symbol)
     }
 
