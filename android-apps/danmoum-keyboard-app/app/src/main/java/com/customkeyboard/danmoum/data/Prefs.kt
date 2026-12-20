@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.customkeyboard.danmoum.core.BackspaceLongPress
 import com.customkeyboard.danmoum.core.DoubleConsonantMode
+import com.customkeyboard.danmoum.core.HandMode
 import com.customkeyboard.danmoum.core.HapticStrength
 import com.customkeyboard.danmoum.core.KeyboardSettings
 import com.customkeyboard.danmoum.core.ThemePreset
@@ -41,6 +42,7 @@ class Prefs(context: Context) {
                 d.backspaceLongPress,
             ),
             clipboardAutoCapture = sp.getBoolean(KEY_CLIPBOARD_AUTO, d.clipboardAutoCapture),
+            handMode = HandMode.fromKey(sp.getString(KEY_HAND_MODE, d.handMode.key), d.handMode),
         ).normalized()
     }
 
@@ -63,6 +65,7 @@ class Prefs(context: Context) {
             .putInt(KEY_DOUBLE_TAP_WINDOW, v.doubleTapWindowMs)
             .putString(KEY_BACKSPACE_LONG_PRESS, v.backspaceLongPress.key)
             .putBoolean(KEY_CLIPBOARD_AUTO, v.clipboardAutoCapture)
+            .putString(KEY_HAND_MODE, v.handMode.key)
             .apply()
     }
 
@@ -97,6 +100,7 @@ class Prefs(context: Context) {
         private const val KEY_DOUBLE_TAP_WINDOW = "double_tap_window_ms"
         private const val KEY_BACKSPACE_LONG_PRESS = "backspace_long_press"
         private const val KEY_CLIPBOARD_AUTO = "clipboard_auto_capture"
+        private const val KEY_HAND_MODE = "hand_mode"
         private const val KEY_CLIPBOARD_HISTORY = "clipboard_history"
         private const val KEY_CLIPBOARD_PINNED = "clipboard_pinned"
     }

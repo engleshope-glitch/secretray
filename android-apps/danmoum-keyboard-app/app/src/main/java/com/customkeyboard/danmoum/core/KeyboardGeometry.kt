@@ -16,6 +16,9 @@ object KeyboardGeometry {
     /** 키 높이 대비 글자 세로 크기의 상한(잘림 방지). 기기 글꼴 배율이 클 때만 제한한다. */
     const val MAX_GLYPH_HEIGHT_RATIO = 0.96f
 
+    /** 한손 모드(왼손/오른손)에서 키보드 본체가 차지하는 가로 비율(약 82~85%, v1.0.6). */
+    const val HAND_WIDTH_RATIO = 0.84f
+
     /** 설정된 키보드 높이 비율(0.5 ~ 1.5). */
     fun heightRatio(settings: KeyboardSettings): Float =
         settings.keyboardHeightPercent
@@ -53,4 +56,14 @@ object KeyboardGeometry {
      */
     @Suppress("UNUSED_PARAMETER")
     fun fontRatio(settings: KeyboardSettings): Float = 1f
+
+    /** 한손 모드면 본체 폭을 84%로 줄인다. 전체 모드(기본)는 100%. */
+    fun handWidthRatio(settings: KeyboardSettings): Float =
+        if (settings.handMode == HandMode.FULL) 1f else HAND_WIDTH_RATIO
+
+    /** 한손 모드일 때 본체의 왼쪽 시작 좌표(px). 왼손은 0, 오른손은 오른쪽 정렬. */
+    fun handBodyLeft(settings: KeyboardSettings, widthPx: Float): Float = when (settings.handMode) {
+        HandMode.FULL, HandMode.LEFT -> 0f
+        HandMode.RIGHT -> widthPx * (1f - HAND_WIDTH_RATIO)
+    }
 }

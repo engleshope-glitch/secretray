@@ -8,12 +8,12 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import com.customkeyboard.danmoum.core.BackspaceLongPress
 import com.customkeyboard.danmoum.core.DoubleConsonantMode
+import com.customkeyboard.danmoum.core.HandMode
 import com.customkeyboard.danmoum.core.KeyKind
 import com.customkeyboard.danmoum.core.KeyRow
 import com.customkeyboard.danmoum.core.KeySpec
@@ -22,6 +22,7 @@ import com.customkeyboard.danmoum.core.KeyboardSettings
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * 단모음 키보드 본체. 모든 키를 Canvas 로 직접 그려 키 간격·높이·모서리·글자 크기·테마를
@@ -35,6 +36,10 @@ import kotlin.math.min
  *  - 백스페이스를 길게 누르면 연속 삭제 또는 단어 삭제.
  *  - v1.0.5: 두 번 탭·시프트 모드에서 키를 꾹 누르면 키 위에 작게 표시된 보조 기호를 입력한다.
  *    (길게 누르기 모드에서는 쌍자음·겹모음이 있는 키만 길게 누르기가 쌍자음·겹모음에 쓰인다.)
+ *  - v1.0.6: 멀티터치 키 롤오버(ACTION_POINTER_DOWN/UP)로 빠른 교차 타이핑에서도 글자가 씹히지 않는다.
+ *    누른 키에서 10dp 이상 확실히 벗어나야 다른 키로 넘어가는 히스테리시스로 스침 오타를 줄이고,
+ *    터치 보정 ON 시 키 사이 여백·3줄 빈칸(SPACER)도 가장 가까운 유효 키로 흡수한다.
+ *    한손 모드(왼손/오른손)에서는 본체 폭을 84%로 줄여 한쪽에 붙이고 반대편 버튼으로 바꾼다.
  */
 @SuppressLint("ClickableViewAccessibility")
 class KeyboardView(context: Context) : View(context) {
@@ -51,15 +56,22 @@ class KeyboardView(context: Context) : View(context) {
         fun onSymbolsToggle()
         fun onSymbolsPageToggle()
         fun onCursorMove(direction: Int)
+
+        /** 한손 모드 전환 버튼(반대쪽 손 / 전체)을 눌렀을 때. 기본 구현은 아무것도 하지 않는다. */
+        fun onHandModeChange(mode: HandMode) {}
     }
 
     var events: Events? = null
     var onHaptic: (() -> Unit)? = null
 
     private data class PlacedKey(val key: KeySpec, val rect: RectF, val displayLabel: String)
+    private data class HandButton(val label: String, val rect: RectF, val target: HandMode)
 
     private var rows: List<KeyRow> = emptyList()
     private var placed: List<PlacedKey> = emptyList()
+    private var handButtons: List<HandButton> = emptyList()
+    private var pressedHandButton = -1
+    private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var settings: KeyboardSettings = KeyboardSettings.DEFAULT
     private var palette: Palette = KeyboardTheme.palette(com.customkeyboard.danmoum.core.ThemePreset.LIGHT)
     private var shiftActive = false
@@ -67,6 +79,9 @@ class KeyboardView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
     private val scaledDensity = resources.displayMetrics.scaledDensity
     private val touchSlopSq: Float = ViewConfiguration.get(context).scaledTouchSlop.let { it * it.toFloat() }
+
+    /** 누른 키를 유지할 이탈 허용 거리(스침 오타 방지): 키 경계에서 이만큼 넘게 벗어나야 키를 바꾼다. */
+    private val keySwitchHysteresisPx: Float = 10f * density
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -114,6 +129,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun buildPlacement() {
         if (width <= 0 || height <= 0 || rows.isEmpty()) {
             placed = emptyList()
+            handButtons = emptyList()
             return
         }
         val margin = settings.screenMarginDp * density
@@ -122,7 +138,10 @@ class KeyboardView(context: Context) : View(context) {
         val topPad = KeyboardGeometry.verticalPadDp(settings) * density
         val bottomPad = topPad
         val rowCount = rows.size
-        val availW = width - margin * 2f
+        // v1.0.6: 한손 모드면 본체 폭을 84%로 줄여 왼족/오른쪽에 붙인다.
+        val bodyWidth = width * KeyboardGeometry.handWidthRatio(settings)
+        val bodyLeft = KeyboardGeometry.handBodyLeft(settings, width.toFloat())
+        val availW = (bodyWidth - margin * 2f).coerceAtLeast(1f)
         val availH = height - topPad - bottomPad - gap * (rowCount - 1)
         val rowH = (availH / rowCount).coerceAtLeast(1f)
         val list = ArrayList<PlacedKey>()
@@ -130,7 +149,7 @@ class KeyboardView(context: Context) : View(context) {
         for (row in rows) {
             val totalWeight = row.keys.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(0.001f)
             val rowAvailW = availW - gap * (row.keys.size - 1)
-            var x = margin
+            var x = bodyLeft + margin
             for (k in row.keys) {
                 val w = rowAvailW * (k.weight / totalWeight)
                 val rect = RectF(x, y, x + w, y + rowH)
@@ -140,37 +159,115 @@ class KeyboardView(context: Context) : View(context) {
             y += rowH + gap
         }
         placed = list
+        handButtons = buildHandButtons(bodyLeft, bodyWidth, topPad, height - bottomPad)
     }
 
-    /** 좌표에 해당하는 키 찾기. 여백에 떨어지면 근접 보정으로 가장 가까운 키 중심의 키를 고른다. */
+    /**
+     * 한손 모드에서 생기는 반대쪽 빈 공간에 놓이는 작은 버튼(반대쪽 손 전환 · 전체 복귀).
+     * 전체 모드면 빈 공간이 없으므로 버튼도 없다.
+     */
+    private fun buildHandButtons(
+        bodyLeft: Float,
+        bodyWidth: Float,
+        contentTop: Float,
+        contentBottom: Float,
+    ): List<HandButton> {
+        val mode = settings.handMode
+        if (mode == HandMode.FULL) return emptyList()
+        val emptyLeft = if (mode == HandMode.LEFT) bodyLeft + bodyWidth else 0f
+        val emptyRight = if (mode == HandMode.LEFT) width.toFloat() else bodyLeft
+        val pad = 4f * density
+        val bw = (emptyRight - emptyLeft - pad * 2f).coerceAtLeast(24f * density)
+        val bx = emptyLeft + (emptyRight - emptyLeft - bw) / 2f
+        val contentH = (contentBottom - contentTop).coerceAtLeast(1f)
+        val between = (contentH * 0.03f).coerceIn(4f * density, 10f * density)
+        val arrowH = (contentH * 0.44f).coerceIn(34f * density, 96f * density)
+        val fullH = (contentH * 0.24f).coerceIn(24f * density, 56f * density)
+        val totalH = arrowH + between + fullH
+        val top = contentTop + ((contentH - totalH) / 2f).coerceAtLeast(0f)
+        val arrowTarget = if (mode == HandMode.LEFT) HandMode.RIGHT else HandMode.LEFT
+        val arrowLabel = if (mode == HandMode.LEFT) "오른손\n▶" else "◀\n왼손"
+        val arrowRect = RectF(bx, top, bx + bw, top + arrowH)
+        val fullRect = RectF(bx, top + arrowH + between, bx + bw, top + arrowH + between + fullH)
+        return listOf(
+            HandButton(arrowLabel, arrowRect, arrowTarget),
+            HandButton("전체", fullRect, HandMode.FULL),
+        )
+    }
+
+    /**
+     * 좌표에 해당하는 키 찾기.
+     * - 키 rect 안이면 그 키.
+     * - 터치 근접 보정 OFF: 여백·빈칸·키 사이 gap 은 없는 것으로 본다.
+     * - 터치 근접 보정 ON: 3줄 왼쪽 빈칸(SPACER)은 같은 줄의 가장 가까운 유효 키(예: ㅋ)로 흡수하고,
+     *   키 사이 gap·가장자리는 가장 가까운 유효 키 중심의 키로 보정한다.
+     */
     private fun indexAt(x: Float, y: Float): Int {
         for (i in placed.indices) {
             if (placed[i].key.kind == KeyKind.SPACER) continue
             if (placed[i].rect.contains(x, y)) return i
         }
-        // 삼성 단모음 3줄 왼쪽의 빈칸(SPACER)은 눌러도 아무 키도 입력되지 않는다.
-        for (i in placed.indices) {
-            if (placed[i].key.kind == KeyKind.SPACER && placed[i].rect.contains(x, y)) return -1
-        }
         if (!settings.touchCorrection) return -1
-        val tolH = settings.keyGapDp * density + 14f * density
-        val tolV = settings.keyGapDp * density + 12f * density
+        // SPACER 빈칸은 같은 줄에서 가장 가까운(경계까지 거리) 유효 키로 흡수한다.
+        val spacer = placed.firstOrNull { it.key.kind == KeyKind.SPACER && it.rect.contains(x, y) }
+        if (spacer != null) {
+            var best = -1
+            var bestDist = Float.MAX_VALUE
+            for (i in placed.indices) {
+                if (placed[i].key.kind == KeyKind.SPACER) continue
+                val r = placed[i].rect
+                if (spacer.rect.centerY() >= r.top && spacer.rect.centerY() <= r.bottom) {
+                    val dx = when {
+                        x < r.left -> r.left - x
+                        x > r.right -> x - r.right
+                        else -> 0f
+                    }
+                    if (dx < bestDist) {
+                        bestDist = dx
+                        best = i
+                    }
+                }
+            }
+            if (best >= 0) return best
+        }
+        val tolH = settings.keyGapDp * density + 12f * density
+        val tolV = settings.keyGapDp * density + 10f * density
         var best = -1
-        var bestDist = Float.MAX_VALUE
+        var bestEdge = Float.MAX_VALUE
+        var bestCenter = Float.MAX_VALUE
         for (i in placed.indices) {
             if (placed[i].key.kind == KeyKind.SPACER) continue
             val r = placed[i].rect
             if (x >= r.left - tolH && x <= r.right + tolH && y >= r.top - tolV && y <= r.bottom + tolV) {
-                val dx = x - r.centerX()
-                val dy = y - r.centerY()
-                val d = dx * dx + dy * dy
-                if (d < bestDist) {
-                    bestDist = d
+                // 키 경계까지의 거리로 고르고(넓은 키가 불리해지지 않게), 같으면 중심이 가까운 키를 고른다.
+                val dxEdge = max(max(r.left - x, 0f), x - r.right)
+                val dyEdge = max(max(r.top - y, 0f), y - r.bottom)
+                val edge = dxEdge * dxEdge + dyEdge * dyEdge
+                val cdx = x - r.centerX()
+                val cdy = y - r.centerY()
+                val center = cdx * cdx + cdy * cdy
+                if (edge < bestEdge - 0.001f || (abs(edge - bestEdge) <= 0.001f && center < bestCenter)) {
+                    bestEdge = edge
+                    bestCenter = center
                     best = i
                 }
             }
         }
         return best
+    }
+
+    /** 키 rect 경계에서 이탈한 거리(px). rect 안이면 0. */
+    private fun outsideDistancePx(rect: RectF, x: Float, y: Float): Float {
+        val dx = max(max(rect.left - x, 0f), x - rect.right)
+        val dy = max(max(rect.top - y, 0f), y - rect.bottom)
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    private fun handButtonAt(x: Float, y: Float): Int {
+        for (i in handButtons.indices) {
+            if (handButtons[i].rect.contains(x, y)) return i
+        }
+        return -1
     }
 
     /**
@@ -241,44 +338,125 @@ class KeyboardView(context: Context) : View(context) {
         handler.removeCallbacks(repeatWordRunnable)
     }
 
+    /** 현재 활성 포인터의 키 누르기를 시작한다. */
+    private fun beginKeyPress(idx: Int, x: Float, y: Float) {
+        cancelTimers()
+        pressedIndex = idx
+        longPressTriggered = false
+        showAlternateInPopup = false
+        downX = x
+        downY = y
+        val key = placed[idx].key
+        if (key.kind == KeyKind.SPACE) {
+            spaceMoved = false
+            spaceSteps = 0
+        }
+        onHaptic?.invoke()
+        when {
+            key.kind == KeyKind.BACKSPACE -> handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
+            key.kind == KeyKind.CHAR && longPressTarget(key) != null -> handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
+        }
+        invalidate()
+    }
+
+    /** 확정된 키 하나를 입력 이벤트로 보낸다(손을 뗀 때, 또는 멀티터치 롤오버로 다음 손가락이 닿았을 때). */
+    private fun commitKeyAt(idx: Int, now: Long, spaceWasMoved: Boolean) {
+        if (idx !in placed.indices) return
+        val pk = placed[idx]
+        performClick()
+        when (pk.key.kind) {
+            KeyKind.CHAR -> events?.onCharacter(pk.displayLabel, now)
+            KeyKind.SHIFT -> events?.onShiftToggle()
+            KeyKind.BACKSPACE -> events?.onBackspace()
+            KeyKind.ENTER -> events?.onEnter()
+            KeyKind.SPACE -> if (!spaceWasMoved) events?.onSpace()
+            KeyKind.LANGUAGE -> events?.onLanguageToggle()
+            KeyKind.SYMBOLS -> events?.onSymbolsToggle()
+            KeyKind.SYMBOLS_PAGE -> events?.onSymbolsPageToggle()
+            KeyKind.SPACER -> Unit
+        }
+    }
+
+    /** 활성 포인터의 키 상태를 비운다. */
+    private fun clearActiveKey() {
+        pressedIndex = -1
+        longPressTriggered = false
+        showAlternateInPopup = false
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                cancelTimers()
+                activePointerId = event.getPointerId(0)
+                pressedHandButton = -1
+                // 한손 모드 전환 버튼을 키보다 먼저 확인한다.
+                val hb = handButtonAt(event.x, event.y)
+                if (hb >= 0) {
+                    pressedIndex = -1
+                    pressedHandButton = hb
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    onHaptic?.invoke()
+                    invalidate()
+                    return true
+                }
                 val idx = indexAt(event.x, event.y)
                 if (idx < 0 || placed[idx].key.kind == KeyKind.SPACER) {
+                    activePointerId = MotionEvent.INVALID_POINTER_ID
                     pressedIndex = -1
                     return false
                 }
-                cancelTimers()
                 // 스페이스 좌우 드래그(커서 이동) 중 부모 뷰가 터치를 가로채지 않게 한다.
                 parent?.requestDisallowInterceptTouchEvent(true)
-                pressedIndex = idx
-                longPressTriggered = false
-                showAlternateInPopup = false
-                downX = event.x
-                downY = event.y
-                val key = placed[idx].key
-                if (key.kind == KeyKind.SPACE) {
-                    spaceMoved = false
-                    spaceSteps = 0
+                beginKeyPress(idx, event.x, event.y)
+                return true
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (pressedHandButton >= 0) return true
+                val actionIndex = event.actionIndex
+                val pid = event.getPointerId(actionIndex)
+                val x = event.getX(actionIndex)
+                val y = event.getY(actionIndex)
+                // 스페이스 커서 드래그 중에는 추가 손가락을 무시한다.
+                val currentKey = placed.getOrNull(pressedIndex)?.key
+                if (currentKey?.kind == KeyKind.SPACE && settings.spaceCursorSwipe) return true
+                // 눌려 있던 포인터의 키를 즉시 확정한다(롱프레스가 이미 실행됐으면 중복 입력하지 않는다).
+                val idx = pressedIndex
+                if (idx in placed.indices) {
+                    val wasLong = longPressTriggered
+                    val wasSpaceMoved = spaceMoved
+                    cancelTimers()
+                    clearActiveKey()
+                    if (!wasLong) commitKeyAt(idx, event.eventTime, wasSpaceMoved)
+                } else {
+                    cancelTimers()
+                    clearActiveKey()
                 }
-                onHaptic?.invoke()
-                when {
-                    key.kind == KeyKind.BACKSPACE -> handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
-                    key.kind == KeyKind.CHAR && longPressTarget(key) != null -> handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
+                // 새 포인터를 활성 포인터로 전환해 햅틱·팝업·롱프레스 타이머를 이어받는다.
+                activePointerId = pid
+                val newIdx = indexAt(x, y)
+                if (newIdx >= 0 && placed.getOrNull(newIdx)?.key?.kind != KeyKind.SPACER) {
+                    beginKeyPress(newIdx, x, y)
+                } else {
+                    invalidate()
                 }
-                invalidate()
                 return true
             }
 
             MotionEvent.ACTION_MOVE -> {
+                if (pressedHandButton >= 0) return true
+                val pointerIndex = event.findPointerIndex(activePointerId)
+                if (pointerIndex < 0) return true
+                val x = event.getX(pointerIndex)
+                val y = event.getY(pointerIndex)
                 val idx = pressedIndex
-                if (idx < 0) return false
+                if (idx < 0) return true
                 val pk = placed.getOrNull(idx) ?: return true
                 if (pk.key.kind == KeyKind.SPACE && settings.spaceCursorSwipe) {
                     // 오른쪽으로 +26dp 마다 한 글자, 왼쪽으로 -26dp 마다 한 글자.
                     // 되돌리면(desired 가 줄면) 커서도 반대로 돌아온다.
-                    val total = event.x - downX
+                    val total = x - downX
                     val stepPx = 26f * density
                     val desired = (total / stepPx).toInt()
                     if (desired != spaceSteps) {
@@ -292,16 +470,21 @@ class KeyboardView(context: Context) : View(context) {
                     return true
                 }
                 if (!longPressTriggered) {
-                    val dx = event.x - downX
-                    val dy = event.y - downY
+                    val dx = x - downX
+                    val dy = y - downY
                     if (dx * dx + dy * dy > touchSlopSq) {
-                        val newIdx = indexAt(event.x, event.y)
-                        if (newIdx >= 0 && newIdx != pressedIndex) {
+                        val newIdx = indexAt(x, y)
+                        // v1.0.6: 누른 키 경계에서 10dp 이상 확실히 벗어났을 때만 키를 바꿔
+                        // 빠르게 치다 살짝 미끄러진 스침 오타를 막는다.
+                        if (newIdx >= 0 && newIdx != pressedIndex &&
+                            outsideDistancePx(pk.rect, x, y) >= keySwitchHysteresisPx
+                        ) {
                             handler.removeCallbacks(longPressRunnable)
                             handler.removeCallbacks(repeatDeleteRunnable)
                             handler.removeCallbacks(repeatWordRunnable)
                             pressedIndex = newIdx
                             showAlternateInPopup = false
+                            longPressTriggered = false
                             val nk = placed[newIdx].key
                             if (nk.kind == KeyKind.BACKSPACE ||
                                 (nk.kind == KeyKind.CHAR && longPressTarget(nk) != null)
@@ -311,8 +494,8 @@ class KeyboardView(context: Context) : View(context) {
                             if (nk.kind == KeyKind.SPACE) {
                                 spaceMoved = false
                                 spaceSteps = 0
-                                downX = event.x
-                                downY = event.y
+                                downX = x
+                                downY = y
                             }
                             onHaptic?.invoke()
                             invalidate()
@@ -322,40 +505,57 @@ class KeyboardView(context: Context) : View(context) {
                 return true
             }
 
-            MotionEvent.ACTION_UP -> {
-                cancelTimers()
-                parent?.requestDisallowInterceptTouchEvent(false)
+            MotionEvent.ACTION_POINTER_UP -> {
+                val actionIndex = event.actionIndex
+                val pid = event.getPointerId(actionIndex)
+                // 비활성 포인터(이미 롤오버로 확정된 손가락)가 떨어지면 무시한다.
+                if (pid != activePointerId) return true
                 val idx = pressedIndex
                 val wasLong = longPressTriggered
                 val wasSpaceMoved = spaceMoved
-                pressedIndex = -1
-                longPressTriggered = false
-                showAlternateInPopup = false
+                cancelTimers()
+                clearActiveKey()
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                invalidate()
+                if (idx in placed.indices && !wasLong) {
+                    commitKeyAt(idx, event.eventTime, wasSpaceMoved)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_UP -> {
+                cancelTimers()
+                parent?.requestDisallowInterceptTouchEvent(false)
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                if (pressedHandButton >= 0) {
+                    val bi = pressedHandButton
+                    pressedHandButton = -1
+                    val inside = handButtons.getOrNull(bi)?.rect?.contains(event.x, event.y) == true
+                    val target = handButtons.getOrNull(bi)?.target
+                    invalidate()
+                    if (inside && target != null && target != settings.handMode) {
+                        onHaptic?.invoke()
+                        events?.onHandModeChange(target)
+                    }
+                    return true
+                }
+                val idx = pressedIndex
+                val wasLong = longPressTriggered
+                val wasSpaceMoved = spaceMoved
+                clearActiveKey()
                 invalidate()
                 if (idx !in placed.indices) return true
-                val pk = placed[idx]
                 if (wasLong) return true
-                performClick()
-                when (pk.key.kind) {
-                    KeyKind.CHAR -> events?.onCharacter(pk.displayLabel, SystemClock.uptimeMillis())
-                    KeyKind.SHIFT -> events?.onShiftToggle()
-                    KeyKind.BACKSPACE -> events?.onBackspace()
-                    KeyKind.ENTER -> events?.onEnter()
-                    KeyKind.SPACE -> if (!wasSpaceMoved) events?.onSpace()
-                    KeyKind.LANGUAGE -> events?.onLanguageToggle()
-                    KeyKind.SYMBOLS -> events?.onSymbolsToggle()
-                    KeyKind.SYMBOLS_PAGE -> events?.onSymbolsPageToggle()
-                    KeyKind.SPACER -> Unit
-                }
+                commitKeyAt(idx, event.eventTime, wasSpaceMoved)
                 return true
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 cancelTimers()
                 parent?.requestDisallowInterceptTouchEvent(false)
-                pressedIndex = -1
-                longPressTriggered = false
-                showAlternateInPopup = false
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                pressedHandButton = -1
+                clearActiveKey()
                 invalidate()
                 return true
             }
@@ -469,7 +669,36 @@ class KeyboardView(context: Context) : View(context) {
                 canvas.drawText(longTarget, pk.rect.right - subLabelRightPadPx(), subBaseline, subTextPaint)
             }
         }
+        drawHandButtons(canvas)
         drawPopup(canvas)
+    }
+
+    /** 한손 모드에서 반대쪽 빈 공간에 놓인 작은 전환 버튼(반대쪽 손 / 전체)을 그린다. */
+    private fun drawHandButtons(canvas: Canvas) {
+        for ((index, btn) in handButtons.withIndex()) {
+            val pressed = index == pressedHandButton
+            keyPaint.color = if (pressed) palette.specialPressed else palette.specialBackground
+            val r = min(14f * density, min(btn.rect.width(), btn.rect.height()) / 2f)
+            canvas.drawRoundRect(btn.rect, r, r, keyPaint)
+            textPaint.color = palette.specialText
+            val lines = btn.label.split("\n")
+            var size = min(settings.fontSizeSp * scaledDensity * 0.62f, btn.rect.height() * 0.36f)
+            textPaint.textSize = size
+            val maxW = btn.rect.width() * 0.9f
+            val widest = lines.maxOfOrNull { textPaint.measureText(it) } ?: 0f
+            if (widest > maxW && widest > 0f) {
+                size *= maxW / widest
+                textPaint.textSize = size
+            }
+            val fm = textPaint.fontMetrics
+            val lineH = fm.descent - fm.ascent
+            val totalH = lineH * lines.size
+            var baseline = btn.rect.centerY() - totalH / 2f - fm.ascent
+            for (line in lines) {
+                canvas.drawText(line, btn.rect.centerX(), baseline, textPaint)
+                baseline += lineH
+            }
+        }
     }
 
     private fun drawPopup(canvas: Canvas) {
@@ -515,6 +744,13 @@ class KeyboardView(context: Context) : View(context) {
     /** 테스트에서 현재 행 높이(px)를 확인하기 위한 도우미. */
     internal fun rowHeightPxForTest(): Float =
         placed.firstOrNull()?.rect?.height() ?: height.toFloat()
+
+    /** 테스트에서 한손 모드 전환 버튼의 위치를 확인하기 위한 도우미. */
+    internal fun handButtonRectFor(target: HandMode): RectF? =
+        handButtons.firstOrNull { it.target == target }?.rect
+
+    /** 테스트에서 배치된 모든 키 rect 를 확인하기 위한 도우미. */
+    internal fun placedRectsForTest(): List<Pair<KeySpec, RectF>> = placed.map { it.key to it.rect }
 
     companion object {
         private const val LONG_PRESS_MS = 380L

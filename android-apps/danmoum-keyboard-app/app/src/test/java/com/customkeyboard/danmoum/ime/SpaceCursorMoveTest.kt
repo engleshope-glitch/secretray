@@ -321,12 +321,25 @@ class SpaceCursorMoveTest {
         assertEquals(4f, r100.top, 1.5f)
         assertEquals(2f, r50.top, 1.5f)
 
-        // 3줄 첫 칸은 삼성 단모음처럼 빈칸(SPACER)으로 배치되며 터치로 잡히지 않는다.
+        // v1.0.6: 3줄 첫 칸 빈칸(SPACER)은 터치 근접 보정이 켜져 있으면 같은 줄의 가장 가까운 유효 키(ㅋ)로 흡수된다.
         val spacer = v50.keyRectFor("", KeyKind.SPACER)
         assertNotNull(spacer)
+        val events = RecordingEvents()
+        v50.events = events
         val down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, spacer!!.centerX(), spacer.centerY(), 0)
-        assertFalse("빈칸은 터치를 받지 않아야 합니다", v50.dispatchTouchEvent(down))
+        assertTrue("터치 근접 보정이 켜져 있으면 빈칸도 인접 키로 흡수되어야 합니다", v50.dispatchTouchEvent(down))
         down.recycle()
+        val up = MotionEvent.obtain(0, 20, MotionEvent.ACTION_UP, spacer.centerX(), spacer.centerY(), 0)
+        v50.dispatchTouchEvent(up)
+        up.recycle()
+        assertEquals("빈칸은 ㅋ 로 보정됩니다", listOf("ㅋ"), events.chars)
+
+        // 터치 근접 보정이 꺼져 있으면 빈칸은 종전처럼 터치를 받지 않는다.
+        val strict = buildStandaloneKeyboard(s100.copy(touchCorrection = false))
+        val strictSpacer = strict.keyRectFor("", KeyKind.SPACER)!!
+        val downStrict = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, strictSpacer.centerX(), strictSpacer.centerY(), 0)
+        assertFalse("보정 OFF 빈칸은 터치를 받지 않아야 합니다", strict.dispatchTouchEvent(downStrict))
+        downStrict.recycle()
     }
 
     @Test

@@ -38,6 +38,18 @@ enum class HapticStrength(val level: Int, val label: String, val durationMs: Lon
     }
 }
 
+/** 한손 모드: 키보드 본체를 화면 폭의 일부로 줄여 왼쪽/오른쪽에 붙인다(v1.0.6). */
+enum class HandMode(val key: String, val label: String) {
+    FULL("FULL", "전체"),
+    LEFT("LEFT", "왼손"),
+    RIGHT("RIGHT", "오른손");
+
+    companion object {
+        fun fromKey(key: String?, fallback: HandMode = FULL): HandMode =
+            entries.firstOrNull { it.key == key } ?: fallback
+    }
+}
+
 /** 키보드 테마 프리셋 */
 enum class ThemePreset(val key: String, val label: String) {
     LIGHT("LIGHT", "라이트"),
@@ -71,6 +83,7 @@ data class KeyboardSettings(
     val doubleTapWindowMs: Int = 320,
     val backspaceLongPress: BackspaceLongPress = BackspaceLongPress.REPEAT,
     val clipboardAutoCapture: Boolean = true,
+    val handMode: HandMode = HandMode.FULL,
 ) {
     fun normalized(): KeyboardSettings = copy(
         keyboardHeightPercent = keyboardHeightPercent.coerceIn(MIN_HEIGHT_PERCENT, MAX_HEIGHT_PERCENT),

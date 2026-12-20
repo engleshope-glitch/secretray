@@ -26,6 +26,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.customkeyboard.danmoum.core.BackspaceLongPress
 import com.customkeyboard.danmoum.core.ClipboardStore
 import com.customkeyboard.danmoum.core.DoubleConsonantMode
+import com.customkeyboard.danmoum.core.HandMode
 import com.customkeyboard.danmoum.core.HapticStrength
 import com.customkeyboard.danmoum.core.KeyboardSettings
 import com.customkeyboard.danmoum.core.ThemePreset
@@ -230,6 +231,7 @@ class MainActivity : ComponentActivity() {
         content.addView(buildHeader())
         content.addView(buildSetupCard())
         content.addView(buildHeightCard())
+        content.addView(buildHandModeCard())
         content.addView(buildShapeCard())
         content.addView(buildInputCard())
         content.addView(buildDanmoumCard())
@@ -524,7 +526,23 @@ class MainActivity : ComponentActivity() {
         return card
     }
 
-    // ---- 3. 키 모양 ----
+    // ---- 3. 한손 모드 (v1.0.6) ----
+
+    private fun buildHandModeCard(): View {
+        val card = card()
+        card.addView(sectionTitle("한손 모드"))
+        card.addView(bodyText("손이 작아도 엄지가 닿기 편하도록 키보드 폭을 84%로 줄여 왼손·오른손 쪽에 붙입니다. 반대쪽 빈 공간의 버튼으로 반대쪽 손이나 전체 모드로 바로 바꿀 수 있습니다."))
+        addChipChoice(
+            parent = card,
+            title = "한손 모드 선택",
+            desc = null,
+            options = HandMode.entries.map { it.key to it.label },
+            selectedKey = settings.handMode.key,
+        ) { key -> change { it.copy(handMode = HandMode.fromKey(key)) } }
+        return card
+    }
+
+    // ---- 4. 키 모양 ----
 
     private fun buildShapeCard(): View {
         val card = card()

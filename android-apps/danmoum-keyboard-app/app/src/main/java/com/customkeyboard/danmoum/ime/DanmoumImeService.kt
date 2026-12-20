@@ -22,6 +22,7 @@ import android.widget.TextView
 import com.customkeyboard.danmoum.MainActivity
 import com.customkeyboard.danmoum.core.DoubleConsonantMode
 import com.customkeyboard.danmoum.core.Edit
+import com.customkeyboard.danmoum.core.HandMode
 import com.customkeyboard.danmoum.core.Hangul
 import com.customkeyboard.danmoum.core.HangulAutomaton
 import com.customkeyboard.danmoum.core.KeyRow
@@ -382,6 +383,18 @@ class DanmoumImeService : InputMethodService(),
         } catch (t: Throwable) {
             Log.w(TAG, "커서 이동 실패", t)
         }
+    }
+
+    /** 한손 모드 버튼(반대쪽 손 / 전체)을 누르면 설정을 바꿔 저장하고 바로 다시 그린다(v1.0.6). */
+    override fun onHandModeChange(mode: HandMode) {
+        if (settings.handMode == mode) return
+        settings = settings.copy(handMode = mode).normalized()
+        try {
+            if (::prefs.isInitialized) prefs.saveSettings(settings)
+        } catch (t: Throwable) {
+            Log.w(TAG, "한손 모드 저장 실패", t)
+        }
+        refreshUi()
     }
 
     private enum class CursorMoveResult { MOVED, AT_EDGE, UNSUPPORTED }

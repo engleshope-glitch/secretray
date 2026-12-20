@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.customkeyboard.danmoum.core.ClipEntry
+import com.customkeyboard.danmoum.core.HandMode
 import com.customkeyboard.danmoum.core.KeyRow
 import com.customkeyboard.danmoum.core.KeyboardGeometry
 import com.customkeyboard.danmoum.core.KeyboardSettings
@@ -35,6 +36,7 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
         fun onDeleteHistory(index: Int)
         fun onClearHistory()
         fun onOpenSettingsFromPanel()
+        fun onHandModeChange(mode: HandMode) {}
     }
 
     var keyEvents: KeyboardView.Events? = null
@@ -150,6 +152,10 @@ class KeyboardRootView(context: Context) : LinearLayout(context) {
 
             override fun onCursorMove(direction: Int) {
                 keyEvents?.onCursorMove(direction)
+            }
+
+            override fun onHandModeChange(mode: HandMode) {
+                keyEvents?.onHandModeChange(mode)
             }
         }
         keyboardView.onHaptic = { onHaptic?.invoke() }
