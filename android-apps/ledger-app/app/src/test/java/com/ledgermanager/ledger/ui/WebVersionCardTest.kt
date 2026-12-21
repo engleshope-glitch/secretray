@@ -114,13 +114,30 @@ class WebVersionCardTest {
     }
 
     @Test
-    fun `버전은 1_0_22`() {
+    fun `버전은 1_0_23`() {
         val source = appGradle().readText()
-        assertTrue("versionCode 23", source.contains("versionCode = 23"))
-        assertTrue("versionName 1.0.22", source.contains("versionName = \"1.0.22\""))
-        // 웹 자산도 v2.45(토큰 만료·오프라인 상태 구분)로 올라갔다.
-        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.45';"))
-        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.45';"))
+        assertTrue("versionCode 24", source.contains("versionCode = 24"))
+        assertTrue("versionName 1.0.23", source.contains("versionName = \"1.0.23\""))
+        // 웹 자산도 v2.46(구독·고정지출 카드 중복 건너뛰기)로 올라갔다.
+        assertTrue("웹앱 버전", text(htmlPath).contains("var APP_VERSION = '2.46';"))
+        assertTrue("서비스 워커 캐시", text("assets/www/sw.js").contains("const CACHE = 'ledger-v2.46';"))
+    }
+
+    /**
+     * v1.0.23 — 가계부 웹앱 **v2.46 구독·고정지출 카드 중복 건너뛰기**가 앱 자산에 그대로 들어 있는지 고정한다.
+     * (활성 구독·고정지출과 같은 결산 주기·금액·이름/별칭/키워드가 겹치면 내역에 넣지 않고 건너뛴다)
+     */
+    @Test
+    fun `웹앱에 v2_46 구독·고정지출 카드 중복 건너뛰기가 들어 있다`() {
+        val html = text(htmlPath)
+        assertTrue("한/영 별칭 묶음", html.contains("var CARD_RECURRING_ALIAS_GROUPS = ["))
+        assertTrue("정기 항목 겹침 판정", html.contains("function cardAlertRecurringMatch(p, e, data){"))
+        assertTrue("결산 주기·정기 포함 확인", html.contains("if (!recurringInCycle(data, key, e.date)) return null;"))
+        assertTrue("건너뜀 사유", html.contains("skipReason:'recurring'"))
+        assertTrue("매칭 키워드 필드", html.contains("item.matchKeywords"))
+        assertTrue("매칭 키워드 입력칸", html.contains("카드 알림 매칭 키워드 (쉼표 구분)"))
+        assertTrue("토스트·파서 테스트 안내", html.contains("구독·고정지출 중복으로 건너뜀"))
+        assertTrue("비활성 항목 제외", html.contains("if (!it || it.active === false) continue;"))
     }
 
     /**

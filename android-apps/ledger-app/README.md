@@ -1,19 +1,19 @@
 # 가계부 (Android)
 
-`repos/ledger/index.html`(가계부 v2.45)을 앱 안에 그대로 담고, 안드로이드에서만 되는 것들을 네이티브로 붙인 앱입니다.
+`repos/ledger/index.html`(가계부 v2.46)을 앱 안에 그대로 담고, 안드로이드에서만 되는 것들을 네이티브로 붙인 앱입니다.
 
 | 항목 | 값 |
 | --- | --- |
 | 패키지 | `com.ledgermanager.ledger` |
 | 라벨 | 가계부 |
-| 버전 | 1.0.22 (versionCode 23) |
+| 버전 | 1.0.23 (versionCode 24) |
 | minSdk / targetSdk | 26 / 35 |
 | 서명 | 범용 키스토어 `keystore/ledger-manager.jks` · `CN=Ledger Manager, O=Ledger Manager, C=KR` (인증서 SHA-256 `f7a4ecae…911e6994`) |
 | 산출물 | `app-release.apk` |
 
 ## 무엇이 들어 있나
 
-1. **가계부 본체** — `app/src/main/assets/www/index.html`(v2.45, `repos/ledger/index.html` = 배포본과 바이트 동일)과 자체 호스팅 폰트 `assets/www/fonts/`(Pretendard Variable, CSS + woff2 92조각). 앱은 이 파일을 `https://appassets.androidplatform.net/` 로 가로채서 연다. **v1.0.21** — 웹의 화면 테마(자동/라이트/다크)가 바뀌면 `LedgerAndroid.setTheme('dark'|'light')` 를 불러 상태바·내비게이션 바 아이콘과 배경(`#F2F4F6` / `#0F1115`)을 함께 맞춘다. **v1.0.22** — 웹 v2.45의 토큰 만료(`재로그인 필요`)·오프라인(`오프라인 대기`) 상태 구분을 그대로 담는다.
+1. **가계부 본체** — `app/src/main/assets/www/index.html`(v2.46, `repos/ledger/index.html` = 배포본과 바이트 동일)과 자체 호스팅 폰트 `assets/www/fonts/`(Pretendard Variable, CSS + woff2 92조각). 앱은 이 파일을 `https://appassets.androidplatform.net/` 로 가로채서 연다. **v1.0.21** — 웹의 화면 테마(자동/라이트/다크)가 바뀌면 `LedgerAndroid.setTheme('dark'|'light')` 를 불러 상태바·내비게이션 바 아이콘과 배경(`#F2F4F6` / `#0F1115`)을 함께 맞춘다. **v1.0.22** — 웹 v2.45의 토큰 만료(`재로그인 필요`)·오프라인(`오프라인 대기`) 상태 구분을 그대로 담는다. **v1.0.23** — 웹 v2.46의 구독·고정지출 카드 중복 건너뛰기를 그대로 담는다.
    - https 출처라 `localStorage`·클립보드·Supabase 통신이 PC 브라우저와 같게 동작한다.
    - `SUPABASE_URL`·`SUPABASE_ANON_KEY`(publishable), 테이블 `ledger_state`, RPC `ingest_card_notification`,
      `ledger_inbox` 폴링·`ledger_webhook_tokens` 토큰 등 **모두 원본 index.html 코드에서 그대로 확인해 맞췄다**.
@@ -41,8 +41,8 @@
 
 ```
 app/src/main/
-  assets/www/index.html            가계부 v2.45 (⚙ 설정 › 클라우드 동기화 아래 🎨 위젯 설정 → 🌐 웹 버전 + 앱 브리지)
-  assets/www/sw.js·manifest.webmanifest·icon*.png·apple-touch-icon.png   웹 배포본과 같은 PWA 자산(v2.45)
+  assets/www/index.html            가계부 v2.46 (⚙ 설정 › 클라우드 동기화 아래 🎨 위젯 설정 → 🌐 웹 버전 + 앱 브리지)
+  assets/www/sw.js·manifest.webmanifest·icon*.png·apple-touch-icon.png   웹 배포본과 같은 PWA 자산(v2.46)
   assets/www/fonts/                Pretendard Variable 자체 호스팅 (pretendard-variable.css + woff2 92조각 + OFL.txt)
   assets/www/quotes.json           빈 시세 파일(앱은 배포본 시세를 쓴다)
   res/drawable-*dpi/ic_launcher_foreground.png·ic_launcher_monochrome.png   v1.0.5 플랫 런처 아이콘(tools/make_launcher_icon.py)
@@ -83,6 +83,7 @@ cp app/build/outputs/apk/release/app-release.apk app-release.apk
 
 ## 변경 이력
 
+- **v1.0.23** — 가계부 v2.46 반영(**구독·고정지출 카드 중복 건너뛰기**): 활성 구독(`data.subs`)·고정지출(`data.fixed`)과 같은 결산 주기·같은 금액·같은 이름/별칭/키워드의 카드 결제 알림은 내역(`entries`)에 넣지 않고 건너뛴다(결산 자동 합산과의 중복 집계 방지). 한/영 별칭(넷플릭스↔netflix 등) 내장, 구독·고정지출 모달에 `카드 알림 매칭 키워드 (쉼표 구분)`(`matchKeywords`) 입력칸 추가, `applyCardInboxRows`·붙여넣기·파서 테스트에 `구독·고정지출 중복으로 건너뜀` 표시. `repos/ledger` v2.46 `index.html`·`sw.js`(`ledger-v2.46`)를 자산에 바이트 동일로 복사. 네이티브 변경 없음 · 테스트 137건(신규 1) · lint 오류 0. `docs/변경사항-v1.0.23.md` · `docs/테스트-결과-v1.0.23.md`
 - **v1.0.22** — 가계부 v2.45 반영(**토큰 만료·오프라인 상태 구분**): 클라우드 동기화 실패가 로그인 토큰 만료·갱신 실패(`res.auth === true` 또는 HTTP 401·403)이면 `SYNC_LABEL.auth` **`재로그인 필요`** 경고 배지로 표시하고 실시간 재연결 루프를 멈추며(`stopRealtime()`), 실제 네트워크 끊김이나 일시적 서버 오류만 **`오프라인 대기`**로 남긴다. `지금 동기화`가 토큰 만료로 실패하면 `로그인이 만료됐어요 · 설정에서 다시 로그인해 주세요` 토스트, 설정 카드 안내 문구도 재로그인 안내로 바뀐다. `repos/ledger` v2.45 `index.html`·`sw.js`(`ledger-v2.45`)를 자산에 바이트 동일로 복사. 네이티브 변경 없음 · 테스트 136건(신규 1) · lint 오류 0. `docs/변경사항-v1.0.22.md` · `docs/테스트-결과-v1.0.22.md`
 - **v1.0.21** — 가계부 v2.44 반영(**Pretendard 자체 호스팅 · 화면 테마 자동/라이트/다크 · 대비 보정 · ＋ 기록 강조**): `fonts/pretendard-variable.css`+woff2 92조각을 번들에 넣어 오프라인에서도 Pretendard Variable 로 그리고(자산 가로채기에 `woff2 → font/woff2` 이미 있음), 설정 › 🎨 화면 테마에서 자동/라이트/다크를 고르면 `localStorage` 유지·`meta theme-color` 교체. 네이티브: `LedgerAndroid.setTheme('dark'|'light')` 브리지 → `isAppearanceLightStatusBars/NavigationBars`·`root/webView` 배경(`app_bg_dark #0F1115`)을 웹 테마에 맞춘다. 라이트 `--muted #576270`·`--line #E5E8EB`, 다크 `--muted #9AA4B2`(모두 4.5:1 이상), 하단 탭바 가운데 `＋ 기록` 파란 강조 버튼(모바일 원형·데스크톱 알약). `repos/ledger` v2.44 자산을 바이트 동일로 복사(이전 v2.43 뒤로가기 가드 포함). 테스트 135건 · lint 오류 0. `docs/변경사항-v1.0.21.md` · `docs/테스트-결과-v1.0.21.md`
 - **v1.0.20** — 가계부 v2.42 반영(**1차 정렬 다듬기**): 좌우 기준선 16px 통일(헤더·본문·시트·데스크톱 탭바), 카드 패딩 16px(820px 이상 20px), `.card-h` 가운데 정렬, 간격 스케일(4·8·12·16), 달력 셀 금액 10.5px(370px 이하 10px·데스크톱 11px), `.icon-btn.xs` 40px, 라이트 `--muted #6B7684` 대비 개선. 기능·저장 스키마 변경 없음. `repos/ledger/index.html`·`sw.js`(`ledger-v2.42`)를 자산에 바이트 동일로 복사. 네이티브 변경 없음 · 테스트 134건(신규 1) · lint 오류 0. `docs/변경사항-v1.0.20.md` · `docs/테스트-결과-v1.0.20.md`
