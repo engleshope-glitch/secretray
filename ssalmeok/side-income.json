@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-21 15:31",
+  "updatedAt": "2026-12-21 16:10",
   "totalEarned": 2515,
   "channels": {
     "naverPay": {
@@ -104,7 +104,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "5편 게시 · 정기 업로드 가동 중",
+      "status": "6편 게시 · 정기 업로드 가동 중",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -114,17 +114,17 @@
         ],
         [
           "게시 클립",
-          "5개"
+          "6개"
         ],
         [
           "최근 게시",
-          "2026-12-20 아침 햇살 숲속 폭포"
+          "2026-12-21 아침 햇살 자작나무 숲"
         ]
       ],
       "tasks": [
         "월~금 16:00 힐링 클립 자동 업로드"
       ],
-      "videos": 5
+      "videos": 6
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -874,6 +874,14 @@
       "title": "숏폼 5호 게시 — 자작나무 숲",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #수면음악 #힐링 #자작나무숲 #asmr. 표시 이름·핸들 변경은 아직 제한 기간(표시 이름 2026-12-24 후, 핸들 2027-01-16 후). 게시물: https://www.tiktok.com/@danjam_lab/video/7721639677375155457 (단축 https://vt.tiktok.com/ZSGtdRbSw/)"
+    },
+    {
+      "date": "2026-12-21",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 6호 게시 · 자작나무 숲 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/59l35s6S · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 6) · 본문 '아침 햇살 드는 눈 덮인 자작나무 숲과 겨울 풍경 ❄️ …' · 해시태그 #꿀잠노트 #자작나무숲 #눈내리는풍경 #힐링 #수면 · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep06.mp4 · 15초 VOD 공개 재생 확인 · 수익화 전"
     }
   ]
 }
