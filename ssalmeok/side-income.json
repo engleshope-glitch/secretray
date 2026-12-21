@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-21 14:46",
+  "updatedAt": "2026-12-21 14:57",
   "totalEarned": 2515,
   "channels": {
     "naverPay": {
@@ -33,10 +33,10 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 11,
+      "videos": 12,
       "estimated": 0,
       "actual": 0,
-      "status": "힐링 쇼츠 EP.06 공개됨"
+      "status": "로파이 EP.04 공개됨"
     },
     "threads": {
       "label": "스레드",
@@ -850,6 +850,14 @@
       "title": "잠깐 힐링 Calm Moment EP.06 쇼츠 공개 (아침 햇살 드는 눈 덮인 자작나무 숲과 눈송이)",
       "amount": 0,
       "note": "https://www.youtube.com/shorts/rzZ-wM57wSk · 공개(Public) 확인 · 15초 1080×1920 15.95MB · 0.3초 디졸브 무끊김 루프·첫 프레임 문구('눈 오는 자작나무 숲, 잠깐 쉬어가세요')·자연 겨울 숲 바람/눈 공기 소리 + 잔잔한 피아노 −14.9 LUFS · 태그 22개·AI 사용 고지 적용 · 수익화 전"
+    },
+    {
+      "date": "2026-12-21",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "misic lofi EP.04 30분 풀영상 공개 (눈 내리는 겨울밤 숲속 오두막 벽난로)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=a1zQSVLfhRI · 공개(Public) 확인 · 30:01 · 1920×1080 30fps · 483,308,718 bytes · −15.0 LUFS · 썸네일·태그 15개(183/500)·카테고리 음악·동영상 언어 한국어·AI 사용 고지 예·아동용 아님 적용 · 수익화 전"
     }
   ]
 }
