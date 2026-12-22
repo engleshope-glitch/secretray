@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.3.14 — PC 사진 붙여넣기(Ctrl+V)·드래그 앤 드롭 · 미리보기 줄 [바로 전송] 버튼
+/* v1.3.15 — 새 메시지 버튼 클릭 시 안읽음 시작 지점(여기까지 읽으셨어요)으로 이동 · 맨 아래 새 메시지 확인 시 자동 해제
+   v1.3.14 — PC 사진 붙여넣기(Ctrl+V)·드래그 앤 드롭 · 미리보기 줄 [바로 전송] 버튼
    v1.3.13 — 첫 화면 최근 70건만 즉시 렌더(위로 스크롤/버튼 시 100건씩 페이징) · Pretendard 자가호스팅 · 마크다운 확장(*기울임*·목록·표·취소선·인용)
    · 이미지 뷰어(스와이프·핀치 줌·저장/공유) · Android setTheme 브리지 · --muted 대비 보정 · 토스트 위치
    v1.3.12 — 읽음 동기화: PC(웹)에서 메시지를 읽으면 Edge Function(read_sync)을 통해 안드로이드 폰 알림을 자동 삭제
@@ -132,8 +133,9 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.14
+   🥒 피클 단톡방 v1.3.15
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.3.15 — 새 메시지 클릭 시 마지막 읽은 위치 다음부터 이동 · 맨 아래 새 메시지 확인 시 배너 자동 해제
    v1.3.14 — PC 사진 붙여넣기(Ctrl+V)·드래그 앤 드롭 · 미리보기 줄 [바로 전송]·Enter 안내
    v1.3.13 — 초기 로딩 경량화(최근 70건 + 스크롤/버튼 페이징 100건) · Pretendard 서브셋 자가호스팅 · 마크다운 확장
             · 이미지 뷰어(스와이프·핀치 줌·저장/공유) · Android 상태바 setTheme 브리지 · 대비·토스트 보정
@@ -516,6 +518,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
   padding:4px 12px;border-radius:999px;
 }
 .day:first-child{margin-top:4px}
+/* ---------- 여기까지 읽으셨어요 구분선 (v1.3.15) ---------- */
+.unread-div{display:flex;align-items:center;gap:10px;margin:14px 0 8px}
+.unread-div::before,.unread-div::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--brand) 38%,transparent)}
+.unread-div span{
+  font-size:11px;font-weight:800;color:var(--brand-2);
+  background:color-mix(in srgb,var(--brand) 10%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--brand) 28%,transparent);
+  padding:3px 11px;border-radius:999px;white-space:nowrap;
+}
 
 .msg{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
 .msg.grouped{margin-top:2px}
@@ -1416,10 +1427,23 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     st.unread = n;
     updateJump();
   }
+  function firstUnreadId() {
+    var lr = Number(st.lastReadId) || 0;
+    for (var i = 0; i < st.msgs.length; i++) {
+      var m = st.msgs[i];
+      if (m && !m.local && (Number(m.id) || 0) > lr) return Number(m.id);
+    }
+    return 0;
+  }
+  function removeUnreadDivider() {
+    var ub = $('unread-div');
+    if (ub && ub.parentNode) ub.parentNode.removeChild(ub);
+  }
   function markRead() {
     var mx = maxIdOf(st.msgs);
     if (mx > (Number(st.lastReadId) || 0)) { st.lastReadId = mx; saveLastRead(mx); scheduleReadSync(mx); }
     st.unread = 0;
+    removeUnreadDivider();
     updateJump();
   }
   /* ---------- 읽음 동기화 — v1.3.12 ----------
@@ -2346,11 +2370,18 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 
     var html = '';
     var lastDay = '', lastSender = '', lastTs = 0;
+    var showUnreadDiv = st.unread > 0 && !st.search && !st.filter;
+    var unreadLr = Number(st.lastReadId) || 0;
+    var drewUnreadDiv = false;
     list.forEach(function (m) {
       var dk = dayKey(m.created_at);
       if (dk !== lastDay) {
         html += '<div class="day"><span>' + esc(dayLabel(m.created_at)) + '</span></div>';
         lastDay = dk; lastSender = ''; lastTs = 0;
+      }
+      if (showUnreadDiv && !drewUnreadDiv && !m.local && (Number(m.id) || 0) > unreadLr) {
+        html += '<div class="unread-div" id="unread-div" data-testid="unread-div"><span>여기까지 읽으셨어요 · 새 메시지</span></div>';
+        drewUnreadDiv = true; lastSender = ''; lastTs = 0;
       }
       if (m.meta && m.meta.kind === 'system') { html += sysHtml(m); lastSender = ''; return; }
       var mem = memberOf(m.member_id) || { id: m.member_id, name: m.sender_name || m.member_id || '알 수 없음', emoji: '💬', color: '#85948C', role: '' };
@@ -2369,7 +2400,17 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 
   function isNearBottom() {
     var f = $('feed');
-    return (f.scrollHeight - f.scrollTop - f.clientHeight) < 90;
+    return (f.scrollHeight - f.scrollTop - f.clientHeight) < 120;
+  }
+  function isLatestVisible() {
+    if (isNearBottom()) return true;
+    var f = $('feed');
+    var items = $('feed-inner').querySelectorAll('[data-id]');
+    if (!items.length) return false;
+    var last = items[items.length - 1];
+    var fr = f.getBoundingClientRect();
+    var lr = last.getBoundingClientRect();
+    return lr.bottom <= fr.bottom + 24 && lr.top >= fr.top - 24;
   }
   function scrollToBottom(smooth, keepUnread) {
     var f = $('feed');
@@ -2377,9 +2418,44 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     f.style.scrollBehavior = smooth ? 'smooth' : 'auto';
     if (smooth) f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' });
     else f.scrollTop = f.scrollHeight;
-    setTimeout(function () { st.autoScrolling = false; }, smooth ? 550 : 80);
+    setTimeout(function () {
+      st.autoScrolling = false;
+      if (!keepUnread && !document.hidden && !st.search && isLatestVisible()) markRead();
+    }, smooth ? 550 : 80);
     if (!keepUnread) markRead();
     else updateJump();
+  }
+  /* v1.3.15 — 새 메시지 버튼 클릭 시 내가 본 마지막 메시지 바로 다음(구분선)으로 이동 */
+  function jumpToUnread(tries) {
+    tries = tries || 0;
+    if (!st.unread || st.search || st.filter) { scrollToBottom(true); return; }
+    var lr = Number(st.lastReadId) || 0;
+    if (lr > 0 && st.msgs.length && (Number(st.msgs[0].id) || 0) > lr + 1 && st.hasMore && !st.local && tries < 5) {
+      loadOlder(function () { jumpToUnread(tries + 1); });
+      return;
+    }
+    var fid = firstUnreadId();
+    var target = $('unread-div') || (fid ? $('feed-inner').querySelector('[data-id="' + fid + '"]') : null);
+    if (!target) { scrollToBottom(true); return; }
+    var feed = $('feed');
+    var fr = feed.getBoundingClientRect();
+    var tr = target.getBoundingClientRect();
+    var top = Math.max(0, feed.scrollTop + (tr.top - fr.top) - 24);
+    st.autoScrolling = true;
+    feed.style.scrollBehavior = 'smooth';
+    feed.scrollTo({ top: top, behavior: 'smooth' });
+    if (fid) {
+      var msgEl = $('feed-inner').querySelector('[data-id="' + fid + '"]');
+      if (msgEl) {
+        msgEl.classList.add('flash');
+        setTimeout(function () { msgEl.classList.remove('flash'); }, 1200);
+      }
+    }
+    setTimeout(function () {
+      st.autoScrolling = false;
+      /* 이동 후에도 맨 아래 최신 메시지가 화면에 다 보이면 새 메시지 배너를 자동 해제 */
+      if (!document.hidden && !st.search && isLatestVisible() && st.unread > 0) markRead();
+    }, 620);
   }
   function settleScroll() {
     /* 글꼴·레이아웃이 늦게 확정되면서 바닥이 밀리는 경우를 한 번 더 잡아 준다.
@@ -2407,7 +2483,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     end.hidden = st.hasMore;
   }
 
-  function loadOlder() {
+  function loadOlder(onDone) {
     if (st.loadingOlder || st.local || !st.ready || !st.hasMore || !st.msgs.length) return;
     var oldest = st.msgs[0].id;
     st.loadingOlder = true;
@@ -2444,6 +2520,11 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
         if (Math.abs(diff) > 0.5) feed.scrollTop = feed.scrollTop + diff;
       };
       var stopAnchor = function () { alive = false; };
+      if (typeof onDone === 'function') {
+        st.autoScrolling = false;
+        onDone();
+        return;
+      }
       if (anchorId && anchorOff != null) {
         keepAnchor();
         /* 사진·글꼴이 늦게 확정되며 위쪽 높이가 변하면 잠깐 동안 기준점을 다시 맞춘다.
@@ -3940,15 +4021,18 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 
     var feed = $('feed');
     feed.addEventListener('scroll', function () {
-      /* 코드로 맨 아래에 내려 놓는 중(첫 화면·전송 후)이 아니라 사용자가 직접 바닥까지 내렸을 때만 읽음 처리 */
-      if (!st.autoScrolling && !document.hidden && isNearBottom()) markRead();
+      /* 코드로 맨 아래에 내려 놓는 중(첫 화면·전송 후)이 아니라 사용자가 직접 바닥/최신 메시지를 봤을 때만 읽음 처리 */
+      if (!st.autoScrolling && !document.hidden && !st.search && isLatestVisible()) markRead();
       updateJump();
       /* v1.3.13 — 맨 위 근처로 올라가면 이전 대화를 자동으로 한 페이지(100건) 더 이어 붙인다.
          (멘션 필터·검색 중에는 필터 결과 기준이라 자동으로 붙이지 않고 버튼만 둔다) */
       if (!st.autoScrolling && !st.search && !st.filter && st.ready && !st.local && st.hasMore && !st.loadingOlder && feed.scrollTop <= 48) loadOlder();
     });
+    feed.addEventListener('scrollend', function () {
+      if (!document.hidden && !st.search && isLatestVisible() && st.unread > 0) markRead();
+    });
 
-    $('jump').addEventListener('click', function () { scrollToBottom(true); });
+    $('jump').addEventListener('click', function () { jumpToUnread(0); });
     $('btn-info-sync').addEventListener('click', function () {
       if (st.local) { connect(); toast('다시 확인하는 중…'); }
       else { tick(); toast('동기화했어요'); }
