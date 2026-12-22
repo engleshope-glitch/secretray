@@ -808,5 +808,26 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   }
 </script>
+
+<button id="pwaInstallBtn" hidden style="position:fixed;right:16px;bottom:16px;z-index:9999;border:0;border-radius:999px;padding:12px 18px;font-size:14px;font-weight:700;background:#16a34a;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer;">📲 앱으로 설치</button>
+<script>
+  let _deferredPrompt = null;
+  const _btn = document.getElementById('pwaInstallBtn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    _deferredPrompt = e;
+    if (_btn) _btn.hidden = false;
+  });
+  if (_btn) {
+    _btn.addEventListener('click', async () => {
+      if (!_deferredPrompt) return;
+      _deferredPrompt.prompt();
+      await _deferredPrompt.userChoice;
+      _deferredPrompt = null;
+      _btn.hidden = true;
+    });
+  }
+  window.addEventListener('appinstalled', () => { if (_btn) _btn.hidden = true; });
+</script>
 </body>
 </html>
