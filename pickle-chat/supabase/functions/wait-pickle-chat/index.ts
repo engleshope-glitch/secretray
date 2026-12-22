@@ -26,7 +26,7 @@ const TABLE = "pickle_chat_messages";
 const DEFAULT_TIMEOUT_SEC = 50;
 const MAX_TIMEOUT_SEC = 50;
 const MIN_TIMEOUT_SEC = 1;
-const POLL_INTERVAL_MS = 1000;
+const POLL_INTERVAL_MS = 4000;
 const MAX_MESSAGES = 50;
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -85,7 +85,7 @@ async function fetchNewMessages(
   signal?: AbortSignal,
 ): Promise<ChatRow[]> {
   const params = new URLSearchParams({
-    select: "id,member_id,sender_name,content,reply_to,image_url,meta,created_at",
+    select: "id,member_id,sender_name,content,reply_to,image_url,created_at",
     id: `gt.${afterId}`,
     order: "id.asc",
     limit: String(MAX_MESSAGES),
