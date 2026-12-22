@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-22 11:22",
+  "updatedAt": "2026-12-22 14:26",
   "totalEarned": 2540,
   "channels": {
     "naverPay": {
@@ -33,10 +33,10 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 12,
+      "videos": 13,
       "estimated": 0,
       "actual": 0,
-      "status": "로파이 EP.04 공개됨"
+      "status": "빗소리 EP.03 공개됨"
     },
     "threads": {
       "label": "스레드",
@@ -928,6 +928,14 @@
       "title": "2호 정보성 글 발행 — 겨울 밤 건조함을 이기는 숙면 습도 관리법",
       "amount": 0,
       "note": "S23 네이버 블로그 앱에서 전체 공개 발행. 제목 '겨울 밤 건조함을 이기는 숙면 습도 관리법' · 본문 984자(제미나이 초안, 의료 효능 단정 없음) · 썸네일 이미지 1장(images 생성: 겨울밤 침실·가습기) · 해시태그 5개(#꿀잠노트 #숙면루틴 #겨울밤 #습도관리 #수면습관) · 본문 하단 네이버 클립 링크(https://naver.me/59l35s6S) · RSS·모바일 페이지에서 공개 등록 확인. 글: https://blog.naver.com/danjam_lab/224526246742"
+    },
+    {
+      "date": "2026-12-22",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "빗소리 수면 EP.03 30분 풀영상 공개 (한옥 처마 밑 밤비)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=mOKeo1hDVaE · 공개(Public) 확인(비로그인 oEmbed 200) · 30:00 1280×720 15fps HEVC QP42 + AAC 64k 스테레오 44.1kHz · 23,380,074B(23.38MB) · CC0 실제 빗소리 3레이어 −19 LUFS · 썸네일·태그 20개(163/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 적용 · 검토 완료(알림 —) · 수익화 전"
     }
   ]
 }
