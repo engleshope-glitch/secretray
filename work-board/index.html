@@ -416,6 +416,13 @@
       color: var(--text);
     }
   </style>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#16a34a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="업무현황판">
 </head>
 <body>
   <div class="wrap">
@@ -795,5 +802,11 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     loadTasks();
     subscribeRealtime();
   </script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+</script>
 </body>
 </html>
