@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-22 14:26",
+  "updatedAt": "2026-12-22 15:08",
   "totalEarned": 2540,
   "channels": {
     "naverPay": {
@@ -72,8 +72,8 @@
       "url": "https://www.pinterest.com/misiclofi/",
       "schedule": "화·목·토 15:00 핀 업로드",
       "earned": 0,
-      "pins": 4,
-      "status": "04호 핀 게시 완료 (새벽 눈 카페 거리)",
+      "pins": 5,
+      "status": "05호 핀 게시 완료 (비 내리는 해 질 녘 트램 창가)",
       "healthCheck": "growth",
       "short": "화·목·토 15:00",
       "rows": [
@@ -87,7 +87,7 @@
         ],
         [
           "게시 핀",
-          "4개"
+          "5개"
         ],
         [
           "연계",
@@ -936,6 +936,14 @@
       "title": "빗소리 수면 EP.03 30분 풀영상 공개 (한옥 처마 밑 밤비)",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=mOKeo1hDVaE · 공개(Public) 확인(비로그인 oEmbed 200) · 30:00 1280×720 15fps HEVC QP42 + AAC 64k 스테레오 44.1kHz · 23,380,074B(23.38MB) · CC0 실제 빗소리 3레이어 −19 LUFS · 썸네일·태그 20개(163/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 적용 · 검토 완료(알림 —) · 수익화 전"
+    },
+    {
+      "date": "2026-12-22",
+      "channel": "pinterest",
+      "source": "핀터레스트",
+      "title": "힐링 감성 배경 05호 핀 게시 (비 내리는 해 질 녘 트램 창가)",
+      "amount": 0,
+      "note": "https://www.pinterest.com/pin/245305510952495105/ · 보드 '힐링 로파이 감성 배경' 핀 5개 확인 · 1000×1500 (2:3) JPG · AI 수정 표시 체크(핀 페이지 'AI 수정' 배지 확인) · 링크 유튜브 misic lofi 채널"
     }
   ]
 }
