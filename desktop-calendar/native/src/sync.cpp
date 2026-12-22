@@ -388,6 +388,42 @@ bool PullDoc(const Session& s, Json* data, bool* hasRow, std::string* rowUpdated
     return true;
 }
 
+// v1.0.41 — updated_at 한 칸만 읽는 가벼운 확인(수십 바이트).
+//   여기서 지난번과 같은 시각이면 PullDoc(전체 data)을 건너뛴다 — 20초 백업 동기화가 Supabase Egress 를
+//   키우던 것을 줄인다(2026-12-22).
+bool PullUpdatedAt(const Session& s, bool* hasRow, std::string* rowUpdatedAt, std::string* error) {
+    if (hasRow) *hasRow = false;
+    std::string url = std::string(SupabaseUrl()) + "/rest/v1/secretary_state?user_id=eq." +
+                      s.userId + "&select=updated_at";
+    HttpResult r = HttpRequest(L"GET", url,
+                               {{"apikey", SupabaseKey()},
+                                {"Authorization", "Bearer " + s.accessToken},
+                                {"Accept", "application/json"}},
+                               "", 10000);
+    if (!r.ok) {
+        if (error) {
+            if (r.offline) {
+                *error = "인터넷 연결을 확인해 주세요";
+            } else if (r.status == 401) {
+                *error = "로그인이 만료됐어요. 다시 로그인해 주세요";
+            } else {
+                *error = "일정 변경을 확인하지 못했습니다 (HTTP " + std::to_string(r.status) + ")";
+            }
+        }
+        return false;
+    }
+    bool ok = false;
+    Json rows = Json::Parse(r.body, &ok);
+    if (!ok || !rows.isArray()) {
+        if (error) *error = "서버 응답을 이해하지 못했습니다";
+        return false;
+    }
+    if (rows.size() == 0) return true;   // 행이 아직 없다
+    if (rowUpdatedAt) *rowUpdatedAt = rows.at(0)["updated_at"].asString();
+    if (hasRow) *hasRow = true;
+    return true;
+}
+
 bool PushDoc(const Session& s, const Json& data, std::string* error, std::string* sentUpdatedAt) {
     const std::string stamp = NowIso();
     Json body = Json::Object();

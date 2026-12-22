@@ -582,6 +582,8 @@ function dayLabel(k){
   return (d.getMonth() + 1) + '/' + d.getDate() + '(' + w + ')';
 }
 function nowIso(){ return new Date().toISOString(); }
+/* 2026-12-22 — 두 시각 문자열이 같은 순간인지 ('.000Z' 와 '+00:00' 꼴을 Date.parse 로 맞춘다) */
+function sameStamp(a, b){ if (!a || !b) return false; var ta = Date.parse(a), tb = Date.parse(b); return !isNaN(ta) && !isNaN(tb) && ta === tb; }
 function timeLabel(iso){
   var d = new Date(iso);
   if (isNaN(d.getTime())) return '';
@@ -1124,6 +1126,7 @@ var state = {
   syncStatus: 'local',
   session: null,
   lastSyncAt: '',
+  lastRemoteUpdatedAt: '',
   lastError: '',
   busy: false,
   year: String(new Date().getFullYear()),
@@ -1308,6 +1311,7 @@ async function writeRemote(mutator){
   base.meta.updatedAt = stamp;
   await writeRemoteRow(base, stamp);
   state.lastSyncAt = stamp;
+  state.lastRemoteUpdatedAt = stamp;
   if (state.session){ state.session.last_synced_at = stamp; persistSession(); }
   return info;
 }
@@ -1341,7 +1345,18 @@ async function pullCarLog(){
   state.busy = true;
   setSyncStatus('syncing');
   try{
+    /* 2026-12-22 — 평소엔 updated_at 한 칸만 확인해, 바뀐 게 없으면 전체 data 를 안 받는다 (Supabase Egress 절감) */
+    if (!state.dirty && state.lastRemoteUpdatedAt){
+      var probe = await authApi('/rest/v1/' + SUPABASE.TABLE + '?user_id=eq.' + encodeURIComponent(state.session.user_id) + '&select=updated_at');
+      var prows = probe.ok && Array.isArray(probe.data) ? probe.data : [];
+      var pstamp = prows[0] && prows[0].updated_at ? String(prows[0].updated_at) : '';
+      if (sameStamp(pstamp, state.lastRemoteUpdatedAt)){
+        setSyncStatus('synced', '');
+        return { ok: true, unchanged: true };
+      }
+    }
     var row = await readRemoteRow();
+    if (row && row.updated_at) state.lastRemoteUpdatedAt = row.updated_at;
     var remote = row && row.data && row.data.carLog ? normalizeDomain(row.data.carLog) : null;
     var localStamp = (state.data.meta && state.data.meta.updatedAt) || '';
     var remoteStamp = remote && remote.meta ? (remote.meta.updatedAt || '') : '';
@@ -1416,6 +1431,7 @@ async function signUp(email, password){
 function signOutLocal(){
   state.session = null; persistSession();
   state.dirty = false;
+  state.lastRemoteUpdatedAt = '';
   setSyncStatus('local');
 }
 

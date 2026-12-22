@@ -65,7 +65,7 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.40"
+#define DC_APP_VERSION L"1.0.41"
 #define DC_APP_NAME L"바탕화면 달력"
 #define DC_CONFIG_VERSION 129
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준
@@ -250,6 +250,7 @@ struct AppState {
     int syncState = 0;              // 0 로컬만 · 1 동기화 중 · 2 동기화됨 · 3 오류
     std::wstring syncMessage;
     std::string lastSyncAt;         // 서버 문서의 영역 시각(UTC)
+    std::string lastRowUpdatedAt;   // v1.0.41: 마지막으로 본 secretary_state 행의 updated_at — 가벼운 확인(select=updated_at)용
     bool syncBusy = false;
     bool syncManual = false;
     DWORD lastSyncTick = 0;

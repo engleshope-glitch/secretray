@@ -1239,7 +1239,7 @@ function sCleanEmoji(raw){
   var prefs = null;     /* 위젯 설정 */
   var host = { mode: 1, transparent: 1, click: 0, frame: 0 };   /* 창(호스트)이 알려 준 상태 */
   var view = { month: '', sel: '' };
-  var dirty = false, syncing = false, syncState = 'local', lastSyncAt = '', syncErr = '';
+  var dirty = false, syncing = false, syncState = 'local', lastSyncAt = '', syncErr = '', lastRemoteUpdatedAt = '';
   var pullTimer = null, pushTimer = null;
   var editing = null, editingOcc = '', delArmed = false;
   var importantOn = false, doneOn = false;
@@ -2104,6 +2104,24 @@ function sCleanEmoji(raw){
       });
   }
 
+  /* v1.0.41 — 두 시각 문자열이 같은 순간인지 ('.000Z' 와 '+00:00' 꼴을 Date.parse 로 맞춘다) */
+  function sameStamp(a, b) {
+    if (!a || !b) return false;
+    var ta = Date.parse(a), tb = Date.parse(b);
+    return !isNaN(ta) && !isNaN(tb) && ta === tb;
+  }
+  /* v1.0.41 — 가벼운 확인: updated_at 한 칸만 받는다(바뀐 경우에만 data 를 내려받는다 · Supabase Egress 절감) */
+  function pullUpdatedAt() {
+    var s = sess();
+    if (!s) return Promise.resolve('');
+    return authed('/rest/v1/' + SYNC.TABLE + '?user_id=eq.' + encodeURIComponent(s.user_id) + '&select=updated_at', {})
+      .then(function (r) {
+        if (!r.ok) throw { code: 'pull', status: r.status, offline: r.offline };
+        var rows = Array.isArray(r.data) ? r.data : [];
+        return (rows[0] && rows[0].updated_at) ? String(rows[0].updated_at) : '';
+      });
+  }
+
   function pushDoc(remote) {
     var s = sess();
     if (!s) return Promise.reject({ code: 'no-session' });
@@ -2127,6 +2145,7 @@ function sCleanEmoji(raw){
       doc = base;
       dirty = false;
       lastSyncAt = ts;
+      lastRemoteUpdatedAt = ts;
       saveDoc();
       return ts;
     });
@@ -2152,7 +2171,17 @@ function sCleanEmoji(raw){
     syncing = true;
     syncErr = '';
     setSync('syncing');
-    return pullRemote().then(function (row) {
+    /* v1.0.41 — 평소(수동 아님 · 올릴 변경 없음)엔 updated_at 만 먼저 확인해, 그대로면 전체 data 를 안 받는다 */
+    var first = (!manual && !dirty && lastRemoteUpdatedAt)
+      ? pullUpdatedAt().then(function (stamp) {
+          if (sameStamp(stamp, lastRemoteUpdatedAt)) return null;
+          return pullRemote().then(function (row) { return { row: row }; });
+        })
+      : pullRemote().then(function (row) { return { row: row }; });
+    return first.then(function (got) {
+      if (!got) return null;
+      var row = got.row;
+      if (row && row.updated_at) lastRemoteUpdatedAt = row.updated_at;
       var ls = localStamp(), rs = row ? remoteStamp(row.data) : '';
       if (!row) return pushDoc(null);
       if (dirty) return pushDoc(row);
@@ -2216,6 +2245,7 @@ function sCleanEmoji(raw){
     saveSess(null);
     stopPullTimer();
     dirty = false;
+    lastRemoteUpdatedAt = '';
     setSync('local');
     renderCloud();
     toast('로그아웃했습니다 · 일정은 이 PC에 그대로 있습니다');

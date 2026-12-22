@@ -28,6 +28,7 @@ struct SyncJobCtx {
     std::string eventsAtStart;
     std::string todosAtStart;
     std::vector<std::string> changedIds;   // v1.0.23 — 이 PC 에서 고친 일정 id
+    std::string knownRowUpdatedAt;         // v1.0.41 — 지난번에 본 행의 updated_at(가벼운 확인용)
 };
 
 DWORD WINAPI SyncThreadProc(LPVOID param) {
@@ -59,6 +60,24 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
         std::string err;
         if (!dc::AuthRefresh(&session, &err)) return finish(false, err);
         LogLine(L"로그인 토큰을 새로 고쳤습니다");
+    }
+
+    // v1.0.41 — 가벼운 확인(select=updated_at · 수십 바이트). 지난번과 같은 시각이면 전체 data 를 받지 않는다.
+    //   실시간이 붙어 있어도 20초마다 전체 JSON 을 내려받아 Supabase Egress 가 커지던 것(2026-12-22)을 줄인다.
+    //   수동 동기화 · 올리지 못한 로컬 변경 · 아직 한 번도 못 본 상태에서는 건너뛰지 않는다.
+    if (!ctx->manual && !ctx->dirty && !ctx->todosDirty && !ctx->knownRowUpdatedAt.empty()) {
+        bool probeHasRow = false;
+        std::string probeUpdatedAt, probeError;
+        if (dc::PullUpdatedAt(session, &probeHasRow, &probeUpdatedAt, &probeError) && probeHasRow) {
+            const long long seen = rt::ParseIsoUtcMs(ctx->knownRowUpdatedAt);
+            const long long now = rt::ParseIsoUtcMs(probeUpdatedAt);
+            if (seen > 0 && now > 0 && seen == now) {
+                out->doc = ctx->doc;
+                out->stamp = dc::DomainCompareStamp(ctx->doc, "events");
+                out->rowUpdatedAt = probeUpdatedAt;
+                return finish(true, "이미 최신입니다");
+            }
+        }
     }
 
     dc::Json remote;
@@ -133,6 +152,7 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
         if (plan == dc::SYNC_NOTHING && todoPlan == dc::SYNC_NOTHING) {
             out->doc = ctx->doc;
             out->stamp = localStamp.empty() ? remoteStamp : localStamp;
+            out->rowUpdatedAt = rowUpdatedAt;   // v1.0.41 — 다음 가벼운 확인의 기준
             return finish(true, "이미 최신입니다");
         }
         // 내려받기 — 문서 통째로(다른 영역도 그대로), 지운 일정 tombstone 은 지키다.
@@ -142,6 +162,7 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
         out->adopted = true;
         out->dropped = dropped;
         out->stamp = dc::EventsStamp(adopted);
+        out->rowUpdatedAt = rowUpdatedAt;   // v1.0.41 — 다음 가벼운 확인의 기준(아래 push 가 성공하면 새 시각으로 덮어쓴다)
         if (todosGuarded) LogLine(L"서버의 할 일 %d건을 받았습니다", static_cast<int>(adopted["todos"].size()));
         if (dropped > 0) {
             dc::DomainPush push;
@@ -156,6 +177,7 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
                 out->stamp = push.eventsStamp;
                 LogLine(L"지운 일정 %d건을 서버에서도 지웠습니다", dropped);
             } else {
+                out->rowUpdatedAt.clear();   // v1.0.41 — 다시 시도해야 하므로 가벼운 확인을 건너뛰게 둔다
                 LogLine(L"지운 일정 정리를 올리지 못했습니다 — 다음 동기화에서 다시 시도합니다");
             }
         }
@@ -246,6 +268,7 @@ void SyncStart(bool manual) {
     ctx->todosAtStart = dc::DomainCompareStamp(g_app.doc, "todos");
 
     ctx->changedIds = g_app.changedEventIds;
+    ctx->knownRowUpdatedAt = g_app.lastRowUpdatedAt;
 
     HANDLE thread = CreateThread(nullptr, 0, SyncThreadProc, ctx, 0, nullptr);
     if (!thread) {
@@ -317,6 +340,7 @@ void SyncHandleOutcome(SyncOutcome* outcome) {
         }
     }
     if (!outcome->stamp.empty()) g_app.lastSyncAt = outcome->stamp;
+    if (!outcome->rowUpdatedAt.empty()) g_app.lastRowUpdatedAt = outcome->rowUpdatedAt;   // v1.0.41
     // v1.0.17 — 설정에 로컬 시각으로 보여 준다. 20초마다 파일을 쓰지 않도록 분이 바뀔 때만 저장.
     {
         const std::string local = LocalNowIso();
