@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>피클 업무 현황판</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #16a34a;
+      --accent-soft: #dcfce7;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f14;
+        --surface: #131a22;
+        --surface-2: #19222d;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #253141;
+        --accent: #22c55e;
+        --accent-soft: rgba(34,197,94,0.16);
+        --blue: #60a5fa;
+        --blue-soft: rgba(59,130,246,0.16);
+        --amber: #fbbf24;
+        --amber-soft: rgba(245,158,11,0.16);
+        --purple: #a78bfa;
+        --purple-soft: rgba(139,92,246,0.16);
+        --red: #f87171;
+        --red-soft: rgba(239,68,68,0.16);
+        --shadow: 0 2px 8px rgba(0,0,0,0.35);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .live-dot.ok { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .live-dot.err { background: var(--red); }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button, .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.05s, background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: var(--surface-2); }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { filter: brightness(0.95); }
+    button.danger {
+      color: var(--red);
+      border-color: transparent;
+      background: var(--red-soft);
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .stat:hover { border-color: var(--accent); }
+    .stat.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .stat .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat .val { font-size: 26px; font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; }
+    .stat.in_progress .val { color: var(--blue); }
+    .stat.routine .val { color: var(--purple); }
+    .stat.done .val { color: var(--accent); }
+
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--surface);
+    }
+    .search {
+      flex: 1;
+      min-width: 180px;
+      max-width: 340px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+    .notice {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .notice strong { display: block; margin-bottom: 4px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .board { grid-template-columns: 1fr; }
+    }
+    .board.list-mode {
+      grid-template-columns: 1fr;
+    }
+    .col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    .col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+    .col-title {
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .count-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      transition: border-color 0.15s;
+    }
+    .card:hover { border-color: var(--accent); }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      word-break: keep-all;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .badge.owner-메인피클 { background: var(--accent-soft); color: var(--accent); }
+    .badge.owner-1번피클 { background: #e0f2fe; color: #0284c7; }
+    .badge.owner-2번피클 { background: var(--purple-soft); color: var(--purple); }
+    .badge.owner-3번피클 { background: var(--amber-soft); color: var(--amber); }
+    .badge.owner-4번피클 { background: #fce7f3; color: #be185d; }
+    .badge.owner-제미나이 { background: #e0e7ff; color: #4338ca; }
+    .badge.owner-공통 { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+    @media (prefers-color-scheme: dark) {
+      .badge.owner-1번피클 { background: rgba(14,165,233,0.18); color: #38bdf8; }
+      .badge.owner-4번피클 { background: rgba(236,72,153,0.18); color: #f472b6; }
+      .badge.owner-제미나이 { background: rgba(99,102,241,0.18); color: #818cf8; }
+    }
+    .badge.cat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.sched {
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+    .card-summary {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card-links { display: flex; gap: 8px; align-items: center; }
+    .card-links a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .card-links a:hover { text-decoration: underline; }
+    .mini-btn {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    .empty {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      padding: 20px 8px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 17px; }
+    .field { margin-bottom: 11px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      gap: 8px;
+    }
+    details.api-info {
+      margin-top: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    details.api-info summary { cursor: pointer; font-weight: 700; }
+    details.api-info pre {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 11.5px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-group">
+        <h1>🥒 피클 업무 현황판</h1>
+        <p class="subtitle">
+          <span id="liveDot" class="live-dot"></span>
+          <span id="liveStatus">연결 중…</span>
+          · 마지막 갱신 <span id="lastUpdated">-</span>
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="viewToggle" type="button">목록 보기</button>
+        <button id="refreshBtn" type="button">새로고침</button>
+        <button id="addBtn" class="primary" type="button">+ 항목 추가</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat all active" data-filter="all">
+        <div class="label">전체 업무</div>
+        <div class="val" id="countAll">0</div>
+      </div>
+      <div class="stat in_progress" data-filter="in_progress">
+        <div class="label">🚧 진행 중</div>
+        <div class="val" id="countProgress">0</div>
+      </div>
+      <div class="stat routine" data-filter="routine">
+        <div class="label">🔁 정기 루틴</div>
+        <div class="val" id="countRoutine">0</div>
+      </div>
+      <div class="stat done" data-filter="done">
+        <div class="label">✅ 완료</div>
+        <div class="val" id="countDone">0</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="control-row">
+        <div class="chips" id="ownerChips"></div>
+        <input id="searchInput" class="search" type="search" placeholder="제목·내용·카테고리 검색…" />
+      </div>
+    </section>
+
+    <div id="setupNotice" class="notice" style="display:none;"></div>
+
+    <main id="board" class="board"></main>
+
+    <details class="api-info">
+      <summary>🤖 피클 팀 업데이트 규칙 (REST API)</summary>
+      <p>각 피클은 담당 업무가 새로 생기거나 상태가 바뀔 때 아래 Supabase REST 엔드포인트로 직접 갱신합니다. (비밀번호·금융정보는 절대 저장하지 않습니다.)</p>
+      <pre>Base: https://zzrgjdzybrjemkorrlmj.supabase.co/rest/v1/pickle_tasks
+Header: apikey &amp; Authorization: Bearer &lt;publishable key&gt;
+Columns: title, status (in_progress|routine|done), owner, category, schedule_text, summary, link, priority, updated_at</pre>
+    </details>
+  </div>
+
+  <div id="modalBg" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2 id="modalTitle">항목 추가</h2>
+      <form id="taskForm">
+        <input type="hidden" id="fId" />
+        <div class="field">
+          <label for="fTitle">제목 *</label>
+          <input id="fTitle" required maxlength="120" placeholder="예: 잇다 Phase B — DXGI + NVENC" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fStatus">상태</label>
+            <select id="fStatus">
+              <option value="in_progress">🚧 진행 중</option>
+              <option value="routine">🔁 정기 루틴</option>
+              <option value="done">✅ 완료</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fOwner">담당</label>
+            <select id="fOwner">
+              <option value="메인피클">메인피클</option>
+              <option value="1번피클">1번피클</option>
+              <option value="2번피클">2번피클</option>
+              <option value="3번피클">3번피클</option>
+              <option value="4번피클">4번피클</option>
+              <option value="제미나이">제미나이</option>
+              <option value="공통">공통</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fCategory">분류</label>
+            <input id="fCategory" placeholder="예: 잇다, 모노웍스, 부수입" />
+          </div>
+          <div class="field">
+            <label for="fSchedule">주기 (루틴일 때)</label>
+            <input id="fSchedule" placeholder="예: 매일 06:50" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="fSummary">요약 / 진행 메모</label>
+          <textarea id="fSummary" placeholder="현재 상태, 다음 단계 등"></textarea>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fLink">관련 링크 (선택)</label>
+            <input id="fLink" type="url" placeholder="https://…" />
+          </div>
+          <div class="field">
+            <label for="fPriority">우선순위 (높을수록 위)</label>
+            <input id="fPriority" type="number" value="0" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <div>
+            <button id="deleteBtn" class="danger" type="button" style="display:none;">삭제</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="cancelBtn" type="button">취소</button>
+            <button class="primary" type="submit">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://zzrgjdzybrjemkorrlmj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm';
+    const OWNERS = ['전체', '메인피클', '1번피클', '2번피클', '3번피클', '4번피클', '제미나이', '공통'];
+    const STATUS_META = {
+      in_progress: { label: '🚧 진행 중', empty: '진행 중인 업무가 없어요.' },
+      routine:     { label: '🔁 정기 루틴', empty: '등록된 정기 루틴이 없어요.' },
+      done:        { label: '✅ 완료', empty: '완료된 항목이 없어요.' },
+    };
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let tasks = [];
+    let statusFilter = 'all';
+    let ownerFilter = '전체';
+    let query = '';
+    let listMode = false;
+
+    const el = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '-';
+      try {
+        const d = new Date(iso);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}/${dd} ${hh}:${mi}`;
+      } catch { return '-'; }
+    }
+
+    function renderOwnerChips() {
+      el('ownerChips').innerHTML = OWNERS.map((o) =>
+        `<button type="button" class="chip ${ownerFilter === o ? 'active' : ''}" data-owner="${esc(o)}">${esc(o)}</button>`
+      ).join('');
+      el('ownerChips').querySelectorAll('.chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ownerFilter = btn.dataset.owner;
+          renderOwnerChips();
+          render();
+        });
+      });
+    }
+
+    function filteredTasks() {
+      const q = query.trim().toLowerCase();
+      return tasks.filter((t) => {
+        if (ownerFilter !== '전체' && t.owner !== ownerFilter) return false;
+        if (q) {
+          const hay = `${t.title} ${t.summary || ''} ${t.category || ''} ${t.owner || ''} ${t.schedule_text || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderCard(t) {
+      const ownerCls = `owner-${t.owner}`;
+      const sched = t.schedule_text ? `<span class="badge sched">⏰ ${esc(t.schedule_text)}</span>` : '';
+      const link = t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">링크 ↗</a>` : '';
+      const nextStatus = t.status === 'in_progress' ? 'done' : (t.status === 'done' ? 'in_progress' : null);
+      const quickLabel = t.status === 'in_progress' ? '완료' : (t.status === 'done' ? '재개' : '');
+      return `
+        <article class="card">
+          <div class="card-top">
+            <div class="card-title">${esc(t.title)}</div>
+            <button type="button" class="mini-btn" data-edit="${t.id}">수정</button>
+          </div>
+          <div class="card-meta">
+            <span class="badge ${esc(ownerCls)}">${esc(t.owner)}</span>
+            ${t.category ? `<span class="badge cat">${esc(t.category)}</span>` : ''}
+            ${sched}
+          </div>
+          ${t.summary ? `<p class="card-summary">${esc(t.summary)}</p>` : ''}
+          <div class="card-foot">
+            <div class="card-links">
+              ${link}
+              <span>${fmtTime(t.updated_at)}</span>
+            </div>
+            ${nextStatus ? `<button type="button" class="mini-btn" data-move="${t.id}" data-to="${nextStatus}">${quickLabel}</button>` : ''}
+          </div>
+        </article>`;
+    }
+
+    function render() {
+      const ownerFiltered = filteredTasks();
+      el('countAll').textContent = ownerFiltered.length;
+      el('countProgress').textContent = ownerFiltered.filter((t) => t.status === 'in_progress').length;
+      el('countRoutine').textContent = ownerFiltered.filter((t) => t.status === 'routine').length;
+      el('countDone').textContent = ownerFiltered.filter((t) => t.status === 'done').length;
+
+      document.querySelectorAll('.stat').forEach((s) => {
+        s.classList.toggle('active', s.dataset.filter === statusFilter);
+      });
+
+      const board = el('board');
+      const cols = statusFilter === 'all' ? ['in_progress', 'routine', 'done'] : [statusFilter];
+      board.className = `board ${listMode || cols.length === 1 ? 'list-mode' : ''}`;
+
+      board.innerHTML = cols.map((st) => {
+        const items = ownerFiltered
+          .filter((t) => t.status === st)
+          .sort((a, b) => (b.priority || 0) - (a.priority || 0) || new Date(b.updated_at) - new Date(a.updated_at));
+        return `
+          <section class="col">
+            <div class="col-head">
+              <div class="col-title">${STATUS_META[st].label}</div>
+              <span class="count-badge">${items.length}</span>
+            </div>
+            <div class="card-list">
+              ${items.length ? items.map(renderCard).join('') : `<div class="empty">${STATUS_META[st].empty}</div>`}
+            </div>
+          </section>`;
+      }).join('');
+
+      board.querySelectorAll('[data-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = tasks.find((x) => String(x.id) === btn.dataset.edit);
+          if (item) openModal(item);
+        });
+      });
+      board.querySelectorAll('[data-move]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await sb.from('pickle_tasks').update({
+            status: btn.dataset.to,
+            updated_at: new Date().toISOString()
+          }).eq('id', btn.dataset.move);
+          await loadTasks();
+        });
+      });
+    }
+
+    function openModal(item = null) {
+      el('modalTitle').textContent = item ? '항목 수정' : '항목 추가';
+      el('fId').value = item ? item.id : '';
+      el('fTitle').value = item ? item.title : '';
+      el('fStatus').value = item ? item.status : (statusFilter === 'all' ? 'in_progress' : statusFilter);
+      el('fOwner').value = item ? item.owner : (ownerFilter === '전체' ? '메인피클' : ownerFilter);
+      el('fCategory').value = item ? (item.category || '') : '';
+      el('fSchedule').value = item ? (item.schedule_text || '') : '';
+      el('fSummary').value = item ? (item.summary || '') : '';
+      el('fLink').value = item ? (item.link || '') : '';
+      el('fPriority').value = item ? (item.priority || 0) : 0;
+      el('deleteBtn').style.display = item ? 'inline-block' : 'none';
+      el('modalBg').classList.add('open');
+      setTimeout(() => el('fTitle').focus(), 40);
+    }
+
+    function closeModal() {
+      el('modalBg').classList.remove('open');
+    }
+
+    async function loadTasks() {
+      const { data, error } = await sb
+        .from('pickle_tasks')
+        .select('*')
+        .order('priority', { ascending: false })
+        .order('updated_at', { ascending: false });
+
+      if (error) {
+        el('liveDot').className = 'live-dot err';
+        el('liveStatus').textContent = '테이블 확인 필요';
+        el('setupNotice').style.display = 'block';
+        el('setupNotice').innerHTML = `<strong>초기 설정이 아직 필요해요</strong>단톡방에 올려 드린 <code>pickle_tasks</code> 생성 SQL을 Supabase SQL 편집기에서 한 번 실행해 주세요. 실행 후 새로고침하면 바로 실시간 보드가 열립니다.`;
+        console.error(error);
+        return;
+      }
+      el('setupNotice').style.display = 'none';
+      el('liveDot').className = 'live-dot ok';
+      el('liveStatus').textContent = '실시간 연결됨';
+      el('lastUpdated').textContent = fmtTime(new Date().toISOString());
+      tasks = data || [];
+      render();
+    }
+
+    function subscribeRealtime() {
+      sb.channel('pickle-tasks-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pickle_tasks' }, () => {
+          loadTasks();
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            el('liveDot').className = 'live-dot ok';
+            el('liveStatus').textContent = '실시간 연결됨';
+          }
+        });
+    }
+
+    // Events
+    document.querySelectorAll('.stat').forEach((s) => {
+      s.addEventListener('click', () => {
+        statusFilter = s.dataset.filter;
+        render();
+      });
+    });
+    el('searchInput').addEventListener('input', (e) => { query = e.target.value; render(); });
+    el('viewToggle').addEventListener('click', () => {
+      listMode = !listMode;
+      el('viewToggle').textContent = listMode ? '칸반 보기' : '목록 보기';
+      render();
+    });
+    el('refreshBtn').addEventListener('click', loadTasks);
+    el('addBtn').addEventListener('click', () => openModal(null));
+    el('cancelBtn').addEventListener('click', closeModal);
+    el('modalBg').addEventListener('click', (e) => { if (e.target === el('modalBg')) closeModal(); });
+
+    el('taskForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = el('fId').value;
+      const payload = {
+        title: el('fTitle').value.trim(),
+        status: el('fStatus').value,
+        owner: el('fOwner').value,
+        category: el('fCategory').value.trim() || '기타',
+        schedule_text: el('fSchedule').value.trim(),
+        summary: el('fSummary').value.trim(),
+        link: el('fLink').value.trim(),
+        priority: parseInt(el('fPriority').value || '0', 10) || 0,
+        updated_at: new Date().toISOString(),
+      };
+      if (!payload.title) return;
+      const res = id
+        ? await sb.from('pickle_tasks').update(payload).eq('id', id)
+        : await sb.from('pickle_tasks').insert(payload);
+      if (res.error) {
+        alert('저장 실패: ' + res.error.message);
+        return;
+      }
+      closeModal();
+      await loadTasks();
+    });
+
+    el('deleteBtn').addEventListener('click', async () => {
+      const id = el('fId').value;
+      if (!id || !confirm('이 항목을 삭제할까요?')) return;
+      const { error } = await sb.from('pickle_tasks').delete().eq('id', id);
+      if (error) { alert('삭제 실패: ' + error.message); return; }
+      closeModal();
+      await loadTasks();
+    });
+
+    renderOwnerChips();
+    loadTasks();
+    subscribeRealtime();
+  </script>
+</body>
+</html>
