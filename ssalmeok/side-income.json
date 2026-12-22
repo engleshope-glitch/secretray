@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-22 15:28",
+  "updatedAt": "2026-12-22 18:47",
   "totalEarned": 2540,
   "channels": {
     "naverPay": {
@@ -104,7 +104,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "6편 게시 · 정기 업로드 가동 중",
+      "status": "7편 게시 · 정기 업로드 가동 중",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -114,17 +114,17 @@
         ],
         [
           "게시 클립",
-          "6개"
+          "7개"
         ],
         [
           "최근 게시",
-          "2026-12-21 아침 햇살 자작나무 숲"
+          "2026-12-22 서리 낀 대나무 숲"
         ]
       ],
       "tasks": [
         "월~금 16:00 힐링 클립 자동 업로드"
       ],
-      "videos": 6
+      "videos": 7
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -960,6 +960,14 @@
       "title": "숏폼 6호 게시 — 서리 낀 대나무 숲",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #수면음악 #힐링 #대나무숲 #asmr. 표시 이름·핸들 변경은 아직 제한 기간(표시 이름 2026-12-24 후, 핸들 2027-01-16 후). 게시물: https://www.tiktok.com/@danjam_lab/video/7722010750511844660"
+    },
+    {
+      "date": "2026-12-22",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 7호 게시 · 서리 낀 대나무 숲 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/5K6iUDl8 · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 7) · 본문 '서리 낀 대나무 숲 사이로 겨울 햇살이 번지고, 바람 소리만 조용히 남네요. 잠깐 눈 쉬고 가세요.' · 해시태그 #꿀잠노트 #대나무숲 #겨울아침 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep07.mp4 · 15초 VOD 공개 재생 확인 · 수익화 전"
     }
   ]
 }
