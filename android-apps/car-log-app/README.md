@@ -1,6 +1,6 @@
 # 🚗 차계부 Android (com.carlog.app)
 
-웹앱 `car-log/`(저장소 루트, v1.1.0)을 그대로 품은 안드로이드 앱입니다.
+웹앱 `car-log/`(저장소 루트, v1.1.1)을 그대로 품은 안드로이드 앱입니다.
 페이지는 **한 글자도 고치지 않고** `app/src/main/assets/www/` 에 들어 있고,
 안드로이드에만 필요한 동작(파일 저장·가져오기, 하단 안전영역, 뒤로가기, 소모품 알림)은
 `core/WebBridgeScript.kt` 의 주입 스크립트로 붙입니다.
@@ -25,7 +25,7 @@ app/src/main/java/com/carlog/app/
   ui/InsetsPolicy.kt                상태 바·내비게이션 바·키보드 인셋 규칙
 app/src/test/java/...               61개 단위 테스트
 tools/make_launcher_icon.py         런처 아이콘(adaptive·monochrome·legacy)
-tools/qa_webview.py                 내장 페이지 QA (Playwright, 62개 항목)
+tools/qa_webview.py                 내장 페이지 QA (Playwright, 64개 항목)
 docs/                               사용안내 · 테스트-결과 · 서명-키 · QA 보고서
 ```
 

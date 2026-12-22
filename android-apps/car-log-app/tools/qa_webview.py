@@ -76,7 +76,7 @@ window.CarLogAndroid = {
   updateAlerts: function (text) { window.__calls.alerts.push(String(text)); },
   alertSummary: function () { return window.__alertSummary || '켜짐 · 매일 09:00 · 임박 포함 · 7일 / 500km'; },
   openAlertSettings: function () { window.__calls.opened += 1; },
-  version: function () { return '1.1.0'; }
+  version: function () { return '1.1.1'; }
 };
 """
 
@@ -240,6 +240,9 @@ def main() -> int:
         page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
         page.on('pageerror', lambda e: page_errors.append(str(e)))
         page.add_init_script(STUB)
+        # 화면(통계의 작년 비교·백업 권유)이 오늘 날짜에 따라 달라지지 않도록 기준일을 고정한다
+        # (아래 코어 검사들도 today='2026-12-17'을 쓴다).
+        page.clock.install(time='2026-12-17T12:00:00+09:00')
         page.goto(f'http://127.0.0.1:{port}/index.html', wait_until='load')
         page.wait_for_function('window.__carlog && window.__carlog.state', timeout=15000)
 
@@ -523,6 +526,40 @@ def main() -> int:
         page.wait_for_timeout(150)
         calc = page.inner_text('#f-calc')
         check('기록보다 작은 주행거리는 경고를 띄운다', '보다 작아요' in calc, calc)
+        page.keyboard.press('Escape')
+
+        # 9f) 타이어 교환 프리셋 — 앞타이어·뒷타이어·전체교환을 따로 고를 수 있다
+        page.evaluate("window.__carlog.state.view = 'maint'; window.renderAll();")
+        page.click('[data-act="add-preset"]')
+        page.wait_for_selector('#sheetBody [data-preset]', timeout=5000)
+        tire_chips = page.evaluate("""
+          (function(){
+            var out = {};
+            ['tire-front', 'tire-rear', 'tire-replace'].forEach(function(k){
+              var b = document.querySelector('#sheetBody [data-preset="' + k + '"]');
+              out[k] = b ? b.innerText.trim() : null;
+            });
+            return out;
+          })()
+        """)
+        check('프리셋 목록에 앞타이어·뒷타이어·전체교환이 따로 있다',
+              tire_chips['tire-front'] == '🛞 앞타이어 교환'
+              and tire_chips['tire-rear'] == '🛞 뒷타이어 교환'
+              and tire_chips['tire-replace'] == '🛞 타이어 전체교환', tire_chips)
+        added = []
+        for key, name in [('tire-front', '앞타이어 교환'), ('tire-rear', '뒷타이어 교환'),
+                          ('tire-replace', '타이어 전체교환')]:
+            page.click(f'#sheetBody [data-preset="{key}"]')
+            page.wait_for_timeout(150)
+            item = page.evaluate("""
+              (function(k){
+                var it = window.__carlog.state.data.maintItems.filter(function(m){ return m.presetKey === k; })[0];
+                return it ? { name: it.name, icon: it.icon, km: it.intervalKm, months: it.intervalMonths } : null;
+              })(""" + repr(key) + ")")
+            added.append({'key': key, 'expected': name, 'item': item})
+        check('세 프리셋을 넣으면 km 50000·60개월 주기로 등록된다',
+              all(a['item'] and a['item']['name'] == a['expected'] and a['item']['icon'] == '🛞'
+                  and a['item']['km'] == 50000 and a['item']['months'] == 60 for a in added), added)
         page.keyboard.press('Escape')
 
         # 10) 콘솔 오류
