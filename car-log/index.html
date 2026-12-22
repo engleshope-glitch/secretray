@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 /* ============================================================
-   🚗 차계부 v1.1.0
+   🚗 차계부 v1.1.1
    ============================================================ */
 *,*::before,*::after{box-sizing:border-box}
 :root{
@@ -435,7 +435,7 @@ a{color:var(--brand);text-decoration:none}
 </head>
 <body>
 <header class="top" id="top">
-  <div class="brand">🚗 차계부<span class="ver">v1.1.0</span></div>
+  <div class="brand">🚗 차계부<span class="ver">v1.1.1</span></div>
   <div class="top-actions">
     <button type="button" class="sync-chip" id="syncChip" data-s="local" title="클라우드 동기화 상태">
       <span class="dot"></span><span id="syncText">로컬</span>
@@ -479,9 +479,9 @@ a{color:var(--brand);text-decoration:none}
 <script>
 "use strict";
 /* ============================================================
-   🚗 차계부 v1.1.0 — 공용 상수·유틸·데이터 모델
+   🚗 차계부 v1.1.1 — 공용 상수·유틸·데이터 모델
    ============================================================ */
-var APP = { name: '차계부', version: '1.1.0', domain: 'carLog' };
+var APP = { name: '차계부', version: '1.1.1', domain: 'carLog' };
 
 /* 일정수첩·가계부와 같은 Supabase 프로젝트의 public.secretary_state 한 줄을 함께 쓴다. */
 var SUPABASE = {
@@ -498,7 +498,9 @@ var PRESETS = [
   { key: 'air-filter',      name: '에어클리너',      icon: '🌬️', km: 30000, months: 24 },
   { key: 'cabin-filter',    name: '에어컨 필터',     icon: '❄️', km: 15000, months: 12 },
   { key: 'tire-rotation',   name: '타이어 위치교환', icon: '🔄', km: 10000, months: 12 },
-  { key: 'tire-replace',    name: '타이어 교체',     icon: '🛞', km: 50000, months: 60 },
+  { key: 'tire-front',      name: '앞타이어 교환',   icon: '🛞', km: 50000, months: 60 },
+  { key: 'tire-rear',       name: '뒷타이어 교환',   icon: '🛞', km: 50000, months: 60 },
+  { key: 'tire-replace',    name: '타이어 전체교환', icon: '🛞', km: 50000, months: 60 },
   { key: 'wiper',           name: '와이퍼',          icon: '🌧️', km: 0,     months: 12 },
   { key: 'brake-pad',       name: '브레이크 패드',   icon: '🛑', km: 40000, months: 36 },
   { key: 'brake-oil',       name: '브레이크 오일',   icon: '💧', km: 40000, months: 24 },
