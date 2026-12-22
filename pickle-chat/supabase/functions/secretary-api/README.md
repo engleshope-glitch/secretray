@@ -15,6 +15,7 @@
 ## 1. 배포
 
 ```bash
+# 처음 한 번만: supabase link --project-ref zzrgjdzybrjemkorrlmj
 supabase secrets set SECRETARY_API_TOKEN=<비밀 토큰>
 supabase functions deploy secretary-api --no-verify-jwt
 ```
