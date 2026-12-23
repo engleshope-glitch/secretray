@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.12</title>
+<title>원판 재고 · v1.0.13</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -206,7 +206,8 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpolygon points='13.5,25.5 52.25,25.5 52.25,28 13.5,28' fill='%23fff' opacity='0.392'/%3E%3Cpolygon points='18.5,13 57.25,13 52.25,25.5 13.5,25.5' fill='%23fff' opacity='0.784'/%3E%3Cpolygon points='10.125,37 48.875,37 48.875,39.5 10.125,39.5' fill='%23fff' opacity='0.447'/%3E%3Cpolygon points='15.125,24.5 53.875,24.5 48.875,37 10.125,37' fill='%23fff' opacity='0.894'/%3E%3Cpolygon points='6.75,48.5 45.5,48.5 45.5,51 6.75,51' fill='%23fff' opacity='0.5'/%3E%3Cpolygon points='11.75,36 50.5,36 45.5,48.5 6.75,48.5' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-/* v1.0.12 — 사용 내역·상세의 재단/출고 기록을 직접 수정할 수 있게 추가(재단 규격·자투리·메모, 출고 수량·메모 수정 및 현재 재고 반영 옵션, 동기화 병합 시 updatedAt 비교).
+/* v1.0.13 — 재단·출고 내역 삭제 기능 추가(재고 되돌리기 옵션 · 동기화 tombstone historyDeleted · history.updatedAt 병합 보정).
+   v1.0.12 — 사용 내역·상세의 재단/출고 기록을 직접 수정할 수 있게 추가(재단 규격·자투리·메모, 출고 수량·메모 수정 및 현재 재고 반영 옵션, 동기화 병합 시 updatedAt 비교).
    v1.0.11 — 모바일 키보드가 열릴 때 바텀시트(모달)가 키보드 위로 올라오게 visualViewport(--vvh/--vvt)에 맞춤 · 원판 입고·수정에서 길이 칸(name="length")이 form.length 와 겹쳐 저장이 늘 실패하던 문제 수정.
    v1.0.10 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
    v1.0.9 — 백업 권유 배너를 한 달(30일)에 한 번만: 마지막 백업 30일 경과 + 데이터 변경 시에만 표시 · 미루기 30일 뒤.
@@ -505,8 +506,10 @@ table.tbl .muted{color:var(--muted)}
 .tl.del::before{background:var(--danger)}
 .tl .h{font-size:12.5px;font-weight:600;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .tl .h time{font-size:11px;color:var(--muted);font-weight:500}
-.tl-edit{margin-left:auto;border:1px solid var(--line);background:var(--card2);color:var(--text2);font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;cursor:pointer;line-height:1.4}
+.tl-actions{margin-left:auto;display:inline-flex;gap:5px;align-items:center}
+.tl-edit{border:1px solid var(--line);background:var(--card2);color:var(--text2);font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;cursor:pointer;line-height:1.4}
 .tl-edit:hover,.tl-edit:active{border-color:var(--accent);color:var(--accent)}
+.tl-edit.del:hover,.tl-edit.del:active{border-color:var(--danger);color:var(--danger)}
 .hist-sync-chk{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:13px;cursor:pointer}
 .hist-sync-chk input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
 .tl .b{font-size:12px;color:var(--text2);margin-top:1px}
@@ -604,7 +607,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.12</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.13</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -668,13 +671,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.12  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.13  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.12';
+  var VERSION = '1.0.13';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -929,7 +932,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     boot: function () { }, shutdown: function () { }, pull: function () { }, push: function () { }
   };
 
-  function emptyDoc() { return { v: 1, items: [], history: [], deleted: {}, presets: [], presetDeleted: {}, meta: { updatedAt: '' } }; }
+  function emptyDoc() { return { v: 1, items: [], history: [], historyDeleted: {}, deleted: {}, presets: [], presetDeleted: {}, meta: { updatedAt: '' } }; }
 
   function seedPresets() { return defaultPresets(); }
 
@@ -962,9 +965,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       };
     });
     out.history = (Array.isArray(d.history) ? d.history : []).filter(function (h) { return h && h.id; }).map(function (h) {
-      return { id: String(h.id), ts: h.ts || '', type: h.type || 'edit', itemId: h.itemId || '', label: h.label || '', qty: h.qty || 0, memo: h.memo || '', data: h.data || null };
+      return { id: String(h.id), ts: h.ts || '', updatedAt: h.updatedAt || '', type: h.type || 'edit', itemId: h.itemId || '', label: h.label || '', qty: h.qty || 0, memo: h.memo || '', data: h.data || null };
     });
     out.deleted = (d.deleted && typeof d.deleted === 'object') ? d.deleted : {};
+    out.historyDeleted = (d.historyDeleted && typeof d.historyDeleted === 'object') ? d.historyDeleted : {};
     /* presets가 아예 없는 문서(v1.0.0에서 올라온 저장분)는 기본 프리셋으로 채운다.
        빈 배열로 저장된 경우(사용자가 모두 지운 경우)는 그대로 둔다. */
     out.presets = normPresets(Array.isArray(d.presets) ? d.presets : defaultPresets());
@@ -981,7 +985,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     (d.presets || []).forEach(function (p) { if (tsOf(p) > t) t = tsOf(p); });
     Object.keys(d.deleted || {}).forEach(function (k) { if (d.deleted[k] > t) t = d.deleted[k]; });
     Object.keys(d.presetDeleted || {}).forEach(function (k) { if (d.presetDeleted[k] > t) t = d.presetDeleted[k]; });
-    (d.history || []).forEach(function (h) { if (h.ts > t) t = h.ts; });
+    (d.history || []).forEach(function (h) { var ht = h.updatedAt || h.ts || ''; if (ht > t) t = ht; });
+    Object.keys(d.historyDeleted || {}).forEach(function (k) { if (d.historyDeleted[k] > t) t = d.historyDeleted[k]; });
     return t || nowIso();
   }
 
@@ -1030,13 +1035,22 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         return ix - iy;
       });
     out.presetDeleted = pdel;
+    var hdel = {};
+    [a.historyDeleted, b.historyDeleted].forEach(function (o) {
+      Object.keys(o || {}).forEach(function (k) { if (!hdel[k] || o[k] > hdel[k]) hdel[k] = o[k]; });
+    });
     var hmap = {};
     a.history.concat(b.history).forEach(function (h) {
+      if (!h || !h.id) return;
       var cur = hmap[h.id];
-      if (!cur || (h.ts || '') > (cur.ts || '')) hmap[h.id] = h;
+      var ht = h.updatedAt || h.ts || '';
+      if (!cur || ht > (cur.updatedAt || cur.ts || '')) hmap[h.id] = h;
     });
-    out.history = Object.keys(hmap).map(function (k) { return hmap[k]; })
+    out.history = Object.keys(hmap)
+      .filter(function (id) { var ht = hmap[id].updatedAt || hmap[id].ts || ''; return !(hdel[id] && hdel[id] >= ht); })
+      .map(function (k) { return hmap[k]; })
       .sort(function (x, y) { return (x.ts || '') < (y.ts || '') ? -1 : 1; });
+    out.historyDeleted = hdel;
     if (out.history.length > 600) out.history = out.history.slice(-600);
     out.meta.updatedAt = docStamp({ items: out.items, deleted: out.deleted, presets: out.presets, presetDeleted: out.presetDeleted, history: [], meta: { updatedAt: '' } });
     return out;
@@ -1438,7 +1452,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.12
+   원판 재고 관리 v1.0.13
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -1527,7 +1541,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var TYPE_LABEL = { 'in': '입고', out: '출고', cut: '재단', edit: '수정', del: '삭제', seed: '초기 등록', import: '엑셀 불러오기' };
   function tlEditBtn(h, from) {
     if (h.type !== 'out' && h.type !== 'cut') return '';
-    return '<button type="button" class="tl-edit" data-act="histedit" data-hid="' + esc(h.id) + '" data-from="' + from + '">수정</button>';
+    return '<span class="tl-actions">' +
+      '<button type="button" class="tl-edit" data-act="histedit" data-hid="' + esc(h.id) + '" data-from="' + from + '">수정</button>' +
+      '<button type="button" class="tl-edit del" data-act="histdel" data-hid="' + esc(h.id) + '" data-from="' + from + '">삭제</button>' +
+      '</span>';
   }
   function tlHtml(h) {
     var cls = h.type === 'out' ? 'out' : h.type === 'cut' ? 'cut' : h.type === 'in' ? 'in' : h.type === 'del' ? 'del' : '';
@@ -2072,7 +2089,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         '<p class="hint" style="margin-top:4px">' + esc(maxNote) + '</p>' +
         '<div class="field" style="margin-top:12px"><label>비고 (출고 메모)</label><input name="memo" value="' + esc(h.memo || '') + '" placeholder="예: 현장명, 사용 용도"></div>' +
         (it ? '<label class="hist-sync-chk"><input type="checkbox" name="syncStock" checked><span>현재 원판 재고 수량에도 차이 반영</span></label>' : '') +
-        '<div class="form-actions"><button type="button" class="btn" id="histEditCancel">취소</button>' +
+        '<div class="form-actions"><button type="button" class="btn danger" data-act="histdel" data-hid="' + esc(h.id) + '" data-from="' + esc(from || '') + '">삭제</button>' +
+        '<button type="button" class="btn" id="histEditCancel">취소</button>' +
         '<button type="submit" class="btn primary">저장</button></div></form>';
 
       openModal(htmlOut, {
@@ -2145,7 +2163,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
             (info.mode === 'split' ? '분리 등록된 자투리 원판 규격도 함께 수정' : '현재 원판 규격도 남은 자투리로 수정') +
             '</span></label>'
           : (info.mode === 'split' ? '<p class="hint" style="margin-top:8px">이전 기록이라 분리된 자투리 원판을 자동으로 찾지 못했어요. 재단 내역만 수정됩니다.</p>' : '')) +
-        '<div class="form-actions"><button type="button" class="btn" id="histEditCancel">취소</button>' +
+        '<div class="form-actions"><button type="button" class="btn danger" data-act="histdel" data-hid="' + esc(h.id) + '" data-from="' + esc(from || '') + '">삭제</button>' +
+        '<button type="button" class="btn" id="histEditCancel">취소</button>' +
         '<button type="submit" class="btn primary">저장</button></div></form>';
 
       openModal(htmlCut, {
@@ -2225,6 +2244,101 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
   }
 
+  function openHistoryDelete(hid, from) {
+    var h = findHistory(hid);
+    if (!h) return toast('삭제할 기록을 찾지 못했어요.');
+    var backFn = function () {
+      if (from === 'detail' && h.itemId && findItem(h.itemId)) openDetail(h.itemId);
+      else openHistory(HIST.type || 'all');
+    };
+    var it = h.itemId ? findItem(h.itemId) : null;
+    var isOut = h.type === 'out';
+    var revertLabel = '';
+    var canRevert = false;
+    var outQty = 0;
+    var cutInfo = null;
+    var splitChild = null;
+
+    if (isOut) {
+      outQty = Math.round(Number(h.qty) || 0);
+      if (!(outQty > 0)) {
+        var om = ((h.data && h.data.detail) || '').match(/(\d+)\s*장\s*사용/);
+        if (om) outQty = Number(om[1]) || 0;
+      }
+      if (it && outQty > 0) {
+        canRevert = true;
+        revertLabel = '출고했던 ' + outQty + '장을 현재 원판 재고로 되돌리기';
+      }
+    } else if (h.type === 'cut') {
+      cutInfo = parseCutDetail(h.data);
+      if (cutInfo.mode === 'split') {
+        splitChild = cutInfo.newItemId ? findItem(cutInfo.newItemId) : null;
+        if (it || splitChild) {
+          canRevert = true;
+          revertLabel = (it ? '원판 수량 +1장 되돌리고 ' : '') + (splitChild ? '분리된 자투리 원판도 삭제' : '');
+          revertLabel = revertLabel.trim();
+        }
+      } else if (it && cutInfo.origW > 0 && cutInfo.origL > 0) {
+        canRevert = true;
+        revertLabel = '원판 규격을 재단 전(' + cutInfo.origW + '×' + cutInfo.origL + 'mm)으로 되돌리기';
+      }
+    }
+
+    var title = isOut ? '출고 내역을 삭제할까요?' : '재단 내역을 삭제할까요?';
+    var summary = (h.data && h.data.detail) ? h.data.detail : (it ? it.vendor + ' ' + it.color + ' ' + it.width + '×' + it.length : '');
+    var html = head(title, fmtStamp(h.ts) + (it ? ' · ' + it.vendor + ' ' + it.color : '')) +
+      '<form id="histDelForm">' +
+      '<div class="sync-info">' +
+      (summary ? '<b>' + esc(summary) + '</b>' : '<b>' + esc(h.label || TYPE_LABEL[h.type] || h.type) + '</b>') +
+      (h.memo ? '<br>비고: ' + esc(h.memo) : '') +
+      '</div>' +
+      (canRevert
+        ? '<label class="hist-sync-chk"><input type="checkbox" name="revertStock" checked><span>' + esc(revertLabel) + '</span></label>'
+        : '<p class="hint" style="margin-top:10px">기록만 삭제됩니다.</p>') +
+      '<div class="form-actions"><button type="button" class="btn" id="histDelCancel">취소</button>' +
+      '<button type="submit" class="btn danger">삭제</button></div></form>';
+
+    openModal(html, {
+      after: function (m) {
+        m.querySelector('#histDelCancel').addEventListener('click', backFn);
+        m.querySelector('#histDelForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var chk = e.target.querySelector('[name="revertStock"]');
+          var doRevert = !!(canRevert && chk && chk.checked);
+          var stamp = P.nowIso();
+          if (doRevert) {
+            if (isOut && it && outQty > 0) {
+              it.qty = qtyOf(it) + outQty;
+              it.status = it.qty > 0 ? 'active' : 'done';
+              it.updatedAt = stamp;
+            } else if (h.type === 'cut' && cutInfo) {
+              if (cutInfo.mode === 'split') {
+                if (it) {
+                  it.qty = qtyOf(it) + 1;
+                  it.status = 'active';
+                  it.updatedAt = stamp;
+                }
+                if (splitChild) {
+                  removeItems([splitChild.id], { silentHistory: true });
+                }
+              } else if (it && cutInfo.origW > 0 && cutInfo.origL > 0) {
+                it.width = cutInfo.origW;
+                it.length = cutInfo.origL;
+                it.updatedAt = stamp;
+              }
+            }
+          }
+          S.doc.historyDeleted = S.doc.historyDeleted || {};
+          S.doc.historyDeleted[h.id] = stamp;
+          S.doc.history = S.doc.history.filter(function (x) { return x && x.id !== h.id; });
+          commit();
+          toast(isOut ? '출고 내역을 삭제했어요.' : '재단 내역을 삭제했어요.');
+          backFn();
+        });
+      }
+    });
+  }
+
   /* ---------- 메뉴 ---------- */
   function openMenu() {
     var logged = !!S.auth;
@@ -2301,6 +2415,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   P.doBulkOld = doBulkOld;
   P.openHistory = openHistory;
   P.openHistoryEdit = openHistoryEdit;
+  P.openHistoryDelete = openHistoryDelete;
   P.openMenu = openMenu;
   P.openInstall = openInstall;
   P.openHelp = openHelp;
@@ -2313,7 +2428,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.12
+   원판 재고 관리 v1.0.13
    파트 3 — Supabase 동기화 · 엑셀/CSV · JSON 백업·복원 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -2438,7 +2553,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var del = Object.keys(doc.deleted || {}).sort().map(function (k) { return k + ':' + doc.deleted[k]; }).join('|');
     var ps = (doc.presets || []).slice().sort(function (a, b) { return (a.kind + '|' + a.value) < (b.kind + '|' + b.value) ? -1 : 1; })
       .map(function (p) { return p.kind + '|' + p.value + ':' + P.tsOf(p); }).join('|');
-    return items + '#' + del + '@' + ps;
+    var hsig = (doc.history || []).map(function (h) { return h.id + ':' + (h.updatedAt || h.ts || ''); }).join(',');
+    var hdel = Object.keys(doc.historyDeleted || {}).sort().map(function (k) { return k + ':' + doc.historyDeleted[k]; }).join(',');
+    return items + '#' + del + '@' + ps + '~' + hsig + '!' + hdel;
   }
 
   async function pull(opts) {
@@ -3461,6 +3578,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       case 'undo-snapshot': restoreSnapshot(); break;
       case 'snooze-backup': snoozeBackup(30); break;
       case 'histedit': e.stopPropagation(); P.openHistoryEdit(a.getAttribute('data-hid'), a.getAttribute('data-from')); break;
+      case 'histdel': e.stopPropagation(); P.openHistoryDelete(a.getAttribute('data-hid'), a.getAttribute('data-from')); break;
       case 'histitem': P.closeModal(); P.openDetail(id); break;
       case 'history': P.openHistory(); break;
       case 'psmanage': case 'psfill': case 'pssave': case 'pstoggle': case 'psadd': case 'psdel': presetAct(act, a); break;
