@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.10</title>
+<title>원판 재고 · v1.0.11</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -206,7 +206,8 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpolygon points='13.5,25.5 52.25,25.5 52.25,28 13.5,28' fill='%23fff' opacity='0.392'/%3E%3Cpolygon points='18.5,13 57.25,13 52.25,25.5 13.5,25.5' fill='%23fff' opacity='0.784'/%3E%3Cpolygon points='10.125,37 48.875,37 48.875,39.5 10.125,39.5' fill='%23fff' opacity='0.447'/%3E%3Cpolygon points='15.125,24.5 53.875,24.5 48.875,37 10.125,37' fill='%23fff' opacity='0.894'/%3E%3Cpolygon points='6.75,48.5 45.5,48.5 45.5,51 6.75,51' fill='%23fff' opacity='0.5'/%3E%3Cpolygon points='11.75,36 50.5,36 45.5,48.5 6.75,48.5' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-/* v1.0.10 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
+/* v1.0.11 — 모바일 키보드가 열릴 때 바텀시트(모달)가 키보드 위로 올라오게 visualViewport(--vvh/--vvt)에 맞춤 · 원판 입고·수정에서 길이 칸(name="length")이 form.length 와 겹쳐 저장이 늘 실패하던 문제 수정.
+   v1.0.10 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
    v1.0.9 — 백업 권유 배너를 한 달(30일)에 한 번만: 마지막 백업 30일 경과 + 데이터 변경 시에만 표시 · 미루기 30일 뒤.
    v1.0.8 — 원판재고 아이콘 2차 수정: 틸(#0F766E) 배경 + 넓고 얇은 알루미늄 복합판넬 판재 3장(어긋나 겹쳐 쌓임).
    UI·기능 변경 없음(1차 정렬 다듬기 스타일 유지) */
@@ -425,16 +426,17 @@ table.tbl .muted{color:var(--muted)}
 @media(min-width:880px){.fab{right:max(16px,calc(50vw - 590px + 16px))}}
 
 /* ============ overlay / modal ============ */
-.overlay{position:fixed;inset:0;z-index:60;background:rgba(10,14,22,.5);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+/* v1.0.11: 키보드가 열리면 visualViewport 높이(--vvh)만큼만 차지해 시트가 키보드 위에 붙는다(기본값은 화면 전체). */
+.overlay{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:60;background:rgba(10,14,22,.5);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
 @keyframes fade{from{opacity:0}}
 @media(min-width:640px){.overlay{align-items:center;padding:24px}}
 .modal{
-  background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;
+  background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;
   padding:16px 16px calc(18px + var(--safe-b));box-shadow:var(--shadow-lg);animation:up .2s ease-out;
   overscroll-behavior:contain
 }
 @keyframes up{from{transform:translateY(18px);opacity:.6}}
-@media(min-width:640px){.modal{border-radius:20px;padding-bottom:16px;max-height:88vh}}
+@media(min-width:640px){.modal{border-radius:20px;padding-bottom:16px;max-height:100%}}
 .modal.wide{max-width:760px}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
 .modal-head h2{font-size:17px;margin:0;letter-spacing:-.3px}
@@ -597,7 +599,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.10</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.11</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -661,13 +663,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.10  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.11  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.10';
+  var VERSION = '1.0.11';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -1431,7 +1433,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.10
+   원판 재고 관리 v1.0.11
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -1607,7 +1609,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           var vendor = f.vendor.value.trim();
           var company = f.company.value.trim();
           var color = f.color.value.trim();
-          var w = num(f.width.value), l = num(f.length.value), qRaw = num(f.qty.value), q = Math.round(qRaw);
+          /* v1.0.11: form.length(폼 요소 개수)가 <input name="length"> 를 가려 f.length.value 가 undefined → 늘 '폭과 길이를 숫자로 입력해 주세요.'로 실패했다. querySelector 로 읽는다. */
+          var wEl = f.querySelector('[name="width"]'), lEl = f.querySelector('[name="length"]'), qEl = f.querySelector('[name="qty"]');
+          var w = num(wEl.value), l = num(lEl.value), qRaw = num(qEl.value), q = Math.round(qRaw);
           if (!date) return toast('날짜를 확인해 주세요.');
           if (!vendor) return toast('판업체명을 입력해 주세요.');
           if (!company) return toast('업체명을 입력해 주세요.');
@@ -2097,7 +2101,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.10
+   원판 재고 관리 v1.0.11
    파트 3 — Supabase 동기화 · 엑셀/CSV · JSON 백업·복원 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -3459,6 +3463,50 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   window.addEventListener('keydown', onGesture, { capture: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
   else pushGuard();
+})();
+</script>
+<script>
+/* v1.0.11 · 모바일 키보드가 열리면 바텀시트(모달)가 키보드에 가리지 않게
+   - 키보드가 뜨면 Chrome 은 layout viewport 는 그대로 두고 visualViewport 만 줄인다.
+     그래서 position:fixed + inset:0 인 #overlay 는 화면 끝까지 남아 시트 아래쪽(입력칸)이 키보드 뒤로 숨는다.
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 overlay 가 보이는 영역 안에서만 차지하게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    /* 포커스된 입력칸이 키보드에 가려지면 모달 안에서 화면 안으로 끌어올린다 */
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('#modal')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
 })();
 </script>
 </body>
