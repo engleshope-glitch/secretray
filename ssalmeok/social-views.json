@@ -3,20 +3,20 @@
  "kind": "social-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-23 07:35",
- "date": "2026-12-23",
+ "updatedAt": "2026-12-24 07:34",
+ "date": "2026-12-24",
  "platforms": [
   {
    "key": "naver_clip",
    "name": "네이버 클립",
    "handle": "@parwen11",
    "url": "https://clip.naver.com/@parwen11",
-   "views": 21,
-   "posts": 7,
-   "delta_views": 7,
+   "views": 24,
+   "posts": 8,
+   "delta_views": 3,
    "first_record": false,
-   "prev_date": "2026-12-22",
-   "prev_views": 14
+   "prev_date": "2026-12-23",
+   "prev_views": 21
   },
   {
    "key": "instagram",
@@ -34,12 +34,12 @@
    "name": "틱톡",
    "handle": "@danjam_lab",
    "url": "https://www.tiktok.com/@danjam_lab",
-   "views": 412,
-   "posts": 6,
-   "delta_views": 74,
+   "views": 470,
+   "posts": 7,
+   "delta_views": 58,
    "first_record": false,
-   "prev_date": "2026-12-22",
-   "prev_views": 338
+   "prev_date": "2026-12-23",
+   "prev_views": 412
   },
   {
    "key": "pinterest",
@@ -54,8 +54,8 @@
   }
  ],
  "totals": {
-  "views": 433,
-  "posts": 13,
+  "views": 494,
+  "posts": 15,
   "platforms_counted": 2,
   "platforms_total": 4
  },
@@ -147,6 +147,28 @@
     }
    },
    "totalViews": 433
+  },
+  "2026-12-24": {
+   "updatedAt": "2026-12-24 07:34",
+   "platforms": {
+    "naver_clip": {
+     "views": 24,
+     "posts": 8
+    },
+    "instagram": {
+     "views": null,
+     "posts": null
+    },
+    "tiktok": {
+     "views": 470,
+     "posts": 7
+    },
+    "pinterest": {
+     "views": null,
+     "posts": null
+    }
+   },
+   "totalViews": 494
   }
  }
 }
