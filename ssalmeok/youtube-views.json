@@ -3,8 +3,8 @@
  "kind": "youtube-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-23 07:34",
- "date": "2026-12-23",
+ "updatedAt": "2026-12-24 07:34",
+ "date": "2026-12-24",
  "channels": [
   {
    "key": "misic_lofi",
@@ -12,13 +12,13 @@
    "handle": "@misiclofi-u8e",
    "channelId": "UCWruqrW_SV5v_0NdKufPHcA",
    "url": "https://www.youtube.com/channel/UCWruqrW_SV5v_0NdKufPHcA",
-   "views": 79,
-   "videos": 4,
-   "counted": 4,
+   "views": 101,
+   "videos": 5,
+   "counted": 5,
    "missing": [],
-   "delta_views": 0,
+   "delta_views": 22,
    "first_record": false,
-   "prev_date": "2026-12-22",
+   "prev_date": "2026-12-23",
    "prev_views": 79
   },
   {
@@ -27,13 +27,13 @@
    "handle": "@deeprainsleepasmr-s7z",
    "channelId": "UCvN9O6GxeEnAOueC7BHctbg",
    "url": "https://www.youtube.com/channel/UCvN9O6GxeEnAOueC7BHctbg",
-   "views": 4,
+   "views": 5,
    "videos": 3,
    "counted": 3,
    "missing": [],
-   "delta_views": 0,
+   "delta_views": 1,
    "first_record": false,
-   "prev_date": "2026-12-22",
+   "prev_date": "2026-12-23",
    "prev_views": 4
   },
   {
@@ -42,19 +42,19 @@
    "handle": "@calmmoment-y4g",
    "channelId": "UCn4TmIuvgdy7iubRwVfo98Q",
    "url": "https://www.youtube.com/channel/UCn4TmIuvgdy7iubRwVfo98Q",
-   "views": 4634,
-   "videos": 7,
-   "counted": 7,
+   "views": 5935,
+   "videos": 8,
+   "counted": 8,
    "missing": [],
-   "delta_views": 316,
+   "delta_views": 1301,
    "first_record": false,
-   "prev_date": "2026-12-22",
-   "prev_views": 4318
+   "prev_date": "2026-12-23",
+   "prev_views": 4634
   }
  ],
  "totals": {
-  "views": 4717,
-  "videos": 14
+  "views": 6041,
+  "videos": 16
  },
  "history": {
   "2026-12-17": {
@@ -182,6 +182,24 @@
     }
    },
    "totalViews": 4717
+  },
+  "2026-12-24": {
+   "updatedAt": "2026-12-24 07:34",
+   "channels": {
+    "misic_lofi": {
+     "views": 101,
+     "videos": 5
+    },
+    "deep_rain_sleep": {
+     "views": 5,
+     "videos": 3
+    },
+    "calm_moment": {
+     "views": 5935,
+     "videos": 8
+    }
+   },
+   "totalViews": 6041
   }
  }
 }
