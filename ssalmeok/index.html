@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.16</title>
+<title>쌀먹 대시보드 v1.3.17</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.16 — '📈 조회수' 탭이 활성일 때 상단 수익 요약(부수입 파이프라인·KPI·목표·차트)을 숨겨 '조회수 모아보기' 카드가 헤더 바로 아래 첫 화면에 오게 함 · 다른 4개 탭은 요약 유지
+/* v1.3.17 — 유튜브 3채널 구독자 수 표시 추가('조회수 모아보기'·'유튜브 3채널 조회수' 카드와 합계 부제에 공개 구독자 수 반영, 미표시 채널은 '구독 –')
+   v1.3.16 — '📈 조회수' 탭이 활성일 때 상단 수익 요약(부수입 파이프라인·KPI·목표·차트)을 숨겨 '조회수 모아보기' 카드가 헤더 바로 아래 첫 화면에 오게 함 · 다른 4개 탭은 요약 유지
    v1.3.15 — '📈 조회수' 탭 신설·첫 화면 기본 탭: '조회수 모아보기' 카드(유튜브 3채널 + 네이버 클립·틱톡 공개 조회수, 인스타그램·핀터레스트는 비공개 안내·링크) · social-views.json · 탭바 5개
    v1.3.14 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·팝오버는 뒤로가기로 먼저 닫기(기존 오버레이 히스토리와 통합)
    v1.3.13 — 1차 정렬 다듬기: 좌우 기준선 12/16px 통일 · 카드 패딩 16px · 간격 스케일(4·8·12·16·20·24·32)
@@ -854,7 +855,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.16</span>
+      <span class="ver">v1.3.17</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1146,7 +1147,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.16';
+  const APP_VERSION = '1.3.17';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -3665,27 +3666,33 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   let ytSync = { at:'', status:'idle' };       // idle | loading | ok | fail
 
   function normalizeYtViews(raw){
-    const out = { updatedAt:'', date:'', channels:[], totals:{ views:0, videos:0 }, history:{} };
+    const out = { updatedAt:'', date:'', channels:[], totals:{ views:0, videos:0, subscribers:null }, history:{} };
     if(!raw || typeof raw !== 'object') return out;
     out.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
     out.date = raw.date ? String(raw.date) : '';
     const list = Array.isArray(raw.channels) ? raw.channels : [];
+    const optInt = v => (v == null || v === '' || !Number.isFinite(Number(v))) ? null : Math.round(Number(v));
     out.channels = list.filter(c => c && typeof c === 'object').map(c => ({
       key: String(c.key || ''),
       name: String(c.name || c.handle || '유튜브 채널'),
       handle: String(c.handle || ''),
       url: String(c.url || ''),
-      views: (c.views == null || !Number.isFinite(Number(c.views))) ? null : Math.round(Number(c.views)),
-      videos: (c.videos == null || !Number.isFinite(Number(c.videos))) ? null : Math.round(Number(c.videos)),
-      delta_views: (c.delta_views == null || !Number.isFinite(Number(c.delta_views))) ? null : Math.round(Number(c.delta_views)),
+      views: optInt(c.views),
+      videos: optInt(c.videos),
+      subscribers: optInt(c.subscribers),
+      delta_views: optInt(c.delta_views),
+      delta_subscribers: optInt(c.delta_subscribers),
       first_record: !!c.first_record
     }));
     const t = raw.totals && typeof raw.totals === 'object' ? raw.totals : {};
     const sumViews = out.channels.reduce((a, c) => a + (c.views || 0), 0);
     const sumVideos = out.channels.reduce((a, c) => a + (c.videos || 0), 0);
+    const subsList = out.channels.filter(c => c.subscribers != null).map(c => c.subscribers);
+    const sumSubs = subsList.length ? subsList.reduce((a, b) => a + b, 0) : null;
     out.totals = {
-      views: Number.isFinite(Number(t.views)) ? Math.round(Number(t.views)) : sumViews,
-      videos: Number.isFinite(Number(t.videos)) ? Math.round(Number(t.videos)) : sumVideos
+      views: optInt(t.views) == null ? sumViews : optInt(t.views),
+      videos: optInt(t.videos) == null ? sumVideos : optInt(t.videos),
+      subscribers: optInt(t.subscribers) == null ? sumSubs : optInt(t.subscribers)
     };
     out.history = raw.history && typeof raw.history === 'object' ? raw.history : {};
     return out;
@@ -3711,7 +3718,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       return;
     }
     const t = ytViews.totals;
-    if(sub) sub.textContent = `총 ${fmtNum(t.views)}회 · 영상 ${fmtNum(t.videos)}편${ytViews.updatedAt ? ' · ' + ytViews.updatedAt + ' 기준' : ''}`;
+    const subTxt = t.subscribers == null ? '' : ` · 구독 ${fmtNum(t.subscribers)}명`;
+    if(sub) sub.textContent = `총 ${fmtNum(t.views)}회${subTxt} · 영상 ${fmtNum(t.videos)}편${ytViews.updatedAt ? ' · ' + ytViews.updatedAt + ' 기준' : ''}`;
     if(!ytViews.channels.length){
       grid.innerHTML = `<p class="yt-empty">채널 기록이 아직 없어요.</p>`;
       return;
@@ -3724,7 +3732,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         </div>
         <div class="yt-fig">
           <span class="vw"><b>${ch.views == null ? '–' : fmtNum(ch.views)}</b><span>회</span></span>
-          <span class="mt">${ytDeltaHTML(ch)}<span class="sep" aria-hidden="true">·</span><span class="vc">영상 ${ch.videos == null ? '–' : fmtNum(ch.videos)}편</span></span>
+          <span class="mt">${ytDeltaHTML(ch)}<span class="sep" aria-hidden="true">·</span><span class="vc">구독 ${ch.subscribers == null ? '–' : fmtNum(ch.subscribers) + '명'}</span><span class="sep" aria-hidden="true">·</span><span class="vc">영상 ${ch.videos == null ? '–' : fmtNum(ch.videos)}편</span></span>
         </div>
       </div>`).join('');
     /* 홈 요약 카드·유튜브 채널 카드도 같은 숫자를 쓴다. */
@@ -3836,7 +3844,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         views: ch.views,
         delta_views: ch.delta_views,
         first_record: ch.first_record,
-        postsLabel: `영상 ${ch.videos == null ? '–' : fmtNum(ch.videos)}편`
+        postsLabel: `구독 ${ch.subscribers == null ? '–' : fmtNum(ch.subscribers) + '명'} · 영상 ${ch.videos == null ? '–' : fmtNum(ch.videos)}편`
       }));
     }
     if(socialViews){
@@ -3885,7 +3893,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const total = (ytN || 0) + (socN || 0);
     const stamp = [ytViews && ytViews.updatedAt, socialViews && socialViews.updatedAt]
       .filter(Boolean).sort().pop() || '';
-    if(sub) sub.textContent = `전체 ${fmtNum(total)}회 · 유튜브 ${ytN == null ? '–' : fmtNum(ytN)}회 + 소셜 ${socN == null ? '–' : fmtNum(socN)}회${stamp ? ' · ' + stamp + ' 기준' : ''}`;
+    const ytSub = ytViews && ytViews.totals && ytViews.totals.subscribers != null
+      ? ` · 구독 ${fmtNum(ytViews.totals.subscribers)}명` : '';
+    if(sub) sub.textContent = `전체 ${fmtNum(total)}회 · 유튜브 ${ytN == null ? '–' : fmtNum(ytN)}회${ytSub} + 소셜 ${socN == null ? '–' : fmtNum(socN)}회${stamp ? ' · ' + stamp + ' 기준' : ''}`;
     if(totalEl) totalEl.textContent = fmtNum(total);
     if(ytEl) ytEl.textContent = ytN == null ? '–' : fmtNum(ytN);
     if(socEl) socEl.textContent = socN == null ? '–' : fmtNum(socN);

@@ -19,7 +19,9 @@
    "delta_views": 22,
    "first_record": false,
    "prev_date": "2026-12-23",
-   "prev_views": 79
+   "prev_views": 79,
+   "subscribers": null,
+   "delta_subscribers": null
   },
   {
    "key": "deep_rain_sleep",
@@ -34,7 +36,9 @@
    "delta_views": 1,
    "first_record": false,
    "prev_date": "2026-12-23",
-   "prev_views": 4
+   "prev_views": 4,
+   "subscribers": null,
+   "delta_subscribers": null
   },
   {
    "key": "calm_moment",
@@ -49,12 +53,15 @@
    "delta_views": 1301,
    "first_record": false,
    "prev_date": "2026-12-23",
-   "prev_views": 4634
+   "prev_views": 4634,
+   "subscribers": 3,
+   "delta_subscribers": null
   }
  ],
  "totals": {
   "views": 6041,
-  "videos": 16
+  "videos": 16,
+  "subscribers": 3
  },
  "history": {
   "2026-12-17": {
@@ -188,18 +195,22 @@
    "channels": {
     "misic_lofi": {
      "views": 101,
-     "videos": 5
+     "videos": 5,
+     "subscribers": null
     },
     "deep_rain_sleep": {
      "views": 5,
-     "videos": 3
+     "videos": 3,
+     "subscribers": null
     },
     "calm_moment": {
      "views": 5935,
-     "videos": 8
+     "videos": 8,
+     "subscribers": 3
     }
    },
-   "totalViews": 6041
+   "totalViews": 6041,
+   "totalSubscribers": 3
   }
  }
 }

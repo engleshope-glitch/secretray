@@ -108,14 +108,51 @@ def view_count(vid):
     return int(m2.group(1).replace(",", "")) if m2 else None
 
 
+def parse_subscribers(page_html):
+    """유튜브 채널 공개 페이지에서 구독자 수를 정수로 읽는다(0명·비공개로 생략되면 None)."""
+    # 1) 한국어: "구독자 3명", "구독자 1.2만명", "구독자 3.5천명"
+    m = re.search(r'구독자\s*([\d.,]+)\s*(억|만|천)?\s*명', page_html)
+    if m:
+        val = float(m.group(1).replace(",", ""))
+        unit = m.group(2)
+        if unit == "억":
+            val *= 100_000_000
+        elif unit == "만":
+            val *= 10_000
+        elif unit == "천":
+            val *= 1_000
+        return int(round(val))
+    # 2) 영어: "1.2K subscribers", "3 subscribers"
+    m2 = re.search(r'([\d.,]+)\s*([KMB])?\s*subscribers?\b', page_html, re.I)
+    if m2:
+        val = float(m2.group(1).replace(",", ""))
+        unit = (m2.group(2) or "").upper()
+        if unit == "B":
+            val *= 1_000_000_000
+        elif unit == "M":
+            val *= 1_000_000
+        elif unit == "K":
+            val *= 1_000
+        return int(round(val))
+    return None
+
+
 def collect(target):
     path = channel_path(target)
+    subscribers = None
+    try:
+        home_html = fetch(f"https://www.youtube.com/{path}")
+        subscribers = parse_subscribers(home_html)
+    except Exception:  # noqa: BLE001
+        subscribers = None
     ids = []
     for tab in ("videos", "shorts"):
         try:
             h = fetch(f"https://www.youtube.com/{path}/{tab}")
         except Exception:  # noqa: BLE001
             continue
+        if subscribers is None:
+            subscribers = parse_subscribers(h)
         for v in video_ids(h):
             if v not in ids:
                 ids.append(v)
@@ -134,7 +171,13 @@ def collect(target):
         time.sleep(1)
     if not ids:
         return None
-    return {"videos": len(ids), "counted": counted, "views": total, "missing": missing}
+    return {
+        "videos": len(ids),
+        "counted": counted,
+        "views": total,
+        "missing": missing,
+        "subscribers": subscribers,
+    }
 
 
 def main(argv=None):
@@ -187,16 +230,19 @@ def main(argv=None):
             "url": ch["url"],
         }
         if r is None:
-            row.update({"views": None, "videos": None, "delta_views": None,
+            row.update({"views": None, "videos": None, "subscribers": None,
+                        "delta_views": None, "delta_subscribers": None,
                         "first_record": False, "error": "no_public_videos"})
         else:
             row.update({
                 "views": r["views"],
                 "videos": r["videos"],
+                "subscribers": r.get("subscribers"),
                 "counted": r["counted"],
                 "missing": r["missing"],
             })
             prev = None
+            prev_subs = None
             if prev_day:
                 prow = history.get(prev_day) or {}
                 if isinstance(prow.get("channels"), dict):
@@ -206,40 +252,59 @@ def main(argv=None):
                 pv = prow.get("views") if isinstance(prow, dict) else None
                 if isinstance(pv, int):
                     prev = pv
+                ps = prow.get("subscribers") if isinstance(prow, dict) else None
+                if isinstance(ps, int):
+                    prev_subs = ps
             if prev is None:
                 row.update({"delta_views": None, "first_record": True})
             else:
                 row.update({"delta_views": row["views"] - prev, "first_record": False,
                             "prev_date": prev_day, "prev_views": prev})
+            if isinstance(row.get("subscribers"), int) and isinstance(prev_subs, int):
+                row["delta_subscribers"] = row["subscribers"] - prev_subs
+            else:
+                row["delta_subscribers"] = None
         out.append(row)
         print(json.dumps(row, ensure_ascii=False))
 
     views_ok = [r["views"] for r in out if isinstance(r.get("views"), int)]
     videos_ok = [r["videos"] for r in out if isinstance(r.get("videos"), int)]
+    subs_ok = [r["subscribers"] for r in out if isinstance(r.get("subscribers"), int)]
+    total_subs = sum(subs_ok) if subs_ok else None
     snapshot = {
         "date": day,
         "updatedAt": now,
         "channels": [
             {"key": r["key"], "name": r["name"], "views": r["views"],
-             "videos": r["videos"], "delta_views": r["delta_views"],
+             "videos": r["videos"], "subscribers": r.get("subscribers"),
+             "delta_views": r["delta_views"],
+             "delta_subscribers": r.get("delta_subscribers"),
              "first_record": r["first_record"]}
             for r in out
         ],
         "totalViews": sum(views_ok),
         "totalVideos": sum(videos_ok),
+        "totalSubscribers": total_subs,
     }
 
     merged = []
     for r in out:
-        hrow = {k: r[k] for k in ("key", "name", "views", "videos") if k in r}
+        hrow = {k: r[k] for k in ("key", "name", "views", "videos", "subscribers") if k in r}
         if isinstance(r.get("views"), int):
             hrow["views"] = r["views"]
         merged.append(hrow)
     history[day] = {
         "updatedAt": now,
-        "channels": {r["key"]: {"views": r.get("views"), "videos": r.get("videos")}
-                     for r in out},
+        "channels": {
+            r["key"]: {
+                "views": r.get("views"),
+                "videos": r.get("videos"),
+                "subscribers": r.get("subscribers"),
+            }
+            for r in out
+        },
         "totalViews": snapshot["totalViews"],
+        "totalSubscribers": total_subs,
     }
     # 최근 60일만 보관(대시보드 추이 표시용)
     for d in sorted(history)[:-60]:
@@ -253,7 +318,11 @@ def main(argv=None):
         "updatedAt": now,
         "date": day,
         "channels": out,
-        "totals": {"views": snapshot["totalViews"], "videos": snapshot["totalVideos"]},
+        "totals": {
+            "views": snapshot["totalViews"],
+            "videos": snapshot["totalVideos"],
+            "subscribers": total_subs,
+        },
         "history": history,
     }
 
@@ -262,7 +331,8 @@ def main(argv=None):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
     os.replace(tmp, a.store)
-    print(f"[saved] {a.store} · {day} · 총 {snapshot['totalViews']}회 / {snapshot['totalVideos']}편")
+    sub_msg = f" / 구독 {total_subs}명" if total_subs is not None else ""
+    print(f"[saved] {a.store} · {day} · 총 {snapshot['totalViews']}회 / {snapshot['totalVideos']}편{sub_msg}")
     return 0
 
 
