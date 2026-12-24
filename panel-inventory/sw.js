@@ -1,5 +1,5 @@
-/* 원판 재고 웹앱 v1.0.13 — 서비스 워커 */
-const CACHE = 'panel-inventory-v1.0.13';
+/* 원판 재고 웹앱 v1.0.14 — 서비스 워커 */
+const CACHE = 'panel-inventory-v1.0.14';
 const ASSETS = [
   './',
   './index.html',

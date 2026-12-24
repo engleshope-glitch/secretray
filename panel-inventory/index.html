@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.13</title>
+<title>원판 재고 · v1.0.14</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -206,7 +206,8 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpolygon points='13.5,25.5 52.25,25.5 52.25,28 13.5,28' fill='%23fff' opacity='0.392'/%3E%3Cpolygon points='18.5,13 57.25,13 52.25,25.5 13.5,25.5' fill='%23fff' opacity='0.784'/%3E%3Cpolygon points='10.125,37 48.875,37 48.875,39.5 10.125,39.5' fill='%23fff' opacity='0.447'/%3E%3Cpolygon points='15.125,24.5 53.875,24.5 48.875,37 10.125,37' fill='%23fff' opacity='0.894'/%3E%3Cpolygon points='6.75,48.5 45.5,48.5 45.5,51 6.75,51' fill='%23fff' opacity='0.5'/%3E%3Cpolygon points='11.75,36 50.5,36 45.5,48.5 6.75,48.5' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-/* v1.0.13 — 재단·출고 내역 삭제 기능 추가(재고 되돌리기 옵션 · 동기화 tombstone historyDeleted · history.updatedAt 병합 보정).
+/* v1.0.14 — 필터 UI를 인라인 펼침에서 팝업(모바일 바텀시트) 형식으로 전환 · 판업체/색상/업체/현장 카테고리 탭 + 항목 검색(7개 이상) + 선택 요약 + 하단 고정 'N건 보기' 바 적용 · 필터 초기화 시 '마지막 1장' 누락 수정.
+   v1.0.13 — 재단·출고 내역 삭제 기능 추가(재고 되돌리기 옵션 · 동기화 tombstone historyDeleted · history.updatedAt 병합 보정).
    v1.0.12 — 사용 내역·상세의 재단/출고 기록을 직접 수정할 수 있게 추가(재단 규격·자투리·메모, 출고 수량·메모 수정 및 현재 재고 반영 옵션, 동기화 병합 시 updatedAt 비교).
    v1.0.11 — 모바일 키보드가 열릴 때 바텀시트(모달)가 키보드 위로 올라오게 visualViewport(--vvh/--vvt)에 맞춤 · 원판 입고·수정에서 길이 칸(name="length")이 form.length 와 겹쳐 저장이 늘 실패하던 문제 수정.
    v1.0.10 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
@@ -308,13 +309,26 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .af-chip b{font-weight:800}
 .af-chip span{opacity:.6;font-size:13px;line-height:1}
 
-/* filter panel */
-.filter-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 8px;margin-bottom:12px;box-shadow:var(--shadow)}
-.fp-sec{margin-bottom:12px}
-.fp-sec:last-child{margin-bottom:4px}
+/* filter panel (legacy hidden) & filter modal */
+.filter-panel{display:none!important}
+.modal.filter-modal{display:flex;flex-direction:column;overflow:hidden;max-height:86%;padding-bottom:0}
+@media(min-width:640px){.modal.filter-modal{max-height:86%;padding-bottom:0}}
+.modal.filter-modal>.grab,.modal.filter-modal>.modal-head{flex:none}
+.fm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 12px}
+.fm-selected{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.fm-selected[hidden]{display:none}
+.fm-selected-lbl{width:100%;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.fp-sec{margin-bottom:14px}
+.fp-sec:last-child{margin-bottom:2px}
 .fp-title{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
-.chips{display:flex;flex-wrap:wrap;gap:8px;max-height:132px;overflow:auto}
-.chip{height:32px;padding:0 12px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;color:var(--text2);display:inline-flex;align-items:center;gap:4px}
+.fp-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.fp-tab{height:36px;padding:0 6px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.fp-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text);font-weight:700}
+.fp-tab-n{min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:700;display:inline-grid;place-items:center}
+.fp-tab-q{width:100%;height:38px;margin:0 0 8px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;max-height:200px;overflow:auto;padding:2px 0}
+.fp-empty{font-size:12.5px;color:var(--muted);padding:12px 4px;text-align:center;width:100%}
+.chip{height:34px;padding:0 12px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;color:var(--text2);display:inline-flex;align-items:center;gap:4px}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .chip .n{opacity:.55;font-size:11px}
 .chip.on .n{opacity:.8}
@@ -324,16 +338,17 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .dim-row{display:flex;gap:8px;align-items:flex-end}
 .dim-field{flex:1}
 .dim-field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
-.dim-field input{height:38px;padding:8px 12px}
-.fp-toggles{display:flex;flex-wrap:wrap;gap:16px;padding-top:2px}
-.switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.dim-field input{height:40px;padding:8px 12px}
+.fp-toggles{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding-top:2px}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2);min-height:32px}
 .switch input{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:.18s;padding:0;flex:none;border:0}
 .switch input:checked{background:var(--accent)}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .switch input:checked::after{left:19px}
-.fp-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line2);margin-top:12px;padding-top:8px}
-.link-btn{font-size:12.5px;color:var(--accent-text);font-weight:600;padding:8px 4px}
-.btn-done{height:40px;padding:0 16px;border-radius:9px;background:var(--accent);color:#fff;font-size:13px;font-weight:700}
+.fm-foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line2);padding:12px 0 calc(14px + var(--safe-b));background:var(--card)}
+@media(min-width:640px){.fm-foot{padding-bottom:14px}}
+.link-btn{font-size:13px;color:var(--accent-text);font-weight:600;padding:8px 4px}
+.btn-done{height:42px;min-width:128px;padding:0 18px;border-radius:11px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:700}
 
 /* ============ stats ============ */
 .stats{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 8px;font-size:12.5px;color:var(--muted)}
@@ -607,7 +622,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.13</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.14</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -671,13 +686,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 </script>
 <script>
 /* ============================================================
-   원판 재고 관리 v1.0.13  (단일 파일 웹앱 · GitHub Pages / WebView)
+   원판 재고 관리 v1.0.14  (단일 파일 웹앱 · GitHub Pages / WebView)
    파트 1 — 상수 · 초기 데이터 · 저장 · 병합 · 화면 렌더
    ============================================================ */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.13';
+  var VERSION = '1.0.14';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -1075,6 +1090,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       if (!raw) return;
       var u = JSON.parse(raw);
       Object.keys(S.ui).forEach(function (k) { if (u[k] !== undefined) S.ui[k] = u[k]; });
+      S.ui.panelOpen = false;
     } catch (e) { }
   }
 
@@ -1260,57 +1276,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var n = activeFilterCount();
     var b = $('#filterCount');
     b.hidden = n === 0; b.textContent = n;
-    $('#btnFilter').classList.toggle('active', S.ui.panelOpen || n > 0);
+    $('#btnFilter').classList.toggle('active', n > 0 || !!(P.isFilterModalOpen && P.isFilterModalOpen()));
     $('#qClear').hidden = !S.ui.q;
   }
 
   function renderFilterPanel() {
     var p = $('#filterPanel');
-    p.hidden = !S.ui.panelOpen;
-    if (!S.ui.panelOpen) return;
-    function chipGroup(key, field, label, withSw) {
-      var m = counts(field);
-      var keys = Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'ko'); });
-      if (!keys.length) return '';
-      return '<div class="fp-sec"><p class="fp-title">' + label + '</p><div class="chips">' +
-        keys.map(function (k) {
-          var on = S.ui[key].indexOf(k) >= 0;
-          return '<button class="chip' + (on ? ' on' : '') + '" data-act="chip" data-k="' + key + '" data-v="' + esc(k) + '">' +
-            (withSw ? '<span class="sw" style="background:' + colorSw(k) + '"></span>' : '') +
-            esc(k) + ' <span class="n">' + m[k] + '</span></button>';
-        }).join('') + '</div></div>';
-    }
-    var oldCount = S.doc.items.filter(function (it) { return it.status !== 'done' && qtyOf(it) > 0 && isOld(it); }).length;
-    var lowCount = S.doc.items.filter(function (it) { return it.status !== 'done' && isLow(it); }).length;
-    p.innerHTML =
-      '<div class="fp-sec"><p class="fp-title">치수로 찾기 <span>재단에 쓸 원판을 바로</span></p>' +
-      '<div class="dim-row">' +
-      '<div class="dim-field"><label>폭 ≥ (mm)</label><input id="fMinW" type="number" inputmode="numeric" placeholder="예: 1200" value="' + esc(S.ui.minW) + '"></div>' +
-      '<div class="dim-field"><label>길이 ≥ (mm)</label><input id="fMinL" type="number" inputmode="numeric" placeholder="예: 2400" value="' + esc(S.ui.minL) + '"></div>' +
-      '</div></div>' +
-      chipGroup('vendors', 'vendor', '판업체명') +
-      chipGroup('colors', 'color', '색상', true) +
-      chipGroup('companies', 'company', '업체명') +
-      chipGroup('sites', 'site', '현장명') +
-      '<div class="fp-sec"><p class="fp-title">보기 옵션</p><div class="fp-toggles">' +
-      '<label class="switch"><input type="checkbox" id="fOnlyQty"' + (S.ui.onlyQty ? ' checked' : '') + '><span>수량 있는 것만</span></label>' +
-      '<label class="switch"><input type="checkbox" id="fIncludeDone"' + (S.ui.includeDone ? ' checked' : '') + '><span>사용 완료 포함</span></label>' +
-      '<label class="switch"><input type="checkbox" id="fOnlyOld"' + (S.ui.onlyOld ? ' checked' : '') + '><span>1년 경과만 (' + oldCount + ')</span></label>' +
-      '<label class="switch"><input type="checkbox" id="fOnlyLow"' + (S.ui.onlyLow ? ' checked' : '') + '><span>마지막 1장만 (' + lowCount + ')</span></label>' +
-      '</div></div>' +
-      '<div class="fp-actions"><button class="link-btn" data-act="resetfilter">필터 초기화</button><button class="btn-done" data-act="closefilter">적용</button></div>';
-
-    var mwEl = $('#fMinW'), mlEl = $('#fMinL');
-    function onDim() {
-      S.ui.minW = mwEl.value.trim(); S.ui.minL = mlEl.value.trim();
-      renderList(); renderActiveFilters(); renderStats(); saveUI();
-    }
-    if (mwEl) mwEl.addEventListener('input', onDim);
-    if (mlEl) mlEl.addEventListener('input', onDim);
-    var oq = $('#fOnlyQty'); if (oq) oq.addEventListener('change', function () { S.ui.onlyQty = oq.checked; saveUI(); renderAll(); });
-    var idn = $('#fIncludeDone'); if (idn) idn.addEventListener('change', function () { S.ui.includeDone = idn.checked; saveUI(); renderAll(); });
-    var oo = $('#fOnlyOld'); if (oo) oo.addEventListener('change', function () { S.ui.onlyOld = oo.checked; saveUI(); renderAll(); });
-    var ol = $('#fOnlyLow'); if (ol) ol.addEventListener('change', function () { S.ui.onlyLow = ol.checked; saveUI(); renderAll(); });
+    if (p) p.hidden = true;
+    if (P.refreshFilterModal) P.refreshFilterModal();
   }
 
   function badgeOld(it) {
@@ -1452,7 +1425,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.13
+   원판 재고 관리 v1.0.14
    파트 2 — 모달 · 상세 · 입고/수정 · 출고 · 재단 · 삭제/폐기 · 메뉴
    ============================================================ */
 (function () {
@@ -1494,11 +1467,174 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     $('#overlay').hidden = true;
     $('#modal').innerHTML = '';
     modalOpen = false;
+    filterModalOpen = false;
     document.body.style.overflow = '';
+    $('#btnFilter').classList.toggle('active', P.activeFilterCount() > 0);
   }
   function head(title, sub) {
     return '<div class="modal-head"><div><h2>' + esc(title) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>' +
       '<button class="x-btn" data-act="close" aria-label="닫기">✕</button></div>';
+  }
+
+  /* ---------- 필터 팝업 (모바일 바텀시트) ---------- */
+  var filterModalOpen = false;
+  var filterTab = 'vendors';
+  var filterTabQ = '';
+  var FILTER_TABS = [
+    { key: 'vendors', field: 'vendor', label: '판업체', withSw: false },
+    { key: 'colors', field: 'color', label: '색상', withSw: true },
+    { key: 'companies', field: 'company', label: '업체', withSw: false },
+    { key: 'sites', field: 'site', label: '현장', withSw: false }
+  ];
+  function filterResultSummary() {
+    var list = P.filtered();
+    var sumQty = list.reduce(function (a, it) { return a + qtyOf(it); }, 0);
+    return { count: list.length, qty: sumQty, text: list.length + '건 · ' + sumQty + '장' };
+  }
+  function filterSelectedHtml() {
+    var parts = [];
+    [['vendors', '판업체'], ['colors', '색상'], ['companies', '업체'], ['sites', '현장']].forEach(function (pair) {
+      (S.ui[pair[0]] || []).forEach(function (v) {
+        parts.push('<button type="button" class="af-chip" data-act="rmfilter" data-k="' + pair[0] + '" data-v="' + esc(v) + '">' + pair[1] + ' <b>' + esc(v) + '</b> <span>✕</span></button>');
+      });
+    });
+    var mw = P.num ? P.num(S.ui.minW) : parseFloat(S.ui.minW);
+    var ml = P.num ? P.num(S.ui.minL) : parseFloat(S.ui.minL);
+    if (S.ui.minW !== '' && !isNaN(mw)) parts.push('<button type="button" class="af-chip" data-act="rmdim" data-k="minW">폭 <b>≥ ' + mw + '</b> <span>✕</span></button>');
+    if (S.ui.minL !== '' && !isNaN(ml)) parts.push('<button type="button" class="af-chip" data-act="rmdim" data-k="minL">길이 <b>≥ ' + ml + '</b> <span>✕</span></button>');
+    if (!S.ui.onlyQty) parts.push('<button type="button" class="af-chip" data-act="toggle" data-k="onlyQty">수량 0 포함 <span>✕</span></button>');
+    if (S.ui.includeDone) parts.push('<button type="button" class="af-chip" data-act="toggle" data-k="includeDone">사용 완료 포함 <span>✕</span></button>');
+    if (S.ui.onlyOld) parts.push('<button type="button" class="af-chip" data-act="toggle" data-k="onlyOld">1년 경과 <span>✕</span></button>');
+    if (S.ui.onlyLow) parts.push('<button type="button" class="af-chip" data-act="toggle" data-k="onlyLow">마지막 1장 <span>✕</span></button>');
+    if (!parts.length) return '';
+    return '<span class="fm-selected-lbl">선택된 조건</span>' + parts.join('');
+  }
+  function renderFilterTabContent(m) {
+    var tab = FILTER_TABS.find(function (t) { return t.key === filterTab; }) || FILTER_TABS[0];
+    var countsMap = P.counts(tab.field);
+    var keys = Object.keys(countsMap).sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+    var tabsBox = m.querySelector('#fpTabs');
+    if (tabsBox) {
+      tabsBox.innerHTML = FILTER_TABS.map(function (t) {
+        var selN = (S.ui[t.key] || []).length;
+        return '<button type="button" class="fp-tab' + (t.key === tab.key ? ' active' : '') + '" data-fptab="' + t.key + '">' +
+          t.label + (selN ? '<span class="fp-tab-n">' + selN + '</span>' : '') + '</button>';
+      }).join('');
+    }
+    var qWrap = m.querySelector('#fpTabQWrap');
+    var qInp = m.querySelector('#fpTabQ');
+    var needQ = keys.length >= 7;
+    if (qWrap) qWrap.hidden = !needQ;
+    if (qInp && qInp.value !== filterTabQ && document.activeElement !== qInp) qInp.value = filterTabQ;
+    if (qInp) qInp.placeholder = tab.label + ' 검색 (초성 가능)';
+    var qRaw = needQ ? filterTabQ.trim().toLowerCase() : '';
+    var shownKeys = qRaw ? keys.filter(function (k) {
+      var kl = k.toLowerCase();
+      return kl.indexOf(qRaw) >= 0 || P.chosung(k).indexOf(qRaw) >= 0;
+    }) : keys;
+    var chipsBox = m.querySelector('#fpChips');
+    if (!chipsBox) return;
+    if (!keys.length) {
+      chipsBox.innerHTML = '<div class="fp-empty">등록된 ' + tab.label + ' 항목이 없어요.</div>';
+    } else if (!shownKeys.length) {
+      chipsBox.innerHTML = '<div class="fp-empty">검색 결과가 없어요.</div>';
+    } else {
+      chipsBox.innerHTML = shownKeys.map(function (k) {
+        var on = (S.ui[tab.key] || []).indexOf(k) >= 0;
+        return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="chip" data-k="' + tab.key + '" data-v="' + esc(k) + '">' +
+          (tab.withSw ? '<span class="sw" style="background:' + colorSw(k) + '"></span>' : '') +
+          esc(k) + ' <span class="n">' + countsMap[k] + '</span></button>';
+      }).join('');
+    }
+  }
+  function refreshFilterModal() {
+    if (!filterModalOpen || !modalOpen) return;
+    var m = $('#modal');
+    if (!m || !m.querySelector('#fpTabs')) return;
+    var sum = filterResultSummary();
+    var sub = m.querySelector('.modal-head p');
+    if (sub) sub.textContent = '조건에 맞는 원판 ' + sum.text;
+    var applyBtn = m.querySelector('[data-act="closefilter"]');
+    if (applyBtn) applyBtn.textContent = sum.count + '건 보기';
+    var selBox = m.querySelector('#fmSelected');
+    if (selBox) {
+      var sh = filterSelectedHtml();
+      selBox.innerHTML = sh;
+      selBox.hidden = !sh;
+    }
+    var mwEl = m.querySelector('#fMinW'), mlEl = m.querySelector('#fMinL');
+    if (mwEl && document.activeElement !== mwEl && mwEl.value !== S.ui.minW) mwEl.value = S.ui.minW;
+    if (mlEl && document.activeElement !== mlEl && mlEl.value !== S.ui.minL) mlEl.value = S.ui.minL;
+    var oq = m.querySelector('#fOnlyQty'); if (oq) oq.checked = !!S.ui.onlyQty;
+    var idn = m.querySelector('#fIncludeDone'); if (idn) idn.checked = !!S.ui.includeDone;
+    var oo = m.querySelector('#fOnlyOld'); if (oo) oo.checked = !!S.ui.onlyOld;
+    var ol = m.querySelector('#fOnlyLow'); if (ol) ol.checked = !!S.ui.onlyLow;
+    var oldCount = S.doc.items.filter(function (it) { return it.status !== 'done' && qtyOf(it) > 0 && isOld(it); }).length;
+    var lowCount = S.doc.items.filter(function (it) { return it.status !== 'done' && isLow(it); }).length;
+    var ooLbl = m.querySelector('#fOnlyOldLbl'); if (ooLbl) ooLbl.textContent = '1년 경과만 (' + oldCount + ')';
+    var olLbl = m.querySelector('#fOnlyLowLbl'); if (olLbl) olLbl.textContent = '마지막 1장만 (' + lowCount + ')';
+    renderFilterTabContent(m);
+  }
+  function openFilterModal() {
+    filterTabQ = '';
+    var sum = filterResultSummary();
+    var oldCount = S.doc.items.filter(function (it) { return it.status !== 'done' && qtyOf(it) > 0 && isOld(it); }).length;
+    var lowCount = S.doc.items.filter(function (it) { return it.status !== 'done' && isLow(it); }).length;
+    var selHtml = filterSelectedHtml();
+    var html = head('필터', '조건에 맞는 원판 ' + sum.text) +
+      '<div class="fm-body">' +
+      '<div id="fmSelected" class="fm-selected"' + (selHtml ? '' : ' hidden') + '>' + selHtml + '</div>' +
+      '<div class="fp-sec"><p class="fp-title">치수로 찾기 <span>재단에 쓸 원판을 바로</span></p>' +
+      '<div class="dim-row">' +
+      '<div class="dim-field"><label>폭 ≥ (mm)</label><input id="fMinW" type="number" inputmode="numeric" placeholder="예: 1200" value="' + esc(S.ui.minW) + '"></div>' +
+      '<div class="dim-field"><label>길이 ≥ (mm)</label><input id="fMinL" type="number" inputmode="numeric" placeholder="예: 2400" value="' + esc(S.ui.minL) + '"></div>' +
+      '</div></div>' +
+      '<div class="fp-sec"><p class="fp-title">항목별 필터</p>' +
+      '<div id="fpTabs" class="fp-tabs"></div>' +
+      '<div id="fpTabQWrap" hidden><input id="fpTabQ" class="fp-tab-q" type="search" autocomplete="off" placeholder="검색"></div>' +
+      '<div id="fpChips" class="chips"></div>' +
+      '</div>' +
+      '<div class="fp-sec"><p class="fp-title">보기 옵션</p><div class="fp-toggles">' +
+      '<label class="switch"><input type="checkbox" id="fOnlyQty"' + (S.ui.onlyQty ? ' checked' : '') + '><span>수량 있는 것만</span></label>' +
+      '<label class="switch"><input type="checkbox" id="fIncludeDone"' + (S.ui.includeDone ? ' checked' : '') + '><span>사용 완료 포함</span></label>' +
+      '<label class="switch"><input type="checkbox" id="fOnlyOld"' + (S.ui.onlyOld ? ' checked' : '') + '><span id="fOnlyOldLbl">1년 경과만 (' + oldCount + ')</span></label>' +
+      '<label class="switch"><input type="checkbox" id="fOnlyLow"' + (S.ui.onlyLow ? ' checked' : '') + '><span id="fOnlyLowLbl">마지막 1장만 (' + lowCount + ')</span></label>' +
+      '</div></div>' +
+      '</div>' +
+      '<div class="fm-foot"><button type="button" class="link-btn" data-act="resetfilter">필터 초기화</button><button type="button" class="btn-done" data-act="closefilter">' + sum.count + '건 보기</button></div>';
+    filterModalOpen = true;
+    openModal(html, {
+      cls: 'filter-modal',
+      after: function (m) {
+        $('#btnFilter').classList.add('active');
+        renderFilterTabContent(m);
+        m.querySelector('#fpTabs').addEventListener('click', function (e) {
+          var t = e.target.closest('[data-fptab]');
+          if (!t) return;
+          filterTab = t.getAttribute('data-fptab');
+          filterTabQ = '';
+          renderFilterTabContent(m);
+        });
+        var tq = m.querySelector('#fpTabQ');
+        if (tq) tq.addEventListener('input', function () {
+          filterTabQ = tq.value;
+          renderFilterTabContent(m);
+        });
+        var mwEl = m.querySelector('#fMinW'), mlEl = m.querySelector('#fMinL');
+        function onDim() {
+          S.ui.minW = mwEl.value.trim(); S.ui.minL = mlEl.value.trim();
+          P.saveUI();
+          P.renderList(); P.renderActiveFilters(); P.renderStats();
+          refreshFilterModal();
+        }
+        if (mwEl) mwEl.addEventListener('input', onDim);
+        if (mlEl) mlEl.addEventListener('input', onDim);
+        var oq = m.querySelector('#fOnlyQty'); if (oq) oq.addEventListener('change', function () { S.ui.onlyQty = oq.checked; P.saveUI(); renderAll(); });
+        var idn = m.querySelector('#fIncludeDone'); if (idn) idn.addEventListener('change', function () { S.ui.includeDone = idn.checked; P.saveUI(); renderAll(); });
+        var oo = m.querySelector('#fOnlyOld'); if (oo) oo.addEventListener('change', function () { S.ui.onlyOld = oo.checked; P.saveUI(); renderAll(); });
+        var ol = m.querySelector('#fOnlyLow'); if (ol) ol.addEventListener('change', function () { S.ui.onlyLow = ol.checked; P.saveUI(); renderAll(); });
+      }
+    });
   }
   function dl(field) {
     var m = P.counts(field);
@@ -2402,6 +2538,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   /* 파트 2 노출 */
   P.openModal = openModal;
   P.closeModal = closeModal;
+  P.openFilterModal = openFilterModal;
+  P.refreshFilterModal = refreshFilterModal;
+  P.isFilterModalOpen = function () { return filterModalOpen; };
+  P.resetFilterTabQ = function () { filterTabQ = ''; };
   P.modalHead = head;
   P.openDetail = openDetail;
   P.openItemForm = openItemForm;
@@ -2428,7 +2568,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 })();
 
 /* ============================================================
-   원판 재고 관리 v1.0.13
+   원판 재고 관리 v1.0.14
    파트 3 — Supabase 동기화 · 엑셀/CSV · JSON 백업·복원 · 이벤트 · 시작
    ============================================================ */
 (function () {
@@ -3563,9 +3703,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       case 'toggle': S.ui[a.getAttribute('data-k')] = !S.ui[a.getAttribute('data-k')]; P.saveUI(); renderAll(); break;
       case 'resetfilter':
         S.ui.q = ''; S.ui.vendors = []; S.ui.colors = []; S.ui.companies = []; S.ui.sites = [];
-        S.ui.minW = ''; S.ui.minL = ''; S.ui.onlyQty = true; S.ui.includeDone = false; S.ui.onlyOld = false;
+        S.ui.minW = ''; S.ui.minL = ''; S.ui.onlyQty = true; S.ui.includeDone = false; S.ui.onlyOld = false; S.ui.onlyLow = false;
+        if (P.resetFilterTabQ) P.resetFilterTabQ();
         $('#q').value = ''; P.saveUI(); renderAll(); break;
-      case 'closefilter': S.ui.panelOpen = false; P.saveUI(); renderAll(); break;
+      case 'closefilter': S.ui.panelOpen = false; P.saveUI(); P.closeModal(); renderAll(); break;
       case 'export': P.openExport(); break;
       case 'doexport': doExport(); break;
       case 'import': openImportPicker(); break;
@@ -3640,7 +3781,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     });
     $('#qClear').addEventListener('click', function () { S.ui.q = ''; q.value = ''; P.saveUI(); renderAll(); q.focus(); });
     $('#btnFilter').addEventListener('click', function () {
-      S.ui.panelOpen = !S.ui.panelOpen; P.saveUI(); P.renderFilterPanel(); P.renderActiveFilters();
+      if (P.isFilterModalOpen && P.isFilterModalOpen()) P.closeModal();
+      else P.openFilterModal();
     });
     var bo = $('#btnOutHistory');
     if (bo) bo.addEventListener('click', function () { P.openHistory('out'); });
