@@ -1276,14 +1276,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var n = activeFilterCount();
     var b = $('#filterCount');
     b.hidden = n === 0; b.textContent = n;
-    $('#btnFilter').classList.toggle('active', n > 0 || !!(P.isFilterModalOpen && P.isFilterModalOpen()));
+    $('#btnFilter').classList.toggle('active', n > 0 || !!(window.__PANEL && window.__PANEL.isFilterModalOpen && window.__PANEL.isFilterModalOpen()));
     $('#qClear').hidden = !S.ui.q;
   }
 
   function renderFilterPanel() {
     var p = $('#filterPanel');
     if (p) p.hidden = true;
-    if (P.refreshFilterModal) P.refreshFilterModal();
+    if (window.__PANEL && window.__PANEL.refreshFilterModal) window.__PANEL.refreshFilterModal();
   }
 
   function badgeOld(it) {
@@ -1433,7 +1433,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var P = window.__PANEL;
   var S = P.S, $ = P.$, $$ = P.$$, esc = P.esc, uid = P.uid;
   var qtyOf = P.qtyOf, fmtNum = P.fmtNum, fmtDateKo = P.fmtDateKo, fmtStamp = P.fmtStamp;
-  var colorSw = P.colorSw, isOld = P.isOld, monthsSince = P.monthsSince, num = P.num, norm = P.norm;
+  var colorSw = P.colorSw, isOld = P.isOld, isLow = P.isLow, monthsSince = P.monthsSince, num = P.num, norm = P.norm;
   var chosung = P.chosung;
   var commit = P.commit, addHistory = P.addHistory, findItem = P.findItem;
   var toast = P.toast, renderAll = P.renderAll, todayStr = P.todayStr, parseDate = P.parseDate;
