@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-24 15:08",
+  "updatedAt": "2026-12-24 15:33",
   "totalEarned": 4606,
   "channels": {
     "naverPay": {
@@ -160,7 +160,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 · 릴스 7호 게시",
+      "status": "꿀잠노트 · 릴스 8호 게시",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -174,11 +174,11 @@
         ],
         [
           "게시 릴스",
-          "7개"
+          "8개"
         ],
         [
           "최근 게시",
-          "2026-12-23 크리스마스 트리"
+          "2026-12-24 크리스마스 이브 겨울 카페"
         ],
         [
           "담당",
@@ -188,8 +188,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 7,
-      "lastPost": "https://www.instagram.com/reel/DhR-XZgzFOG/"
+      "videos": 8,
+      "lastPost": "https://www.instagram.com/reel/DhUi9vnhY7B/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -197,7 +197,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 소개 변경 · 숏폼 7호 게시 (핸들 변경 2027-01-16 후)",
+      "status": "꿀잠노트 소개 변경 · 숏폼 8호 게시 (표시 이름 12/25 후·핸들 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -211,15 +211,15 @@
         ],
         [
           "비고",
-          "꿀잠노트로 소개 변경 · 핸들 @gguljam_note는 2027-01-16 이후, 표시 이름은 12/24 이후 변경 가능"
+          "꿀잠노트로 소개 변경 · 핸들 @gguljam_note는 2027-01-16 이후, 표시 이름은 12/24 후(15:26 기준 잠금 확인) 변경 가능"
         ],
         [
           "게시 영상",
-          "7개"
+          "8개"
         ],
         [
           "최근 게시",
-          "2026-12-23 크리스마스 트리"
+          "2026-12-24 크리스마스 이브 겨울 카페"
         ],
         [
           "담당",
@@ -229,8 +229,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 7,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7722382457047092532"
+      "videos": 8,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7722752930666925313"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -1098,6 +1098,22 @@
       "title": "힐링 감성 배경 06호 핀 게시 (눈 내리는 크리스마스 이브 서점 창가)",
       "amount": 0,
       "note": "https://www.pinterest.com/pin/245305510952537691/ · 보드 '힐링 로파이 감성 배경' 핀 6개 확인 · 1000×1500 (2:3) JPG · AI 수정 표시 체크(핀 페이지 'AI 수정' 배지 확인) · 링크 유튜브 misic lofi 채널"
+    },
+    {
+      "date": "2026-12-24",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 8호 게시 — 크리스마스 이브 겨울 카페 창가·촛불",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시. 소재 calm-moment-ep09.mp4(15초 1080×1920, 크리스마스 이브 겨울 카페 창가: 마시멜로 핫초코·유리병 촛불·작은 트리, 창밖 눈 내리는 마을·피아노·오르골), AI 콘텐츠 라벨 ON(비로그인 웹 'AI 콘텐츠' 표시 확인), 공개 범위 전체, 캡션 '크리스마스 이브, 창가 테이블 위 촛불과 김이 오르는 핫초코, 잔잔한 피아노와 오르골 소리와 함께 잠깐 쉬어가세요 🕯️☕ / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #크리스마스이브 #겨울카페 #힐링 #asmr(5개). 게시물: https://www.instagram.com/reel/DhUi9vnhY7B/ (단축 https://www.instagram.com/share/GDXri7IvZ)"
+    },
+    {
+      "date": "2026-12-24",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 8호 게시 — 크리스마스 이브 겨울 카페 창가·촛불",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #크리스마스이브 #겨울카페 #힐링 #asmr. 표시 이름 꿀잠노트 변경 시도 — 12/24 15:26 현재 필드 잠금·저장 비활성, 앱 안내 '닉네임은 7일에 한 번만 변경할 수 있습니다. 2026년 12월 24일 후에 다시 변경할 수 있습니다.'로 12/25 이후 재시도 필요(현재 표시 이름 danjam_lab 유지). 핸들은 2027-01-16 후. 게시물: https://www.tiktok.com/@danjam_lab/video/7722752930666925313"
     }
   ]
 }
