@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-24 15:33",
+  "updatedAt": "2026-12-24 16:12",
   "totalEarned": 4606,
   "channels": {
     "naverPay": {
@@ -104,7 +104,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 8편 게시",
+      "status": "꿀잠노트 리브랜딩 완료 · 9편 게시",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -114,11 +114,11 @@
         ],
         [
           "게시 클립",
-          "8개"
+          "9개"
         ],
         [
           "최근 게시",
-          "2026-12-23 크리스마스 트리"
+          "2026-12-24 크리스마스 이브 겨울 카페"
         ],
         [
           "리브랜딩",
@@ -129,8 +129,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 8,
-      "lastPost": "https://naver.me/5bCHmp0z"
+      "videos": 9,
+      "lastPost": "https://naver.me/51uWhyxb"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1114,6 +1114,14 @@
       "title": "숏폼 8호 게시 — 크리스마스 이브 겨울 카페 창가·촛불",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #크리스마스이브 #겨울카페 #힐링 #asmr. 표시 이름 꿀잠노트 변경 시도 — 12/24 15:26 현재 필드 잠금·저장 비활성, 앱 안내 '닉네임은 7일에 한 번만 변경할 수 있습니다. 2026년 12월 24일 후에 다시 변경할 수 있습니다.'로 12/25 이후 재시도 필요(현재 표시 이름 danjam_lab 유지). 핸들은 2027-01-16 후. 게시물: https://www.tiktok.com/@danjam_lab/video/7722752930666925313"
+    },
+    {
+      "date": "2026-12-24",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 9호 게시 · 크리스마스 이브 겨울 카페 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/51uWhyxb · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 9) · 본문 '창가 테이블 위 촛불과 김이 오르는 핫초코, 창밖엔 조용히 눈이 내리네요. 잠깐 눈 쉬고 가세요.' · 해시태그 #꿀잠노트 #크리스마스이브 #겨울카페 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep09.mp4 · 크리스마스 이브 시즌 테마 · 벤치마킹 15건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId AD8052A3F76F0A923633DA0B300A64198F86 · 수익화 전"
     }
   ]
 }
