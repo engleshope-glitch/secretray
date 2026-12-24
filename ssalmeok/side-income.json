@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-24 14:25",
+  "updatedAt": "2026-12-24 15:08",
   "totalEarned": 4606,
   "channels": {
     "naverPay": {
@@ -72,8 +72,8 @@
       "url": "https://www.pinterest.com/misiclofi/",
       "schedule": "화·목·토 15:00 핀 업로드",
       "earned": 0,
-      "pins": 5,
-      "status": "05호 핀 게시 완료 (비 내리는 해 질 녘 트램 창가)",
+      "pins": 6,
+      "status": "06호 핀 게시 완료 (눈 내리는 크리스마스 이브 서점 창가)",
       "healthCheck": "growth",
       "short": "화·목·토 15:00",
       "rows": [
@@ -87,7 +87,7 @@
         ],
         [
           "게시 핀",
-          "5개"
+          "6개"
         ],
         [
           "연계",
@@ -1090,6 +1090,14 @@
       "title": "빗소리 수면 EP.04 30분 풀영상 공개 (크리스마스 이브 창가 빗소리)",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=1HOzqsSfHh8 · 공개(Public) 확인(비로그인 oEmbed 200) · 30:00 1280×720 15fps HEVC QP43 + AAC 64k 스테레오 44.1kHz · 22,946,508B(22.95MB) · CC0 실제 빗소리 3레이어 −19 LUFS · 썸네일·태그 20개(179/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 적용 · 검토 완료(알림 —) · 크리스마스 시즌 테마 · 수익화 전"
+    },
+    {
+      "date": "2026-12-24",
+      "channel": "pinterest",
+      "source": "핀터레스트",
+      "title": "힐링 감성 배경 06호 핀 게시 (눈 내리는 크리스마스 이브 서점 창가)",
+      "amount": 0,
+      "note": "https://www.pinterest.com/pin/245305510952537691/ · 보드 '힐링 로파이 감성 배경' 핀 6개 확인 · 1000×1500 (2:3) JPG · AI 수정 표시 체크(핀 페이지 'AI 수정' 배지 확인) · 링크 유튜브 misic lofi 채널"
     }
   ]
 }
