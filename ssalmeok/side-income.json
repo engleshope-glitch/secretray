@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-25 15:46",
+  "updatedAt": "2026-12-25 16:24",
   "totalEarned": 4648,
   "channels": {
     "naverPay": {
@@ -104,7 +104,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 9편 게시",
+      "status": "꿀잠노트 리브랜딩 완료 · 11편 게시 (10호 정규·11호 크리스마스 추가)",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -114,11 +114,11 @@
         ],
         [
           "게시 클립",
-          "9개"
+          "11개"
         ],
         [
           "최근 게시",
-          "2026-12-24 크리스마스 이브 겨울 카페"
+          "2026-12-25 크리스마스 아침·저녁"
         ],
         [
           "리브랜딩",
@@ -129,8 +129,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 9,
-      "lastPost": "https://naver.me/51uWhyxb"
+      "videos": 11,
+      "lastPost": "https://naver.me/5mvjtCuw"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1241,6 +1241,22 @@
       "title": "숏폼 10호(크리스마스 추가) 게시 — 크리스마스 저녁 가로등 골목·창가 트리",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #크리스마스 #겨울골목 #힐링 #asmr. 게시 시각 2026-12-25 15:40:16 KST. 같은 날 프로필 편집에서 표시 이름 danjam_lab→꿀잠노트 변경 성공(웹 프로필 제목 '꿀잠노트 (@danjam_lab)' 확인, 핸들 @danjam_lab 유지 — 변경 2027-01-16 후). 게시물: https://www.tiktok.com/@danjam_lab/video/7723127640705469697"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 10호 게시 · 크리스마스 아침 통창 거실 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/GsB1Fvq4 · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 11) · 본문 '크리스마스 아침, 눈 내리는 통창 거실에 벽난로 불꽃과 오르골 소리가 잔잔해요. 어릴 적 빨간 양말을 머리맡에 두고 설레던 아침이 떠올라요. 잠깐 쉬어가세요.' · 해시태그 #꿀잠노트 #크리스마스 #벽난로 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep10.mp4 · 크리스마스 당일 시즌 테마 · 벤치마킹 15건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId 348664B89A2C69140FF6E300A9B7110B6DD1 · 수익화 전"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 11호(크리스마스 추가) 게시 · 크리스마스 저녁 가로등 골목 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/5mvjtCuw · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 11) · 본문 '크리스마스 저녁, 눈 내리는 가로등 골목 창가에 작은 트리 불빛이 번져요. 하얗게 쌓인 눈 위로 노란 가로등이 번지던 골목길이 떠올라요. 잠깐 쉬어가세요.' · 해시태그 #꿀잠노트 #크리스마스 #겨울골목 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 신규 제작 소스 calm-moment-ep11.mp4 · 크리스마스 추가 · 벤치마킹 15건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId F75406A1211B285CE1B6CF73259495F97800 · 수익화 전"
     }
   ]
 }
