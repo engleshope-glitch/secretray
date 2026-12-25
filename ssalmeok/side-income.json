@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-25 11:19",
+  "updatedAt": "2026-12-25 14:45",
   "totalEarned": 4648,
   "channels": {
     "naverPay": {
@@ -33,7 +33,7 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 15,
+      "videos": 16,
       "estimated": 0,
       "actual": 0,
       "status": "로파이 EP.05 공개됨"
