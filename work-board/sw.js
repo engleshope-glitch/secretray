@@ -1,5 +1,5 @@
-/* 피클 업무 현황판 — 40px 미만 터치 타깃 44px 보정판 (v4) */
-const CACHE = 'pickle-work-board-v4';
+/* 피클 업무 현황판 — 팀별(메인·1~4번) 요약/칸반 뷰 + 모바일 한눈에 보기(콤팩트 카드·섹션 접기) (v5) */
+const CACHE = 'pickle-work-board-v5';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
