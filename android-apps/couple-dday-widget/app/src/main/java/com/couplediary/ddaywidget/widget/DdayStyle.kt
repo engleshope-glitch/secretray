@@ -12,6 +12,7 @@ import com.couplediary.ddaywidget.core.json.JsonValue
  */
 data class DdayStyle(
     val transparency: WidgetTransparency = WidgetTransparency.SOLID,
+    /** 예전 단일 글자 크기(v1.0.1 까지) — 보조 글자·하위 호환 폴백용으로 유지한다. */
     val font: WidgetFontStep = WidgetFontStep.NORMAL,
     val theme: WidgetTheme = WidgetTheme.SYSTEM,
     val textColor: WidgetTextColor = WidgetTextColor.AUTO,
@@ -19,6 +20,10 @@ data class DdayStyle(
     val pastel: Boolean = true,
     /** 표시할 D-day id. 비어 있으면 `핀 고정 우선` 자동. */
     val pick: String = "",
+    /** **디데이 숫자**(`D-22`) 글자 크기 (v1.0.2 — `#2465` 피드백으로 제목과 분리). */
+    val countFont: WidgetFontStep = WidgetFontStep.NORMAL,
+    /** **제목**(`사귄 날`) 글자 크기 (v1.0.2 — 숫자와 따로 지정). */
+    val titleFont: WidgetFontStep = WidgetFontStep.NORMAL,
 ) {
 
     /** 월간 위젯과 같은 색 계산을 쓰기 위한 변환. */
@@ -37,6 +42,8 @@ data class DdayStyle(
             "textColor" to JsonValue.of(textColor.key),
             "pastel" to JsonValue.of(pastel),
             "pick" to JsonValue.of(pick),
+            "countFont" to JsonValue.of(countFont.key),
+            "titleFont" to JsonValue.of(titleFont.key),
         ),
     )
 
@@ -55,14 +62,25 @@ data class DdayStyle(
                 else -> DEFAULT.pastel
             }
             val pick = (root["pick"] as? JsonValue.Str)?.value.orEmpty().trim().take(MAX_PICK)
+            // v1.0.2 — `countFont`·`titleFont` 키가 없는 v1.0.0/v1.0.1 저장분은 기존 `font` 값을 그대로 물려받는다.
+            val legacyFont = base.font
             return DdayStyle(
                 transparency = base.transparency,
-                font = base.font,
+                font = legacyFont,
                 theme = base.theme,
                 textColor = base.textColor,
                 pastel = pastel,
                 pick = pick,
+                countFont = fontField(root, "countFont", legacyFont),
+                titleFont = fontField(root, "titleFont", legacyFont),
             )
+        }
+
+        /** 새 글자 크기 키를 읽는다 — 키가 없거나 비었으면 [legacy] (기존 `font`) 로 폴백, 모르는 값은 기본(보통). */
+        private fun fontField(root: JsonValue.Obj, key: String, legacy: WidgetFontStep): WidgetFontStep {
+            val raw = (root[key] as? JsonValue.Str)?.value ?: return legacy
+            if (raw.isBlank()) return legacy
+            return WidgetFontStep.of(raw)
         }
     }
 }

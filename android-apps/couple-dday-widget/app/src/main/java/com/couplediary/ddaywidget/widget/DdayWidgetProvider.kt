@@ -233,8 +233,14 @@ class DdayWidgetProvider : AppWidgetProvider() {
             val inlineEmoji: Boolean = false,
         ) {
             companion object {
+                /**
+                 * @param titleScale 제목·보조·목록 글자 배율 — `DdayStyle.titleFont.scale` (v1.0.2).
+                 * @param countScale D-day 숫자(`D-22`) 글자 배율 — `DdayStyle.countFont.scale` (v1.0.2).
+                 *   따로 주지 않으면 [titleScale] 을 쓴다(예전 단일 글자 크기 호환).
+                 */
                 fun of(
-                    scale: Float,
+                    titleScale: Float,
+                    countScale: Float = titleScale,
                     widthDp: Float,
                     heightDp: Float,
                     tiny: Boolean = false,
@@ -243,15 +249,15 @@ class DdayWidgetProvider : AppWidgetProvider() {
                     /** 초소형에서 제목 앞에 붙일 이모지까지 고려하려면 제목이 필요하다. */
                     label: String = "",
                 ): DdayType {
-                    val s = scale
                     if (tiny) {
                         // `1×1` — 제목과 숫자만 남기므로 머리·날짜·목록 글자는 쓰지 않는다.
                         // 글자 크기를 올렸어도 한 칸을 넘지 않게 1.15× 까지만 반영한다.
-                        val cap = minOf(s, 1.15f)
+                        val titleCap = minOf(titleScale, 1.15f)
+                        val countCap = minOf(countScale, 1.15f)
                         val room = (widthDp - 10f).coerceAtLeast(20f)
-                        // 제목·이모지 폭 계산은 순수 함수에 둔다(단위 테스트로 고정).
-                        val fit = WidgetDdayPlan.tinyFit(label, widthDp, s)
-                        // `D+2459`(6자)까지 잘리지 않도록 그 숫자의 글자 수로 폭을 나눠 크기를 정한다.
+                        // 제목·이모지 폭 계산은 순수 함수에 둔다(단위 테스트로 고정) — 제목 크기 배율.
+                        val fit = WidgetDdayPlan.tinyFit(label, widthDp, titleScale)
+                        // `D+2459`(6자)까지 잘리지 않도록 그 숫자의 글자 수로 폭을 나눠 크기를 정한다 — 숫자 크기 배율.
                         val countFit = (room / (countChars.coerceIn(4, 7) * 0.58f)).coerceAtLeast(9f)
                         // 높이도 본다 — 제목 한 줄을 빼고 남는 높이의 0.62배까지만 키운다(칸이 낮아도 안 잘리게).
                         val fitHeight = ((heightDp - 16f) * 0.62f).coerceAtLeast(8f)
@@ -259,13 +265,13 @@ class DdayWidgetProvider : AppWidgetProvider() {
                             header = 0f,
                             heroEmoji = fit.emojiSp,
                             heroTitle = fit.titleSp,
-                            heroCount = minOf((if (widthDp < 70f) 16f else 20f) * cap, countFit, fitHeight),
+                            heroCount = minOf((if (widthDp < 70f) 16f else 20f) * countCap, countFit, fitHeight),
                             heroDate = 0f,
                             rowEmoji = 0f,
                             rowTitle = 0f,
                             rowDate = 0f,
                             rowCount = 0f,
-                            empty = (if (widthDp < 70f) 8f else 9f) * cap,
+                            empty = (if (widthDp < 70f) 8f else 9f) * titleCap,
                             showEmoji = fit.showEmoji,
                             inlineEmoji = fit.inlineEmoji,
                         )
@@ -280,20 +286,22 @@ class DdayWidgetProvider : AppWidgetProvider() {
                         heightDp >= 190f -> 1.10f
                         else -> 1.0f
                     }
-                    val k = s * boost
+                    // v1.0.2 — 숫자는 countFont, 제목·보조·목록은 titleFont 배율을 따로 쓴다.
+                    val countK = countScale * boost
+                    val titleK = titleScale * boost
                     // `D+2459`(6자)까지 가로로 잘리지 않게 글자 수로 폭을 나눈 상한(이모지·여백 자리 포함).
                     val countCap = ((widthDp - 56f) / (countChars.coerceIn(4, 7) * 0.60f)).coerceAtLeast(16f)
                     return DdayType(
-                        header = 9.5f * k,
-                        heroEmoji = (if (compact) 18f else 20f) * k,
-                        heroTitle = (if (compact) 14f else 15f) * k,
-                        heroCount = minOf((if (compact) 26f else 32f) * k, countCap),
-                        heroDate = (if (compact) 10f else 11f) * k,
-                        rowEmoji = (if (narrow) 12f else 14f) * k,
-                        rowTitle = (if (narrow) 11f else 12f) * k,
-                        rowDate = (if (narrow) 8f else 8.5f) * k,
-                        rowCount = minOf((if (narrow) 12.5f else 14f) * k, countCap * 0.62f),
-                        empty = 11.5f * k,
+                        header = 9.5f * titleK,
+                        heroEmoji = (if (compact) 18f else 20f) * titleK,
+                        heroTitle = (if (compact) 14f else 15f) * titleK,
+                        heroCount = minOf((if (compact) 26f else 32f) * countK, countCap),
+                        heroDate = (if (compact) 10f else 11f) * titleK,
+                        rowEmoji = (if (narrow) 12f else 14f) * titleK,
+                        rowTitle = (if (narrow) 11f else 12f) * titleK,
+                        rowDate = (if (narrow) 8f else 8.5f) * titleK,
+                        rowCount = minOf((if (narrow) 12.5f else 14f) * titleK, countCap * 0.62f),
+                        empty = 11.5f * titleK,
                     )
                 }
             }
@@ -317,15 +325,20 @@ class DdayWidgetProvider : AppWidgetProvider() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_dday_wide)
             views.setInt(R.id.wide_root, "setBackgroundResource", backgroundRes(palette.background(style)))
-            val cap = minOf(style.font.scale, 1.15f)
             val hero = plan.items.firstOrNull()
             val countChars = hero?.count?.length ?: 5
+            // v1.0.2 — 숫자는 `countFont`, 제목·날짜·이모지는 `titleFont` 배율을 따로 적용한다.
             // 숫자는 높이의 0.5배 안팎, 폭의 42%를 넘지 않게(왼쪽 제목과 겹치지 않게).
+            val countCap = minOf(style.countFont.scale, 1.15f)
             val countByWidth = (widthDp * 0.42f) / (countChars.coerceIn(4, 7) * 0.62f)
-            val countSp = minOf((heightDp * 0.50f).coerceIn(15f, 30f) * cap, countByWidth).coerceAtLeast(13f)
-            val titleSp = (countSp * 0.58f).coerceIn(10f, 18f)
+            val countSp = minOf((heightDp * 0.50f).coerceIn(15f, 30f) * countCap, countByWidth).coerceAtLeast(13f)
+            // 제목은 높이의 0.29배 안팎에 `titleFont` 배율을 곱하되, 라벨 글자 폭·최대 26sp 로 상한을 둔다.
+            val titleBase = (heightDp * 0.29f).coerceIn(10f, 18f)
+            val labelEm = WidgetDdayPlan.textEm(hero?.label.orEmpty()).coerceAtLeast(2f)
+            val titleByWidth = (widthDp * 0.55f) / (labelEm * 0.9f)
+            val titleSp = minOf(titleBase * style.titleFont.scale, titleByWidth, 26f).coerceAtLeast(8f)
             val emojiSp = titleSp * 1.15f
-            val dateSp = (countSp * 0.36f).coerceIn(8f, 11.5f)
+            val dateSp = (titleSp * 0.64f).coerceIn(7.5f, 11.5f)
             val padH = dp(context, if (widthDp >= 300f) 14f else 10f)
             val padV = dp(context, (heightDp * 0.10f).coerceIn(3f, 10f))
             views.setViewPadding(R.id.wide_root, padH, padV, padH, padV)
@@ -400,16 +413,22 @@ class DdayWidgetProvider : AppWidgetProvider() {
                 today = WidgetDates.today(),
                 // 이 위젯을 놓을 때 고른 D-day → 없으면 앱 설정의 `표시할 D-day` → 자동.
                 pick = prefs.ddayPick(appWidgetId) ?: style.pick,
-                max = if (tiny) 1 else WidgetDdayPlan.maxItems(widthDp, heightDp, style.font.scale),
+                // 목록 줄 높이는 제목 글자 크기를 따른다(v1.0.2 — 숫자·제목 크기 분리).
+                max = if (tiny) 1 else WidgetDdayPlan.maxItems(widthDp, heightDp, style.titleFont.scale),
             )
             // 넓고 낮은 3×1 · 4×1 — 한 줄에 제목(왼쪽)과 숫자(오른쪽)를 가로 균형으로 놓는 전용 레이아웃.
             if (WidgetDdayPlan.isWide(widthDp, heightDp)) {
                 return buildWideViews(context, appWidgetId, style, palette, plan, widthDp, heightDp)
             }
             val views = RemoteViews(context.packageName, R.layout.widget_dday)
+            // 숫자(D-22)는 `countFont`, 제목·보조·목록은 `titleFont` 배율을 따로 적용한다(v1.0.2).
             // 숫자 글자 수까지 보고 크기를 정한다(`D-22` 4자 ~ `D+2459` 6자).
             val type = DdayType.of(
-                style.font.scale, widthDp, heightDp, tiny,
+                titleScale = style.titleFont.scale,
+                countScale = style.countFont.scale,
+                widthDp = widthDp,
+                heightDp = heightDp,
+                tiny = tiny,
                 countChars = plan.items.firstOrNull()?.count?.length ?: 5,
                 label = plan.items.firstOrNull()?.label.orEmpty(),
             )

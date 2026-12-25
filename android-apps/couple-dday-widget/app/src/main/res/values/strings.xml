@@ -69,7 +69,8 @@
     <string name="style_section_transparency">배경 투명도</string>
     <string name="style_transparency_note" formatted="false">0% = 배경 없이 배경화면이 그대로 · 100% = 꽉 찬 카드</string>
     <string name="style_transparency_value">%1$s · %2$s</string>
-    <string name="style_section_font">글자 크기</string>
+    <string name="style_section_count_font">디데이 숫자 크기</string>
+    <string name="style_section_title_font">제목 크기</string>
     <string name="style_font_small">작게</string>
     <string name="style_font_normal">보통</string>
     <string name="style_font_large">크게</string>

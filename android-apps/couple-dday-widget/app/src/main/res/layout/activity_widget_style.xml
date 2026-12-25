@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.0.1 · 위젯 꾸미기 설정 화면.
-     DdayStyle 의 필드 6가지(파스텔/심플 · 배경 투명도 · 글자 크기 · 테마 · 글자색 · 표시할 D-day)를
+<!-- v1.0.2 · 위젯 꾸미기 설정 화면.
+     DdayStyle 의 필드(파스텔/심플 · 배경 투명도 · 디데이 숫자 크기 · 제목 크기 · 테마 · 글자색 · 표시할 D-day)를
      모두 여기서 바꾼다. 바꾸는 즉시 저장 + 미리보기 카드 갱신 + 두 위젯(기본 · 1×1) 다시 그림. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -236,25 +236,25 @@
             android:textSize="13sp"
             tools:text="100% · 불투명" />
 
-        <!-- ── 글자 크기 4단계 ─────────────────────────────────────── -->
+        <!-- ── 디데이 숫자 크기 4단계 (v1.0.2 — 제목 크기와 분리) ──── -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="@string/style_section_font"
+            android:text="@string/style_section_count_font"
             android:textColor="@color/widget_title"
             android:textSize="16sp"
             android:textStyle="bold" />
 
         <RadioGroup
-            android:id="@+id/style_font_group"
+            android:id="@+id/style_count_font_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:orientation="horizontal">
 
             <RadioButton
-                android:id="@+id/style_font_small"
+                android:id="@+id/style_count_font_small"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -264,7 +264,7 @@
                 android:textSize="12sp" />
 
             <RadioButton
-                android:id="@+id/style_font_normal"
+                android:id="@+id/style_count_font_normal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -274,7 +274,7 @@
                 android:textSize="12sp" />
 
             <RadioButton
-                android:id="@+id/style_font_large"
+                android:id="@+id/style_count_font_large"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -284,7 +284,65 @@
                 android:textSize="12sp" />
 
             <RadioButton
-                android:id="@+id/style_font_xlarge"
+                android:id="@+id/style_count_font_xlarge"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_xlarge"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+        </RadioGroup>
+
+        <!-- ── 제목 크기 4단계 (v1.0.2 — 숫자 크기와 분리) ───────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/style_section_title_font"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/style_title_font_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/style_title_font_small"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_small"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/style_title_font_normal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_normal"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/style_title_font_large"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_large"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/style_title_font_xlarge"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

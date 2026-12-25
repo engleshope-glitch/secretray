@@ -55,19 +55,28 @@ class WidgetStyleUiTest {
 
     @Test
     fun `선택지가 DdayStyle 의 여섯 필드를 빠짐없이 다룬다`() {
-        // 파스텔/심플 · 투명도 3단계 · 글자 크기 4단계 · 테마 3가지 · 글자색 3가지
+        // 파스텔/심플 · 투명도 3단계 · 디데이 숫자/제목 크기 4단계 · 테마 3가지 · 글자색 3가지
         assertEquals(listOf(true, false), WidgetStyleControls.pastelModes)
         assertEquals(listOf(0, 50, 100), WidgetStyleControls.transparencySteps.map { it.percent })
         assertEquals(
             listOf("작게", "보통", "크게", "아주 크게"),
             WidgetStyleControls.fontSteps.map { it.label },
         )
+        // v1.0.2 — 숫자 크기와 제목 크기가 같은 4단계를 각각 따로 고른다.
+        assertEquals(
+            listOf("작게", "보통", "크게", "아주 크게"),
+            WidgetStyleControls.countFontSteps.map { it.label },
+        )
+        assertEquals(
+            listOf("작게", "보통", "크게", "아주 크게"),
+            WidgetStyleControls.titleFontSteps.map { it.label },
+        )
         assertEquals(listOf("시스템", "라이트", "다크"), WidgetStyleControls.themes.map { it.label })
         assertEquals(listOf("자동", "흰색", "검정"), WidgetStyleControls.textColors.map { it.label })
         // 표시할 D-day 는 DdayStyle.pick — 요약 문구가 모든 선택을 보여 준다.
         val style = DdayStyle.DEFAULT.copy(pick = "dd-2")
         val summary = WidgetStyleControls.summary(style, choices)
-        for (part in listOf("파스텔", "100%", "불투명", "시스템", "테마", "자동", "보통", "크기", "겨울 여행")) {
+        for (part in listOf("파스텔", "100%", "불투명", "시스템", "테마", "자동", "숫자 보통", "제목 보통", "겨울 여행")) {
             assertTrue("요약에 '$part' 가 있어야 한다: $summary", summary.contains(part))
         }
     }
@@ -78,8 +87,12 @@ class WidgetStyleUiTest {
 
         s = WidgetStyleControls.withTransparency(s, 1)
         assertEquals(WidgetTransparency.HALF, s.transparency)
-        s = WidgetStyleControls.withFont(s, 3)
-        assertEquals(WidgetFontStep.XLARGE, s.font)
+        s = WidgetStyleControls.withCountFont(s, 3)
+        assertEquals(WidgetFontStep.XLARGE, s.countFont)
+        assertEquals(WidgetFontStep.NORMAL, s.titleFont) // v1.0.2 — 제목 크기는 그대로
+        s = WidgetStyleControls.withTitleFont(s, 0)
+        assertEquals(WidgetFontStep.SMALL, s.titleFont)
+        assertEquals(WidgetFontStep.XLARGE, s.countFont) // v1.0.2 — 숫자 크기는 그대로
         s = WidgetStyleControls.withTheme(s, 2)
         assertEquals(WidgetTheme.DARK, s.theme)
         s = WidgetStyleControls.withTextColor(s, 1)
@@ -92,13 +105,16 @@ class WidgetStyleUiTest {
         assertEquals(s, DdayStyle.parse(s.toJson()))
         // 화면 버튼이 현재 값 위에 선택되도록 위치도 되돌려 읽는다.
         assertEquals(1, WidgetStyleControls.transparencyStep(s))
-        assertEquals(3, WidgetStyleControls.fontStep(s))
+        assertEquals(3, WidgetStyleControls.countFontStep(s))
+        assertEquals(0, WidgetStyleControls.titleFontStep(s))
         assertEquals(2, WidgetStyleControls.themeStep(s))
         assertEquals(1, WidgetStyleControls.textColorStep(s))
         assertEquals(1, WidgetStyleControls.pastelStep(s))
 
-        // 기본값 복원 — 파스텔 · 100% 불투명 · 보통 · 시스템 · 자동 · D-day 자동.
+        // 기본값 복원 — 파스텔 · 100% 불투명 · 숫자 보통 · 제목 보통 · 시스템 · 자동 · D-day 자동.
         assertEquals(DdayStyle.DEFAULT, WidgetStyleControls.reset())
+        assertEquals(WidgetFontStep.NORMAL, WidgetStyleControls.reset().countFont)
+        assertEquals(WidgetFontStep.NORMAL, WidgetStyleControls.reset().titleFont)
     }
 
     @Test
@@ -145,14 +161,19 @@ class WidgetStyleUiTest {
         assertTrue("pillTone", act.contains("palette.pillTone"))
         assertTrue("imageAlpha", act.contains("previewHeroBg.imageAlpha = alphaOf(palette.heroAlpha)"))
         assertTrue("backgroundRes", act.contains("backgroundRes(palette.background(style))"))
-        assertTrue("font.scale", act.contains("style.font.scale"))
+        // v1.0.2 — 미리보기 숫자는 countFont, 제목·보조는 titleFont 배율로 따로 칠한다.
+        assertTrue("countFont.scale", act.contains("style.countFont.scale"))
+        assertTrue("titleFont.scale", act.contains("style.titleFont.scale"))
+        assertTrue("previewCount countScale", act.contains("28f * countScale"))
+        assertTrue("previewTitle titleScale", act.contains("15f * titleScale"))
         // 기본값 복원
         assertTrue("reset", act.contains("WidgetStyleControls.reset()"))
-        // DdayStyle 6필드를 모두 조작한다
+        // DdayStyle 필드를 모두 조작한다 (v1.0.2 — 숫자·제목 크기 두 줄로 분리)
         for (call in listOf(
             "WidgetStyleControls.withPastel",
             "WidgetStyleControls.withTransparency",
-            "WidgetStyleControls.withFont",
+            "WidgetStyleControls.withCountFont",
+            "WidgetStyleControls.withTitleFont",
             "WidgetStyleControls.withTheme",
             "WidgetStyleControls.withTextColor",
             "style.copy(pick = picked)",
@@ -165,13 +186,17 @@ class WidgetStyleUiTest {
             "style_preview_root", "style_preview_hero_bg", "style_preview_pill_bg", "style_preview_count",
             "style_pastel_group", "style_pastel_on", "style_pastel_off",
             "style_transparency_seek", "style_transparency_value",
-            "style_font_group", "style_font_small", "style_font_normal", "style_font_large", "style_font_xlarge",
+            "style_count_font_group", "style_count_font_small", "style_count_font_normal", "style_count_font_large", "style_count_font_xlarge",
+            "style_title_font_group", "style_title_font_small", "style_title_font_normal", "style_title_font_large", "style_title_font_xlarge",
             "style_theme_group", "style_theme_system", "style_theme_light", "style_theme_dark",
             "style_text_group", "style_text_auto", "style_text_white", "style_text_black",
             "style_pick_button", "style_reset_button", "style_status",
         )) {
             assertTrue("activity_widget_style.xml 에 @+id/$id", layout.contains("@+id/$id"))
         }
+        // v1.0.2 — 예전 단일 글자 크기 컨트롤은 없다.
+        assertFalse("단일 글자 크기 그룹이 남아 있으면 안 된다", layout.contains("@+id/style_font_group"))
+        assertTrue("숫자 크기 줄이 제목 크기 줄보다 위", layout.indexOf("style_section_count_font") < layout.indexOf("style_section_title_font"))
         assertTrue("투명도 슬라이더", layout.contains("android:max=\"2\""))
     }
 
@@ -202,26 +227,29 @@ class WidgetStyleUiTest {
         assertTrue("buildViews 를 찾지 못했어요", wideEnd > wideStart)
         val wideBlock = dday.substring(wideStart, wideEnd)
 
-        // wide(3×1 · 4×1) — 배경(파스텔/투명도/테마) · 글자 크기 · 글자색 · D-day 색이 모두 적용된다.
+        // wide(3×1 · 4×1) — 배경(파스텔/투명도/테마) · 숫자/제목 글자 크기 · 글자색 · D-day 색이 모두 적용된다.
         assertTrue("wide_root 배경", wideBlock.contains("R.id.wide_root") && wideBlock.contains("backgroundRes(palette.background(style))"))
-        assertTrue("wide 글자 크기", wideBlock.contains("style.font.scale"))
+        assertTrue("wide 숫자 글자 크기", wideBlock.contains("style.countFont.scale"))
+        assertTrue("wide 제목 글자 크기", wideBlock.contains("style.titleFont.scale"))
         assertTrue("wide 제목 색", wideBlock.contains("R.id.wide_title, palette.base.title"))
         assertTrue("wide 날짜·안내 색", wideBlock.contains("palette.base.sub"))
         assertTrue("wide 숫자 색", wideBlock.contains("DdayColors.countColor(hero.tone, palette)"))
 
-        // 세로 카드형 — 배경 · 카드/알약 톤 · 투명도 alpha · 글자 크기 · 글자색
+        // 세로 카드형 — 배경 · 카드/알약 톤 · 투명도 alpha · 숫자/제목 글자 크기 · 글자색
         assertTrue("카드 배경", dday.contains("R.id.dday_root, \"setBackgroundResource\", backgroundRes(palette.background(style))"))
         assertTrue("카드 heroTone", dday.contains("R.id.dday_hero_bg, \"setColorFilter\", palette.heroTone"))
         assertTrue("카드 heroAlpha", dday.contains("alphaOf(palette.heroAlpha)"))
         assertTrue("카드 pillTone", dday.contains("R.id.dday_hero_pill, \"setColorFilter\", palette.pillTone"))
-        assertTrue("카드 폰트", dday.contains("DdayType.of(\n                style.font.scale"))
+        assertTrue("카드 숫자 폰트", dday.contains("countScale = style.countFont.scale"))
+        assertTrue("카드 제목 폰트", dday.contains("titleScale = style.titleFont.scale"))
         assertTrue("카드 제목 색", dday.contains("R.id.dday_hero_title, palette.base.title"))
         assertTrue("카드 개수 색", dday.contains("DdayColors.countColor(hero.tone, palette)"))
 
-        // 1×1 위젯 — 배경 · 글자 크기 · 글자색
+        // 1×1 위젯 — 배경 · 숫자/제목 글자 크기 · 글자색
         val tiny = text("java/com/couplediary/ddaywidget/widget/DdayTinyWidgetProvider.kt")
         assertTrue("tiny 배경", tiny.contains("R.id.tiny_root, \"setBackgroundResource\", backgroundRes(palette.background(style))"))
-        assertTrue("tiny 글자 크기", tiny.contains("tinyOnlySizes(widthDp, heightDp, item.count.length, style.font.scale)"))
+        assertTrue("tiny 숫자 글자 크기", tiny.contains("countScale = style.countFont.scale"))
+        assertTrue("tiny 제목 글자 크기", tiny.contains("titleScale = style.titleFont.scale"))
         assertTrue("tiny 제목 색", tiny.contains("R.id.tiny_title, palette.base.sub"))
         assertTrue("tiny 숫자 색", tiny.contains("DdayColors.countColor(item.tone, palette)"))
 
@@ -275,10 +303,10 @@ class WidgetStyleUiTest {
     }
 
     @Test
-    fun `버전이 1_0_1 과 versionCode 2 로 올라갔다`() {
+    fun `버전이 1_0_2 와 versionCode 3 으로 올라갔다`() {
         // app/build.gradle.kts — src/main 의 두 단계 위(app/).
         val gradle = File(main().parentFile?.parentFile, "build.gradle.kts").readText()
-        assertTrue(gradle.contains("versionCode = 2"))
-        assertTrue(gradle.contains("versionName = \"1.0.1\""))
+        assertTrue(gradle.contains("versionCode = 3"))
+        assertTrue(gradle.contains("versionName = \"1.0.2\""))
     }
 }

@@ -190,7 +190,11 @@ class DdayTinyWidgetProvider : AppWidgetProvider() {
                 val hint = context.getString(
                     if (!plan.hasData) R.string.widget_dday_tiny_hint else R.string.widget_dday_tiny_empty,
                 )
-                val sizes = WidgetDdayPlan.tinyOnlySizes(widthDp, heightDp, 6, style.font.scale)
+                val sizes = WidgetDdayPlan.tinyOnlySizes(
+                    widthDp, heightDp, 6,
+                    countScale = style.countFont.scale,
+                    titleScale = style.titleFont.scale,
+                )
                 views.setTextViewText(R.id.tiny_title, hint)
                 views.setTextColor(R.id.tiny_title, palette.base.sub)
                 sp(views, R.id.tiny_title, sizes.titleSp)
@@ -200,7 +204,12 @@ class DdayTinyWidgetProvider : AppWidgetProvider() {
                 return views
             }
 
-            val sizes = WidgetDdayPlan.tinyOnlySizes(widthDp, heightDp, item.count.length, style.font.scale)
+            // v1.0.2 — 숫자는 `countFont`, 제목은 `titleFont` 배율을 따로 적용한다.
+            val sizes = WidgetDdayPlan.tinyOnlySizes(
+                widthDp, heightDp, item.count.length,
+                countScale = style.countFont.scale,
+                titleScale = style.titleFont.scale,
+            )
             // 이모지는 제목 글자 안에 한 번만 넣는다 — 옆에 따로 그리는 뷰가 없어 아이콘이 겹치지 않는다.
             views.setViewVisibility(R.id.tiny_count, View.VISIBLE)
             views.setTextViewText(R.id.tiny_title, WidgetDdayPlan.tinyTitle(item.emoji, item.label, widthDp - 2f, true))

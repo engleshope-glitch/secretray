@@ -32,8 +32,9 @@ import com.couplediary.ddaywidget.widget.WidgetTransparency
  *
  * 김진현님: "위젯 설정은 안되네" · "배경이나 이런걸 바꾸고싶은데 안되서"
  *  - [DdayStyle] 의 필드를 **빠짐없이** 노출한다:
- *    파스텔/심플 · 배경 투명도(0/50/100% 슬라이더) · 글자 크기(4단계) · 테마(시스템/라이트/다크) ·
- *    글자색(자동/흰색/검정) · 표시할 D-day(기본, 자동/고르기).
+ *    파스텔/심플 · 배경 투명도(0/50/100% 슬라이더) · **디데이 숫자 크기**(4단계) · **제목 크기**(4단계) ·
+ *    테마(시스템/라이트/다크) · 글자색(자동/흰색/검정) · 표시할 D-day(기본, 자동/고르기).
+ *    (v1.0.2 — `#2465` 피드백: 글자 크기를 숫자와 제목 **두 줄로 분리**.)
  *  - 바꾸는 즉시 [CouplePrefs.saveDdayStyle] 로 저장하고,
  *    [DdayWidgetProvider.updateAll] · [DdayTinyWidgetProvider.updateAll] 로 홈 화면 위젯(기본 · 1×1)을
  *    **곧바로 다시 그린다**. 위의 미리보기 카드도 같은 색·배경·글자 크기 계산([DdayColors])으로 바로 갱신한다.
@@ -61,7 +62,8 @@ class WidgetStyleActivity : Activity() {
     private lateinit var pastelGroup: RadioGroup
     private lateinit var transparencySeek: SeekBar
     private lateinit var transparencyValue: TextView
-    private lateinit var fontGroup: RadioGroup
+    private lateinit var countFontGroup: RadioGroup
+    private lateinit var titleFontGroup: RadioGroup
     private lateinit var themeGroup: RadioGroup
     private lateinit var textGroup: RadioGroup
     private lateinit var pickButton: Button
@@ -87,7 +89,8 @@ class WidgetStyleActivity : Activity() {
         pastelGroup = findViewById(R.id.style_pastel_group)
         transparencySeek = findViewById(R.id.style_transparency_seek)
         transparencyValue = findViewById(R.id.style_transparency_value)
-        fontGroup = findViewById(R.id.style_font_group)
+        countFontGroup = findViewById(R.id.style_count_font_group)
+        titleFontGroup = findViewById(R.id.style_title_font_group)
         themeGroup = findViewById(R.id.style_theme_group)
         textGroup = findViewById(R.id.style_text_group)
         pickButton = findViewById(R.id.style_pick_button)
@@ -97,7 +100,9 @@ class WidgetStyleActivity : Activity() {
         transparencySeek.max = WidgetStyleControls.transparencySteps.size - 1
 
         pastelGroup.setOnCheckedChangeListener(groupListener(PASTEL_IDS) { s, step -> WidgetStyleControls.withPastel(s, step) })
-        fontGroup.setOnCheckedChangeListener(groupListener(FONT_IDS) { s, step -> WidgetStyleControls.withFont(s, step) })
+        // v1.0.2 — 디데이 숫자 크기와 제목 크기를 따로 바꾼다(각각 즉시 저장·미리보기·위젯 반영).
+        countFontGroup.setOnCheckedChangeListener(groupListener(COUNT_FONT_IDS) { s, step -> WidgetStyleControls.withCountFont(s, step) })
+        titleFontGroup.setOnCheckedChangeListener(groupListener(TITLE_FONT_IDS) { s, step -> WidgetStyleControls.withTitleFont(s, step) })
         themeGroup.setOnCheckedChangeListener(groupListener(THEME_IDS) { s, step -> WidgetStyleControls.withTheme(s, step) })
         textGroup.setOnCheckedChangeListener(groupListener(TEXT_IDS) { s, step -> WidgetStyleControls.withTextColor(s, step) })
 
@@ -158,7 +163,8 @@ class WidgetStyleActivity : Activity() {
     private fun renderAll() {
         binding = true
         pastelGroup.check(PASTEL_IDS[WidgetStyleControls.pastelStep(style)])
-        fontGroup.check(FONT_IDS[WidgetStyleControls.fontStep(style)])
+        countFontGroup.check(COUNT_FONT_IDS[WidgetStyleControls.countFontStep(style)])
+        titleFontGroup.check(TITLE_FONT_IDS[WidgetStyleControls.titleFontStep(style)])
         themeGroup.check(THEME_IDS[WidgetStyleControls.themeStep(style)])
         textGroup.check(TEXT_IDS[WidgetStyleControls.textColorStep(style)])
         transparencySeek.progress = WidgetStyleControls.transparencyStep(style)
@@ -192,25 +198,27 @@ class WidgetStyleActivity : Activity() {
         }
         val palette = DdayColors.resolve(style, systemDark, probe?.dark)
         val item = sampleItem()
-        val scale = style.font.scale
+        // v1.0.2 — 숫자(28sp)는 `countFont`, 제목·이모지·머리·날짜는 `titleFont` 배율로 따로 커지고 작아진다.
+        val countScale = style.countFont.scale
+        val titleScale = style.titleFont.scale
 
         previewRoot.setBackgroundResource(backgroundRes(palette.background(style)))
         previewHeader.setTextColor(palette.base.sub)
-        previewHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+        previewHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f * titleScale)
 
         previewEmoji.text = item.emoji
-        previewEmoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f * scale)
+        previewEmoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f * titleScale)
         previewTitle.text = item.label
         previewTitle.setTextColor(palette.base.title)
-        previewTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * scale)
+        previewTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * titleScale)
 
         previewCount.text = item.count
         previewCount.setTextColor(DdayColors.countColor(item.tone, palette))
-        previewCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f * scale)
+        previewCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f * countScale)
 
         previewDate.text = dateLine(item)
         previewDate.setTextColor(palette.base.sub)
-        previewDate.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+        previewDate.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f * titleScale)
 
         previewHeroBg.setColorFilter(palette.heroTone, PorterDuff.Mode.SRC_ATOP)
         previewHeroBg.imageAlpha = alphaOf(palette.heroAlpha)
@@ -297,11 +305,17 @@ class WidgetStyleActivity : Activity() {
 
     private companion object {
         val PASTEL_IDS = intArrayOf(R.id.style_pastel_on, R.id.style_pastel_off)
-        val FONT_IDS = intArrayOf(
-            R.id.style_font_small,
-            R.id.style_font_normal,
-            R.id.style_font_large,
-            R.id.style_font_xlarge,
+        val COUNT_FONT_IDS = intArrayOf(
+            R.id.style_count_font_small,
+            R.id.style_count_font_normal,
+            R.id.style_count_font_large,
+            R.id.style_count_font_xlarge,
+        )
+        val TITLE_FONT_IDS = intArrayOf(
+            R.id.style_title_font_small,
+            R.id.style_title_font_normal,
+            R.id.style_title_font_large,
+            R.id.style_title_font_xlarge,
         )
         val THEME_IDS = intArrayOf(R.id.style_theme_system, R.id.style_theme_light, R.id.style_theme_dark)
         val TEXT_IDS = intArrayOf(R.id.style_text_auto, R.id.style_text_white, R.id.style_text_black)

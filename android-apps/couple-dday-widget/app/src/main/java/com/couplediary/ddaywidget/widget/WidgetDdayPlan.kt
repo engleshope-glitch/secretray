@@ -288,13 +288,21 @@ object WidgetDdayPlan {
      */
     data class TinySizes(val titleSp: Float, val countSp: Float)
 
-    fun tinyOnlySizes(widthDp: Float, heightDp: Float, countChars: Int, scale: Float = 1f): TinySizes {
-        val cap = minOf(scale, 1.15f)
+    fun tinyOnlySizes(
+        widthDp: Float,
+        heightDp: Float,
+        countChars: Int,
+        countScale: Float = 1f,
+        titleScale: Float = countScale,
+    ): TinySizes {
+        // v1.0.2 — 숫자(`countScale`)와 제목(`titleScale`) 크기를 따로 받는다. 제목은 숫자보다 크지 않게 상한을 둔다.
+        val countCap = minOf(countScale, 1.15f)
+        val titleCap = minOf(titleScale, 1.15f)
         val room = (widthDp - 10f).coerceAtLeast(20f)
         val countByWidth = room / (countChars.coerceIn(4, 7) * 0.58f)
         val countByHeight = (heightDp - 16f) * 0.62f
-        val count = minOf(19f * cap, countByWidth.coerceAtLeast(9f), countByHeight.coerceAtLeast(8f))
-        val title = minOf(9.5f * cap, count * 0.55f).coerceAtLeast(TINY_MIN_TITLE_SP)
+        val count = minOf(19f * countCap, countByWidth.coerceAtLeast(9f), countByHeight.coerceAtLeast(8f))
+        val title = minOf(9.5f * titleCap, count * 0.55f).coerceAtLeast(TINY_MIN_TITLE_SP)
         return TinySizes(titleSp = title, countSp = count)
     }
 
