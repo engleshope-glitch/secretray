@@ -28,6 +28,13 @@
             </intent-filter>
         </activity>
 
+        <!-- v1.0.1 — 위젯 꾸미기 설정 화면. LoginActivity 의 `🎨 위젯 꾸미기 설정` 버튼으로만 연다(외부에 열지 않음). -->
+        <activity
+            android:name=".WidgetStyleActivity"
+            android:exported="false"
+            android:label="@string/style_title"
+            android:theme="@style/Theme.OurTwo" />
+
         <!-- v1.1.19 의 D-day 선택 목록 — 홈 화면에 놓을 때(또는 길게 눌러 `설정`) 어떤 D-day 를 띄울지 고른다.
              D-day 가 1개면 목록 없이 바로 놓는다. -->
         <activity

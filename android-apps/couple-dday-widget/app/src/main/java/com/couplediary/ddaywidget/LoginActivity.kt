@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
@@ -17,6 +18,7 @@ import com.couplediary.ddaywidget.widget.DdayWidgetProvider
 import com.couplediary.ddaywidget.widget.WidgetDates
 import com.couplediary.ddaywidget.widget.WidgetDdayPlan
 import com.couplediary.ddaywidget.widget.WidgetRefresh
+import com.couplediary.ddaywidget.widget.WidgetStyleControls
 import com.couplediary.ddaywidget.widget.WidgetSync
 
 /**
@@ -28,6 +30,9 @@ import com.couplediary.ddaywidget.widget.WidgetSync
  *  - `↻ 지금 동기화` → 위젯의 `↻` 와 같은 일([WidgetRefresh.run]).
  *  - `웹앱 열기` → 기본 브라우저로 우리 둘 웹앱([AppLinks.WEB_APP_URL])을 연다.
  *  - `로그아웃` → 이 기기의 세션 사본을 지운다(위젯의 마지막 사본은 그대로 남는다).
+ *  - **위젯 꾸미기 설정** (v1.0.1) — 화면 맨 위의 `🎨 위젯 꾸미기 설정` 버튼으로 [WidgetStyleActivity] 를 연다.
+ *    배경(파스텔/심플) · 투명도 · 글자 크기 · 테마 · 글자색 · 표시할 D-day 를 바꾸면 즉시 저장되고
+ *    홈 화면 위젯(기본 · 1×1)에 곧바로 반영된다. 버튼 아래에 지금 모양을 한 줄로 보여 준다.
  *  - **홈 화면 위젯별 D-day** — 지금 홈 화면에 놓인 D-day 위젯 인스턴스(`appWidgetId`)마다
  *    어떤 D-day 를 띄울지 고른다. 고른 값은 위젯 id 별로 저장되어(2026-12-25 요구),
  *    여러 위젯이 서로 다른 D-day 를 동시에 띄울 수 있다. 위젯을 길게 눌러 `설정` 에서도 같은 선택을 한다.
@@ -43,6 +48,7 @@ class LoginActivity : Activity() {
     private lateinit var syncButton: Button
     private lateinit var webButton: Button
     private lateinit var logoutButton: Button
+    private lateinit var styleSummary: TextView
     private lateinit var widgetList: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +62,13 @@ class LoginActivity : Activity() {
         syncButton = findViewById(R.id.sync_button)
         webButton = findViewById(R.id.web_button)
         logoutButton = findViewById(R.id.logout_button)
+        styleSummary = findViewById(R.id.style_summary)
         widgetList = findViewById(R.id.widget_list)
+
+        // 앱을 열면 맨 위에서 위젯 꾸미기 설정을 바로 찾을 수 있게 — 별도 화면(WidgetStyleActivity)으로 연다.
+        findViewById<Button>(R.id.style_button).setOnClickListener {
+            startActivity(Intent(this, WidgetStyleActivity::class.java))
+        }
 
         val prefs = CouplePrefs(this)
         if (prefs.lastEmail().isNotBlank()) emailInput.setText(prefs.lastEmail())
@@ -159,6 +171,11 @@ class LoginActivity : Activity() {
         logoutButton.isEnabled = session != null
         lastStateLine = lines.joinToString("\n")
         if (!keepStatus) statusText.text = lastStateLine
+        val choices = WidgetDdayPlan.pickPlan(snapshot, WidgetDates.today()).choices
+        styleSummary.text = getString(
+            R.string.style_summary_prefix,
+            WidgetStyleControls.summary(prefs.ddayStyle(), choices),
+        )
         refreshWidgetPickers()
     }
 

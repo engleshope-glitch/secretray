@@ -1,4 +1,4 @@
-# 🎯 우리 둘 디데이 — D-day 위젯 전용 초경량 안드로이드 앱 (v1.0.0)
+# 🎯 우리 둘 디데이 — D-day 위젯 전용 초경량 안드로이드 앱 (v1.0.1)
 
 기존 **우리 둘** 앱(`android-apps/couple-diary-app/`, `com.couplediary.ourtwo`)의 D-day 위젯만 떼어 낸
 **초경량 전용 앱**입니다. 기존 앱은 한 글자도 고치지 않았고, 패키지가 달라 **공존 설치**됩니다.
@@ -7,7 +7,7 @@
 | --- | --- |
 | 앱 이름 | 우리 둘 디데이 (`app_name`) |
 | applicationId · namespace | `com.couplediary.ddaywidget` (기존 앱 `com.couplediary.ourtwo` 와 다름) |
-| versionCode · versionName | `1` · `1.0.0` |
+| versionCode · versionName | `2` · `1.0.1` |
 | minSdk · targetSdk · compileSdk | 26 · 35 · 35 |
 | 빌드 | JDK 17 · AGP 8.7.3 · Kotlin 2.0.21 · Gradle wrapper 8.9 |
 | 외부 라이브러리 | **없음** (프레임워크 위젯 API + `HttpURLConnection` + JUnit 테스트만) |
@@ -18,12 +18,37 @@
 - **D-day 위젯 2종** — `우리 둘 D-day`(4×2 기본, 1×1~4×4 크기 조절) · `우리 둘 D-day 1×1`(1×1 기본, 크기 조절)
 - 위젯 코드는 기존 앱의 `WidgetSync` · `CouplePrefs` · `DdayStyle` · `WidgetDdayPlan` · `WidgetSnapshot` · `WidgetStyle` · `WidgetDates` · `WidgetEnv` · `CategoryPalette` · `core/json/Json` 를 **그대로 가져와** 패키지만 바꿨습니다.
 - **이메일 로그인 화면 1장** (`LoginActivity`) — Supabase Auth `/auth/v1/token?grant_type=password` → `CouplePrefs.saveSession` 저장 → 곧바로 `couple_state` 에서 사본 받기. `지금 동기화` · `웹앱 열기` · `로그아웃` 버튼.
+- **위젯 꾸미기 설정 화면** (`WidgetStyleActivity`, v1.0.1) — `LoginActivity` 맨 위의 `🎨 위젯 꾸미기 설정` 버튼으로 열고, 바꾸는 즉시 저장 + 미리보기 갱신 + 두 위젯에 바로 반영(아래 참고).
 - 위젯을 누르면 `Intent.ACTION_VIEW` 로 **웹앱**(`https://engleshope-glitch.github.io/couple-diary/`)이 열립니다.
 - `↻` 버튼(기본 위젯) — 저장된 세션(만료 시 `refresh_token` 자동 갱신)으로 Supabase `couple_state` 를 **읽기만** 해서 최신 사본으로 다시 그립니다.
 
 **빠짐** — WebView·웹 에셋(약 3MB 폰트 포함)·FCM 푸시·Google Drive·Google 로그인·월간 달력 위젯·
-설정 화면·웹앱 브리지. 위젯 모양(파스텔·투명도·글자 크기·테마·글자색)은 기본값(파스텔·불투명·보통·시스템·자동)을 쓰고,
-바꾸는 화면은 이 초경량 앱에 없습니다(기존 `couple-diary-app` 을 설치하면 그 앱에서 바꿀 수 있고, 저장 키·형식이 같습니다).
+웹앱 브리지. 위젯 모양(파스텔·투명도·글자 크기·테마·글자색·표시할 D-day)은 v1.0.1 부터 이 앱 안의
+**위젯 꾸미기 설정** 화면에서 바꿉니다(저장 키·형식은 기존 `couple-diary-app` 과 같습니다).
+
+## 위젯 꾸미기 설정 (v1.0.1 · 2026-12-25)
+
+> 김진현님 피드백 `#2459` "위젯 설정은 안되네" · `#2461` "배경이나 이런걸 바꾸고싶은데 안되서"
+
+- 앱을 열면 맨 위에 `🎨 위젯 꾸미기 설정` 버튼 → `WidgetStyleActivity` (버튼 아래에 지금 모양 한 줄 요약).
+- **`DdayStyle` 의 필드를 빠짐없이 노출**하고, 바꾸는 즉시 `CouplePrefs.saveDdayStyle()` 저장 ·
+  미리보기 카드 갱신 · `DdayWidgetProvider.updateAll()` + `DdayTinyWidgetProvider.updateAll()` 로 홈 화면 위젯에 바로 반영합니다.
+
+| 항목 | 선택지 |
+| --- | --- |
+| 배경 스타일 (파스텔톤) | `파스텔` · `심플` |
+| 배경 투명도 (슬라이더) | `0% 완전 투명` · `50% 반투명` · `100% 불투명` |
+| 글자 크기 | `작게` · `보통` · `크게` · `아주 크게` |
+| 테마 | `시스템` · `라이트` · `다크` |
+| 글자색 | `자동` · `흰색` · `검정` |
+| 표시할 D-day (기본) | `자동 (핀 고정 → 가까운 날)` · 서버 D-day 목록 |
+| 기본값 복원 | `DdayStyle.DEFAULT` 로 되돌리고 두 위젯 바로 갱신 |
+
+- 미리보기 카드는 실제 위젯과 같은 `DdayColors.resolve` · `backgroundOf` 계산으로 배경·카드·알약 투명도·글자색·글자 크기를 칠합니다.
+- 위젯별로 따로 고른 D-day(`dday_pick_<appWidgetId>`, `#2453`)는 그대로 우선이고, 여기서 고른 값(`DdayStyle.pick`)은
+  아직 따로 고르지 않은 위젯에 적용됩니다.
+- 두 Provider 와 **가로 wide 레이아웃**(`widget_dday_wide.xml`)까지 같은 배경·글자 크기·글자색을 적용합니다
+  (`WidgetStyleUiTest` 9개가 검증).
 
 ## 크기 조절 — 각 크기마다 저절로 정렬 (2026-12-25 요구 반영)
 
@@ -101,6 +126,8 @@
 - Android 8.0(API 26) 이상.
 - 홈 화면 길게 누르기 → 위젯 → **우리 둘 D-day** / **우리 둘 D-day 1×1** 추가.
 - 앱 목록의 **우리 둘 디데이** 를 열어 이메일·비밀번호로 로그인 → 위젯에 둘의 D-day 가 보이는지 확인.
+- 맨 위 **🎨 위젯 꾸미기 설정** 에서 배경(파스텔/심플) · 투명도 · 글자 크기 · 테마 · 글자색 · 표시할 D-day 를 바꾸면
+  미리보기와 홈 화면 위젯이 곧바로 바뀌는지 확인(기본값 복원 버튼 포함).
 - 위젯 추가 시 D-day 가 여러 개면 어떤 D-day 를 띄울지 목록이 뜹니다(1개면 바로). 길게 눌러 `설정` 으로 바꿀 수 있습니다.
 - 디버그 APK 는 AGP 디버그 키로 서명되어 있어 기존 우리 둘 앱과 서명이 다릅니다. 같은 패키지가 아니므로 공존 설치는 되지만,
   나중에 릴리스 키(`couplediary`)로 서명한 APK 로 바꿔 설치할 때는 한 번 지우고 설치해야 할 수 있습니다.

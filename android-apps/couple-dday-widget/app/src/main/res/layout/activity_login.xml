@@ -31,6 +31,25 @@
             android:textColor="@color/widget_sub"
             android:textSize="14sp" />
 
+        <!-- v1.0.1 — 앱을 열면 바로 보이는 위젯 꾸미기 설정 버튼. 누르면 WidgetStyleActivity 가 열린다. -->
+        <Button
+            android:id="@+id/style_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:minHeight="48dp"
+            android:text="@string/style_button"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/style_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/widget_sub"
+            android:textSize="12sp" />
+
         <EditText
             android:id="@+id/login_email"
             android:layout_width="match_parent"

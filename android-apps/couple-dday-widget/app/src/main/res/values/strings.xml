@@ -5,6 +5,10 @@
     <!-- 로그인 화면(이 초경량 앱의 유일한 화면) -->
     <string name="login_title">우리 둘 디데이 위젯</string>
     <string name="login_intro">웹앱에서 쓰는 이메일·비밀번호로 로그인하면, 위젯이 둘의 D-day를 서버에서 받아 와 홈 화면에 보여 줘요. 이 앱은 읽기 전용이고, 기록은 웹앱에서 고쳐요.</string>
+
+    <!-- v1.0.1 · 위젯 꾸미기 설정(LoginActivity 상단 버튼 → WidgetStyleActivity) -->
+    <string name="style_button">🎨 위젯 꾸미기 설정</string>
+    <string name="style_summary_prefix">지금 위젯 모양: %1$s</string>
     <string name="login_email_hint">이메일</string>
     <string name="login_password_hint">비밀번호</string>
     <string name="login_button">로그인</string>
@@ -54,4 +58,35 @@
     <string name="widget_dday_picker_title">어떤 D-day를 띄울까요?</string>
     <string name="widget_refresh">지금 동기화</string>
     <string name="widget_syncing">동기화 중…</string>
+
+    <!-- v1.0.1 · 위젯 꾸미기 설정 화면(WidgetStyleActivity) -->
+    <string name="style_title">🎨 위젯 꾸미기 설정</string>
+    <string name="style_intro">바꾸는 즉시 저장되고 홈 화면의 D-day 위젯(기본 · 1×1)에 바로 반영돼요. 아래 미리보기 카드에서 모양을 확인하세요.</string>
+    <string name="style_preview_label">미리보기</string>
+    <string name="style_section_background">배경 스타일</string>
+    <string name="style_pastel_on">파스텔</string>
+    <string name="style_pastel_off">심플</string>
+    <string name="style_section_transparency">배경 투명도</string>
+    <string name="style_transparency_note" formatted="false">0% = 배경 없이 배경화면이 그대로 · 100% = 꽉 찬 카드</string>
+    <string name="style_transparency_value">%1$s · %2$s</string>
+    <string name="style_section_font">글자 크기</string>
+    <string name="style_font_small">작게</string>
+    <string name="style_font_normal">보통</string>
+    <string name="style_font_large">크게</string>
+    <string name="style_font_xlarge">아주 크게</string>
+    <string name="style_section_theme">테마</string>
+    <string name="style_theme_system">시스템</string>
+    <string name="style_theme_light">라이트</string>
+    <string name="style_theme_dark">다크</string>
+    <string name="style_section_text_color">글자색</string>
+    <string name="style_text_auto">자동</string>
+    <string name="style_text_white">흰색</string>
+    <string name="style_text_black">검정</string>
+    <string name="style_section_pick">표시할 D-day (기본)</string>
+    <string name="style_pick_intro">위젯별로 따로 고른 D-day가 있으면 그것이 우선이에요. 여기서 고르면 아직 따로 고르지 않은 위젯에 적용돼요.</string>
+    <string name="style_pick_none">아직 D-day가 없어요 — 로그인하면 서버 목록을 받아 와요.</string>
+    <string name="style_pick_saved">표시할 D-day를 바꿨어요</string>
+    <string name="style_reset_button">기본값 복원</string>
+    <string name="style_saved_message">홈 화면 위젯에 바로 반영했어요</string>
+    <string name="style_reset_message">기본값으로 되돌렸어요</string>
 </resources>

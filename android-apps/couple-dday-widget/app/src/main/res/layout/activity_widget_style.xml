@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.0.1 · 위젯 꾸미기 설정 화면.
+     DdayStyle 의 필드 6가지(파스텔/심플 · 배경 투명도 · 글자 크기 · 테마 · 글자색 · 표시할 D-day)를
+     모두 여기서 바꾼다. 바꾸는 즉시 저장 + 미리보기 카드 갱신 + 두 위젯(기본 · 1×1) 다시 그림. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="28dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="32dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/style_title"
+            android:textColor="@color/widget_title"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/style_intro"
+            android:textColor="@color/widget_sub"
+            android:textSize="14sp" />
+
+        <!-- ── 실시간 미니 미리보기 카드 ───────────────────────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/style_preview_label"
+            android:textColor="@color/widget_sub"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/style_preview_root"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/widget_dday_bg_pastel_light_100"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="9dp">
+
+            <TextView
+                android:id="@+id/style_preview_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_dday_header"
+                android:textColor="@color/widget_sub"
+                android:textSize="11sp" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp">
+
+                <ImageView
+                    android:id="@+id/style_preview_hero_bg"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_dday_hero_bg" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingStart="10dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/style_preview_emoji"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textSize="18sp"
+                            tools:text="🩷" />
+
+                        <TextView
+                            android:id="@+id/style_preview_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/widget_title"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="사귄 날" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp">
+
+                        <ImageView
+                            android:id="@+id/style_preview_pill_bg"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitXY"
+                            android:src="@drawable/widget_dday_pill" />
+
+                        <TextView
+                            android:id="@+id/style_preview_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:paddingStart="12dp"
+                            android:paddingTop="1dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="2dp"
+                            android:textColor="@color/widget_title"
+                            android:textSize="28sp"
+                            android:textStyle="bold"
+                            tools:text="D-22" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/style_preview_date"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="@color/widget_sub"
+                        android:textSize="11sp"
+                        tools:text="2026.12.29 · 매년" />
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- ── 배경 스타일 · 파스텔 / 심플 ─────────────────────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/style_section_background"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/style_pastel_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/style_pastel_on"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_pastel_on"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+
+            <RadioButton
+                android:id="@+id/style_pastel_off"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_pastel_off"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+        </RadioGroup>
+
+        <!-- ── 배경 투명도 슬라이더 (0% · 50% · 100%) ──────────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/style_section_transparency"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/style_transparency_note"
+            android:textColor="@color/widget_sub"
+            android:textSize="12sp" />
+
+        <SeekBar
+            android:id="@+id/style_transparency_seek"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:contentDescription="@string/style_section_transparency"
+            android:max="2"
+            android:progress="2" />
+
+        <TextView
+            android:id="@+id/style_transparency_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/widget_title"
+            android:textSize="13sp"
+            tools:text="100% · 불투명" />
+
+        <!-- ── 글자 크기 4단계 ─────────────────────────────────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/style_section_font"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/style_font_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/style_font_small"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_small"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/style_font_normal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_normal"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/style_font_large"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_large"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/style_font_xlarge"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_font_xlarge"
+                android:textColor="@color/widget_title"
+                android:textSize="12sp" />
+        </RadioGroup>
+
+        <!-- ── 테마 3가지 ──────────────────────────────────────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/style_section_theme"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/style_theme_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/style_theme_system"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_theme_system"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+
+            <RadioButton
+                android:id="@+id/style_theme_light"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_theme_light"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+
+            <RadioButton
+                android:id="@+id/style_theme_dark"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_theme_dark"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+        </RadioGroup>
+
+        <!-- ── 글자색 3가지 ────────────────────────────────────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/style_section_text_color"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/style_text_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/style_text_auto"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_text_auto"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+
+            <RadioButton
+                android:id="@+id/style_text_white"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_text_white"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+
+            <RadioButton
+                android:id="@+id/style_text_black"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="44dp"
+                android:text="@string/style_text_black"
+                android:textColor="@color/widget_title"
+                android:textSize="13sp" />
+        </RadioGroup>
+
+        <!-- ── 표시할 D-day (기본) ─────────────────────────────────── -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/style_section_pick"
+            android:textColor="@color/widget_title"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/style_pick_intro"
+            android:textColor="@color/widget_sub"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/style_pick_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="@string/login_widget_pick_auto" />
+
+        <!-- ── 기본값 복원 · 반영 안내 ─────────────────────────────── -->
+        <Button
+            android:id="@+id/style_reset_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:minHeight="48dp"
+            android:text="@string/style_reset_button" />
+
+        <TextView
+            android:id="@+id/style_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/widget_sub"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>
