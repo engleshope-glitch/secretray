@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>부자재 재고 · v1.0.3</title>
+<title>부자재 재고 · v1.0.4</title>
 <meta name="theme-color" content="#d97706">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -201,7 +201,8 @@
 })();
 </script>
 <style>
-/* v1.0.3 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
+/* v1.0.4 — 인라인 필터를 바텀시트(팝업)로 개편 · 모바일 키보드가 열릴 때 모달·필터 시트가 가리지 않게(visualViewport) · 뒤로가기로 필터 시트 먼저 닫기
+   v1.0.3 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달이 있으면 모달만 닫는다.
    부자재 재고관리 v1.0.2 — 앰버(#D97706) 포인트 · 16px 좌우 기준선 · 4/8/12/16/20px 스케일 */
 :root{
   --bg:#f4f1ec; --bg2:#ece7df; --card:#ffffff; --card2:#faf8f5;
@@ -316,8 +317,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .af-chip b{font-weight:800}
 .af-chip span{opacity:.6;font-size:13px;line-height:1}
 
-/* filter panel */
-.filter-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 8px;margin-bottom:12px;box-shadow:var(--shadow)}
+/* filter sheet — v1.0.4: 인라인 필터를 바텀시트(팝업)로 개편 (panel-inventory v1.0.14 방식) */
+.filter-overlay{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:65;background:rgba(10,14,22,.5);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+@media(min-width:640px){.filter-overlay{align-items:center;padding:24px}}
+.filter-panel{background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 0;box-shadow:var(--shadow-lg);animation:up .2s ease-out;overscroll-behavior:contain}
+@media(min-width:640px){.filter-panel{border-radius:20px;max-height:100%;padding-bottom:4px}}
 .fp-sec{margin-bottom:12px}
 .fp-sec:last-child{margin-bottom:4px}
 .fp-title{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -333,7 +337,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .switch input:checked{background:var(--accent-strong)}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .switch input:checked::after{left:19px}
-.fp-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line2);margin-top:12px;padding-top:8px}
+.fp-actions{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px -16px 0;padding:10px 16px calc(12px + var(--safe-b));background:var(--card);border-top:1px solid var(--line2)}
 .link-btn{font-size:12.5px;color:var(--accent-text);font-weight:600;padding:8px 4px}
 .btn-done{height:40px;padding:0 16px;border-radius:9px;background:var(--accent-strong);color:#fff;font-size:13px;font-weight:700}
 .date-row{display:flex;gap:8px;align-items:flex-end}
@@ -455,17 +459,17 @@ table.tbl .row-acts .qbtn{height:30px;padding:0 8px;font-size:11.5px;border-radi
 .fab .plus{font-size:20px;font-weight:600;line-height:1}
 @media(min-width:880px){.fab{right:max(16px,calc(50vw - 590px + 16px))}}
 
-/* ============ overlay / modal ============ */
-.overlay{position:fixed;inset:0;z-index:60;background:rgba(10,14,22,.5);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+/* v1.0.4: 키보드가 열리면 visualViewport 높이(--vvh)만큼만 차지해 시트가 키보드 위에 붙는다(기본값은 화면 전체). */
+.overlay{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:60;background:rgba(10,14,22,.5);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
 @keyframes fade{from{opacity:0}}
 @media(min-width:640px){.overlay{align-items:center;padding:24px}}
 .modal{
-  background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;
+  background:var(--card);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;
   padding:16px 16px calc(18px + var(--safe-b));box-shadow:var(--shadow-lg);animation:up .2s ease-out;
   overscroll-behavior:contain
 }
 @keyframes up{from{transform:translateY(18px);opacity:.6}}
-@media(min-width:640px){.modal{border-radius:20px;padding-bottom:16px;max-height:88vh}}
+@media(min-width:640px){.modal{border-radius:20px;padding-bottom:16px;max-height:100%}}
 .modal.wide{max-width:760px}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
 .modal-head h2{font-size:17px;margin:0;letter-spacing:-.3px}
@@ -605,7 +609,7 @@ body.modal-open{overflow:hidden}
       <div class="logo" aria-hidden="true">🔩</div>
       <div>
         <h1>부자재 재고</h1>
-        <p class="sub">부자재 입출고·재고 현황 · <span id="verLabel">v1.0.3</span></p>
+        <p class="sub">부자재 입출고·재고 현황 · <span id="verLabel">v1.0.4</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -636,7 +640,9 @@ body.modal-open{overflow:hidden}
     </div>
     <div id="activeFilters" class="active-filters"></div>
     <div id="backupBanner" class="backup-banner" hidden></div>
-    <div id="filterPanel" class="filter-panel" hidden></div>
+    <div class="filter-overlay" id="filterOverlay" hidden>
+      <div class="filter-panel" id="filterPanel" role="dialog" aria-modal="true" aria-label="재고 필터" hidden></div>
+    </div>
     <div class="kpis" id="kpis"></div>
     <div class="stats" id="stats"></div>
     <main id="list" class="list"></main>
@@ -654,7 +660,9 @@ body.modal-open{overflow:hidden}
       <button class="btn-filter" id="btnHFilter" data-act="toggle-panel" data-panel="history">기간·구분 <span class="badge" id="hFilterCount" hidden>0</span></button>
     </div>
     <div id="hActiveFilters" class="active-filters"></div>
-    <div id="hFilterPanel" class="filter-panel" hidden></div>
+    <div class="filter-overlay" id="hFilterOverlay" hidden>
+      <div class="filter-panel" id="hFilterPanel" role="dialog" aria-modal="true" aria-label="기간·구분 필터" hidden></div>
+    </div>
     <div class="stats" id="hStats"></div>
     <main id="hList" class="list"></main>
   </section>
@@ -676,7 +684,7 @@ body.modal-open{overflow:hidden}
   'use strict';
 
   var APP_ID = 'sub-material-inventory';
-  var APP_VERSION = '1.0.3';
+  var APP_VERSION = '1.0.4';
   var SCHEMA_VERSION = 1;
   var LS_KEY = 'sub-material-inventory.db.v1';
   var LS_UI = 'sub-material-inventory.ui.v1';
@@ -1079,6 +1087,8 @@ body.modal-open{overflow:hidden}
   function renderFilterPanel() {
     var p = $('#filterPanel');
     if (!p) return;
+    var fov = $('#filterOverlay');
+    if (fov) fov.hidden = !S.ui.panelOpen;
     p.hidden = !S.ui.panelOpen;
     if (!S.ui.panelOpen) return;
     function chipGroup(key, field, label) {
@@ -1093,13 +1103,16 @@ body.modal-open{overflow:hidden}
         }).join('') + '</div></div>';
     }
     var alertN = S.doc.items.filter(isLowItem).length;
+    var scrollTop = p.scrollTop;
     p.innerHTML =
+      '<div class="grab" aria-hidden="true"></div>' +
       chipGroup('cats', 'category', '분류') +
       chipGroup('locs', 'location', '보관위치') +
       '<div class="fp-sec"><p class="fp-title">보기 옵션</p><div class="fp-toggles">' +
       '<label class="switch"><input type="checkbox" data-toggle="onlyLow"' + (S.ui.onlyLow ? ' checked' : '') + '><span>부족·품절만 보기 (' + alertN + ')</span></label>' +
       '</div></div>' +
       '<div class="fp-actions"><button type="button" class="link-btn" data-act="resetfilter">필터 초기화</button><button type="button" class="btn-done" data-act="closefilter">적용</button></div>';
+    p.scrollTop = scrollTop;
   }
   function renderStats() {
     var list = filteredItems();
@@ -1876,10 +1889,14 @@ body.modal-open{overflow:hidden}
   function renderHFilterPanel() {
     var p = $('#hFilterPanel');
     if (!p) return;
+    var hov = $('#hFilterOverlay');
+    if (hov) hov.hidden = !S.ui.hPanelOpen;
     p.hidden = !S.ui.hPanelOpen;
     if (!S.ui.hPanelOpen) return;
     var ui = S.ui;
+    var scrollTop = p.scrollTop;
     p.innerHTML =
+      '<div class="grab" aria-hidden="true"></div>' +
       '<div class="fp-sec"><p class="fp-title">기간</p>' +
       '<div class="date-row">' +
       '<div class="date-field"><label for="hFrom">시작일</label><input id="hFrom" type="date" data-hfield="hFrom" data-testid="h-from" value="' + esc(ui.hFrom) + '"></div>' +
@@ -1898,6 +1915,7 @@ body.modal-open{overflow:hidden}
         return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="hchip" data-v="' + t + '">' + App.TX_LABEL[t] + ' <span class="n">' + n + '</span></button>';
       }).join('') + '</div></div>' +
       '<div class="fp-actions"><button type="button" class="link-btn" data-act="resetHfilter">필터 초기화</button><button type="button" class="btn-done" data-act="closeHfilter">적용</button></div>';
+    p.scrollTop = scrollTop;
   }
   function renderHList() {
     var list = filteredTx();
@@ -2798,6 +2816,12 @@ body.modal-open{overflow:hidden}
   }
 
   document.addEventListener('click', function (e) {
+    /* v1.0.4: 필터 시트 바깥(어두운 배경)을 누르면 닫는다 */
+    var ovEl = e.target && e.target.classList && e.target.classList.contains('filter-overlay') ? e.target : null;
+    if (ovEl) {
+      if (ovEl.id === 'filterOverlay') S.ui.panelOpen = false; else S.ui.hPanelOpen = false;
+      App.saveUI(); App.renderAll(); return;
+    }
     var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el) return;
     var act = el.getAttribute('data-act');
@@ -2923,6 +2947,9 @@ body.modal-open{overflow:hidden}
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && App.isModalOpen()) { App.closeModal(); return; }
+    if (e.key === 'Escape' && (S.ui.panelOpen || S.ui.hPanelOpen)) {
+      S.ui.panelOpen = false; S.ui.hPanelOpen = false; App.saveUI(); App.renderAll(); return;
+    }
     if (e.key === '/' && !App.isModalOpen()) {
       var ae = document.activeElement;
       var tag = ae && ae.tagName ? ae.tagName.toLowerCase() : '';
@@ -3052,6 +3079,24 @@ body.modal-open{overflow:hidden}
     document.body.classList.remove('modal-open');
     return true;
   }
+  /* v1.0.4 — 열린 필터 시트(팝업)도 뒤로가기로 먼저 닫는다 */
+  function filterOpen() {
+    var a = document.getElementById('filterOverlay'), b = document.getElementById('hFilterOverlay');
+    return !!((a && !a.hidden) || (b && !b.hidden));
+  }
+  function closeFilters() {
+    if (!filterOpen()) return false;
+    try {
+      var SUB = window.__SUB;
+      if (SUB && SUB.S && SUB.S.ui) {
+        SUB.S.ui.panelOpen = false; SUB.S.ui.hPanelOpen = false;
+        if (typeof SUB.saveUI === 'function') SUB.saveUI();
+        if (typeof SUB.renderAll === 'function') SUB.renderAll();
+        return true;
+      }
+    } catch (e) { /* 무시 */ }
+    return false;
+  }
   function showToast(msg) {
     try {
       if (window.__SUB && typeof window.__SUB.toast === 'function') { window.__SUB.toast(msg); return; }
@@ -3075,6 +3120,10 @@ body.modal-open{overflow:hidden}
       pushGuard();
       return;
     }
+    if (closeFilters()) {              /* 열린 필터 시트가 있으면 그것만 닫고 가드 복구 */
+      pushGuard();
+      return;
+    }
     armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
   });
   function onGesture() { pushGuard(); }
@@ -3084,6 +3133,46 @@ body.modal-open{overflow:hidden}
   window.addEventListener('keydown', onGesture, { capture: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
   else pushGuard();
+})();
+</script>
+<script>
+/* v1.0.4 · 모바일 키보드가 열릴 때 모달·필터 시트가 키보드에 가리지 않게
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 overlay 가 보이는 영역 안에서만 차지하게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('#modal, .filter-panel')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
 })();
 </script>
 </body>

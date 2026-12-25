@@ -350,13 +350,14 @@
     }
     .modal-bg {
       position: fixed;
-      inset: 0;
+      left: 0; right: 0; top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100%);
       background: rgba(0,0,0,0.45);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
       z-index: 50;
+      overflow-y: auto;
     }
     .modal-bg.open { display: flex; }
     .modal {
@@ -365,6 +366,8 @@
       border-radius: 16px;
       width: 100%;
       max-width: 480px;
+      max-height: calc(100% - 24px);
+      overflow-y: auto;
       padding: 18px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.28);
     }
@@ -828,6 +831,46 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     });
   }
   window.addEventListener('appinstalled', () => { if (_btn) _btn.hidden = true; });
+</script>
+<script>
+/* 모바일 키보드가 열리면 항목 추가/수정 창이 가리지 않게
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 .modal-bg 가 보이는 영역 안에서만 자리잡게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.modal')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
+})();
 </script>
 </body>
 </html>

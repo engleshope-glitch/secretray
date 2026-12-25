@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.17</title>
+<title>쌀먹 대시보드 v1.3.18</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.17 — 유튜브 3채널 구독자 수 표시 추가('조회수 모아보기'·'유튜브 3채널 조회수' 카드와 합계 부제에 공개 구독자 수 반영, 미표시 채널은 '구독 –')
+/* v1.3.18 — 모바일 키보드가 열릴 때 모달(시트)이 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤 · body min-height 100dvh
+   v1.3.17 — 유튜브 3채널 구독자 수 표시 추가('조회수 모아보기'·'유튜브 3채널 조회수' 카드와 합계 부제에 공개 구독자 수 반영, 미표시 채널은 '구독 –')
    v1.3.16 — '📈 조회수' 탭이 활성일 때 상단 수익 요약(부수입 파이프라인·KPI·목표·차트)을 숨겨 '조회수 모아보기' 카드가 헤더 바로 아래 첫 화면에 오게 함 · 다른 4개 탭은 요약 유지
    v1.3.15 — '📈 조회수' 탭 신설·첫 화면 기본 탭: '조회수 모아보기' 카드(유튜브 3채널 + 네이버 클립·틱톡 공개 조회수, 인스타그램·핀터레스트는 비공개 안내·링크) · social-views.json · 탭바 5개
    v1.3.14 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 모달·팝오버는 뒤로가기로 먼저 닫기(기존 오버레이 히스토리와 통합)
@@ -121,6 +122,7 @@ body{
   line-height:1.45;
   letter-spacing:-.01em;
   min-height:100vh;
+  min-height:100dvh;
 }
 body.modal-open{overflow:hidden}
 h1,h2,h3,h4,p{margin:0}
@@ -635,11 +637,11 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 .empty-d{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
 
 /* ---------- 모달 ---------- */
-.modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px}
+.modal{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:100;display:grid;place-items:center;padding:16px}
 .modal[hidden]{display:none}
 .backdrop{position:absolute;inset:0;background:rgba(7,10,15,.52);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .dialog{
-  position:relative;width:min(480px,100%);max-height:min(88vh,780px);
+  position:relative;width:min(480px,100%);max-height:min(88vh,780px);max-height:min(88dvh,780px);max-height:calc(var(--vvh,100dvh) - 32px);
   display:flex;flex-direction:column;overflow:hidden;
   background:var(--surface);border:1px solid var(--border);border-radius:18px;
   box-shadow:0 24px 70px -12px rgba(0,0,0,.45);
@@ -672,7 +674,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 .about{font-size:10.5px;color:var(--muted);line-height:1.6;margin:2px 0 0}
 @media (max-width:560px){
   .modal{place-items:end center;padding:0}
-  .dialog{border-radius:18px 18px 0 0;max-height:92vh;width:100%}
+  .dialog{border-radius:18px 18px 0 0;max-height:92%;width:100%}
   .dialog-foot{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
 
@@ -855,7 +857,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.17</span>
+      <span class="ver">v1.3.18</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1147,7 +1149,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.17';
+  const APP_VERSION = '1.3.18';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -4376,6 +4378,47 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+</script>
+<script>
+/* v1.3.18 · 모바일 키보드가 열리면 모달(시트)이 키보드에 가리지 않게
+   - Chrome 은 키보드가 뜨면 layout viewport 는 그대로 두고 visualViewport 만 줄인다.
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 .modal 이 보이는 영역 안에서만 자리잡게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.modal')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
 })();
 </script>
 </body>

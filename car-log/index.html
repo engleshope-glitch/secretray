@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 /* ============================================================
+   🚗 차계부 v1.1.2 — 모바일 키보드가 열릴 때 시트가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    🚗 차계부 v1.1.1
    ============================================================ */
 *,*::before,*::after{box-sizing:border-box}
@@ -320,16 +321,16 @@ a{color:var(--brand);text-decoration:none}
 .alert.due{border-color:color-mix(in srgb,var(--due) 34%,var(--line)); background:color-mix(in srgb,var(--due-soft) 62%,var(--card))}
 .alert.soon{border-color:color-mix(in srgb,var(--warn) 32%,var(--line)); background:color-mix(in srgb,var(--warn-soft) 60%,var(--card))}
 
-/* sheet */
+/* sheet — v1.1.2: 키보드가 열리면 visualViewport 높이(--vvh)만큼만 차지해 시트가 키보드 위에 붙는다 */
 .backdrop{
-  position:fixed; inset:0; z-index:90; background:rgba(15,23,42,.42);
+  position:fixed; left:0; right:0; top:var(--vvt,0px); bottom:auto; height:var(--vvh,100%); z-index:90; background:rgba(15,23,42,.42);
   display:flex; align-items:flex-end; justify-content:center;
   opacity:0; pointer-events:none; transition:opacity .18s;
 }
 .backdrop.show{opacity:1; pointer-events:auto}
 @media (min-width:700px){ .backdrop{align-items:center; padding:24px} }
 .sheet{
-  width:100%; max-width:520px; max-height:92vh; background:var(--bg);
+  width:100%; max-width:520px; max-height:92vh; max-height:calc(var(--vvh,100dvh) - 16px); background:var(--bg);
   border-radius:20px 20px 0 0; display:flex; flex-direction:column;
   transform:translateY(16px); transition:transform .2s ease-out;
   padding-bottom:var(--safe);
@@ -435,7 +436,7 @@ a{color:var(--brand);text-decoration:none}
 </head>
 <body>
 <header class="top" id="top">
-  <div class="brand">🚗 차계부<span class="ver">v1.1.1</span></div>
+  <div class="brand">🚗 차계부<span class="ver">v1.1.2</span></div>
   <div class="top-actions">
     <button type="button" class="sync-chip" id="syncChip" data-s="local" title="클라우드 동기화 상태">
       <span class="dot"></span><span id="syncText">로컬</span>
@@ -479,9 +480,9 @@ a{color:var(--brand);text-decoration:none}
 <script>
 "use strict";
 /* ============================================================
-   🚗 차계부 v1.1.1 — 공용 상수·유틸·데이터 모델
+   🚗 차계부 v1.1.2 — 공용 상수·유틸·데이터 모델
    ============================================================ */
-var APP = { name: '차계부', version: '1.1.1', domain: 'carLog' };
+var APP = { name: '차계부', version: '1.1.2', domain: 'carLog' };
 
 /* 일정수첩·가계부와 같은 Supabase 프로젝트의 public.secretary_state 한 줄을 함께 쓴다. */
 var SUPABASE = {
@@ -3084,6 +3085,47 @@ function init(){
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
+</script>
+<script>
+/* v1.1.2 · 모바일 키보드가 열리면 시트가 키보드에 가리지 않게
+   - Chrome 은 키보드가 뜨면 layout viewport 는 그대로 두고 visualViewport 만 줄인다.
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 .backdrop 이 보이는 영역 안에서만 자리잡게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.sheet')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
+})();
 </script>
 </body>
 </html>

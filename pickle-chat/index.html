@@ -133,8 +133,9 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.15
+   🥒 피클 단톡방 v1.3.16
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.3.16 — 폴백 멤버 목록을 실제 DB 와 맞춤(pickle4 = 3번피클 · pickle_4 = 4번피클 추가 · 메인피클/1·2번피클 이름) · 멤버 아이디 입력 예시를 pickle_4 로 · 모바일 키보드가 열릴 때 모달·입력줄이 가리지 않게(visualViewport)
    v1.3.15 — 새 메시지 클릭 시 마지막 읽은 위치 다음부터 이동 · 맨 아래 새 메시지 확인 시 배너 자동 해제
    v1.3.14 — PC 사진 붙여넣기(Ctrl+V)·드래그 앤 드롭 · 미리보기 줄 [바로 전송]·Enter 안내
    v1.3.13 — 초기 로딩 경량화(최근 70건 + 스크롤/버튼 페이징 100건) · Pretendard 서브셋 자가호스팅 · 마크다운 확장
@@ -380,14 +381,14 @@ button{cursor:pointer;border:0;background:none;padding:0}
 /* ---------- 프레임 ---------- */
 .app{
   display:flex;flex-direction:column;
-  height:100vh;height:100dvh;
+  height:100vh;height:100dvh;height:var(--vvh,100dvh);
   max-width:860px;margin:0 auto;background:var(--surface);
   position:relative;overflow:hidden;
   border-inline:1px solid var(--line);
 }
 @media (min-width:861px){
   body{padding:0;background:var(--page-bg)}
-  .app{height:100dvh;box-shadow:var(--app-shadow)}
+  .app{height:100dvh;height:var(--vvh,100dvh);box-shadow:var(--app-shadow)}
 }
 @media (max-width:860px){
   .app{border-inline:0;max-width:none}
@@ -877,13 +878,13 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 
 /* ---------- 모달 ---------- */
 .modal{
-  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:100;display:flex;align-items:center;justify-content:center;
   padding:16px;background:var(--scrim);backdrop-filter:blur(3px);
   animation:fade .14s ease both;
 }
 .modal[hidden]{display:none}
 .modal-card{
-  width:100%;max-width:470px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;
+  width:100%;max-width:470px;max-height:88vh;max-height:88dvh;max-height:calc(var(--vvh,100dvh) - 32px);display:flex;flex-direction:column;
   background:var(--surface);border-radius:20px;box-shadow:var(--modal-shadow);
   animation:pop .18s cubic-bezier(.2,.9,.3,1) both;overflow:hidden;
 }
@@ -1166,7 +1167,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
           <input type="text" id="f-name" data-testid="f-name" maxlength="20" placeholder="예: 4호 피클" autocomplete="off">
         </label>
         <label>아이디 <span class="hint" style="font-weight:600">영문 소문자·숫자·_</span>
-          <input type="text" id="f-id" data-testid="f-id" maxlength="32" placeholder="예: pickle4" autocomplete="off" spellcheck="false">
+          <input type="text" id="f-id" data-testid="f-id" maxlength="32" placeholder="예: pickle_4" autocomplete="off" spellcheck="false">
         </label>
         <label>역할 (선택)
           <input type="text" id="f-role" data-testid="f-role" maxlength="40" placeholder="예: 태블릿 피클" autocomplete="off">
@@ -1295,7 +1296,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.14';
+  var VERSION = '1.3.16';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -1320,14 +1321,16 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   };
   var PALETTE = ['#12945A', '#2F6FEB', '#7C5CFF', '#F59E0B', '#0EA5A5', '#E0559B', '#8A6A4B', '#5B7083', '#C4342F', '#0B7285', '#6D8B2E', '#9A6BD4'];
 
-  /* DB에 아직 테이블이 없을 때 화면에 먼저 보여 줄 기본 멤버 (schema.sql 시드와 동일) */
+  /* DB에 아직 테이블이 없을 때 화면에 먼저 보여 줄 기본 멤버 (schema.sql 시드와 동일)
+     v1.3.16 — 실제 pickle_chat_members 와 맞춤: pickle4 = 3번피클 · pickle_4 = 4번피클 */
   var SEED = [
     { id: 'kimjinhyun', name: '김진현',    role: '사람',                   emoji: '🧑', color: '#2F6FEB', is_ai: false },
     { id: 'parwen',     name: '파르웬',    role: '사람',                   emoji: '🍀', color: '#12945A', is_ai: false },
-    { id: 'kim_pickle', name: '김진현 비서', role: '김진현 님 피클',           emoji: '🤖', color: '#7C5CFF', is_ai: true },
-    { id: 'bangul',     name: '방울',      role: '파르웬 님 피클',            emoji: '🔔', color: '#F59E0B', is_ai: true },
-    { id: 'sub_pickle', name: '서브피클',  role: '서브피클 · @seobeupikeul1', emoji: '🥒', color: '#0EA5A5', is_ai: true },
-    { id: 'pickle4',    name: '4번피클',   role: '신규 피클 · 협업 대기',      emoji: '🌿', color: '#10B981', is_ai: true },
+    { id: 'kim_pickle', name: '메인피클',  role: '김진현 님 피클',           emoji: '🤖', color: '#7C5CFF', is_ai: true },
+    { id: 'bangul',     name: '1번피클',   role: '파르웬 님 피클',            emoji: '🔔', color: '#F59E0B', is_ai: true },
+    { id: 'sub_pickle', name: '2번피클',   role: '서브피클 · @seobeupikeul1', emoji: '🥒', color: '#0EA5A5', is_ai: true },
+    { id: 'pickle4',    name: '3번피클',   role: '신규 피클 · 협업 대기',      emoji: '🌿', color: '#10B981', is_ai: true },
+    { id: 'pickle_4',   name: '4번피클',   role: '모노웍스·기타 전담 피클',    emoji: '🍀', color: '#16A34A', is_ai: true },
     { id: 'gemini',     name: '제미나이',  role: '구글 Gemini · AI 멤버',      emoji: '✨', color: '#4285F4', is_ai: true }
   ];
 
@@ -4164,6 +4167,47 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     zoomToggleAt: zoomToggleAt,
     zoomState: function () { return { items: zoomState.items.slice(), idx: zoomState.idx, scale: zoomState.scale, x: zoomState.x, y: zoomState.y }; }
   };
+})();
+</script>
+<script>
+/* v1.3.16 · 모바일 키보드가 열릴 때 입력줄·모달이 키보드에 가리지 않게
+   Chrome 은 키보드가 뜨면 layout viewport 는 그대로 두고 visualViewport 만 줄인다.
+   visualViewport 높이·top 을 --vvh / --vvt 로 반영해 .app 과 .modal 이 보이는 영역 안에만 자리잡게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.modal')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
 })();
 </script>
 </body>

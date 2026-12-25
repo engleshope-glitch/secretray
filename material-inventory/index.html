@@ -257,7 +257,8 @@
 <meta name="description" content="코일·판재 자재의 입·출고와 출고 전표·재고를 한 앱에서 기록하는 자재관리 웹앱">
 <title>자재관리</title>
 <style>
-/* v2.0.13 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
+/* v2.0.14 — 모바일 키보드가 열릴 때 시트(모달)가 키보드에 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
+   v2.0.13 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
    v2.0.12 — 백업 권유 배너를 한 달(30일)에 한 번만 띄운다: 마지막 백업 후 30일 경과 + 데이터 변경 시에만 표시, 미루기 30일 뒤.
    v2.0.11 — 홈 화면에 추가 진입점(상단 배너 · 헤더 📲 · 설치 안내 시트) + 긴 품목명 잘림 수정(줄바꿈 허용).
    v2.0.10 — 앱 헤더 로고를 앱 아이콘(v2.0.9)과 같은 쌓인 자재 박스 3개 모티프로 동기화. */
@@ -796,10 +797,11 @@ table.agg td.pn{min-width:0}
 }
 
 /* ---------- 시트(모달) ---------- */
-.sheetwrap{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+/* v2.0.14: 키보드가 열리면 visualViewport 높이(--vvh)만큼만 차지해 시트가 키보드 위에 붙는다(기본값은 화면 전체). */
+.sheetwrap{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:80;display:flex;align-items:flex-end;justify-content:center}
 .sheetwrap.head{display:none}
 .sheetbg{position:absolute;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(1px)}
-.sheet{position:relative;background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;max-height:92vh;display:flex;flex-direction:column;
+.sheet{position:relative;background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;max-height:92%;display:flex;flex-direction:column;
   box-shadow:0 -14px 40px rgba(16,24,40,.2);animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:translateY(0);opacity:1}}
 .sheet .bar{width:36px;height:4px;border-radius:2px;background:#e3e8ef;margin:8px auto 0;flex:none}
@@ -903,7 +905,7 @@ table.agg td.pn{min-width:0}
   .grid2 > .card + .card,.grid2 > div + div > .card:first-child{margin-top:0}
   .sticky-col{position:sticky;top:74px}
   .sheetwrap{align-items:center;padding:24px}
-  .sheet{border-radius:18px;max-height:86vh;max-width:540px}
+  .sheet{border-radius:18px;max-height:100%;max-width:540px}
   .sheet .bar{display:none}
   .sheet-h{padding-top:16px}
   .listcard{padding:0 16px}
@@ -1619,7 +1621,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.13</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.14</div>
       </div>
     </div>
     <div class="top-r">
@@ -2059,7 +2061,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.13';
+const APP_VERSION = '2.0.14';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -7387,7 +7389,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.13';
+const APP_VERSION = '2.0.14';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
@@ -10878,6 +10880,47 @@ else boot();
   window.addEventListener('keydown', onGesture, { capture: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
   else pushGuard();
+})();
+</script>
+<script>
+/* v2.0.14 · 모바일 키보드가 열리면 시트(모달)가 키보드에 가리지 않게
+   - Chrome 은 키보드가 뜨면 layout viewport 는 그대로 두고 visualViewport 만 줄인다.
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 .sheetwrap 이 보이는 영역 안에서만 자리잡게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.sheet')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
 })();
 </script>
 </body>

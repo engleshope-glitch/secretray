@@ -131,7 +131,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./pickle-chat/fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.44 — Pretendard Variable 자가호스팅(pickle-chat 폰트 자산 공용 연결) · 월간 달력 글자 상향(.cal-chip 11px·공휴일/주차/오늘 최소 10px) · 잘린 칩 우측 페이드 · 390px 헤더 정리(동기화 pill 점 표시) · 토스트 위치 다듬기.
+/* v1.45 — 모바일 키보드가 열릴 때 시트(일정·할 일·메모 입력)가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
+   v1.44 — Pretendard Variable 자가호스팅(pickle-chat 폰트 자산 공용 연결) · 월간 달력 글자 상향(.cal-chip 11px·공휴일/주차/오늘 최소 10px) · 잘린 칩 우측 페이드 · 390px 헤더 정리(동기화 pill 점 표시) · 토스트 위치 다듬기.
    v1.43 — 일정 분류 색에 밝은 24색(48색)과 직접 고르기(#RRGGBB 컬러 피커·HEX 입력)를 더한다.
    v1.42 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
    v1.41 — 매니페스트 scope ./index.html 로 축소: /secretray/ 하위 다른 웹앱 링크를 열 때 일정수첩 WebAPK 아이콘·스플래시가 끼어들지 않는다
@@ -901,8 +902,9 @@ html[data-theme="dark"] .evseg button.on{background:#1c2736;color:#fff;box-shado
 }
 
 /* ---------- sheet ---------- */
-.sheet-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:var(--overlay);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .16s ease}
-.sheet{width:100%;max-width:560px;max-height:90vh;max-height:91dvh;overflow-y:auto;background:var(--card);border-radius:24px 24px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:slideup .24s cubic-bezier(.22,.9,.3,1);box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+/* v1.45: 키보드가 열리면 visualViewport 높이(--vvh)만큼만 차지해 시트가 키보드 위에 붙는다(기본값은 화면 전체). */
+.sheet-backdrop{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:60;display:flex;align-items:flex-end;justify-content:center;background:var(--overlay);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .16s ease}
+.sheet{width:100%;max-width:560px;max-height:90vh;max-height:91dvh;max-height:calc(var(--vvh,100dvh) - 24px);overflow-y:auto;background:var(--card);border-radius:24px 24px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:slideup .24s cubic-bezier(.22,.9,.3,1);box-shadow:0 -10px 40px rgba(0,0,0,.2)}
 @keyframes slideup{from{transform:translateY(24px);opacity:.7}to{transform:none;opacity:1}}
 .sheet-grab{width:38px;height:4px;border-radius:999px;background:var(--line);margin:8px auto 12px}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
@@ -1553,7 +1555,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.44</span>
+      <span class="page-sub">v1.45</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1622,7 +1624,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.44</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.45</span></div>
       </section>
     </div>
   </section>
@@ -1667,7 +1669,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.44',
+  APP_VERSION: 'v1.45',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -14844,6 +14846,47 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
   });
 }
+</script>
+<script>
+/* v1.45 · 모바일 키보드가 열리면 바텀시트가 키보드에 가리지 않게
+   - Chrome 은 키보드가 뜨면 layout viewport 는 그대로 두고 visualViewport 만 줄인다.
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 .sheet-backdrop 이 보이는 영역 안에서만 자리잡게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.sheet')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
+})();
 </script>
 </body>
 </html>
