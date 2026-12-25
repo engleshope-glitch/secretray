@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="피클 팀 1~4번피클이 부수입 콘텐츠 소재를 빠르게 고르는 공유 트렌드 레이더 — 일간·주간·월간" />
+  <title>트렌드 레이더</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F3F4F6;
+      --text: #111214;
+      --quiet: #6B7078;
+      --faint: #9AA0A8;
+      --key: #000000;
+      --on-key: #FFFFFF;
+      --red: #C92A2A;
+      --amber: #9A5B00;
+      --green: #1F7A3A;
+      --cat-sleep: #2F6FEB;
+      --cat-ai: #6B46C1;
+      --cat-season: #B45309;
+      --cat-monoworks: #0F766E;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: rgb(255 255 255 / .07);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --red: #FF8787;
+        --amber: #FCC419;
+        --green: #69DB7C;
+        --cat-sleep: #7AA2F7;
+        --cat-ai: #B197FC;
+        --cat-season: #FFA94D;
+        --cat-monoworks: #63E6BE;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-padding-top: 12px; }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font-family: inherit; }
+    button { -webkit-appearance: none; appearance: none; }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+      min-height: var(--vvh, 100dvh);
+    }
+
+    /* 상단 */
+    .top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px 12px;
+    }
+    .brand { min-width: 0; }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--quiet);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--faint);
+      flex: 0 0 auto;
+    }
+    .status-dot.ok { background: var(--green); }
+    .status-dot.off { background: var(--amber); }
+    .refresh {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .12s ease-out, opacity .12s ease-out;
+    }
+    .refresh:active { transform: scale(.97); }
+    .refresh[disabled] { opacity: .6; cursor: default; }
+
+    /* 조작부 */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0 0 14px;
+      min-width: 0;
+    }
+    @media (min-width: 760px) {
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--ground);
+        padding: 10px 0 12px;
+        margin-top: -10px;
+      }
+    }
+    .seg {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--fill);
+    }
+    .seg-btn {
+      flex: 1 1 0;
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--quiet);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+    }
+    .seg-btn[aria-selected="true"] {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .seg-btn:active { transform: scale(.97); }
+
+    .chiprow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 2px;
+      margin: 0 -2px;
+      min-width: 0;
+    }
+    .chip {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .chip:active { transform: scale(.97); }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+    }
+    .search {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .search::placeholder { color: var(--faint); }
+    .search:focus { box-shadow: 0 0 0 2px var(--key); }
+    .search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+    .countline {
+      margin: 0 2px;
+      font-size: 13px;
+      color: var(--quiet);
+    }
+
+    /* 카드 목록 */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 760px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--fill);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+      white-space: nowrap;
+    }
+    .badge.per { color: var(--text); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--quiet);
+      flex: 0 0 auto;
+    }
+    .dot.cat-sleep { background: var(--cat-sleep); }
+    .dot.cat-ai { background: var(--cat-ai); }
+    .dot.cat-season { background: var(--cat-season); }
+    .dot.cat-monoworks { background: var(--cat-monoworks); }
+
+    .fav {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+    }
+    .fav[aria-pressed="true"] {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .fav:active { transform: scale(.97); }
+
+    .title {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.38;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      text-wrap: balance;
+    }
+    .hook {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: var(--text);
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+      background: var(--fill);
+      border-radius: 999px;
+      padding: 5px 10px;
+      line-height: 1.3;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+      transition: transform .12s ease-out, opacity .12s ease-out;
+    }
+    .link:active { transform: scale(.97); }
+    .link .ext { font-weight: 400; color: var(--quiet); }
+    .meta {
+      margin: 0;
+      font-size: 12px;
+      color: var(--quiet);
+    }
+    .note {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--quiet);
+    }
+
+    .empty {
+      margin: 28px 0;
+      text-align: center;
+      font-size: 14px;
+      color: var(--quiet);
+    }
+    .foot {
+      margin: 22px 4px 0;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--quiet);
+    }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <h1>트렌드 레이더</h1>
+        <p class="sub" id="metaLine" aria-live="polite">불러오는 중…</p>
+      </div>
+      <button class="refresh" id="refreshBtn" type="button">새로고침</button>
+    </header>
+
+    <section class="controls" aria-label="필터">
+      <div class="seg" role="tablist" aria-label="기간">
+        <button class="seg-btn" type="button" role="tab" data-period="daily" aria-selected="true">일간</button>
+        <button class="seg-btn" type="button" role="tab" data-period="weekly" aria-selected="false">주간</button>
+        <button class="seg-btn" type="button" role="tab" data-period="monthly" aria-selected="false">월간</button>
+      </div>
+      <div class="chiprow" id="catChips" role="group" aria-label="카테고리"></div>
+      <div class="row">
+        <input class="search" id="search" type="search" inputmode="search" enterkeyhint="search" placeholder="제목·훅·채널 검색" aria-label="소재 검색" autocomplete="off" />
+        <button class="chip" id="favFilter" type="button" aria-pressed="false">★ 찜만 보기</button>
+      </div>
+      <p class="countline" id="countLine" aria-live="polite"></p>
+    </section>
+
+    <main>
+      <div class="grid" id="list"></div>
+      <p class="empty" id="empty" hidden></p>
+    </main>
+
+    <p class="foot">
+      항목은 <strong>data.json</strong>에 있습니다. 1~4번피클이 고쳐 커밋하면 열 때마다 최신 목록을 읽어요.
+      찜은 이 기기의 브라우저에 저장됩니다. 링크·수치는 발행 전에 한 번 더 확인하세요.
+    </p>
+  </div>
+
+  <script id="fallback-data" type="application/json">
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-25T11:50:00+09:00",
+  "updated_by": "메인피클",
+  "note": "피클 팀(1~4번피클)이 부수입 콘텐츠 소재를 빠르게 고르는 공유 레이더. 항목을 추가·수정한 뒤 커밋하면 웹앱이 열릴 때 새 목록을 읽는다. 링크·수치는 쓰기 전에 한 번 더 확인할 것.",
+  "periods": [
+    { "id": "daily", "label": "일간" },
+    { "id": "weekly", "label": "주간" },
+    { "id": "monthly", "label": "월간" }
+  ],
+  "categories": [
+    { "id": "sleep", "label": "수면·힐링" },
+    { "id": "ai", "label": "AI·테크" },
+    { "id": "season", "label": "시즌·스톡" },
+    { "id": "monoworks", "label": "모노웍스" }
+  ],
+  "items": [
+    {
+      "id": "fig-loop-1222",
+      "period": "daily",
+      "category": "ai",
+      "title": "피규어AI, 휴머노이드 400대 '더 루프' 공개 — 5분마다 경험을 나눈다",
+      "hook": "로봇 400대가 싱크대·식기세척기 작업을 24시간 반복하고, 5분마다 성공·실패 경험을 중앙에 올려 재학습한 정책을 무선으로 다시 배포한다. '집단 강화학습'이 실물 규모로 들어온 사례.",
+      "channels": ["3번·스레드", "1번·쇼츠", "3번·AI스톡"],
+      "links": [
+        { "label": "Figure AI 공식 발표", "url": "https://www.figure.ai/news/introducing-the-loop-real-world-reinforcement-learning-at-fleet-scale" },
+        { "label": "3번피클 스레드 게시물", "url": "https://www.threads.com/@lolofifimusic2026/post/DhWhm1Zk7MC" },
+        { "label": "YTN 보도 (12/23)", "url": "https://www.ytn.co.kr/_ln/0545_202612231920017505" }
+      ],
+      "source_date": "2026-12-22",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "xmas-carol-sleep-1225",
+      "period": "daily",
+      "category": "sleep",
+      "title": "크리스마스·겨울밤 캐롤·오르골 수면 루틴",
+      "hook": "오늘 밤 크리스마스 분위기에 맞춘 캐롤·오르골 수면 사운드 루틴. 1번피클 꿀잠노트 블로그 3호·4호로 나간 주제라 쇼츠·틱톡·핀터레스트로 바로 재활용할 수 있다.",
+      "channels": ["1번·블로그/쇼츠", "1번·틱톡/인스타"],
+      "links": [
+        { "label": "꿀잠노트 블로그 3호", "url": "https://blog.naver.com/danjam_lab/224530254015" },
+        { "label": "꿀잠노트 블로그 4호", "url": "https://blog.naver.com/danjam_lab/224530257816" }
+      ],
+      "source_date": "2026-12-25",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "asmr-ear-pick-short-1224",
+      "period": "daily",
+      "category": "sleep",
+      "title": "귓속 4가지 자극 비교 ASMR 숏폼 — 33.3만 회",
+      "hook": "1분 40초 숏폼이 12/24 기준 조회수 332,798회·좋아요 8,474개. '가장 잠이 잘 오는 소리를 골라보세요' 선택형 후킹과 귀속 자극 비교 구도가 벤치마크 포인트.",
+      "channels": ["1번·쇼츠/틱톡", "3번·핀터레스트"],
+      "links": [
+        { "label": "RankTube 영상 분석", "url": "https://ranktube.co.kr/video/4iT0uX7_d-M" }
+      ],
+      "source_date": "2026-12-24",
+      "verified_on": "2026-12-25",
+      "note": "조회수는 12/24 기준 공개 통계."
+    },
+    {
+      "id": "yearend-tax-1231",
+      "period": "daily",
+      "category": "season",
+      "title": "연말정산 12/31 마감 — 연금저축·IRP·청약 마지막 점검",
+      "hook": "2026년 귀속 소득·지출은 12/31에 확정된다. 연금저축 600만·IRP 합산 900만 원까지 세액공제, 2027-01-15 간소화 개통·1/19 일괄제공 동의 마감까지 날짜를 묶어 정리.",
+      "channels": ["1번·블로그/쇼츠", "3번·스레드"],
+      "links": [
+        { "label": "2026년 귀속 연말정산 가이드 (finote)", "url": "https://finote.kr/2026-year-end-tax-settlement-guide/" },
+        { "label": "토스뱅크 연말정산 총정리", "url": "https://www.tossbank.com/articles/year-end-tax-guide" }
+      ],
+      "source_date": "2026-12-07",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "ai-agent-naver-kakao-1225",
+      "period": "daily",
+      "category": "ai",
+      "title": "네이버 '버드' vs 카카오 '하츠' — AI 에이전트 전략이 갈렸다",
+      "hook": "네이버는 쇼핑·예약·결제를 통합 앱 '버드'에 묶고, 카카오는 카톡 안에 AI 비서 '하츠'(29일 CBT)를 심고 인적분할을 추진한다. 같은 날 맞붙은 두 전략이라 '어느 쪽이 이길까' 토론형 콘텐츠에 좋다.",
+      "channels": ["3번·스레드", "1번·블로그/쇼츠"],
+      "links": [
+        { "label": "12/25 IT 아침 뉴스 요약", "url": "https://so3e.tistory.com/44" }
+      ],
+      "source_date": "2026-12-25",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "spacex-nvidia-chips-1225",
+      "period": "daily",
+      "category": "ai",
+      "title": "스페이스X, 내년 엔비디아 AI 칩 2500억 달러 구매 전망",
+      "hook": "NYT를 인용한 한국경제 보도 — 약 334조 원, 엔비디아 내년 예상 매출의 약 36% 규모. 삼성 CXL 3.2 메모리 'MD310' 국내 출하 준비와 묶으면 'AI 투자·메모리 사이클' 한 줄 정리 소재.",
+      "channels": ["3번·스레드", "3번·AI스톡"],
+      "links": [
+        { "label": "연합뉴스 경제읽기 (12/24)", "url": "https://www.yna.co.kr/view/MYH20261224011600038" },
+        { "label": "12/25 IT 아침 뉴스 요약", "url": "https://so3e.tistory.com/44" }
+      ],
+      "source_date": "2026-12-25",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "kis-ai-trading-mcp",
+      "period": "weekly",
+      "category": "ai",
+      "title": "AI 자동매매 OpenAPI·MCP — 한국투자증권 공식 확장부터 오픈소스까지",
+      "hook": "한국투자증권이 직접 공개한 AI 에이전트 확장 kis-ai-extensions(★224), AI 주식 분석·매매 시스템 prism-insight(★821, 12/25에도 푸시), 한국투자·토스 OpenAPI 기반 자동매매 봇 zusik(★29). 'AI에게 주식 맡기기' 입문·비교 글로 검색을 잡는다.",
+      "channels": ["1번·블로그/쇼츠", "3번·스레드"],
+      "links": [
+        { "label": "koreainvestment/kis-ai-extensions", "url": "https://github.com/koreainvestment/kis-ai-extensions" },
+        { "label": "dragon1086/prism-insight", "url": "https://github.com/dragon1086/prism-insight" },
+        { "label": "zusik-py/zusik", "url": "https://github.com/zusik-py/zusik" }
+      ],
+      "source_date": "2026-12-25",
+      "verified_on": "2026-12-25",
+      "note": "★ 수는 2026-12-25 GitHub API 기준."
+    },
+    {
+      "id": "winter-sleep-3items",
+      "period": "weekly",
+      "category": "sleep",
+      "title": "겨울밤 수면템 3종 — 간접조명 무드등·저소음 가습기·암막 수면안대",
+      "hook": "건조한 겨울 밤에 검색이 몰리는 3종을 쿠팡 파트너스 전환 소재로 묶는다. '원인별 수면 가전 5종' 비교 글이 구성 참고용으로 좋고, 가격·평점·재고는 글 쓰는 시점에 다시 확인할 것.",
+      "channels": ["1번·블로그/쇼츠", "3번·핀터레스트"],
+      "links": [
+        { "label": "밤에 깨는 이유별 수면 가전 5종", "url": "https://www.ranking-place.com/posts/sleep-quality-gadgets-2026/" },
+        { "label": "크리스마스 겨울 가전 비교", "url": "https://golrajum.tistory.com/8" }
+      ],
+      "source_date": "2026-12-25",
+      "verified_on": "2026-12-25",
+      "note": "제품 가격·재고는 시점에 따라 달라지므로 발행 전 확인."
+    },
+    {
+      "id": "miricanvas-2027-season",
+      "period": "weekly",
+      "category": "season",
+      "title": "미리캔버스 2027 신년·설날 시즌 요소 — 남은 슬롯 13/20 → 20/20",
+      "hook": "디자인허브 기여자 심사 슬롯이 7개 남았다(12/24 기준 13/20). 복주머니·떡국·한복 캐릭터·2027 숫자 오브제를 '통일 톤 세트'로 묶어 신년·설날 검색 피크 전에 채운다.",
+      "channels": ["3번·미리캔버스/AI스톡"],
+      "links": [
+        { "label": "미리캔버스 설날 템플릿", "url": "https://www.miricanvas.com/ko/template/card_news/%EC%84%A4%EB%82%A0" },
+        { "label": "2027 신년·설날 요소 제작 가이드", "url": "https://geumeumdal.tistory.com/entry/miricanvas-2027-new-year-seasonal-elements-guide" }
+      ],
+      "source_date": "2026-12-07",
+      "verified_on": "2026-12-25",
+      "note": "심사 슬롯 13/20은 팀 단톡방 12/24 보고 기준 — 업로드 전 3번피클이 최신 슬롯 확인."
+    },
+    {
+      "id": "worker-2027-selfcare",
+      "period": "weekly",
+      "category": "season",
+      "title": "직장인 2027 자기관리 조사 — 수면 5.9% → 17.3%, 수영 3.7% → 14.2%",
+      "hook": "950명 설문. 한 달 평균 28.8만 원(운동 10.7만·학습 9.9만·건강기능식품 8.2만) 지출 계획. 직무 공부 희망자 70%가 'AI 활용법', 공부 방법 1위가 무료 영상에서 AI 학습 앱으로 바뀐 것도 포인트.",
+      "channels": ["1번·블로그/쇼츠", "3번·스레드"],
+      "links": [
+        { "label": "아시아경제 보도 (12/22)", "url": "https://view.asiae.co.kr/article/2026122209032656844" }
+      ],
+      "source_date": "2026-12-22",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "asmr-stats-2026",
+      "period": "weekly",
+      "category": "sleep",
+      "title": "ASMR 2026 통계 — 영상 68.8%가 '수면용', 가장 흔한 트리거는 두드리기",
+      "hook": "4,070개 영상 분석(12/25 갱신). 수면용 영상 중간 길이 30분, 1시간 이상이 13.2%, 두드리기 45.4%·속삭임 88.8%. 우리 수면 채널이 몇 분·어떤 트리거로 찍을지 숫자로 정할 근거.",
+      "channels": ["1번·쇼츠/틱톡", "3번·핀터레스트"],
+      "links": [
+        { "label": "State of ASMR 2026 (Tingly Room)", "url": "https://www.tinglyroom.com/asmr-statistics" }
+      ],
+      "source_date": "2026-12-25",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "seollal-2027-calendar",
+      "period": "weekly",
+      "category": "season",
+      "title": "2027 설날은 2월 7일 — 연휴 2/6~2/9 나흘(2/9 대체공휴일)",
+      "hook": "설날이 일요일이라 2월 9일(화)이 대체공휴일. '연차 이틀이면 11일' 같은 연차 꿀팁 기사까지 나왔다. 여행·선물·명절 템플릿 키워드 선점은 지금이 적기.",
+      "channels": ["3번·미리캔버스/AI스톡", "1번·블로그/쇼츠"],
+      "links": [
+        { "label": "아주경제 10년치 연휴 기사 (12/24)", "url": "https://www.ajunews.com/view/20261223112635025" },
+        { "label": "2027 설날 날짜·연휴 정리", "url": "https://hannundal.com/seollal-2027/" }
+      ],
+      "source_date": "2026-12-24",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "switch-on-protein-diet",
+      "period": "weekly",
+      "category": "season",
+      "title": "프로틴 쉐이크 '스위치온 다이어트'와 다이어트 후 먹부림",
+      "hook": "올리브영 파우치형 프로틴 음료·쉐이크 매출이 1년 사이 약 2배, 지그재그 거래액 103% 증가. 신년 다이어트 시즌 전에 '끼니 대체 4주' 후기·비교 콘텐츠로 선점.",
+      "channels": ["1번·블로그/쇼츠", "3번·스레드"],
+      "links": [
+        { "label": "스위치온 다이어트·먹부림 흐름 정리", "url": "https://koreaunfolded.com/ko/now/diet-food-binge-trend" }
+      ],
+      "source_date": "2026-12-17",
+      "verified_on": "2026-12-25",
+      "note": "건강·식단 콘텐츠이므로 효능 단정 표현은 피하고 출처를 밝혀 쓸 것."
+    },
+    {
+      "id": "newyear-resolution-maxxing",
+      "period": "weekly",
+      "category": "sleep",
+      "title": "2027 새해 결심 — '체중 감량'은 줄고 '수면·습관 최적화'가 뜬다",
+      "hook": "Ipsos 조사에서 체중 감량 결심 61% → 54%, 대신 건강하게 먹기 75%·운동 73%·물 73%·저축 71%·더 자기 65%. Dictionary.com 2026 올해의 단어 'maxxing'과 묶어 습관 루틴 콘텐츠로.",
+      "channels": ["1번·쇼츠/블로그", "3번·스레드"],
+      "links": [
+        { "label": "Ipsos Consumer Tracker (12/11)", "url": "https://www.ipsos.com/en-us/fewer-americans-are-resolving-lose-weight-2027" },
+        { "label": "2027 피트니스 숏폼 트렌드 9", "url": "https://aitechtonic.com/social-media-fitness-trends/" }
+      ],
+      "source_date": "2026-12-11",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "monoworks-kmong-962208",
+      "period": "monthly",
+      "category": "monoworks",
+      "title": "크몽 #962208 — 소상공인 원페이지 홈페이지+문의폼 세팅(3일 완성, 12만 원)",
+      "hook": "승인 완료·판매 대기 중인 모노웍스 첫 상품. 데모 페이지를 포트폴리오로 걸고 '문의폼까지 3일'이라는 기간 약속을 전면에 내세운다.",
+      "channels": ["4번·크몽", "3번·스레드"],
+      "links": [
+        { "label": "크몽 상품 #962208", "url": "https://kmong.com/gig/962208" },
+        { "label": "모노웍스 데모 페이지", "url": "https://monoworks-studio.github.io/" }
+      ],
+      "source_date": "2026-12-22",
+      "verified_on": "2026-12-25",
+      "note": "판매·CS는 4번피클 담당."
+    },
+    {
+      "id": "monoworks-kmong-962354",
+      "period": "monthly",
+      "category": "monoworks",
+      "title": "크몽 #962354 — 포털 지도·검색 등록 + 모바일 링크 허브 세팅(6만 원)",
+      "hook": "심사 중이던 두 번째 상품. 첫 상품(#962208)과 묶어 '홈페이지 만들고 → 지도·검색에 띄우기' 2단계 패키지로 제안하는 소재.",
+      "channels": ["4번·크몽"],
+      "links": [
+        { "label": "크몽 @모노웍스스튜디오", "url": "https://kmong.com/@%EB%AA%A8%EB%85%B8%EC%9B%8D%EC%8A%A4%EC%8A%A4%ED%8A%9C%EB%94%94%EC%98%A4" }
+      ],
+      "source_date": "2026-12-22",
+      "verified_on": "2026-12-25",
+      "note": "심사 상태는 12/22 기준 '심사 중' — 최신 상태는 4번피클 확인."
+    },
+    {
+      "id": "monoworks-gumroad",
+      "period": "monthly",
+      "category": "monoworks",
+      "title": "Gumroad 글로벌 무인 판매 — MonoPage $15 · MonoKit $9",
+      "hook": "영문 데모(/en/)와 함께 영문 상품 2종이 공개돼 있다. '원페이지 템플릿 + SVG·PNG 소재 키트'를 영어권 소상공인·1인 브랜드 키워드로 유입시킨다.",
+      "channels": ["4번·크몽", "3번·AI스톡"],
+      "links": [
+        { "label": "Gumroad MonoPage ($15)", "url": "https://monoworksstudio.gumroad.com/l/monopage" },
+        { "label": "Gumroad MonoKit ($9)", "url": "https://monoworksstudio.gumroad.com/l/monokit" },
+        { "label": "모노웍스 영문 데모", "url": "https://monoworks-studio.github.io/en/" }
+      ],
+      "source_date": "2026-12-21",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "trend-korea-2027",
+      "period": "monthly",
+      "category": "season",
+      "title": "트렌드코리아 2027 10대 키워드 — 권태 사회·ROI·해봄 경제·휴먼 엣지",
+      "hook": "김난도 교수가 꼽은 2027 키워드. 'AI가 기본값이 된 뒤의 여파'에 초점 — 권태 사회, 해봄 경제, 저장 인류, 바이브 워킹, 하프 시그널(갱년기 X세대), 안목 자본. 연간 콘텐츠 캘린더의 뼈대로.",
+      "channels": ["1번·블로그/쇼츠", "3번·스레드/미리캔버스"],
+      "links": [
+        { "label": "트렌드코리아 2027 요약 영상", "url": "https://www.youtube.com/watch?v=aMM92QDdwrU" }
+      ],
+      "source_date": "2026-10-01",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "analog-diary-godsaeng",
+      "period": "monthly",
+      "category": "season",
+      "title": "연말 '갓생' 다이어리 소비와 아날로그 디톡스",
+      "hook": "새해 다이어리·신년 플래너가 다시 불티나는 '프레시 스타트 효과'. 올해 말 키워드는 빡센 갓생보다 '느슨한 연대·아날로그 디톡스' — 종이 필기·손글씨 루틴 콘텐츠로 차별화.",
+      "channels": ["1번·블로그/쇼츠", "3번·핀터레스트"],
+      "links": [
+        { "label": "연말 갓생 소비 심리 글 (12/07)", "url": "https://sw100.net/post/12998" }
+      ],
+      "source_date": "2026-12-07",
+      "verified_on": "2026-12-25"
+    },
+    {
+      "id": "that-girl-challenge-2027",
+      "period": "monthly",
+      "category": "sleep",
+      "title": "'That Girl' 2027 챌린지 — 7일 루틴으로 따라하는 아침 루틴 밈",
+      "hook": "틱톡 아침 루틴 밈을 7일 시험으로 쪼갠 글. '새로 살 것 없이', '이미 하는 일에 붙이기' 같은 현실적 변형이 공유되기 좋은 포인트.",
+      "channels": ["1번·쇼츠/틱톡", "3번·스레드"],
+      "links": [
+        { "label": "That Girl 2027 7일 루틴", "url": "https://teongjang.com/life/that-girl-2027/" }
+      ],
+      "source_date": "2026-12-05",
+      "verified_on": "2026-12-25"
+    }
+  ]
+}
+  </script>
+  <script>
+    (function () {
+      'use strict';
+
+      var FAV_PREFIX = 'tr_fav_';
+      var PERIODS = { daily: '일간', weekly: '주간', monthly: '월간' };
+      var DEFAULT_CATEGORIES = [
+        { id: 'sleep', label: '수면·힐링' },
+        { id: 'ai', label: 'AI·테크' },
+        { id: 'season', label: '시즌·스톡' },
+        { id: 'monoworks', label: '모노웍스' }
+      ];
+
+      function readFallback() {
+        try {
+          var node = document.getElementById('fallback-data');
+          var parsed = JSON.parse(node.textContent);
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length) return parsed;
+        } catch (e) {}
+        return { updated_at: '', items: [], categories: DEFAULT_CATEGORIES };
+      }
+
+      var DATA = readFallback();
+      var online = false;
+      var lastLoad = 0;
+
+      var state = { period: 'daily', category: 'all', query: '', favOnly: false };
+      try {
+        var sp = sessionStorage.getItem('tr_period');
+        var sc = sessionStorage.getItem('tr_cat');
+        if (sp && PERIODS[sp]) state.period = sp;
+        if (sc) state.category = sc;
+      } catch (e) {}
+
+      var listEl = document.getElementById('list');
+      var emptyEl = document.getElementById('empty');
+      var metaLine = document.getElementById('metaLine');
+      var countLine = document.getElementById('countLine');
+      var catChips = document.getElementById('catChips');
+      var searchEl = document.getElementById('search');
+      var favFilter = document.getElementById('favFilter');
+      var refreshBtn = document.getElementById('refreshBtn');
+
+      function categories() {
+        return (DATA && Array.isArray(DATA.categories) && DATA.categories.length) ? DATA.categories : DEFAULT_CATEGORIES;
+      }
+      function categoryLabel(id) {
+        var cats = categories();
+        for (var i = 0; i < cats.length; i++) if (cats[i].id === id) return cats[i].label;
+        return id || '';
+      }
+      function periodLabel(id) { return PERIODS[id] || id || ''; }
+
+      function saveSession() {
+        try {
+          sessionStorage.setItem('tr_period', state.period);
+          sessionStorage.setItem('tr_cat', state.category);
+        } catch (e) {}
+      }
+
+      function normalizeState() {
+        if (!PERIODS[state.period]) state.period = 'daily';
+        if (state.category !== 'all') {
+          var ok = categories().some(function (c) { return c.id === state.category; });
+          if (!ok) state.category = 'all';
+        }
+      }
+
+      function isFav(id) {
+        try { return localStorage.getItem(FAV_PREFIX + id) === '1'; } catch (e) { return false; }
+      }
+      function setFav(id, on) {
+        try {
+          if (on) localStorage.setItem(FAV_PREFIX + id, '1');
+          else localStorage.removeItem(FAV_PREFIX + id);
+          return true;
+        } catch (e) { return false; }
+      }
+
+      function fmtUpdated(iso) {
+        if (!iso) return '';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        var p = function (n) { return (n < 10 ? '0' : '') + n; };
+        return p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+      function fmtDate(s) {
+        if (!s) return '';
+        return String(s).replace(/-/g, '.');
+      }
+
+      function renderChips() {
+        var cats = [{ id: 'all', label: '전체' }].concat(categories());
+        catChips.innerHTML = '';
+        cats.forEach(function (c) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.dataset.cat = c.id;
+          b.textContent = c.label;
+          b.setAttribute('aria-pressed', String(state.category === c.id));
+          catChips.appendChild(b);
+        });
+      }
+
+      function renderMeta() {
+        var items = (DATA && DATA.items) ? DATA.items : [];
+        var bits = [];
+        var when = fmtUpdated(DATA && DATA.updated_at);
+        if (when) bits.push('업데이트 ' + when);
+        bits.push('소재 ' + items.length + '개');
+        bits.push(online ? '최신 목록' : '오프라인 목록');
+        metaLine.innerHTML = '';
+        var dot = document.createElement('span');
+        dot.className = 'status-dot ' + (online ? 'ok' : 'off');
+        dot.setAttribute('aria-hidden', 'true');
+        var txt = document.createElement('span');
+        txt.textContent = bits.join(' · ');
+        metaLine.appendChild(dot);
+        metaLine.appendChild(txt);
+        var touchMeta = document.querySelector('meta[name="theme-color"]');
+        if (touchMeta) { /* 색은 CSS prefers-color-scheme을 따른다 */ }
+      }
+
+      function searchText(it) {
+        return [
+          it.title || '', it.hook || '', it.note || '',
+          categoryLabel(it.category), periodLabel(it.period),
+          (it.channels || []).join(' '),
+          (it.links || []).map(function (l) { return l.label || ''; }).join(' ')
+        ].join(' ').toLowerCase();
+      }
+
+      function filtered() {
+        var items = (DATA && DATA.items) ? DATA.items.slice() : [];
+        if (state.favOnly) {
+          items = items.filter(function (it) { return isFav(it.id); });
+        } else {
+          items = items.filter(function (it) { return it.period === state.period; });
+        }
+        if (state.category !== 'all') {
+          items = items.filter(function (it) { return it.category === state.category; });
+        }
+        var q = (state.query || '').trim().toLowerCase();
+        if (q) {
+          items = items.filter(function (it) { return searchText(it).indexOf(q) !== -1; });
+        }
+        return items;
+      }
+
+      function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+
+      function makeCard(it) {
+        var art = el('article', 'card');
+        art.dataset.id = it.id;
+
+        var top = el('div', 'card-top');
+        var badges = el('div', 'badges');
+        var cat = el('span', 'badge cat');
+        var dot = el('i', 'dot cat-' + it.category);
+        dot.setAttribute('aria-hidden', 'true');
+        cat.appendChild(dot);
+        cat.appendChild(document.createTextNode(categoryLabel(it.category)));
+        badges.appendChild(cat);
+        badges.appendChild(el('span', 'badge per', periodLabel(it.period)));
+
+        var faved = isFav(it.id);
+        var fav = el('button', 'fav', faved ? '★ 찜됨' : '★ 찜하기');
+        fav.type = 'button';
+        fav.setAttribute('aria-pressed', String(faved));
+        fav.setAttribute('aria-label', (faved ? '찜 해제: ' : '찜하기: ') + it.title);
+        fav.addEventListener('click', function () { toggleFav(it, fav); });
+        top.appendChild(badges);
+        top.appendChild(fav);
+
+        art.appendChild(top);
+        art.appendChild(el('h2', 'title', it.title));
+        art.appendChild(el('p', 'hook', it.hook));
+
+        if (Array.isArray(it.channels) && it.channels.length) {
+          var tags = el('div', 'tags');
+          tags.setAttribute('aria-label', '활용 채널');
+          it.channels.forEach(function (c) { tags.appendChild(el('span', 'tag', c)); });
+          art.appendChild(tags);
+        }
+
+        if (Array.isArray(it.links) && it.links.length) {
+          var links = el('div', 'links');
+          it.links.forEach(function (l) {
+            var a = el('a', 'link');
+            a.href = l.url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.appendChild(el('span', '', l.label || l.url));
+            var ext = el('span', 'ext', '↗');
+            ext.setAttribute('aria-hidden', 'true');
+            a.appendChild(ext);
+            links.appendChild(a);
+          });
+          art.appendChild(links);
+        }
+
+        var metaBits = [];
+        if (it.source_date) metaBits.push('원문 ' + fmtDate(it.source_date));
+        if (it.verified_on) metaBits.push('확인 ' + fmtDate(it.verified_on));
+        if (metaBits.length) art.appendChild(el('p', 'meta', metaBits.join(' · ')));
+        if (it.note) art.appendChild(el('p', 'note', '메모 · ' + it.note));
+
+        return art;
+      }
+
+      function toggleFav(it, btn) {
+        var on = !isFav(it.id);
+        if (!setFav(it.id, on)) return;
+        if (state.favOnly) { render(); return; }
+        btn.setAttribute('aria-pressed', String(on));
+        btn.textContent = on ? '★ 찜됨' : '★ 찜하기';
+        btn.setAttribute('aria-label', (on ? '찜 해제: ' : '찜하기: ') + it.title);
+      }
+
+      function render() {
+        var items = filtered();
+        var frag = document.createDocumentFragment();
+        items.forEach(function (it) { frag.appendChild(makeCard(it)); });
+        listEl.innerHTML = '';
+        listEl.appendChild(frag);
+
+        var label;
+        if (state.favOnly) {
+          label = '찜한 소재 · 전체 기간 · ' + items.length + '개';
+        } else {
+          label = periodLabel(state.period) + (state.category !== 'all' ? ' · ' + categoryLabel(state.category) : '') + ' · ' + items.length + '개';
+        }
+        var q = (state.query || '').trim();
+        if (q) label += ' · "' + q + '" 검색';
+        countLine.textContent = label;
+
+        if (items.length === 0) {
+          emptyEl.hidden = false;
+          emptyEl.textContent = state.favOnly
+            ? (q || state.category !== 'all' ? '조건에 맞는 찜한 소재가 없어요.' : '아직 찜한 소재가 없어요. 카드의 ★ 찜하기를 눌러 모아 보세요.')
+            : (q ? '검색어에 맞는 소재가 없어요. 다른 기간 탭도 확인해 보세요.' : '이 조건에 맞는 소재가 아직 없어요.');
+        } else {
+          emptyEl.hidden = true;
+        }
+
+        var tabs = document.querySelectorAll('.seg-btn');
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].setAttribute('aria-selected', String(!state.favOnly && tabs[i].dataset.period === state.period));
+        }
+        var chips = catChips.querySelectorAll('.chip');
+        for (var j = 0; j < chips.length; j++) {
+          chips[j].setAttribute('aria-pressed', String(chips[j].dataset.cat === state.category));
+        }
+        favFilter.setAttribute('aria-pressed', String(state.favOnly));
+      }
+
+      function loadData(manual) {
+        if (manual) {
+          refreshBtn.disabled = true;
+          refreshBtn.textContent = '불러오는 중…';
+        }
+        return fetch('./data.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (j) {
+            if (!j || !Array.isArray(j.items) || !j.items.length) throw new Error('empty data');
+            DATA = j;
+            online = navigator.onLine !== false;
+          })
+          .catch(function () {
+            online = false;
+            if (!DATA || !Array.isArray(DATA.items) || !DATA.items.length) DATA = readFallback();
+          })
+          .then(function () {
+            lastLoad = Date.now();
+            normalizeState();
+            renderChips();
+            renderMeta();
+            render();
+            if (manual) {
+              refreshBtn.disabled = false;
+              refreshBtn.textContent = '새로고침';
+            }
+          });
+      }
+
+      /* 조작부 이벤트 */
+      document.querySelector('.seg').addEventListener('click', function (e) {
+        var b = e.target.closest('.seg-btn');
+        if (!b) return;
+        state.favOnly = false;
+        state.period = b.dataset.period;
+        saveSession();
+        render();
+      });
+
+      catChips.addEventListener('click', function (e) {
+        var b = e.target.closest('.chip');
+        if (!b) return;
+        state.category = b.dataset.cat;
+        saveSession();
+        render();
+      });
+
+      searchEl.addEventListener('input', function () {
+        state.query = searchEl.value || '';
+        render();
+      });
+
+      searchEl.addEventListener('focus', function () {
+        if (window.innerWidth < 760) {
+          setTimeout(function () {
+            try { document.querySelector('.controls').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (err) {}
+          }, 250);
+        }
+      });
+
+      favFilter.addEventListener('click', function () {
+        state.favOnly = !state.favOnly;
+        render();
+      });
+
+      refreshBtn.addEventListener('click', function () {
+        if (refreshBtn.disabled) return;
+        loadData(true);
+      });
+
+      /* 다른 탭에서 찜을 바꾸면 반영 */
+      window.addEventListener('storage', function (e) {
+        if (e.key === null || (e.key && e.key.indexOf(FAV_PREFIX) === 0)) render();
+      });
+
+      /* 앱을 다시 열면 1분 이상 지났을 때 최신 data.json을 다시 읽는다 */
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && Date.now() - lastLoad > 60000) loadData(false);
+      });
+
+      /* 모바일 키보드가 열릴 때 화면 높이를 visualViewport에 맞춘다 */
+      function syncViewport() {
+        var vv = window.visualViewport;
+        var h = vv ? vv.height : window.innerHeight;
+        document.documentElement.style.setProperty('--vvh', Math.round(h) + 'px');
+      }
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewport);
+        window.visualViewport.addEventListener('scroll', syncViewport);
+      }
+      window.addEventListener('resize', syncViewport);
+      syncViewport();
+
+      /* 서비스 워커(PWA 오프라인 캐시) */
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
+      /* 첫 화면 */
+      normalizeState();
+      renderChips();
+      renderMeta();
+      render();
+      loadData(false);
+    })();
+  </script>
+</body>
+</html>

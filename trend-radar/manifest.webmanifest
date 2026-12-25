@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "트렌드 레이더",
+  "short_name": "트렌드레이더",
+  "description": "피클 팀 1~4번피클이 부수입 콘텐츠 소재를 빠르게 고르는 공유 트렌드 레이더 — 일간·주간·월간",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#F6F7F9",
+  "theme_color": "#111214",
+  "categories": ["productivity", "news", "utilities"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
