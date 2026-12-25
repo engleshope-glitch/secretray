@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-25 15:32",
+  "updatedAt": "2026-12-25 15:46",
   "totalEarned": 4648,
   "channels": {
     "naverPay": {
@@ -177,7 +177,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 · 릴스 8호 게시",
+      "status": "꿀잠노트 · 릴스 10호 게시 (9호 정규·10호 크리스마스 추가)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -191,11 +191,11 @@
         ],
         [
           "게시 릴스",
-          "8개"
+          "10개"
         ],
         [
           "최근 게시",
-          "2026-12-24 크리스마스 이브 겨울 카페"
+          "2026-12-25 크리스마스 아침·저녁"
         ],
         [
           "담당",
@@ -205,8 +205,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 8,
-      "lastPost": "https://www.instagram.com/reel/DhUi9vnhY7B/"
+      "videos": 10,
+      "lastPost": "https://www.instagram.com/reel/DhXIr6zzLF7/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -214,13 +214,13 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 소개 변경 · 숏폼 8호 게시 (표시 이름 12/25 후·핸들 2027-01-16 후)",
+      "status": "꿀잠노트 표시 이름 변경 · 숏폼 10호 게시 (핸들 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
         [
           "계정",
-          "@danjam_lab"
+          "@danjam_lab · 표시 이름 꿀잠노트"
         ],
         [
           "주소",
@@ -228,15 +228,15 @@
         ],
         [
           "비고",
-          "꿀잠노트로 소개 변경 · 핸들 @gguljam_note는 2027-01-16 이후, 표시 이름은 12/24 후(15:26 기준 잠금 확인) 변경 가능"
+          "표시 이름 2026-12-25 꿀잠노트로 변경 완료 · 핸들 @gguljam_note는 2027-01-16 이후"
         ],
         [
           "게시 영상",
-          "8개"
+          "10개"
         ],
         [
           "최근 게시",
-          "2026-12-24 크리스마스 이브 겨울 카페"
+          "2026-12-25 크리스마스 아침·저녁"
         ],
         [
           "담당",
@@ -246,8 +246,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 8,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7722752930666925313"
+      "videos": 10,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7723127640705469697"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -1209,6 +1209,38 @@
       "title": "일일 리포트 첫 기준치 확인 (12/24 기준 0건 · 0원)",
       "amount": 0,
       "note": "메인피클 15:30 리포트 확인(최근 업데이트 2026-12-25) · 일별/이번 달 클릭 0 · 구매 0 · 합산 금액 ₩0 · 수익 ₩0 (0.00%) · 오늘(12/25) 게시 링크 실적은 12/26 15:00 리포트부터 집계"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 9호 게시 — 크리스마스 아침 통창 거실·벽난로",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시. 소재 calm-moment-ep10.mp4(15.000초 1080×1920, 크리스마스 아침 눈 내리는 통창 거실·벽난로 불꽃·전구줄·빨간 체크 담요·선물 상자·오르골, 창밖 눈 내리는 소나무 숲·오르골과 피아노 캐럴 인스트루멘탈 −19.1 LUFS), AI 콘텐츠 라벨 ON(비로그인 웹 'AI 콘텐츠' 표시 확인), 공개 범위 전체, 캡션 '크리스마스 아침, 눈 내리는 통창 거실의 벽난로 불꽃과 오르골 소리, 잔잔한 피아노와 함께 잠깐 쉬어가세요 🎄🔥 / 어릴 적 크리스마스 아침, 빨간 양말을 머리맡에 두고 설레어하던 마음이 떠오르는 날이에요. / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #크리스마스 #벽난로 #힐링 #asmr(5개). 게시물: https://www.instagram.com/reel/DhXIKbezNX2/ (단축 https://www.instagram.com/share/ENJHKZa4N)"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 9호 게시 — 크리스마스 아침 통창 거실·벽난로",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #크리스마스 #벽난로 #힐링 #asmr. 게시 시각 2026-12-25 15:34:50 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7723126187937058056"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 10호(크리스마스 추가) 게시 — 크리스마스 저녁 가로등 골목·창가 트리",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시. 신규 제작 소재 calm-moment-ep11.mp4(15.000초 1080×1920·24fps·0.3초 디졸브 루프·9,906,931B, 크리스마스 저녁 눈 내리는 빈티지 가로등 골목과 따뜻한 창가 트리·오르골, AI 생성 영상 + 오르골·피아노·벨 캐럴 인스트루멘탈 90.4초, 최종 −19.0 LUFS·TP −5.4 dBFS), AI 콘텐츠 라벨 ON(비로그인 웹 'AI 콘텐츠' 표시 확인), 공개 범위 전체, 캡션 '크리스마스 저녁, 눈 내리는 가로등 골목과 따뜻한 창가 트리, 잔잔한 오르골 선율과 함께 잠깐 쉬어가세요 🎄✨ / 하얗게 쌓인 눈 위로 노란 가로등이 번지던 골목길을 손잡고 걷던 추억이 떠올라요. / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #크리스마스 #겨울골목 #힐링 #asmr(5개). 게시물: https://www.instagram.com/reel/DhXIr6zzLF7/ (단축 https://www.instagram.com/share/H7_CQNCR2)"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 10호(크리스마스 추가) 게시 — 크리스마스 저녁 가로등 골목·창가 트리",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #크리스마스 #겨울골목 #힐링 #asmr. 게시 시각 2026-12-25 15:40:16 KST. 같은 날 프로필 편집에서 표시 이름 danjam_lab→꿀잠노트 변경 성공(웹 프로필 제목 '꿀잠노트 (@danjam_lab)' 확인, 핸들 @danjam_lab 유지 — 변경 2027-01-16 후). 게시물: https://www.tiktok.com/@danjam_lab/video/7723127640705469697"
     }
   ]
 }
