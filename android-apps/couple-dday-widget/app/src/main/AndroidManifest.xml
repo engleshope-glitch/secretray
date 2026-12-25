@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 위젯이 Supabase(couple_state)에서 최신 사본을 받아 오고, 로그인 화면이 이메일 로그인을 할 때만 씁니다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.OurTwo"
+        android:usesCleartextTraffic="false">
+
+        <!-- 이메일 로그인 · 지금 동기화 · 로그아웃 · 웹앱 열기 — 앱을 열면 이 화면 한 장뿐입니다. -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.OurTwo"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- v1.1.19 의 D-day 선택 목록 — 홈 화면에 놓을 때(또는 길게 눌러 `설정`) 어떤 D-day 를 띄울지 고른다.
+             D-day 가 1개면 목록 없이 바로 놓는다. -->
+        <activity
+            android:name=".widget.DdayWidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_dday_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!-- 1×1 전용 D-day 위젯의 `설정` — 같은 선택 목록을 쓰고, 고른 D-day 는 위젯마다 따로 기억한다. -->
+        <activity
+            android:name=".widget.DdayTinyWidgetConfigureActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/widget_dday_tiny_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- 홈 화면 D-day 위젯 — 앱이 닫혀 있어도 저장소의 사본으로 그린다.
+             날짜가 바뀌면(자정·시간대 변경) 앱을 열지 않아도 다시 그려 D-22 → D-21 을 맞춘다.
+             updatePeriodMillis(30분)는 appwidget-provider(dday_widget_info.xml)에 있다. -->
+        <receiver
+            android:name=".widget.DdayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_dday_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dday_widget_info" />
+        </receiver>
+
+        <!-- 홈 화면 **1×1 전용** D-day 위젯 — 런처 위젯 목록에 한 칸짜리로 따로 나온다.
+             한 칸에 제목 + 숫자만 그리므로 `↻` 버튼은 없고, 날이 바뀌거나 앱이 자료를 밀면 다시 그린다. -->
+        <receiver
+            android:name=".widget.DdayTinyWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_dday_tiny_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dday_tiny_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>

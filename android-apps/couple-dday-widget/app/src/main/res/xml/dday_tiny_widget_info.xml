@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 우리 둘 **1×1 전용** D-day 위젯 정보 (초경량 D-day 전용 앱).
+     · 기존 D-day 위젯(4×2 기본)과 **별개로** 런처 위젯 목록에 한 칸짜리로 따로 나온다.
+     · 기본은 1×1 한 칸 — 제목 + 숫자만 가운데 정렬.
+     · 크기 조절 가능(resizeMode horizontal|vertical, 40dp~420dp) — 2026-12-25 요구:
+         · 1×1 · 2×1 → 세로 중앙 정렬(제목 위 · 숫자 아래)
+         · 3×1 · 4×1 → 가로 균형 정렬(왼쪽 제목, 오른쪽 큰 숫자)
+         · 4×2 이상 → 카드형 배치(DdayWidgetProvider.buildViews)로 넘겨 그 크기에 맞춰 그린다
+       크기 변경은 DdayTinyWidgetProvider.onAppWidgetOptionsChanged 가 받아 다시 그린다.
+     · `configure` + `widgetFeatures="reconfigurable"` — 놓을 때·길게 눌러 `설정` 시 D-day 선택 목록만 띄운다.
+     · updatePeriodMillis 30분 — 앱이 닫혀 있어도 가끔 다시 그려 날짜(D-22 → D-21)를 맞춘다. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:configure="com.couplediary.ddaywidget.widget.DdayTinyWidgetConfigureActivity"
+    android:description="@string/widget_dday_tiny_description"
+    android:initialLayout="@layout/widget_dday_tiny"
+    android:maxResizeHeight="420dp"
+    android:maxResizeWidth="420dp"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minWidth="40dp"
+    android:previewLayout="@layout/widget_dday_tiny"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="1"
+    android:targetCellWidth="1"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable"
+    tools:targetApi="s" />

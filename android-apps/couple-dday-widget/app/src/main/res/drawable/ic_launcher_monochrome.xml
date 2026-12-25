@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테마 아이콘(모노크롬) — 시스템이 색을 입힙니다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M 54 83 C 40.4 73 24.4 60.8 24.4 42.4 C 24.4 32.2 32.2 25 41.6 25 C 47.4 25 52.2 28 54 32.4 C 55.8 28 60.6 25 66.4 25 C 75.8 25 83.6 32.2 83.6 42.4 C 83.6 60.8 67.6 73 54 83 Z"
+        android:fillColor="#FFFFFF" />
+</vector>
