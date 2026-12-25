@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 /* ============================================================
+   💬 단톡방 웹앱 v1.0.2 — 40px 미만 터치 타깃을 44px 로 넓힘(헤더 아이콘·칩·전송·탭·스위치·참여자 관리·이모지 빠른 선택)
    💬 단톡방 웹앱 v1.0.1 — 모바일 키보드가 열릴 때 화면·시트가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    💬 단톡방 웹앱 v1.0.0 — AI 브리지 (KakaoTalk 스타일)
    ============================================================ */
@@ -75,8 +76,8 @@ input:focus,textarea:focus,select:focus{outline:none}
   z-index:20;
   display:flex;
   align-items:center;
-  gap:6px;
-  padding:calc(8px + var(--safe-t)) 9px 8px;
+  gap:2px;
+  padding:calc(6px + var(--safe-t)) 6px 6px;
   background:rgba(255,255,255,.96);
   backdrop-filter:saturate(180%) blur(10px);
   border-bottom:1px solid var(--line);
@@ -128,7 +129,7 @@ input:focus,textarea:focus,select:focus{outline:none}
 .auto-pill{
   flex:0 0 auto;
   display:inline-flex;align-items:center;gap:5px;
-  height:28px;padding:0 8px 0 9px;
+  min-height:44px;padding:0 10px 0 11px;
   border:1px solid #E3E6EA;border-radius:999px;
   background:#fff;
   font-size:11px;font-weight:700;color:#5A6169;
@@ -147,12 +148,12 @@ input:focus,textarea:focus,select:focus{outline:none}
 .auto-pill[aria-checked="true"] .track::after{left:11px;background:#1C1C1E}
 
 .icon-btn{
-  flex:0 0 auto;width:28px;height:28px;border-radius:9px;border:0;background:transparent;
+  flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:0;background:transparent;
   display:grid;place-items:center;color:#5A6169;transition:.15s;
 }
 .icon-btn:hover{background:#F3F4F6}
 .icon-btn:active{transform:scale(.94)}
-.icon-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .icon-btn.primary{background:#FFF9C4;color:#7A6A00}
 
 /* ---------------- 본문 / 패널 ---------------- */
@@ -272,7 +273,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 .chip{
   flex:0 0 auto;
   display:inline-flex;align-items:center;gap:4px;
-  height:29px;padding:0 11px;
+  min-height:44px;padding:0 14px;
   border-radius:999px;border:1px solid #E4E7EB;background:#fff;
   font-size:12.5px;font-weight:600;color:#3E4650;
   transition:.12s;
@@ -297,8 +298,8 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 }
 #msg-input::placeholder{color:#9AA2AB}
 .send-btn{
-  flex:0 0 auto;height:36px;padding:0 15px;
-  border:0;border-radius:18px;
+  flex:0 0 auto;min-height:44px;min-width:44px;padding:0 16px;
+  border:0;border-radius:22px;
   background:var(--kakao);color:#2B2600;
   font-size:13.5px;font-weight:800;letter-spacing:-.2px;
   transition:.15s;
@@ -318,8 +319,8 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 }
 .tab{
   border:0;background:transparent;
-  display:flex;flex-direction:column;align-items:center;gap:2px;
-  padding:4px 0 3px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:48px;padding:6px 0 5px;
   color:#9AA0A6;font-size:10.5px;font-weight:600;letter-spacing:-.2px;
   position:relative;
 }
@@ -349,7 +350,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 .field:first-of-type{margin-top:0}
 .field > span{display:block;font-size:11.5px;font-weight:700;color:#4B5563;margin-bottom:5px;letter-spacing:-.2px}
 .field input[type=text],.field input[type=password],.field input[type=url],.field input[type=number],.field input[type=email],.field select,.field textarea{
-  width:100%;padding:10px 12px;
+  width:100%;min-height:44px;padding:10px 12px;
   border:1px solid #E3E7EB;border-radius:10px;background:#fff;
   font-size:13.5px;line-height:1.4;
   transition:.15s;
@@ -364,7 +365,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 .inline-actions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  min-height:36px;padding:0 14px;border-radius:10px;border:1px solid transparent;
+  min-height:44px;padding:0 14px;border-radius:10px;border:1px solid transparent;
   font-size:12.5px;font-weight:700;letter-spacing:-.2px;
   background:#F2F4F6;color:#374151;transition:.15s;
 }
@@ -378,7 +379,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 .btn.ghost:hover{background:#FAFBFC}
 .btn.danger{background:#FFF1F1;color:#C0392B;border-color:#FAD9D5}
 .btn.danger:hover{background:#FFE7E5}
-.btn.small{min-height:30px;padding:0 10px;font-size:11.5px;border-radius:9px}
+.btn.small{min-height:44px;padding:0 12px;font-size:11.5px;border-radius:9px}
 .btn[disabled]{opacity:.5;pointer-events:none}
 
 .seg{display:flex;gap:3px;padding:3px;background:#F2F4F6;border-radius:11px}
@@ -386,7 +387,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg span{
   display:flex;align-items:center;justify-content:center;gap:5px;
-  padding:8px 6px;border-radius:9px;
+  min-height:44px;padding:8px 6px;border-radius:9px;
   font-size:12px;font-weight:700;color:#6B7280;text-align:center;line-height:1.25;
   transition:.15s;cursor:pointer;
 }
@@ -395,18 +396,23 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 
 .switch{
   position:relative;flex:0 0 auto;
-  width:41px;height:24px;border-radius:999px;border:0;background:#E1E4E8;
+  width:44px;height:44px;border-radius:999px;border:0;background:transparent;
   transition:.18s;padding:0;
 }
+.switch::before{
+  content:'';position:absolute;left:0;top:10px;width:44px;height:24px;border-radius:999px;
+  background:#E1E4E8;transition:.18s;
+}
 .switch::after{
-  content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;
+  content:'';position:absolute;left:3px;top:13px;width:18px;height:18px;border-radius:50%;
   background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.18s;
 }
-.switch[aria-checked="true"]{background:#F2C400}
-.switch[aria-checked="true"]::after{left:20px;background:#1C1C1E}
-.switch.small{width:34px;height:20px}
-.switch.small::after{width:14px;height:14px}
-.switch.small[aria-checked="true"]::after{left:17px}
+.switch[aria-checked="true"]::before{background:#F2C400}
+.switch[aria-checked="true"]::after{left:23px;background:#1C1C1E}
+.switch.small{width:44px;height:44px}
+.switch.small::before{left:5px;top:12px;width:34px;height:20px}
+.switch.small::after{left:8px;top:15px;width:14px;height:14px}
+.switch.small[aria-checked="true"]::after{left:22px}
 
 .plist{display:flex;flex-direction:column;gap:8px}
 .p-row{
@@ -419,14 +425,14 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 .p-name{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-badge{flex:0 0 auto;padding:1px 6px;border-radius:999px;background:#EEF2F6;color:#6B7280;font-size:9.5px;font-weight:700}
 .p-role{margin-top:2px;font-size:11px;line-height:1.4;color:#8B929A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-acts{display:flex;align-items:center;gap:3px;flex:0 0 auto}
-.p-acts .icon-btn{width:27px;height:27px;border-radius:8px}
-.p-acts .icon-btn svg{width:15px;height:15px}
+.p-acts{display:flex;align-items:center;gap:0;flex:0 0 auto}
+.p-acts .icon-btn{width:44px;height:44px;border-radius:11px}
+.p-acts .icon-btn svg{width:16px;height:16px}
 .empty-mini{padding:14px 6px;text-align:center;color:#9AA2AB;font-size:12px;line-height:1.5}
 
 .range-row{display:flex;align-items:center;gap:10px}
 .range-row input[type=range]{
-  flex:1 1 auto;height:22px;background:transparent;
+  flex:1 1 auto;height:44px;padding:11px 0;box-sizing:border-box;background:transparent;
   -webkit-appearance:none;appearance:none;--p:50%;
 }
 .range-row input[type=range]::-webkit-slider-runnable-track{
@@ -483,12 +489,12 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 .sheet h3{margin:0 0 4px;font-size:16px;font-weight:800;letter-spacing:-.3px}
 .sheet .sub{margin:0 0 14px;font-size:11.5px;color:var(--sub);line-height:1.45}
 .sheet .actions{display:flex;gap:8px;margin-top:16px}
-.sheet .actions .btn{flex:1 1 0;min-height:42px;border-radius:12px;font-size:13px}
+.sheet .actions .btn{flex:1 1 0;min-height:44px;border-radius:12px;font-size:13px}
 .emoji-input{display:flex;gap:8px}
 .emoji-input .e-preview{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:#FAFBFC;border:1px solid #E3E7EB;display:grid;place-items:center;font-size:21px}
 .emoji-input input{flex:1 1 auto}
 .emoji-quick{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
-.emoji-quick button{width:30px;height:30px;border-radius:9px;border:1px solid #ECEEF1;background:#fff;font-size:16px;line-height:1;display:grid;place-items:center}
+.emoji-quick button{width:44px;height:44px;border-radius:11px;border:1px solid #ECEEF1;background:#fff;font-size:19px;line-height:1;display:grid;place-items:center}
 .emoji-quick button:hover{background:#FFFBEA;border-color:#F0D97A}
 
 /* ---------------- 토스트 ---------------- */
@@ -513,11 +519,11 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
   #toast{bottom:calc(190px + var(--safe-b))}
 }
 @media (max-width:380px){
-  .room-title{font-size:14px}
-  .auto-pill{padding:0 6px 0 7px;gap:4px;font-size:10.5px}
+  .topbar{gap:0;padding-left:4px;padding-right:4px}
+  .room-title{font-size:13.5px}
+  .auto-pill{padding:0 7px 0 8px;gap:4px;font-size:10.5px}
   .auto-pill .track{width:21px;height:13px}
   .auto-pill[aria-checked="true"] .track::after{left:10px}
-  .icon-btn{width:26px;height:26px}
   .msg .body{max-width:calc(100% - 38px)}
   .msg.me .body{max-width:84%}
 }
@@ -724,7 +730,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
           </div>
         </div>
 
-        <p class="ver">💬 단톡방 웹앱 v1.0.1<br>GitHub Pages + Supabase Realtime · AI Bridge</p>
+        <p class="ver">💬 단톡방 웹앱 v1.0.2<br>GitHub Pages + Supabase Realtime · AI Bridge</p>
       </div>
     </section>
   </main>
@@ -745,12 +751,12 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 <script>
 
 /* ============================================================
-   💬 단톡방 웹앱 v1.0.1 — core
+   💬 단톡방 웹앱 v1.0.2 — core
    ============================================================ */
 (function () {
 'use strict';
 
-var APP_VERSION = '1.0.0';
+var APP_VERSION = '1.0.2';
 var LS = 'group-chat-v1';
 var LS_SETTINGS = LS + '.settings';
 var LS_MSG = LS + '.messages.';

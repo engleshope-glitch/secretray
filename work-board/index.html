@@ -103,7 +103,11 @@
       font: inherit;
       font-size: 13px;
       font-weight: 600;
-      padding: 8px 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -176,7 +180,11 @@
     .chip {
       font-size: 12px;
       font-weight: 600;
-      padding: 5px 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 13px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -192,7 +200,8 @@
       flex: 1;
       min-width: 180px;
       max-width: 340px;
-      padding: 7px 11px;
+      min-height: 44px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -328,17 +337,27 @@
       font-size: 11px;
       color: var(--muted);
     }
-    .card-links { display: flex; gap: 8px; align-items: center; }
+    .card-links { display: flex; gap: 4px; align-items: center; }
     .card-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 6px;
       color: var(--blue);
       text-decoration: none;
       font-weight: 600;
     }
     .card-links a:hover { text-decoration: underline; }
     .mini-btn {
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 12px;
+      border-radius: 8px;
+      white-space: nowrap;
     }
     .empty {
       font-size: 12.5px;
@@ -382,7 +401,8 @@
     }
     .field input, .field select, .field textarea {
       width: 100%;
-      padding: 8px 10px;
+      min-height: 44px;
+      padding: 10px 11px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -408,7 +428,7 @@
       font-size: 12px;
       color: var(--muted);
     }
-    details.api-info summary { cursor: pointer; font-weight: 700; }
+    details.api-info summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; min-height: 44px; }
     details.api-info pre {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -703,7 +723,7 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       el('fSummary').value = item ? (item.summary || '') : '';
       el('fLink').value = item ? (item.link || '') : '';
       el('fPriority').value = item ? (item.priority || 0) : 0;
-      el('deleteBtn').style.display = item ? 'inline-block' : 'none';
+      el('deleteBtn').style.display = item ? 'inline-flex' : 'none';
       el('modalBg').classList.add('open');
       setTimeout(() => el('fTitle').focus(), 40);
     }

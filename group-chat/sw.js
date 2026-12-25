@@ -1,5 +1,5 @@
-/* 💬 단톡방 웹앱 v1.0.1 — 오프라인 캐시 서비스 워커 */
-const CACHE = 'group-chat-v1.0.1';
+/* 💬 단톡방 웹앱 v1.0.2 — 오프라인 캐시 서비스 워커 (40px 미만 터치 타깃 44px 보정) */
+const CACHE = 'group-chat-v1.0.2';
 const ASSETS = [
   './',
   './index.html',
