@@ -131,7 +131,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./pickle-chat/fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.45 — 모바일 키보드가 열릴 때 시트(일정·할 일·메모 입력)가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
+/* v1.46 — 할 일 메모 입력/미리보기 · 할 일 정렬(최근순 ↔ 마감순) · 순서 칩 터치 타깃 44px(메모 본문 2,000자 상향은 Android 동기화 전까지 보류)
+   v1.45 — 모바일 키보드가 열릴 때 시트(일정·할 일·메모 입력)가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    v1.44 — Pretendard Variable 자가호스팅(pickle-chat 폰트 자산 공용 연결) · 월간 달력 글자 상향(.cal-chip 11px·공휴일/주차/오늘 최소 10px) · 잘린 칩 우측 페이드 · 390px 헤더 정리(동기화 pill 점 표시) · 토스트 위치 다듬기.
    v1.43 — 일정 분류 색에 밝은 24색(48색)과 직접 고르기(#RRGGBB 컬러 피커·HEX 입력)를 더한다.
    v1.42 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
@@ -480,6 +481,9 @@ body.sel-on #toast{bottom:calc(162px + env(safe-area-inset-bottom))}
   color:var(--accent);white-space:nowrap;vertical-align:middle}
 /* v1.37: 할 일 목록의 아래줄은 필요하면 한 줄 더 — 반복·기간·알림이 길어도 잘리지 않게(배지는 통째로 내려간다) */
 .trow .row-sub{white-space:normal;display:flex;flex-wrap:wrap;align-items:center;column-gap:0;row-gap:2px;line-height:1.5}
+/* v1.46: 할 일 상세 메모 미리보기 — 한 줄로 접어 잘리면 말줄임 */
+.todo-memo-line{margin-top:2px;font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.is-done .todo-memo-line{opacity:.72}
 .todo-dates.is-late{background:var(--neg-soft, rgba(220,38,38,.12));color:var(--neg)}
 .star-on{color:#e11d48;font-size:11px;flex:none}
 .pin-on{font-size:10px;margin-right:3px}
@@ -791,6 +795,13 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted)
 .add-row .input{flex:1;min-width:0}
 .add-row .btn{flex:none;width:auto;padding:0 16px}
 .add-opts{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}
+/* v1.46: 빠른 입력의 선택 메모 — 접었다 펼치는 한 줄(평소에는 자리를 차지하지 않는다) */
+.todo-memo-more{margin-top:8px}
+.todo-memo-more summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:4px;padding:6px 0;font-size:12px;font-weight:700;color:var(--muted);user-select:none}
+.todo-memo-more summary::-webkit-details-marker{display:none}
+.todo-memo-more summary::before{content:'▸';font-size:10px;display:inline-block;transition:transform .15s}
+.todo-memo-more[open] summary::before{transform:rotate(90deg)}
+.todo-memo-more .input{width:100%;margin-top:2px;box-sizing:border-box;resize:vertical}
 /* v1.37: 할 일 기간 줄 — `☐ 시작일 [날짜] ☐ 종료일 [날짜] ⏰ 반복 · 알림` (체크 둘 다 기본 해제).
    체크박스(보이는 네모 16px)·날짜 칸·`반복 · 알림` 칩의 높이를 34px 로 맞춰 한 줄에서 위·아래가 어긋나지 않는다. */
 .add-period{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
@@ -842,6 +853,11 @@ html[data-theme="dark"] .evseg button.on{background:#1c2736;color:#fff;box-shado
 .cattab-row.cal-cats-in{margin:0 0 8px}
 .cattab-more{flex:none;width:34px;height:31px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:16px;font-weight:800;line-height:1;display:grid;place-items:center;margin-top:3px}
 .cattab-more:active{transform:scale(.96)}
+/* v1.46: 할 일 목록 순서 칩 — `최근순` ↔ `마감순`(탭 줄 오른쪽에 붙어 늘 보인다)
+   터치 타깃 44px. 위 -3px는 32px 분류 탭과 세로 가운데를 맞추고 줄 높이(42px)는 그대로 두려는 값. */
+.todo-sort{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:44px;min-height:44px;margin:-3px 0 0 auto;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.todo-sort:active{transform:scale(.96)}
+.todo-sort.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .cattab-row .cal-cats + .cattab-more{margin-top:3px}
 #eventFilterSeg,#homeEventFilterSeg{width:100%;min-width:0}
 .cattab-row #eventFilterSeg{width:auto}
@@ -1497,7 +1513,10 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <button class="mini-btn" type="button" data-action="todo-cat-manage">＋ 분류</button>
       </div>
     </div>
-    <div class="cat-tabs" id="todoFilterSeg" role="tablist" aria-label="할 일 분류 전환"></div>
+    <div class="cattab-row">
+      <div class="cat-tabs" id="todoFilterSeg" role="tablist" aria-label="할 일 분류 전환"></div>
+      <button class="todo-sort" type="button" id="todoSortBtn" data-action="todo-sort" aria-label="목록 순서: 최근순, 눌러서 마감순으로">🕘 최근순</button>
+    </div>
     <div class="stack">
       <form class="card" id="todoForm" autocomplete="off">
         <div class="add-row">
@@ -1508,6 +1527,11 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
           <div class="chips cat-chips" id="todoKindSeg"></div>
           <label class="chkline"><input type="checkbox" id="todoPin"> <span>📌 상단 고정</span></label>
         </div>
+        <!-- v1.46: 할 일 상세 메모(선택) — 접었다 펼치는 칸, 비워 두면 저장하지 않는다 -->
+        <details class="todo-memo-more" id="todoMemoMore">
+          <summary>📝 메모 추가 <span class="lbl-opt">선택</span></summary>
+          <textarea class="input" id="todoMemoInput" rows="2" maxlength="500" placeholder="이 할 일에 남길 메모 (선택)" aria-label="할 일 메모"></textarea>
+        </details>
         <!-- v1.37: 기간 — `☐ 시작일` · `☐ 종료일` 체크박스(기본 해제)와 `⏰ 반복 · 알림` 칩을 한 줄에 나란히 둔다.
              반복·알림은 종료일이 있을 때만 뜻이 있으므로 종료일을 체크하면 칩이 나타난다(할일관리 v1.0.17 과 같다). -->
         <div class="add-period" id="todoPeriodRow">
@@ -1555,7 +1579,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.45</span>
+      <span class="page-sub">v1.46</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1624,7 +1648,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.45</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.46</span></div>
       </section>
     </div>
   </section>
@@ -1669,7 +1693,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.45',
+  APP_VERSION: 'v1.46',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -1836,6 +1860,8 @@ function sDefaultHomeLayout(){
     startTab: 'home',
     /* v1.29: 일정 탭의 보기 — 이 기기에서 마지막으로 보던 `월간 / 목록` */
     eventView: 'calendar',
+    /* v1.46: 할 일 목록 순서 — 기본은 지금까지처럼 최근순 */
+    todoSort: 'recent',
     tiles: tiles,
     /* v1.15: 표시 설정 — 모두 이 기기에서만 쓰는 값 */
     anniversary: 'default',   /* default | always | only */
@@ -1854,6 +1880,7 @@ function sNormalizeHomeLayout(raw){
        (일정=목록으로 열던 기기 / 달력=월간으로 열던 기기 / 그 밖=월간). */
     eventView: sNormalizeEventView(raw.eventView) ||
       ((typeof raw.startTab === 'string' && raw.startTab.trim() === 'events') ? 'list' : 'calendar'),
+    todoSort: raw.todoSort === 'due' ? 'due' : 'recent',
     tiles: [],
     anniversary: sNormalizeAnniversaryMode(raw.anniversary),
     holidays: raw.holidays !== false,
@@ -3899,7 +3926,7 @@ function sMergeMemoKindLists(localList, remoteList){
    저장 문서에는 한 덩어리 `text`(제목 + 줄바꿈 + 본문, 합계 300자)를 **항상** 쓰고,
    제목이 있을 때만 `title`·`body` 를 덧붙인다 — 제목 없이 적은 메모는 v1.13 과 같은 모양이다.
    제목 없는 예전 메모는 본문 첫 줄을 제목 자리에 보여 준다. */
-var MEMO_MAX_TEXT = 300;
+var MEMO_MAX_TEXT = 300;   // v1.46 보류: Android memo-app Memos.MAX_TEXT=300 동기화 잘림 방지 — APK 업데이트 후 2000으로 상향
 function sCleanMemoTitle(raw){
   var s = sClean(raw, 0).replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
   return s.length > SECRETARY.MEMO_MAX_TITLE ? s.slice(0, SECRETARY.MEMO_MAX_TITLE).trim() : s;
@@ -4512,6 +4539,9 @@ function sNormalizeTodoEntry(t, takeId, trashed){
     done: t.done === true,
     createdAt: sIsoOr(t.createdAt, sNowIso())
   };
+  /* v1.46: 할 일 상세 메모 — 선택 값. 비어 있으면 키를 쓰지 않는다(Android·다른 앱과 같은 모양). */
+  var todoMemo = (typeof t.memo === 'string') ? sClean(t.memo, TODO_MEMO_MAX) : '';
+  if (todoMemo) todoOut.memo = todoMemo;
   /* v1.36: 기간(시작일·종료일) — 시작일만·종료일만·둘 다·둘 다 없음 모두 그대로 살린다 */
   var period = sTodoPeriodFields(t);
   if (period.startDate) todoOut.startDate = period.startDate;
@@ -4522,6 +4552,7 @@ function sNormalizeTodoEntry(t, takeId, trashed){
   for (var k in t){
     if (!Object.prototype.hasOwnProperty.call(t, k)) continue;
     if (TODO_CANONICAL_KEYS.indexOf(k) >= 0) continue;
+    if (k === 'memo' && typeof t.memo === 'string') continue;   /* v1.46: 문자열 memo 는 위에서 이미 다듬었다 */
     var cloned = sCloneTodoExtra(t[k]);
     if (cloned !== undefined) todoOut[k] = cloned;
   }
@@ -4540,6 +4571,7 @@ function sCloneTodoExtra(v){
 }
 
 /* 할 일 원소에서 이 앱이 직접 읽고 쓰는 키 — 이 밖의 키는 그대로 보존한다. */
+var TODO_MEMO_MAX = 500;   /* v1.46: 할 일 상세 메모 상한(선택 값 — 비면 키를 쓰지 않는다) */
 var TODO_CANONICAL_KEYS = ['id', 'text', 'kind', 'pinned', 'done', 'createdAt',
   'startDate', 'due', 'endDate', 'dueDate', 'deletedAt'];
 
@@ -4740,7 +4772,24 @@ function sSortEvents(list){
   });
 }
 
-function sSortTodos(list){
+/* 할 일 목록 순서 — `recent`(기본, 새로 적은 것이 위) · `due`(마감 가까운 순, 마감 없는 일은 뒤).
+   `due` 는 할일관리 Android Todo.sort(DUE) 와 같은 규칙: 안 끝난 일 → 📌 고정 → due.date →
+   마감 시각(하루 종일이면 09:00) → 최근 적은 순 → id 내림차순. */
+function sSortTodos(list, sort){
+  if (sort === 'due') return list.slice().sort(function(a, b){
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    var ad = sTodoDueDate(a), bd = sTodoDueDate(b);
+    if (ad !== bd){
+      if (!ad) return 1;
+      if (!bd) return -1;
+      return ad < bd ? -1 : 1;
+    }
+    var at = ad ? sTodoBaseClock(a && a.due) : '', bt = bd ? sTodoBaseClock(b && b.due) : '';
+    if (at !== bt) return at < bt ? -1 : 1;
+    if (a.createdAt === b.createdAt) return a.id < b.id ? 1 : -1;
+    return (a.createdAt || '') > (b.createdAt || '') ? -1 : 1;
+  });
   return list.slice().sort(function(a, b){
     if (a.done !== b.done) return a.done ? 1 : -1;
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -4955,18 +5004,18 @@ function sTodoCounts(data){
   return c;
 }
 
-function sFilterTodos(data, filter){
+function sFilterTodos(data, filter, sort){
   var f = sNormalizeTodoFilter(filter);
   var list = sList(data, 'todos').filter(function(t){
     return f === 'all' || sNormalizeTodoKind(t.kind) === f;
   });
-  return sSortTodos(list);
+  return sSortTodos(list, sort);
 }
 
 /* v1.14: `전체` 보기는 분류별 섹션, 분류 탭은 그 분류 하나.
    한 묶음 안의 순서는 sSortTodos 그대로(📌 고정 먼저, 최근 것 위).
    끝난 일은 묶음에 넣지 않고 화면 아래 `완료 n` 구역에서 따로 보여 준다. */
-function sTodoSections(data, filter){
+function sTodoSections(data, filter, sort){
   var cats = sEnsureKnownTodoCategories(data);
   var f = sNormalizeTodoFilter(filter);
   var list = sList(data, 'todos');
@@ -4977,7 +5026,7 @@ function sTodoSections(data, filter){
       if (!t || sNormalizeTodoKind(t.kind) !== cat.id) continue;
       if (t.done) done += 1; else undone.push(t);
     }
-    return { cat: cat, todos: sSortTodos(undone), done: done };
+    return { cat: cat, todos: sSortTodos(undone, sort), done: done };
   }
   var out = [];
   if (f === 'all'){
@@ -5193,6 +5242,11 @@ function sAddTodo(data, fields){
   };
   /* v1.36: 시작일·종료일 — 넘긴 것만 넣는다(둘 다 없으면 키를 쓰지 않는다) */
   applyTodoPeriod(item, f);
+  /* v1.46: 할 일 상세 메모 — 넘긴 값이 있을 때만 넣는다(비면 키를 쓰지 않는다) */
+  if (f.memo !== undefined){
+    var addMemo = sClean(f.memo, TODO_MEMO_MAX);
+    if (addMemo) item.memo = addMemo;
+  }
   sList(data, 'todos').push(item);
   sTouch(data);
   sTouchDomain(data, 'todos');
@@ -5236,6 +5290,11 @@ function sUpdateTodo(data, id, fields){
   if (f.pinned !== undefined) t.pinned = f.pinned === true;
   if (f.done !== undefined) t.done = f.done === true;
   applyTodoPeriod(t, f);
+  /* v1.46: 할 일 상세 메모 — 빈 값이면 키를 지운다 */
+  if (f.memo !== undefined){
+    var nextMemo = sClean(f.memo, TODO_MEMO_MAX);
+    if (nextMemo) t.memo = nextMemo; else delete t.memo;
+  }
   sTouch(data);
   sTouchDomain(data, 'todos');
   return t;
@@ -7251,13 +7310,21 @@ function sTodoPeriodBadgeHtml(t){
     (alert ? ' · \uD83D\uDD14 ' + sEsc(alert) : '') + '</span>';
 }
 
+/* v1.46: 할 일 상세 메모 미리보기 — 줄바꿈·연속 공백을 한 줄로 접어 보여 준다 */
+function sTodoMemoPreview(t){
+  var m = sClean(t && t.memo, TODO_MEMO_MAX);
+  return m ? m.replace(/\s+/g, ' ') : '';
+}
+
 function sTodoRow(t, data){
   /* v1.14: 분류 배지는 목록(todoCategories)의 이모지·이름·색을 그대로 쓴다 */
+  var todoMemo = sTodoMemoPreview(t);
   return '<li class="row trow' + (t.done ? ' is-done' : '') + (t.pinned ? ' is-pin' : '') + '" data-id="' + sEsc(t.id) + '">' +
     '<button type="button" class="ck' + (t.done ? ' on' : '') + '" data-action="todo-toggle" data-id="' + sEsc(t.id) + '" aria-label="완료 표시">✓</button>' +
     '<div class="row-main" data-action="todo-edit" data-id="' + sEsc(t.id) + '">' +
       '<div class="row-title">' + (t.pinned ? '<span class="pin-on">📌</span>' : '') + sEsc(t.text) + '</div>' +
       '<div class="row-sub">' + sTodoKindBadge(data, t.kind) + sTodoPeriodBadgeHtml(t) + '</div>' +
+      (todoMemo ? '<div class="todo-memo-line">📝 ' + sEsc(todoMemo) + '</div>' : '') +
     '</div>' +
     '<button type="button" class="ibtn' + (t.pinned ? ' on' : '') + '" data-action="todo-pin" data-id="' + sEsc(t.id) + '" aria-label="상단 고정">📌</button>' +
     '<button type="button" class="ibtn del" data-action="todo-del" data-id="' + sEsc(t.id) + '" aria-label="삭제">✕</button>' +
@@ -7529,10 +7596,10 @@ function sRenderHomeMemos(data, max, filter, opts){
   return html;
 }
 
-function sRenderTodoList(data, filter){
+function sRenderTodoList(data, filter, sort){
   /* v1.14: `전체` 는 분류별 섹션(색 점 + 이름 + 남은/완료), 분류 탭은 그 분류만 */
   var f = sNormalizeTodoFilter(filter);
-  var list = sFilterTodos(data, f);
+  var list = sFilterTodos(data, f, sort);
   if (!list.length){
     if (!sList(data, 'todos').length){
       return sEmptyBlock('📝', '할 일이 비어 있어요', '위에 한 줄 적고 「추가」를 누르면 바로 이 기기에 저장됩니다.', 'focus-todo', '할 일 적기');
@@ -7540,7 +7607,7 @@ function sRenderTodoList(data, filter){
     var none = sTodoCategoryOf(sEnsureKnownTodoCategories(data), f);
     return sEmptyBlock('✅', '‘' + none.name + '’에 할 일이 없어요', '「전체」로 바꾸면 다른 분류의 할 일도 볼 수 있어요.', 'todo-filter-all', '전체 보기');
   }
-  var sections = sTodoSections(data, f);
+  var sections = sTodoSections(data, f, sort);
   var done = [];
   for (var i = 0; i < list.length; i++) if (list[i].done) done.push(list[i]);
   var html = '';
@@ -7668,6 +7735,7 @@ function sSearchTodoScore(t, tokens, data){
   var cat = sTodoCategoryOf(sEnsureKnownTodoCategories(data), sNormalizeTodoKind(t.kind));
   return sSearchFieldsScore([
     [t.text, 3],
+    [sClean(t.memo, TODO_MEMO_MAX), 2],
     [cat ? cat.name : '', 1],
     [cat ? cat.emoji : '', 1]
   ], tokens);
@@ -8708,6 +8776,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     homeCalMonth: '',   /* v1.17: 홈 달력 타일이 보여 주는 달(타일 전용, 저장하지 않는다) */
     todoFilter: 'all',
     todoKind: 'work',
+    todoSort: 'recent',    /* v1.46: 할 일 목록 순서 — 'recent'(기본) / 'due'(기기 설정에 기억) */
     eventView: 'calendar',  /* v1.29: 일정 탭의 보기 — 'calendar'(월간) / 'list'(목록) */
     editing: null,
     confirmFn: null,
@@ -8777,6 +8846,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
   /* =============================== 시작 =============================== */
   function init(){
     device = loadDevice();
+    state.todoSort = device.todoSort === 'due' ? 'due' : 'recent';
     C.setAnniversaryMode(device.anniversary);
     var res = store.load();
     if (res && res.ok && res.data){
@@ -11158,6 +11228,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       case 'todo-filter-all':
         if (!setTileViewByEl(el, 'all')) setTodoFilter('all');
         break;
+      /* v1.46: 할 일 목록 순서 토글 */
+      case 'todo-sort': toggleTodoSort(); break;
 
       /* v1.14: 할 일·메모 맞춤 분류 관리 */
       case 'todo-cat-manage': openTodoCatSheet(); break;
@@ -11372,6 +11444,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     /* v1.15: 같은 브라우저의 다른 창에서 홈 타일·시작 탭·표시 설정을 바꾸면 이 창도 바로 맞춘다 */
     if (ev && ev.key === DEVICE_KEY){
       device = loadDevice();
+      state.todoSort = device.todoSort === 'due' ? 'due' : 'recent';
       C.setAnniversaryMode(device.anniversary);
       ensureHomeDash();
       renderAll();
@@ -12743,9 +12816,25 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     ensureFilterKnown();
     setHTML('todoFilterSeg', C.todoTabsHtml(state.data, state.todoFilter));
     setHTML('todoKindSeg', C.todoKindChipsHtml(state.data, state.todoKind, 'data-kind'));
-    setHTML('todoList', C.renderTodoList(state.data, state.todoFilter));
+    setHTML('todoList', C.renderTodoList(state.data, state.todoFilter, state.todoSort));
+    var sortBtn = byId('todoSortBtn');
+    if (sortBtn){
+      var dueSort = state.todoSort === 'due';
+      sortBtn.textContent = dueSort ? '🕒 마감순' : '🕘 최근순';
+      if (sortBtn.classList) sortBtn.classList.toggle('on', dueSort);
+      sortBtn.setAttribute('aria-label', dueSort ? '목록 순서: 마감순, 눌러서 최근순으로' : '목록 순서: 최근순, 눌러서 마감순으로');
+    }
     renderTrashBtn('todos');
     renderHomeTodoTile();
+  }
+
+  /* v1.46: 할 일 목록 순서 토글 — `최근순` ↔ `마감순`(기기에 기억, 기본은 최근순) */
+  function toggleTodoSort(){
+    state.todoSort = state.todoSort === 'due' ? 'recent' : 'due';
+    device.todoSort = state.todoSort;
+    saveDevice();
+    renderTodos();
+    toast(state.todoSort === 'due' ? '마감순으로 정렬했어요' : '최근순으로 정렬했어요');
   }
 
   /* 탭·추가 칩을 늘 다시 그리므로 선택 표시만 HTML 에 담긴다(따로 토글하지 않는다) */
@@ -13925,9 +14014,10 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function addTodoQuick(){
     var input = byId('todoInput'), pin = byId('todoPin');
+    var memoIn = byId('todoMemoInput'), memoMore = byId('todoMemoMore');
     var period = todoPeriodFromForm();
     if (!period) return;
-    var fields = { text: input ? input.value : '', kind: state.todoKind, pinned: !!(pin && pin.checked) };
+    var fields = { text: input ? input.value : '', kind: state.todoKind, pinned: !!(pin && pin.checked), memo: memoIn ? memoIn.value : '' };
     if (period.startDate !== undefined) fields.startDate = period.startDate;
     /* v1.37: 종료일이 있으면 반복·알림을 담은 `due` 를 넘긴다(칩에서 고른 값) */
     if (period.endDate !== undefined) fields.due = todoDraftDue(period.endDate, state.todoExtraAdd, null);
@@ -13935,6 +14025,8 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!item){ toast('할 일 내용을 적어 주세요'); if (input) input.focus(); return; }
     if (input) input.value = '';
     if (pin) pin.checked = false;
+    if (memoIn) memoIn.value = '';
+    if (memoMore) memoMore.open = false;
     resetTodoPeriodRow();
     if (state.todoFilter !== 'all' && state.todoFilter !== item.kind) state.todoFilter = item.kind;
     var cat = C.todoCategoryOf(C.todoCategories(state.data), item.kind);
@@ -13981,6 +14073,9 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         '<input type="hidden" id="todoEditKind" data-kind-input value="' + C.esc(kind) + '">' +
         '<div class="field"><label for="todoEditText">내용</label>' +
           '<textarea class="input" id="todoEditText" rows="3" maxlength="200">' + C.esc(t.text) + '</textarea></div>' +
+        /* v1.46: 할 일 상세 메모(선택) — 비워 두면 저장할 때 키를 지운다 */
+        '<div class="field"><label for="todoEditMemo">메모 <span class="lbl-opt">선택</span></label>' +
+          '<textarea class="input" id="todoEditMemo" rows="2" maxlength="500" placeholder="이 할 일에 남길 메모 (선택)">' + C.esc(typeof t.memo === 'string' ? t.memo : '') + '</textarea></div>' +
         '<div class="field"><div class="lbl">분류</div><div class="chips cat-chips">' +
           C.todoKindChipsHtml(state.data, kind, 'data-kid') +
         '</div></div>' +
@@ -14041,6 +14136,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
 
   function saveTodoForm(){
     var textEl = byId('todoEditText'), kindEl = byId('todoEditKind'), pinEl = byId('todoEditPin');
+    var memoEl = byId('todoEditMemo');
     var sOn = byId('todoEditStartOn'), sIn = byId('todoEditStartDate');
     var eOn = byId('todoEditEndOn'), eIn = byId('todoEditEndDate');
     var id = state.editing && state.editing.id;
@@ -14049,6 +14145,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
       text: textEl ? textEl.value : '',
       kind: kindEl ? kindEl.value : 'work',
       pinned: !!(pinEl && pinEl.checked),
+      memo: memoEl ? memoEl.value : '',
       /* 체크가 꺼져 있으면 빈 값 → 시작일·종료일을 지운다 */
       startDate: (sOn && sOn.checked && sIn && sIn.value) ? sIn.value : ''
     };

@@ -1,4 +1,5 @@
-const CACHE = 'pickle-work-board-v3';
+/* 피클 업무 현황판 — 40px 미만 터치 타깃 44px 보정판 (v4) */
+const CACHE = 'pickle-work-board-v4';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
