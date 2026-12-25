@@ -438,6 +438,262 @@
       font-size: 11.5px;
       color: var(--text);
     }
+
+    /* 팀별 보기 (상태별 ↔ 팀별 토글 · 팀별 요약 바 · 팀별 칸반) */
+    .view-switch {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .view-switch button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .view-switch button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .view-switch button:hover:not(.active) {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .team-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .team-summary[hidden],
+    .chips[hidden] {
+      display: none !important;
+    }
+    .team-chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      white-space: normal;
+      text-align: left;
+      flex: 1 1 150px;
+      max-width: 100%;
+    }
+    .team-chip-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .team-chip-counts {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .team-chip.active .team-chip-counts {
+      color: var(--surface);
+      opacity: 0.85;
+    }
+    .team-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex: none;
+    }
+    .team-dot.main { background: var(--accent); }
+    .team-dot.t1 { background: #0284c7; }
+    .team-dot.t2 { background: var(--purple); }
+    .team-dot.t3 { background: var(--amber); }
+    .team-dot.t4 { background: #be185d; }
+    .team-dot.etc { background: #9ca3af; }
+    .board.team-board {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .board.team-board.list-mode {
+      grid-template-columns: 1fr;
+    }
+    .team-col { min-width: 0; }
+    .team-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .team-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 2px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .team-group-head .count-badge { font-size: 10.5px; }
+    @media (max-width: 900px) {
+      .board.team-board { grid-template-columns: 1fr; }
+    }
+
+    /* 접기/펼치기 가능한 섹션 헤더 (상태별 컬럼 · 팀별 컬럼 · 팀 내 상태 그룹) */
+    .col-head.col-toggle {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 2px;
+      margin: 0 0 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      justify-content: flex-start;
+      gap: 6px;
+      box-shadow: none;
+    }
+    .col-head.col-toggle:hover { background: var(--surface-2); }
+    .col-head.col-toggle .count-badge { margin-left: auto; }
+    .col-chev {
+      flex: none;
+      font-size: 11px;
+      color: var(--muted);
+      transition: transform 0.15s;
+    }
+    .col-toggle[aria-expanded="true"] .col-chev { transform: rotate(180deg); }
+    .col.collapsed .col-body { display: none; }
+    .team-head-counts {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .col-head.col-toggle .team-head-counts + .col-chev { margin-left: 4px; }
+    .team-group-head.team-group-toggle {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 2px;
+      margin: 0 0 2px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      text-align: left;
+      justify-content: flex-start;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .team-group-head.team-group-toggle:hover { background: var(--surface-2); }
+    .team-group-head.team-group-toggle .count-badge { margin-left: auto; }
+    .team-group.collapsed .card-list { display: none; }
+
+    /* 뱃지 상태 색 (모바일 콤팩트 카드용) */
+    .badge.st-in_progress { background: var(--blue-soft); color: var(--blue); }
+    .badge.st-routine { background: var(--purple-soft); color: var(--purple); }
+    .badge.st-done { background: var(--accent-soft); color: var(--accent); }
+
+    /* 콤팩트 카드 헤더(모바일 전용) */
+    .card-compact { display: none; }
+
+    /* ---------- 모바일 한눈에 보기 (≤640px) ---------- */
+    @media (max-width: 640px) {
+      .wrap { padding: 10px 12px 72px; }
+      header { gap: 8px; margin-bottom: 8px; }
+      .title-group h1 { font-size: 18px; gap: 6px; }
+      .subtitle { font-size: 11px; margin-top: 0; }
+      .header-actions { width: 100%; gap: 6px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .header-actions::-webkit-scrollbar { display: none; }
+      #viewToggle { display: none; } /* 모바일은 이미 1열 스택이라 목록/칸반 구분이 없음 */
+      .view-switch { flex: none; }
+      .view-switch button { padding: 8px 10px; font-size: 12px; }
+      .header-actions > button { flex: none; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+
+      /* 상단 1줄 콤팩트 요약 바 — 큰 상자 대신 한 줄, 가로 스크롤 */
+      .stats { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .stats::-webkit-scrollbar { display: none; }
+      .stat { flex: 1 0 auto; min-height: 44px; padding: 8px 11px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; box-shadow: none; }
+      .stat .label { font-size: 11px; white-space: nowrap; }
+      .stat .val { font-size: 15px; margin-top: 0; line-height: 1; }
+
+      .controls { padding: 8px; gap: 6px; margin-bottom: 8px; }
+      .control-row { gap: 6px; flex-wrap: wrap; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 1px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .chips::-webkit-scrollbar { display: none; }
+      .chips .chip { flex: none; }
+      .search { flex: 1 1 100%; min-width: 0; max-width: none; font-size: 12.5px; padding: 8px 10px; }
+
+      .team-summary { flex-wrap: nowrap; overflow-x: auto; padding: 8px; gap: 6px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .team-summary::-webkit-scrollbar { display: none; }
+      .team-chip { flex: none; min-width: 128px; padding: 6px 11px; }
+
+      .board { gap: 10px; }
+      .col { padding: 10px; }
+      .col-head { margin-bottom: 6px; }
+      .card-list { gap: 7px; }
+
+      /* 카드: 기본은 콤팩트(제목·담당·상태·날짜·1줄 요약), 탭하면 상세 펼침 */
+      .card { padding: 9px 11px; }
+      .card.open { padding: 11px 12px; }
+      .card-compact {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        width: 100%;
+        min-height: 44px;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .card-compact:hover, .card-compact:active { background: transparent; transform: none; }
+      .cc-line1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; min-width: 0; }
+      .cc-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1.35;
+        word-break: keep-all;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cc-line1 .badge { flex: none; }
+      .cc-line2 { display: flex; align-items: center; gap: 5px; min-width: 0; }
+      .cc-date { flex: none; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .cc-sum { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cc-chev { flex: none; margin-left: auto; font-size: 11px; color: var(--muted); transition: transform 0.15s; }
+      .card.open .cc-chev { transform: rotate(180deg); }
+      .card.open .cc-title { white-space: normal; overflow: visible; }
+      .card.open .cc-sum { display: none; }
+      .card:not(.open) .card-detail { display: none; }
+      .card.open .card-top { justify-content: flex-end; margin-bottom: 4px; }
+      .card.open .card-top .card-title { display: none; }
+      .card.open .card-meta { margin-bottom: 4px; }
+    }
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -459,6 +715,10 @@
         </p>
       </div>
       <div class="header-actions">
+        <div class="view-switch" role="group" aria-label="보기 방식">
+          <button id="viewStatusBtn" type="button" class="active" aria-pressed="true">상태별 보기</button>
+          <button id="viewTeamBtn" type="button" aria-pressed="false">팀별 보기</button>
+        </div>
         <button id="viewToggle" type="button">목록 보기</button>
         <button id="refreshBtn" type="button">새로고침</button>
         <button id="addBtn" class="primary" type="button">+ 항목 추가</button>
@@ -483,6 +743,8 @@
         <div class="val" id="countDone">0</div>
       </div>
     </section>
+
+    <section class="team-summary" id="teamSummary" aria-label="팀별 요약" hidden></section>
 
     <section class="controls">
       <div class="control-row">
@@ -577,6 +839,16 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     const SUPABASE_URL = 'https://zzrgjdzybrjemkorrlmj.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm';
     const OWNERS = ['전체', '메인피클', '1번피클', '2번피클', '3번피클', '4번피클', '제미나이', '공통'];
+    const TEAMS = [
+      { key: 'main', label: '메인피클', dot: 'main' },
+      { key: '1', label: '1번피클', dot: 't1' },
+      { key: '2', label: '2번피클', dot: 't2' },
+      { key: '3', label: '3번피클', dot: 't3' },
+      { key: '4', label: '4번피클', dot: 't4' },
+      { key: 'etc', label: '미지정·기타', dot: 'etc' },
+    ];
+    const TEAM_DEFAULT_OWNER = { main: '메인피클', '1': '1번피클', '2': '2번피클', '3': '3번피클', '4': '4번피클' };
+    const VIEW_STORAGE_KEY = 'pickle-work-board-view';
     const STATUS_META = {
       in_progress: { label: '🚧 진행 중', empty: '진행 중인 업무가 없어요.' },
       routine:     { label: '🔁 정기 루틴', empty: '등록된 정기 루틴이 없어요.' },
@@ -590,6 +862,17 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     let ownerFilter = '전체';
     let query = '';
     let listMode = false;
+    let viewMode = 'status';   // 'status' | 'team' — localStorage 에만 저장(DB 스키마 변경 없음)
+    let teamFilter = 'all';    // 'all' | 'main' | '1'..'4' | 'etc'
+    const openCards = new Set();   // 모바일 콤팩트 카드 중 펼쳐 둔 카드 id
+    const sectionState = {};       // 섹션 접힘 상태(사용자가 누른 것만 기억)
+    const mqMobile = window.matchMedia ? window.matchMedia('(max-width: 640px)') : { matches: false };
+
+    /* 섹션 접힘 기본값: 모바일에서는 '완료'만 접힘 → 첫 화면에 진행 중이 바로 온다. */
+    function isCollapsed(key, defaultCollapsed) {
+      if (Object.prototype.hasOwnProperty.call(sectionState, key)) return !!sectionState[key];
+      return !!defaultCollapsed && !!mqMobile.matches;
+    }
 
     const el = (id) => document.getElementById(id);
 
@@ -624,42 +907,127 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       });
     }
 
+    /* 담당자(owner) 문자열을 유연하게 매칭해 팀을 정한다 — '1번피클', '1번 피클', '피클1', 'pickle_1' 모두 같은 팀. */
+    function teamOf(owner) {
+      const s = String(owner == null ? '' : owner).replace(/\s+/g, '').toLowerCase();
+      if (!s) return 'etc';
+      if (s.includes('메인') || s.includes('main') || s.includes('총괄')) return 'main';
+      const m = s.match(/([1-4])번|피클([1-4])|pickle[_-]?([1-4])|^([1-4])$/);
+      if (m) return m[1] || m[2] || m[3] || m[4];
+      return 'etc';
+    }
+
+    function readViewMode() {
+      try {
+        return localStorage.getItem(VIEW_STORAGE_KEY) === 'team' ? 'team' : 'status';
+      } catch (e) { return 'status'; }
+    }
+
+    function saveViewMode() {
+      try { localStorage.setItem(VIEW_STORAGE_KEY, viewMode); } catch (e) {}
+    }
+
+    function syncViewUi() {
+      const isTeam = viewMode === 'team';
+      el('ownerChips').hidden = isTeam;
+      el('teamSummary').hidden = !isTeam;
+      el('viewStatusBtn').classList.toggle('active', !isTeam);
+      el('viewStatusBtn').setAttribute('aria-pressed', isTeam ? 'false' : 'true');
+      el('viewTeamBtn').classList.toggle('active', isTeam);
+      el('viewTeamBtn').setAttribute('aria-pressed', isTeam ? 'true' : 'false');
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode === 'team' ? 'team' : 'status';
+      teamFilter = 'all';
+      saveViewMode();
+      syncViewUi();
+      render();
+    }
+
+    function matchesQuery(t, q) {
+      if (!q) return true;
+      const hay = `${t.title} ${t.summary || ''} ${t.category || ''} ${t.owner || ''} ${t.schedule_text || ''}`.toLowerCase();
+      return hay.includes(q);
+    }
+
     function filteredTasks() {
       const q = query.trim().toLowerCase();
       return tasks.filter((t) => {
-        if (ownerFilter !== '전체' && t.owner !== ownerFilter) return false;
-        if (q) {
-          const hay = `${t.title} ${t.summary || ''} ${t.category || ''} ${t.owner || ''} ${t.schedule_text || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+        if (viewMode === 'team') {
+          if (teamFilter !== 'all' && teamOf(t.owner) !== teamFilter) return false;
+        } else if (ownerFilter !== '전체' && t.owner !== ownerFilter) {
+          return false;
         }
-        return true;
+        return matchesQuery(t, q);
+      });
+    }
+
+    /* 팀별 요약 바 — 검색어만 반영해 칩별 숫자가 팀 선택에 따라 흔들리지 않게 한다. */
+    function renderTeamSummary() {
+      const q = query.trim().toLowerCase();
+      const searched = tasks.filter((t) => matchesQuery(t, q));
+      el('teamSummary').innerHTML = TEAMS.map((team) => {
+        const items = searched.filter((t) => teamOf(t.owner) === team.key);
+        const p = items.filter((t) => t.status === 'in_progress').length;
+        const r = items.filter((t) => t.status === 'routine').length;
+        const d = items.filter((t) => t.status === 'done').length;
+        const active = teamFilter === team.key;
+        return `<button type="button" class="chip team-chip ${active ? 'active' : ''}" data-team="${team.key}" aria-pressed="${active ? 'true' : 'false'}">
+          <span class="team-chip-name"><span class="team-dot ${team.dot}"></span>${esc(team.label)}</span>
+          <span class="team-chip-counts">진행 중 ${p} · 루틴 ${r} · 완료 ${d}</span>
+        </button>`;
+      }).join('');
+      el('teamSummary').querySelectorAll('.team-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          teamFilter = (teamFilter === btn.dataset.team) ? 'all' : btn.dataset.team;
+          render();
+        });
       });
     }
 
     function renderCard(t) {
       const ownerCls = `owner-${t.owner}`;
+      const ownerText = (t.owner && String(t.owner).trim()) ? t.owner : '미지정';
       const sched = t.schedule_text ? `<span class="badge sched">⏰ ${esc(t.schedule_text)}</span>` : '';
       const link = t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener">링크 ↗</a>` : '';
       const nextStatus = t.status === 'in_progress' ? 'done' : (t.status === 'done' ? 'in_progress' : null);
       const quickLabel = t.status === 'in_progress' ? '완료' : (t.status === 'done' ? '재개' : '');
+      const open = openCards.has(String(t.id));
+      const stLabel = STATUS_META[t.status] ? STATUS_META[t.status].label : esc(t.status);
+      const firstLine = t.summary ? String(t.summary).split('\n')[0] : '';
       return `
-        <article class="card">
-          <div class="card-top">
-            <div class="card-title">${esc(t.title)}</div>
-            <button type="button" class="mini-btn" data-edit="${t.id}">수정</button>
-          </div>
-          <div class="card-meta">
-            <span class="badge ${esc(ownerCls)}">${esc(t.owner)}</span>
-            ${t.category ? `<span class="badge cat">${esc(t.category)}</span>` : ''}
-            ${sched}
-          </div>
-          ${t.summary ? `<p class="card-summary">${esc(t.summary)}</p>` : ''}
-          <div class="card-foot">
-            <div class="card-links">
-              ${link}
-              <span>${fmtTime(t.updated_at)}</span>
+        <article class="card${open ? ' open' : ''}">
+          <button type="button" class="card-compact" data-expand="${t.id}" aria-expanded="${open ? 'true' : 'false'}">
+            <span class="cc-line1">
+              <span class="cc-title">${esc(t.title)}</span>
+              <span class="badge ${esc(ownerCls)}">${esc(ownerText)}</span>
+            </span>
+            <span class="cc-line2">
+              <span class="badge st-${esc(t.status)}">${stLabel}</span>
+              <span class="cc-date">${fmtTime(t.updated_at)}</span>
+              ${firstLine ? `<span class="cc-sum">${esc(firstLine)}</span>` : ''}
+              <span class="cc-chev" aria-hidden="true">▾</span>
+            </span>
+          </button>
+          <div class="card-detail">
+            <div class="card-top">
+              <div class="card-title">${esc(t.title)}</div>
+              <button type="button" class="mini-btn" data-edit="${t.id}">수정</button>
             </div>
-            ${nextStatus ? `<button type="button" class="mini-btn" data-move="${t.id}" data-to="${nextStatus}">${quickLabel}</button>` : ''}
+            <div class="card-meta">
+              <span class="badge ${esc(ownerCls)}">${esc(ownerText)}</span>
+              ${t.category ? `<span class="badge cat">${esc(t.category)}</span>` : ''}
+              ${sched}
+            </div>
+            ${t.summary ? `<p class="card-summary">${esc(t.summary)}</p>` : ''}
+            <div class="card-foot">
+              <div class="card-links">
+                ${link}
+                <span>${fmtTime(t.updated_at)}</span>
+              </div>
+              ${nextStatus ? `<button type="button" class="mini-btn" data-move="${t.id}" data-to="${nextStatus}">${quickLabel}</button>` : ''}
+            </div>
           </div>
         </article>`;
     }
@@ -675,26 +1043,92 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
         s.classList.toggle('active', s.dataset.filter === statusFilter);
       });
 
+      syncViewUi();
       const board = el('board');
-      const cols = statusFilter === 'all' ? ['in_progress', 'routine', 'done'] : [statusFilter];
-      board.className = `board ${listMode || cols.length === 1 ? 'list-mode' : ''}`;
 
-      board.innerHTML = cols.map((st) => {
-        const items = ownerFiltered
-          .filter((t) => t.status === st)
-          .sort((a, b) => (b.priority || 0) - (a.priority || 0) || new Date(b.updated_at) - new Date(a.updated_at));
-        return `
-          <section class="col">
-            <div class="col-head">
-              <div class="col-title">${STATUS_META[st].label}</div>
-              <span class="count-badge">${items.length}</span>
-            </div>
-            <div class="card-list">
-              ${items.length ? items.map(renderCard).join('') : `<div class="empty">${STATUS_META[st].empty}</div>`}
-            </div>
-          </section>`;
-      }).join('');
+      if (viewMode === 'team') {
+        renderTeamSummary();
+        const teamKeys = teamFilter === 'all' ? TEAMS.map((t) => t.key) : [teamFilter];
+        const statuses = statusFilter === 'all' ? ['in_progress', 'routine', 'done'] : [statusFilter];
+        board.className = `board team-board ${listMode ? 'list-mode' : ''}`;
+        board.innerHTML = teamKeys.map((key) => {
+          const team = TEAMS.find((t) => t.key === key) || { key: 'etc', label: '미지정·기타', dot: 'etc' };
+          const teamItems = ownerFiltered.filter((t) => teamOf(t.owner) === key);
+          const shown = teamItems.filter((t) => statuses.includes(t.status));
+          const tp = teamItems.filter((t) => t.status === 'in_progress').length;
+          const tr = teamItems.filter((t) => t.status === 'routine').length;
+          const td = teamItems.filter((t) => t.status === 'done').length;
+          const teamCollapsed = isCollapsed('team:' + key, false);
+          const groups = statuses.filter((st) => teamItems.some((t) => t.status === st)).map((st) => {
+            const items = teamItems
+              .filter((t) => t.status === st)
+              .sort((a, b) => (b.priority || 0) - (a.priority || 0) || new Date(b.updated_at) - new Date(a.updated_at));
+            const gKey = 'tg:' + key + ':' + st;
+            const gCollapsed = isCollapsed(gKey, st === 'done');
+            return `
+              <div class="team-group${gCollapsed ? ' collapsed' : ''}">
+                <button type="button" class="team-group-head team-group-toggle" data-collapse="${gKey}" aria-expanded="${gCollapsed ? 'false' : 'true'}">
+                  <span>${STATUS_META[st].label}</span>
+                  <span class="count-badge">${items.length}</span>
+                  <span class="col-chev" aria-hidden="true">▾</span>
+                </button>
+                <div class="card-list">
+                  ${items.length ? items.map(renderCard).join('') : `<div class="empty">${STATUS_META[st].empty}</div>`}
+                </div>
+              </div>`;
+          }).join('');
+          return `
+            <section class="col team-col${teamCollapsed ? ' collapsed' : ''}" data-team="${key}">
+              <button type="button" class="col-head col-toggle" data-collapse="team:${key}" aria-expanded="${teamCollapsed ? 'false' : 'true'}">
+                <span class="col-title"><span class="team-dot ${team.dot}"></span>${esc(team.label)}</span>
+                <span class="team-head-counts">진행 ${tp} · 루틴 ${tr} · 완료 ${td}</span>
+                <span class="col-chev" aria-hidden="true">▾</span>
+              </button>
+              <div class="col-body">
+                ${shown.length ? `<div class="team-groups">${groups}</div>` : '<div class="empty">이 팀에 표시할 업무가 없어요.</div>'}
+              </div>
+            </section>`;
+        }).join('');
+      } else {
+        const cols = statusFilter === 'all' ? ['in_progress', 'routine', 'done'] : [statusFilter];
+        board.className = `board ${listMode || cols.length === 1 ? 'list-mode' : ''}`;
+        board.innerHTML = cols.map((st) => {
+          const items = ownerFiltered
+            .filter((t) => t.status === st)
+            .sort((a, b) => (b.priority || 0) - (a.priority || 0) || new Date(b.updated_at) - new Date(a.updated_at));
+          const colCollapsed = isCollapsed('st:' + st, st === 'done');
+          return `
+            <section class="col${colCollapsed ? ' collapsed' : ''}">
+              <button type="button" class="col-head col-toggle" data-collapse="st:${st}" aria-expanded="${colCollapsed ? 'false' : 'true'}">
+                <span class="col-title">${STATUS_META[st].label}</span>
+                <span class="count-badge">${items.length}</span>
+                <span class="col-chev" aria-hidden="true">▾</span>
+              </button>
+              <div class="card-list col-body">
+                ${items.length ? items.map(renderCard).join('') : `<div class="empty">${STATUS_META[st].empty}</div>`}
+              </div>
+            </section>`;
+        }).join('');
+      }
 
+      board.querySelectorAll('[data-expand]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = String(btn.dataset.expand);
+          const card = btn.closest('.card');
+          const willOpen = !(card && card.classList.contains('open'));
+          if (willOpen) openCards.add(id); else openCards.delete(id);
+          if (card) card.classList.toggle('open', willOpen);
+          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+      });
+      board.querySelectorAll('[data-collapse]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.collapse;
+          const wasExpanded = btn.getAttribute('aria-expanded') === 'true';
+          sectionState[key] = wasExpanded;   // 펼쳐져 있었으면 접고, 접혀 있었으면 편다
+          render();
+        });
+      });
       board.querySelectorAll('[data-edit]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const item = tasks.find((x) => String(x.id) === btn.dataset.edit);
@@ -717,7 +1151,10 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       el('fId').value = item ? item.id : '';
       el('fTitle').value = item ? item.title : '';
       el('fStatus').value = item ? item.status : (statusFilter === 'all' ? 'in_progress' : statusFilter);
-      el('fOwner').value = item ? item.owner : (ownerFilter === '전체' ? '메인피클' : ownerFilter);
+      const defOwner = (viewMode === 'team' && TEAM_DEFAULT_OWNER[teamFilter])
+        ? TEAM_DEFAULT_OWNER[teamFilter]
+        : (ownerFilter === '전체' ? '메인피클' : ownerFilter);
+      el('fOwner').value = item ? item.owner : defOwner;
       el('fCategory').value = item ? (item.category || '') : '';
       el('fSchedule').value = item ? (item.schedule_text || '') : '';
       el('fSummary').value = item ? (item.summary || '') : '';
@@ -776,6 +1213,8 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       });
     });
     el('searchInput').addEventListener('input', (e) => { query = e.target.value; render(); });
+    el('viewStatusBtn').addEventListener('click', () => setViewMode('status'));
+    el('viewTeamBtn').addEventListener('click', () => setViewMode('team'));
     el('viewToggle').addEventListener('click', () => {
       listMode = !listMode;
       el('viewToggle').textContent = listMode ? '칸반 보기' : '목록 보기';
@@ -821,6 +1260,11 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       await loadTasks();
     });
 
+    if (mqMobile && mqMobile.addEventListener) {
+      mqMobile.addEventListener('change', () => { if (tasks.length) render(); });
+    }
+    viewMode = readViewMode();
+    syncViewUi();
     renderOwnerChips();
     loadTasks();
     subscribeRealtime();

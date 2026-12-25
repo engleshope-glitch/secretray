@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.18</title>
+<title>쌀먹 대시보드 v1.3.19</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.18 — 모바일 키보드가 열릴 때 모달(시트)이 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤 · body min-height 100dvh
+/* v1.3.19 — 상단 '승인 대기 N건' 확인 체크리스트(approvals.json · 이 기기 확인 상태만 토글 · 실제 발행/결제는 담당 피클)
+   v1.3.18 — 모바일 키보드가 열릴 때 모달(시트)이 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤 · body min-height 100dvh
    v1.3.17 — 유튜브 3채널 구독자 수 표시 추가('조회수 모아보기'·'유튜브 3채널 조회수' 카드와 합계 부제에 공개 구독자 수 반영, 미표시 채널은 '구독 –')
    v1.3.16 — '📈 조회수' 탭이 활성일 때 상단 수익 요약(부수입 파이프라인·KPI·목표·차트)을 숨겨 '조회수 모아보기' 카드가 헤더 바로 아래 첫 화면에 오게 함 · 다른 4개 탭은 요약 유지
    v1.3.15 — '📈 조회수' 탭 신설·첫 화면 기본 탭: '조회수 모아보기' 카드(유튜브 3채널 + 네이버 클립·틱톡 공개 조회수, 인스타그램·핀터레스트는 비공개 안내·링크) · social-views.json · 탭바 5개
@@ -849,6 +850,49 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   .brand-text strong{font-size:12.5px}
   .pipe-chip{padding:0 8px;font-size:10px}
 }
+
+/* ---------- v1.3.19 승인 대기 확인 체크리스트 (approvals.json) ---------- */
+.approvals{margin-bottom:12px;overflow:hidden}
+.ap-head{
+  appearance:none;width:100%;display:flex;align-items:center;gap:10px;
+  min-height:56px;padding:12px 16px;border:0;background:transparent;
+  color:inherit;font:inherit;text-align:left;cursor:pointer;
+}
+.ap-head:hover{background:var(--surface-2)}
+.ap-head:active{transform:none}
+.ap-badge{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;font-weight:800;letter-spacing:-.01em;padding:4px 10px;border-radius:999px;
+  white-space:nowrap;line-height:1.4;background:var(--surface-2);color:var(--muted);
+}
+.ap-badge.warn{background:var(--gold-soft);color:var(--gold)}
+.ap-badge.ok{background:var(--accent-soft);color:var(--accent-text)}
+.ap-head-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ap-head-text strong{font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.ap-sub{font-size:10.5px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
+.ap-chev{flex:0 0 auto;font-size:12px;color:var(--muted);transition:transform .15s}
+.ap-head[aria-expanded="true"] .ap-chev{transform:rotate(180deg)}
+.ap-body{padding:0 12px 12px;border-top:1px dashed var(--border)}
+.ap-note{
+  margin:10px 0;padding:8px 10px;border-radius:10px;background:var(--surface-2);
+  font-size:11px;line-height:1.5;color:var(--muted);word-break:keep-all;
+}
+.ap-list{display:flex;flex-direction:column;gap:8px}
+.ap-item{
+  display:flex;flex-direction:column;gap:6px;min-width:0;
+  padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);
+}
+.ap-item.done{opacity:.9}
+.ap-item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ap-item-title{font-size:13px;font-weight:800;letter-spacing:-.025em;line-height:1.35;margin:0;word-break:keep-all;min-width:0}
+.ap-item-sum{font-size:12px;line-height:1.5;color:var(--text-2);margin:0;word-break:keep-all}
+.ap-item-detail{font-size:11.5px;line-height:1.55;color:var(--muted);margin:0;word-break:keep-all}
+.ap-item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;font-size:10.5px;color:var(--muted);margin:0;line-height:1.5}
+.ap-item-meta a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;font-size:11px;font-weight:700}
+.ap-item-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.ap-btn{flex:1 1 120px;min-height:44px;padding:8px 12px;font-size:12.5px}
+.ap-done-label{font-size:10.5px;font-weight:800;color:var(--muted);margin:4px 2px 0}
+.ap-empty{font-size:11.5px;color:var(--muted);margin:0;padding:8px 2px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -857,7 +901,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.18</span>
+      <span class="ver">v1.3.19</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -873,6 +917,21 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 
 <main class="wrap">
   <div class="pwa-bar" id="pwaBar" hidden></div>
+  <!-- v1.3.19 · 승인 대기 N건 확인 체크리스트 (approvals.json · 로컬 확인 상태만 토글) -->
+  <section class="card approvals" id="approvals-card" aria-labelledby="approvals-title">
+    <button class="ap-head" id="approvals-toggle" type="button" aria-expanded="false" aria-controls="approvals-body">
+      <span class="ap-badge" id="approvals-badge">승인 대기 …</span>
+      <span class="ap-head-text">
+        <strong id="approvals-title">승인 대기 확인</strong>
+        <span class="ap-sub" id="approvals-sub">불러오는 중…</span>
+      </span>
+      <span class="ap-chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="ap-body" id="approvals-body" hidden>
+      <p class="ap-note" id="approvals-note">이 화면은 확인 체크리스트이며 실제 발행/결제는 담당 피클이 실행합니다.</p>
+      <div class="ap-list" id="approvals-list"></div>
+    </div>
+  </section>
   <!-- v1.3.16 · 첫 화면(views 탭)에서는 숨김 — switchTab 에서 views 일 때만 hidden -->
   <section aria-label="수익 요약" id="home-tiles" class="tile-col" hidden>
     <div class="cards" id="home-cards">
@@ -1149,7 +1208,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.18';
+  const APP_VERSION = '1.3.19';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1849,6 +1908,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     renderIncomes();
     renderGiveaways();
     renderRoutines();
+    renderApprovals();
   }
   function renderSummary(){
     const s = summarize();
@@ -3834,6 +3894,171 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     renderViews();
   }
 
+  /* ============================================================
+     9e. 승인 대기 확인 체크리스트 (approvals.json) · v1.3.19
+     ------------------------------------------------------------
+     · approvals.json 의 항목을 보여 주고 [확인 완료]/[보류] 는 이 기기(localStorage)에만 저장한다.
+       실제 발행·결제는 담당 피클이 실행하며 이 화면은 확인 체크리스트다.
+     · status: pending(승인 대기) / approved(확인 완료) / deferred(보류)
+     ============================================================ */
+  const APPROVALS_URL = './approvals.json';
+  const APPROVALS_KEY = 'ssalmeok-approvals-v1';
+  const APPROVAL_STATUS = {
+    pending:  { label:'승인 대기', cls:'warn' },
+    approved: { label:'확인 완료', cls:'ok' },
+    deferred: { label:'보류', cls:'gray' }
+  };
+  const APPROVALS_DEFAULT_NOTE = '이 화면은 확인 체크리스트이며 실제 발행/결제는 담당 피클이 실행합니다.';
+  let approvals = null;
+  let approvalsSync = { at:'', status:'idle' };     // idle | loading | ok | fail
+  let approvalsLocal = { checks:{}, open:false };
+
+  function readApprovalsLocal(){
+    try{
+      const raw = JSON.parse(localStorage.getItem(APPROVALS_KEY) || 'null');
+      if(raw && typeof raw === 'object'){
+        const checks = (raw.checks && typeof raw.checks === 'object' && !Array.isArray(raw.checks)) ? raw.checks : {};
+        const clean = {};
+        Object.keys(checks).forEach(k => { if(checks[k] === 'approved' || checks[k] === 'deferred') clean[k] = checks[k]; });
+        approvalsLocal = { checks: clean, open: !!raw.open };
+      }
+    }catch(e){}
+  }
+  function writeApprovalsLocal(){
+    try{ localStorage.setItem(APPROVALS_KEY, JSON.stringify({ v:1, checks: approvalsLocal.checks, open: !!approvalsLocal.open })); }catch(e){}
+  }
+  function normalizeApprovals(raw){
+    const out = { updatedAt:'', note:APPROVALS_DEFAULT_NOTE, items:[] };
+    if(!raw || typeof raw !== 'object') return out;
+    out.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
+    out.note = raw.note ? String(raw.note) : APPROVALS_DEFAULT_NOTE;
+    const list = Array.isArray(raw.items) ? raw.items : [];
+    const seen = {};
+    list.forEach((it, i) => {
+      if(!it || typeof it !== 'object') return;
+      const id = String(it.id || ('item-' + (i + 1)));
+      if(seen[id]) return;
+      seen[id] = true;
+      const st = Object.prototype.hasOwnProperty.call(APPROVAL_STATUS, it.status) ? it.status : 'pending';
+      out.items.push({
+        id, status: st,
+        title: String(it.title || '확인 항목'),
+        summary: it.summary ? String(it.summary) : '',
+        detail: it.detail ? String(it.detail) : '',
+        owner: it.owner ? String(it.owner) : '',
+        due: it.due ? String(it.due) : '',
+        link: it.link ? String(it.link) : '',
+        linkLabel: it.linkLabel ? String(it.linkLabel) : '열기 ↗'
+      });
+    });
+    return out;
+  }
+  function approvalStatus(it){
+    const local = approvalsLocal.checks[it.id];
+    return (local === 'approved' || local === 'deferred') ? local : it.status;
+  }
+  function approvalCounts(){
+    const c = { pending:0, approved:0, deferred:0 };
+    if(!approvals) return c;
+    approvals.items.forEach(it => { c[approvalStatus(it)] += 1; });
+    return c;
+  }
+
+  async function loadApprovals(opts){
+    const manual = !!(opts && opts.manual);
+    if(location.protocol === 'file:'){
+      approvalsSync = { at:'', status:'fail' };
+      renderApprovals();
+      if(manual) toast('file:// 에서는 approvals.json 을 읽을 수 없어요. 웹에 올리면 자동으로 불러와요.', 'error');
+      return;
+    }
+    if(!approvals) approvalsSync = { at:'', status:'loading' };
+    try{
+      const res = await fetch(APPROVALS_URL, { cache:'no-store' });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      approvals = normalizeApprovals(await res.json());
+      const d = new Date();
+      approvalsSync = { at:`${pad(d.getHours())}:${pad(d.getMinutes())}`, status:'ok' };
+      if(manual) toast('승인 대기 목록을 새로 읽었어요', 'ok');
+    }catch(err){
+      approvalsSync = { at:'', status:'fail' };
+      if(manual) toast('승인 대기 목록을 불러오지 못했어요', 'error');
+    }
+    renderApprovals();
+  }
+
+  function approvalItemHTML(it, st){
+    const meta = APPROVAL_STATUS[st];
+    const info = [];
+    if(it.owner) info.push(`<span>담당 ${esc(it.owner)}</span>`);
+    if(it.due) info.push(`<span>기한 ${esc(it.due)}</span>`);
+    if(it.link) info.push(`<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.linkLabel)}</a>`);
+    const metaHTML = info.length ? `<p class="ap-item-meta">${info.join('')}</p>` : '';
+    if(st === 'pending'){
+      return `<article class="ap-item" data-ap-id="${esc(it.id)}">
+        <div class="ap-item-top"><span class="badge ${meta.cls}">${meta.label}</span><h3 class="ap-item-title">${esc(it.title)}</h3></div>
+        ${it.summary ? `<p class="ap-item-sum">${esc(it.summary)}</p>` : ''}
+        ${it.detail ? `<p class="ap-item-detail">${esc(it.detail)}</p>` : ''}
+        ${metaHTML}
+        <div class="ap-item-actions">
+          <button type="button" class="btn primary ap-btn" data-approval-done="${esc(it.id)}">✓ 확인 완료</button>
+          <button type="button" class="btn ap-btn" data-approval-defer="${esc(it.id)}">보류</button>
+        </div>
+      </article>`;
+    }
+    return `<article class="ap-item done" data-ap-id="${esc(it.id)}">
+      <div class="ap-item-top"><span class="badge ${meta.cls}">${meta.label}</span><h3 class="ap-item-title">${esc(it.title)}</h3></div>
+      ${metaHTML}
+      <div class="ap-item-actions">
+        <button type="button" class="btn ap-btn" data-approval-reset="${esc(it.id)}">승인 대기로 되돌리기</button>
+      </div>
+    </article>`;
+  }
+
+  function renderApprovals(){
+    const card = $('#approvals-card');
+    if(!card) return;
+    const badge = $('#approvals-badge'), sub = $('#approvals-sub');
+    const toggle = $('#approvals-toggle'), body = $('#approvals-body'), list = $('#approvals-list'), note = $('#approvals-note');
+    if(toggle) toggle.setAttribute('aria-expanded', approvalsLocal.open ? 'true' : 'false');
+    if(body) body.hidden = !approvalsLocal.open;
+    if(!approvals){
+      const fail = approvalsSync.status === 'fail';
+      if(badge){ badge.className = 'ap-badge'; badge.textContent = fail ? '승인 대기 확인 불가' : '승인 대기 …'; }
+      if(sub) sub.textContent = fail ? 'approvals.json 을 읽지 못했어요' : '불러오는 중…';
+      if(list) list.innerHTML = `<p class="ap-empty">${fail ? '승인 대기 목록을 읽을 수 없어요. 잠시 뒤 다시 열어 주세요.' : '승인 대기 항목을 불러오고 있어요.'}</p>`;
+      return;
+    }
+    const items = approvals.items.map(it => ({ it, st: approvalStatus(it) }));
+    const c = approvalCounts();
+    const pending = items.filter(x => x.st === 'pending').map(x => x.it);
+    const doneItems = items.filter(x => x.st !== 'pending').map(x => x.it);
+    if(note) note.textContent = approvals.note || APPROVALS_DEFAULT_NOTE;
+    if(badge){
+      badge.className = 'ap-badge ' + (c.pending > 0 ? 'warn' : 'ok');
+      badge.textContent = c.pending > 0 ? `승인 대기 ${c.pending}건` : '✅ 승인 대기 0건 · 확인 완료';
+    }
+    if(sub){
+      const bits = [];
+      bits.push(c.pending > 0 ? '확인하면 이 기기에서 바로 차감돼요' : '모든 항목을 확인했어요');
+      if(c.approved) bits.push(`확인 완료 ${c.approved}`);
+      if(c.deferred) bits.push(`보류 ${c.deferred}`);
+      if(approvals.updatedAt) bits.push(`${approvals.updatedAt.slice(5, 10).replace('-', '/')} 기준`);
+      sub.textContent = bits.join(' · ');
+    }
+    if(list){
+      let html = '';
+      if(c.pending === 0 && items.length){
+        html += `<p class="ap-empty">🎉 승인 대기 항목이 없어요. 새로 대기 항목이 생기면 approvals.json 에 추가돼요.</p>`;
+      }
+      html += pending.map(it => approvalItemHTML(it, 'pending')).join('');
+      if(doneItems.length){
+        html += `<p class="ap-done-label">처리한 항목</p>` + doneItems.map(it => approvalItemHTML(it, approvalStatus(it))).join('');
+      }
+      list.innerHTML = html;
+    }
+  }
+
   /* 유튜브 3채널 + 소셜 4곳을 한 목록으로: 읽히는 곳 먼저, 비공개는 링크 카드만. */
   function viewEntries(){
     const list = [];
@@ -4292,6 +4517,38 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(act === 'routine-toggle') return toggleRoutine(id);
     });
 
+    // v1.3.19 · 승인 대기 확인 체크리스트 — 펼침 토글 + [확인 완료]/[보류] 로컬 저장
+    const apToggle = $('#approvals-toggle');
+    if(apToggle) apToggle.addEventListener('click', () => {
+      approvalsLocal.open = !approvalsLocal.open;
+      writeApprovalsLocal();
+      renderApprovals();
+    });
+    const apList = $('#approvals-list');
+    if(apList) apList.addEventListener('click', e => {
+      const btn = e.target.closest('[data-approval-done],[data-approval-defer],[data-approval-reset]');
+      if(!btn) return;
+      const id = btn.dataset.approvalDone || btn.dataset.approvalDefer || btn.dataset.approvalReset;
+      const item = approvals && approvals.items.find(x => x.id === id);
+      if(!item) return;
+      if(btn.dataset.approvalDone){
+        approvalsLocal.checks[id] = 'approved';
+        writeApprovalsLocal();
+        renderApprovals();
+        toast('확인 완료로 표시했어요 — 이 기기에만 저장돼요', 'ok');
+      }else if(btn.dataset.approvalDefer){
+        approvalsLocal.checks[id] = 'deferred';
+        writeApprovalsLocal();
+        renderApprovals();
+        toast('보류로 표시했어요 — 이 기기에만 저장돼요');
+      }else{
+        delete approvalsLocal.checks[id];
+        writeApprovalsLocal();
+        renderApprovals();
+        toast('승인 대기로 되돌렸어요');
+      }
+    });
+
     // 백업 파일 선택
     $('#import-input').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0];
@@ -4336,6 +4593,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     try{ if(history.state && history.state.ssalmeokOverlay) history.replaceState(null, ''); }catch(e){}
     pushBackExitGuard();
     loadLocal();
+    readApprovalsLocal();
     layout = readLayout();
     applyTheme();
     bindEvents();
@@ -4351,6 +4609,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     loadSideIncome({});
     loadYtViews({});
     loadSocialViews({});
+    loadApprovals({});
   }
 
   // 개발/테스트용 읽기 전용 훅
@@ -4361,6 +4620,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     getSideSync: () => Object.assign({}, sideSync),
     getSocial: () => clone(socialViews),
     getSocialSync: () => Object.assign({}, socialSync),
+    getApprovals: () => clone(approvals),
+    getApprovalState: () => ({ counts: approvalCounts(), checks: Object.assign({}, approvalsLocal.checks), open: !!approvalsLocal.open }),
     getGoal: () => goalInfo(),
     getPipeline: () => pipelineStatus(),
     getWeekly: () => weeklyReport(),
