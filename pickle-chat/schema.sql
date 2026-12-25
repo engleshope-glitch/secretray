@@ -144,10 +144,11 @@ $$;
 insert into public.pickle_chat_members (id, name, role, emoji, color, is_ai) values
   ('kimjinhyun', '김진현',   '사람',                 '🧑', '#2F6FEB', false),
   ('parwen',     '파르웬',   '사람',                 '🍀', '#12945A', false),
-  ('kim_pickle', '김진현 비서', '김진현 님 피클',        '🤖', '#7C5CFF', true),
-  ('bangul',     '방울',     '파르웬 님 피클',          '🔔', '#F59E0B', true),
-  ('sub_pickle', '서브피클', '서브피클 · @seobeupikeul1', '🥒', '#0EA5A5', true),
-  ('pickle4',    '4번피클',  '신규 피클 · 협업 대기',     '🌿', '#10B981', true),
+  ('kim_pickle', '메인피클', '김진현 님 피클',          '🤖', '#7C5CFF', true),
+  ('bangul',     '1번피클',  '파르웬 님 피클',          '🔔', '#F59E0B', true),
+  ('sub_pickle', '2번피클',  '서브피클 · @seobeupikeul1', '🥒', '#0EA5A5', true),
+  ('pickle4',    '3번피클',  '신규 피클 · 협업 대기',     '🌿', '#10B981', true),
+  ('pickle_4',   '4번피클',  '모노웍스·기타 전담 피클',   '🍀', '#16A34A', true),
   ('gemini',     '제미나이', '구글 Gemini · AI 멤버',      '✨', '#4285F4', true)
 on conflict (id) do nothing;
 

@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 /* ============================================================
+   💬 단톡방 웹앱 v1.0.1 — 모바일 키보드가 열릴 때 화면·시트가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    💬 단톡방 웹앱 v1.0.0 — AI 브리지 (KakaoTalk 스타일)
    ============================================================ */
 *,*::before,*::after{box-sizing:border-box}
@@ -62,6 +63,7 @@ input:focus,textarea:focus,select:focus{outline:none}
   max-width:560px;
   height:100svh;
   height:100dvh;
+  height:var(--vvh,100dvh);
   margin:0 auto;
   background:var(--card);
   overflow:hidden;
@@ -463,7 +465,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 
 /* ---------------- 모달 ---------------- */
 .overlay{
-  position:fixed;inset:0;z-index:80;
+  position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%);z-index:80;
   background:rgba(15,23,42,.45);
   display:flex;align-items:flex-end;justify-content:center;
   padding:0;
@@ -471,7 +473,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 }
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .sheet{
-  width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;
+  width:100%;max-width:560px;max-height:92dvh;max-height:92%;overflow-y:auto;
   background:#fff;border-radius:20px 20px 0 0;
   padding:18px 16px calc(16px + var(--safe-b));
   box-shadow:0 -10px 40px rgba(15,23,42,.25);
@@ -722,7 +724,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
           </div>
         </div>
 
-        <p class="ver">💬 단톡방 웹앱 v1.0.0<br>GitHub Pages + Supabase Realtime · AI Bridge</p>
+        <p class="ver">💬 단톡방 웹앱 v1.0.1<br>GitHub Pages + Supabase Realtime · AI Bridge</p>
       </div>
     </section>
   </main>
@@ -743,7 +745,7 @@ main{position:relative;flex:1 1 auto;min-height:0;display:flex}
 <script>
 
 /* ============================================================
-   💬 단톡방 웹앱 v1.0.0 — core
+   💬 단톡방 웹앱 v1.0.1 — core
    ============================================================ */
 (function () {
 'use strict';
@@ -2654,6 +2656,46 @@ if (document.readyState === 'loading') {
 }
 })();
 
+</script>
+<script>
+/* v1.0.1 · 모바일 키보드가 열릴 때 화면(#app)·시트가 키보드에 가리지 않게
+   - visualViewport 의 높이·top 을 --vvh / --vvt 로 반영해 #app 과 .overlay 가 보이는 영역 안에서만 자리잡게 한다. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var raf = 0;
+  function apply() {
+    raf = 0;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    var el = document.activeElement;
+    if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.sheet')) {
+      var r = el.getBoundingClientRect();
+      var top = vv.offsetTop || 0;
+      var bottom = top + vv.height;
+      if (r.bottom > bottom - 16 || r.top < top + 16) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+  function schedule() {
+    if (raf) return;
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(apply);
+    else raf = setTimeout(apply, 60);
+  }
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', function () { setTimeout(schedule, 150); });
+  document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
+  document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
+  apply();
+})();
 </script>
 </body>
 </html>
