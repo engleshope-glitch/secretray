@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-25 14:45",
+  "updatedAt": "2026-12-25 15:06",
   "totalEarned": 4648,
   "channels": {
     "naverPay": {
@@ -33,10 +33,10 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 16,
+      "videos": 18,
       "estimated": 0,
       "actual": 0,
-      "status": "로파이 EP.05 공개됨"
+      "status": "로파이 EP.06·07 공개됨"
     },
     "threads": {
       "label": "스레드",
@@ -1168,6 +1168,22 @@
       "title": "4호(크리스마스 추가) 정보성 글 발행 — 크리스마스 이브, 추억과 고요한 밤의 온도",
       "amount": 0,
       "note": "S23 네이버 블로그 앱에서 전체 공개 발행. 제목 '크리스마스 이브, 추억과 고요한 밤의 온도' · 본문 909자(제미나이 초안, 의료 효능 단정 없음) · 썸네일 이미지 1장(images 생성: 크리스마스 이브 침실·스탠드·차·양말) · 해시태그 5개(#꿀잠노트 #크리스마스이브 #추억 #포근한밤 #휴식루틴) · 본문 하단 네이버 클립 링크(https://naver.me/51uWhyxb) · RSS·모바일 페이지에서 공개 등록 확인. 글: https://blog.naver.com/danjam_lab/224530257816"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "misic lofi EP.06 30분 풀영상 공개 (크리스마스 저녁 동네 빵집·티룸 창가)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=8jgLQPak5a8 · 공개(Public) 확인 · 30:01 · 1920×1080 30fps · 484,237,258 bytes · −15.1 LUFS · 썸네일·태그 15개(190/500)·카테고리 음악·동영상 언어 한국어·AI 사용 고지 예·아동용 아님 적용 · 오프닝 2.5초 페이드인·5곡 스타일 대비·쿠팡 파트너스 링크 1개(간접조명 무드등) · 크리스마스 시즌 테마 · 수익화 전"
+    },
+    {
+      "date": "2026-12-25",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "misic lofi EP.07 30분 풀영상 공개 (크리스마스 추가 · 자정 벽난로·LP 턴테이블 거실)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=lcSWJmnlfFQ · 공개(Public) 확인 · 30:01 · 1920×1080 30fps · 483,865,992 bytes · −14.8 LUFS · 썸네일·태그 15개(203/500)·카테고리 음악·동영상 언어 한국어·AI 사용 고지 예·아동용 아님 적용 · 오프닝 2.5초 페이드인·5곡 스타일 대비·쿠팡 파트너스 링크 2개(저소음 가습기·암막 수면안대) · 크리스마스 시즌 추가 테마 · 수익화 전"
     }
   ]
 }
