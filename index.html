@@ -131,7 +131,7 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./pickle-chat/fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.46 — 메모 본문 2,000자 · 할 일 메모 입력/미리보기 · 할 일 정렬(최근순 ↔ 마감순)
+/* v1.46 — 할 일 메모 입력/미리보기 · 할 일 정렬(최근순 ↔ 마감순) · 순서 칩 터치 타깃 44px(메모 본문 2,000자 상향은 Android 동기화 전까지 보류)
    v1.45 — 모바일 키보드가 열릴 때 시트(일정·할 일·메모 입력)가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    v1.44 — Pretendard Variable 자가호스팅(pickle-chat 폰트 자산 공용 연결) · 월간 달력 글자 상향(.cal-chip 11px·공휴일/주차/오늘 최소 10px) · 잘린 칩 우측 페이드 · 390px 헤더 정리(동기화 pill 점 표시) · 토스트 위치 다듬기.
    v1.43 — 일정 분류 색에 밝은 24색(48색)과 직접 고르기(#RRGGBB 컬러 피커·HEX 입력)를 더한다.
@@ -853,8 +853,9 @@ html[data-theme="dark"] .evseg button.on{background:#1c2736;color:#fff;box-shado
 .cattab-row.cal-cats-in{margin:0 0 8px}
 .cattab-more{flex:none;width:34px;height:31px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:16px;font-weight:800;line-height:1;display:grid;place-items:center;margin-top:3px}
 .cattab-more:active{transform:scale(.96)}
-/* v1.46: 할 일 목록 순서 칩 — `최근순` ↔ `마감순`(탭 줄 오른쪽에 붙어 늘 보인다) */
-.todo-sort{flex:none;display:inline-flex;align-items:center;gap:4px;height:32px;margin:3px 0 0 auto;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+/* v1.46: 할 일 목록 순서 칩 — `최근순` ↔ `마감순`(탭 줄 오른쪽에 붙어 늘 보인다)
+   터치 타깃 44px. 위 -3px는 32px 분류 탭과 세로 가운데를 맞추고 줄 높이(42px)는 그대로 두려는 값. */
+.todo-sort{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:44px;min-height:44px;margin:-3px 0 0 auto;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
 .todo-sort:active{transform:scale(.96)}
 .todo-sort.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .cattab-row .cal-cats + .cattab-more{margin-top:3px}
@@ -1560,7 +1561,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
       <form class="card memo-add" id="memoForm" autocomplete="off">
         <div class="memo-fields">
           <input class="input" id="memoTitle" maxlength="60" placeholder="제목 (없어도 괜찮아요)" aria-label="메모 제목">
-          <textarea class="input" id="memoInput" rows="2" maxlength="2000" placeholder="내용을 적어 두세요" aria-label="메모 내용"></textarea>
+          <textarea class="input" id="memoInput" rows="2" maxlength="300" placeholder="내용을 적어 두세요" aria-label="메모 내용"></textarea>
         </div>
         <div class="add-opts">
           <div class="chips cat-chips" id="memoKindSeg"></div>
@@ -3922,11 +3923,10 @@ function sMergeMemoKindLists(localList, remoteList){
 }
 
 /* ------------------------------ v1.14: 메모 제목 + 본문 ------------------------------
-   저장 문서에는 한 덩어리 `text`(제목 + 줄바꿈 + 본문, 합계 2,000자)를 **항상** 쓰고,
+   저장 문서에는 한 덩어리 `text`(제목 + 줄바꿈 + 본문, 합계 300자)를 **항상** 쓰고,
    제목이 있을 때만 `title`·`body` 를 덧붙인다 — 제목 없이 적은 메모는 v1.13 과 같은 모양이다.
-   제목 없는 예전 메모는 본문 첫 줄을 제목 자리에 보여 준다.
-   v1.46: 본문 상한을 300자 → 2,000자로 올린다(저장 모양은 그대로 — 예전 300자 메모도 그대로 읽는다). */
-var MEMO_MAX_TEXT = 2000;
+   제목 없는 예전 메모는 본문 첫 줄을 제목 자리에 보여 준다. */
+var MEMO_MAX_TEXT = 300;   // v1.46 보류: Android memo-app Memos.MAX_TEXT=300 동기화 잘림 방지 — APK 업데이트 후 2000으로 상향
 function sCleanMemoTitle(raw){
   var s = sClean(raw, 0).replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
   return s.length > SECRETARY.MEMO_MAX_TITLE ? s.slice(0, SECRETARY.MEMO_MAX_TITLE).trim() : s;
@@ -13070,7 +13070,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
         (title ? '' : '<p class="sheet-hint">제목이 없는 예전 메모예요. 내용 첫 줄이 제목처럼 보입니다.</p>') +
         '<div class="field"><label for="memoEditText">내용</label>' +
           '<textarea class="input" id="memoEditText" rows="4" maxlength="' + room + '">' + C.esc(body) + '</textarea>' +
-          '<p class="sheet-hint" id="memoEditHint">제목과 내용을 합쳐 2,000자까지 저장돼요(지금 ' + C.esc(body).length + '자).</p></div>' +
+          '<p class="sheet-hint" id="memoEditHint">제목과 내용을 합쳐 300자까지 저장돼요(지금 ' + C.esc(body).length + '자).</p></div>' +
         '<div class="field"><div class="lbl">분류</div><div class="chips cat-chips">' +
           C.memoKindChipsHtml(state.data, kind, 'data-kid') +
         '</div></div>' +
@@ -13086,7 +13086,7 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     if (!bEl) return;
     var room = C.memoBodyLimit(tEl ? tEl.value : '');
     bEl.setAttribute('maxlength', String(room > 0 ? room : 0));
-    if (hint) hint.textContent = '제목과 내용을 합쳐 2,000자까지 저장돼요(내용 ' + (bEl.value || '').length + '자 / ' + room + '자).';
+    if (hint) hint.textContent = '제목과 내용을 합쳐 300자까지 저장돼요(내용 ' + (bEl.value || '').length + '자 / ' + room + '자).';
   }
 
   function saveMemoForm(){
