@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.19</title>
+<title>쌀먹 대시보드 v1.3.20</title>
 <meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.19 — 상단 '승인 대기 N건' 확인 체크리스트(approvals.json · 이 기기 확인 상태만 토글 · 실제 발행/결제는 담당 피클)
+/* v1.3.20 — 계정 동기화: Supabase 이메일·비밀번호 로그인으로 수익·응모·루틴·목표·타일 배치·승인 확인을 여러 기기와 병합 동기화
+   v1.3.19 — 상단 '승인 대기 N건' 확인 체크리스트(approvals.json · 이 기기 확인 상태만 토글 · 실제 발행/결제는 담당 피클)
    v1.3.18 — 모바일 키보드가 열릴 때 모달(시트)이 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤 · body min-height 100dvh
    v1.3.17 — 유튜브 3채널 구독자 수 표시 추가('조회수 모아보기'·'유튜브 3채널 조회수' 카드와 합계 부제에 공개 구독자 수 반영, 미표시 채널은 '구독 –')
    v1.3.16 — '📈 조회수' 탭이 활성일 때 상단 수익 요약(부수입 파이프라인·KPI·목표·차트)을 숨겨 '조회수 모아보기' 카드가 헤더 바로 아래 첫 화면에 오게 함 · 다른 4개 탭은 요약 유지
@@ -893,6 +894,19 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 .ap-btn{flex:1 1 120px;min-height:44px;padding:8px 12px;font-size:12.5px}
 .ap-done-label{font-size:10.5px;font-weight:800;color:var(--muted);margin:4px 2px 0}
 .ap-empty{font-size:11.5px;color:var(--muted);margin:0;padding:8px 2px;line-height:1.5}
+
+/* ---------- v1.3.20 계정 동기화 (설정 모달) ---------- */
+.sync-input{width:100%;min-height:44px;padding:8px 12px;font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px}
+.sync-input:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 70%, transparent);outline-offset:1px}
+#sync-form{display:flex;flex-direction:column;gap:8px}
+#sync-connected{display:flex;flex-direction:column;gap:8px}
+#sync-form[hidden],#sync-connected[hidden]{display:none}
+.sync-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sync-actions .btn{min-height:44px;width:100%;padding:8px 12px}
+.sync-actions .btn:first-child:last-child{grid-column:1 / -1}
+.sync-note{font-size:11.5px;line-height:1.5;margin:0;padding:8px 10px;border-radius:10px;background:var(--surface-2);color:var(--text-2);word-break:keep-all}
+.sync-note.ok{background:var(--accent-soft);color:var(--accent-text)}
+.sync-note.warn{background:var(--gold-soft);color:var(--gold)}
 </style>
 </head>
 <body>
@@ -901,7 +915,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.19</span>
+      <span class="ver">v1.3.20</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1202,13 +1216,273 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
 <noscript><p style="padding:20px;text-align:center">쌀먹 대시보드는 JavaScript가 필요해요. 브라우저 설정에서 JavaScript를 켜 주세요.</p></noscript>
 
 <script>
+/* ============================================================
+   v1.3.20 · 계정 동기화 순수 로직 (DOM·네트워크 없음)
+   ------------------------------------------------------------
+   · 상태(state) · 타일 배치(layout) · 승인 확인(approvals) 병합
+   · Supabase Auth 세션 파싱 · 오류 문구 · 테이블 없음(404/PGRST205) 판별
+   · 브라우저에서는 window.SsalmeokSyncPure, Node 단위 테스트에서는 이 블록을 그대로 eval 해서 쓴다.
+   ============================================================ */
+/* @sync-pure:start */
+var SsalmeokSyncPure = (function(){
+  'use strict';
+
+  function isObj(v){ return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function isoMs(s){ var t = Date.parse(String(s == null ? '' : s)); return isFinite(t) ? t : 0; }
+  function clone(v){ return JSON.parse(JSON.stringify(v)); }
+  function stableStringify(v){
+    if(v === null || typeof v !== 'object') return JSON.stringify(v);
+    if(Array.isArray(v)) return '[' + v.map(stableStringify).join(',') + ']';
+    var keys = Object.keys(v).sort();
+    return '{' + keys.map(function(k){ return JSON.stringify(k) + ':' + stableStringify(v[k]); }).join(',') + '}';
+  }
+  function laterIso(a, b){
+    var ta = isoMs(a), tb = isoMs(b);
+    if(ta > tb) return String(a);
+    if(tb > ta) return String(b);
+    if(!ta) return '';
+    return String(a) >= String(b) ? String(a) : String(b);
+  }
+
+  /* ---- Supabase Auth ---- */
+  function authSessionFrom(data, prev){
+    data = isObj(data) ? data : {};
+    prev = isObj(prev) ? prev : {};
+    if(!data.access_token) return null;
+    var user = isObj(data.user) ? data.user : {};
+    var expSec = Number(data.expires_at);
+    if(!expSec && data.expires_in) expSec = Math.round(Date.now() / 1000) + Number(data.expires_in);
+    return {
+      access_token: String(data.access_token),
+      refresh_token: String(data.refresh_token || prev.refresh_token || ''),
+      user_id: String(user.id || prev.user_id || ''),
+      email: String(user.email || prev.email || ''),
+      token_type: String(data.token_type || 'bearer'),
+      expires_at: expSec ? expSec * 1000 : Date.now() + 3300000,
+      last_synced_at: prev.last_synced_at || null
+    };
+  }
+  function authErrorMessage(data){
+    if(!data) return '';
+    if(typeof data === 'string') return data;
+    return String(data.error_description || data.msg || data.message || data.error || '');
+  }
+  function authErrorText(status, message){
+    var m = String(message || '').toLowerCase();
+    if(status === 429 || m.indexOf('rate limit') >= 0) return '메일 발송 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.';
+    if(m.indexOf('invalid login') >= 0 || m.indexOf('invalid credentials') >= 0) return '이메일 또는 비밀번호가 맞지 않아요.';
+    if(m.indexOf('email not confirmed') >= 0) return '아직 이메일 인증이 안 됐어요. 메일함의 인증 링크를 먼저 눌러 주세요.';
+    if(m.indexOf('invalid email') >= 0 || m.indexOf('unable to validate email') >= 0) return '이메일 주소를 다시 확인해 주세요.';
+    if(m.indexOf('signups not allowed') >= 0 || m.indexOf('signup is disabled') >= 0) return '지금은 새 가입을 받지 않는 상태예요.';
+    return '';
+  }
+  /* 테이블이 아직 없을 때(HTTP 404 · 42P01 · PGRST205 "Could not find the table … schema cache") */
+  function isMissingTable(res){
+    if(!res) return false;
+    if(res.status === 404) return true;
+    var d = isObj(res.data) ? res.data : {};
+    var code = String(d.code || '');
+    if(code === '42P01' || code === 'PGRST205' || code === 'PGRST204') return true;
+    var msg = String(d.message || d.error_description || d.details || d.hint || '');
+    return /ssalmeok_state/i.test(msg) && /(does not exist|could not find|not find the table|schema cache)/i.test(msg);
+  }
+
+  /* ---- 타일 배치(layout) ---- */
+  function normalizeLayout(raw){
+    var out = { order:{}, hidden:[], updatedAt:'' };
+    if(!isObj(raw)) return out;
+    if(isObj(raw.order)){
+      Object.keys(raw.order).forEach(function(box){
+        if(!Array.isArray(raw.order[box])) return;
+        var seen = {};
+        out.order[box] = raw.order[box].filter(function(id){
+          if(typeof id !== 'string' || seen[id]) return false;
+          seen[id] = true; return true;
+        });
+      });
+    }
+    var h = raw.hidden;
+    if(Array.isArray(h)) out.hidden = h.filter(function(x){ return typeof x === 'string'; });
+    else if(isObj(h)) out.hidden = Object.keys(h).filter(function(k){ return !!h[k]; });
+    var hs = {};
+    out.hidden = out.hidden.filter(function(id){ if(hs[id]) return false; hs[id] = true; return true; }).sort();
+    out.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt : '';
+    return out;
+  }
+  function layoutFingerprint(l){
+    l = normalizeLayout(l);
+    return stableStringify({ order: l.order, hidden: l.hidden });
+  }
+
+  /* ---- 승인 대기 확인 체크(approvals) ---- */
+  function normalizeApprovals(raw){
+    var out = { checks:{}, checkAt:{}, cleared:{} };
+    if(!isObj(raw)) return out;
+    var c = isObj(raw.checks) ? raw.checks : {};
+    Object.keys(c).forEach(function(id){
+      if(c[id] === 'approved' || c[id] === 'deferred') out.checks[id] = c[id];
+    });
+    if(isObj(raw.checkAt)) Object.keys(raw.checkAt).forEach(function(id){
+      if(out.checks[id] && typeof raw.checkAt[id] === 'string') out.checkAt[id] = raw.checkAt[id];
+    });
+    if(isObj(raw.cleared)) Object.keys(raw.cleared).forEach(function(id){
+      if(typeof raw.cleared[id] === 'string') out.cleared[id] = raw.cleared[id];
+    });
+    return out;
+  }
+  function approvalsFingerprint(a){ return stableStringify(normalizeApprovals(a)); }
+
+  /* 항목마다 가장 늦은 사건이 이긴다.
+     · 확인 완료/보류는 checkAt 시각
+     · '승인 대기로 되돌리기'(삭제)는 cleared 시각(톰스톤)
+     · 시각이 같으면 양쪽 기기가 같은 결과로 모이도록 값 자체를 비교해 결정한다(핑퐁 방지).
+     · 한쪽에만 체크가 있고 다른 쪽에 지운 기록이 없으면 체크를 살린다(유실 방지). */
+  function mergeApprovals(a, b){
+    a = normalizeApprovals(a); b = normalizeApprovals(b);
+    var checks = {}, checkAt = {}, cleared = {};
+    var ids = Object.keys(a.checks).concat(Object.keys(b.checks));
+    var seen = {}, list = [];
+    ids.forEach(function(id){ if(!seen[id]){ seen[id] = true; list.push(id); } });
+    list.sort();
+    list.forEach(function(id){
+      var la = a.checks[id] || '', ra = b.checks[id] || '';
+      var lt = la ? (a.checkAt[id] || '') : '';
+      var rt = ra ? (b.checkAt[id] || '') : '';
+      var st = '', at = '';
+      if(la && ra){
+        var t1 = isoMs(lt), t2 = isoMs(rt);
+        if(t2 > t1){ st = ra; at = rt; }
+        else if(t1 > t2){ st = la; at = lt; }
+        else { st = (la >= ra) ? la : ra; at = laterIso(lt, rt); }
+      } else if(la){ st = la; at = lt; }
+      else if(ra){ st = ra; at = rt; }
+      var clearT = laterIso(a.cleared[id] || '', b.cleared[id] || '');
+      if(clearT) cleared[id] = clearT;
+      if(st){
+        if(clearT && isoMs(clearT) >= isoMs(at)){ /* 더 늦게(또는 같은 시각에) 지웠다 → 체크 없음 */ }
+        else { checks[id] = st; if(at) checkAt[id] = at; }
+      }
+    });
+    return { checks: checks, checkAt: checkAt, cleared: cleared };
+  }
+
+  /* ---- 상태(state) 지문: 배열 순서·키 순서가 달라도 같은 내용이면 같다고 본다 ---- */
+  function sortById(list){
+    if(!Array.isArray(list)) return [];
+    return list.slice().sort(function(x, y){
+      var ix = String((x && x.id) || ''), iy = String((y && y.id) || '');
+      return ix < iy ? -1 : ix > iy ? 1 : 0;
+    });
+  }
+  function stateFingerprint(s){
+    s = isObj(s) ? s : {};
+    var logs = isObj(s.routineLogs) ? s.routineLogs : {};
+    var normLogs = {};
+    Object.keys(logs).sort().forEach(function(k){
+      normLogs[k] = (Array.isArray(logs[k]) ? logs[k] : []).map(String).sort();
+    });
+    return stableStringify({
+      incomes: sortById(s.incomes),
+      giveaways: sortById(s.giveaways),
+      panels: sortById(s.panels),
+      routines: sortById(s.routines),
+      routineLogs: normLogs,
+      deletedIds: isObj(s.deletedIds) ? s.deletedIds : {},
+      settings: isObj(s.settings) ? s.settings : {}
+    });
+  }
+
+  /* ---- 전체 병합 ----
+     local  : 이 기기의 현재 페이로드 { state, layout, approvals }
+     remote : 서버 ssalmeok_state.data (없으면 null)
+     mergeStatesFn(cur, incoming) → { state, changed }  (앱의 normalize+mergeStates)
+     반환   : { data, applyLocal, push, detail }
+       applyLocal — 합친 결과가 이 기기 로컬과 달라 화면·저장소에 반영해야 함
+       push       — 합친 결과가 서버 데이터와 달라 서버에 올려야 함
+     규칙:
+       · 목록(수익·응모·패널·루틴·로그·삭제 톰스톤)은 항목 id·updatedAt 기준 합집합(어느 쪽도 잃지 않는다)
+       · 설정(테마·목표 등)은 state.updatedAt 이 더 늦은 쪽, 같으면 결정적 규칙
+       · 타일 배치는 layout.updatedAt 이 더 늦은 쪽, 같으면 결정적 규칙
+       · 승인 확인은 항목별 시각(checkAt / cleared)으로 병합 */
+  function mergeSyncPayload(local, remote, mergeStatesFn){
+    local = isObj(local) ? local : {};
+    var localState = isObj(local.state) ? local.state : {};
+    var app = local.app || 'ssalmeok-dashboard';
+    if(!isObj(remote) || !isObj(remote.state)){
+      return {
+        data: { v:1, app: app, state: localState, layout: normalizeLayout(local.layout), approvals: normalizeApprovals(local.approvals) },
+        applyLocal: false, push: true, detail: { seeded: true }
+      };
+    }
+    var remoteState = remote.state;
+    var localLayout = normalizeLayout(local.layout);
+    var remoteLayout = normalizeLayout(remote.layout);
+    var localAp = normalizeApprovals(local.approvals);
+    var remoteAp = normalizeApprovals(remote.approvals);
+
+    /* 1) 상태 */
+    var lm = mergeStatesFn(clone(localState), clone(remoteState));   /* 목록 합침 · 로컬 설정 유지 */
+    var rm = mergeStatesFn(clone(remoteState), clone(localState));   /* 목록 합침 · 원격 설정 유지 */
+    var mergedState = lm.state;
+    var ltS = isoMs(localState.updatedAt), rtS = isoMs(remoteState.updatedAt);
+    if(rtS > ltS) mergedState.settings = rm.state.settings;
+    else if(rtS === ltS && stableStringify(rm.state.settings) > stableStringify(lm.state.settings)) mergedState.settings = rm.state.settings;
+    mergedState.updatedAt = rtS > ltS ? remoteState.updatedAt : (localState.updatedAt || remoteState.updatedAt || null);
+
+    /* 2) 타일 배치 */
+    var ltL = isoMs(localLayout.updatedAt), rtL = isoMs(remoteLayout.updatedAt);
+    var mergedLayout;
+    if(rtL > ltL) mergedLayout = remoteLayout;
+    else if(ltL > rtL) mergedLayout = localLayout;
+    else mergedLayout = stableStringify(remoteLayout) > stableStringify(localLayout) ? remoteLayout : localLayout;
+
+    /* 3) 승인 확인 */
+    var mergedAp = mergeApprovals(localAp, remoteAp);
+
+    var applyState = stateFingerprint(mergedState) !== stateFingerprint(localState);
+    var pushState  = stateFingerprint(mergedState) !== stateFingerprint(remoteState);
+    var applyLayout = layoutFingerprint(mergedLayout) !== layoutFingerprint(localLayout);
+    var pushLayout  = layoutFingerprint(mergedLayout) !== layoutFingerprint(remoteLayout);
+    var applyApprovals = approvalsFingerprint(mergedAp) !== approvalsFingerprint(localAp);
+    var pushApprovals  = approvalsFingerprint(mergedAp) !== approvalsFingerprint(remoteAp);
+
+    return {
+      data: { v:1, app: app, state: mergedState, layout: mergedLayout, approvals: mergedAp },
+      applyLocal: applyState || applyLayout || applyApprovals,
+      push: pushState || pushLayout || pushApprovals,
+      detail: {
+        applyState: applyState, applyLayout: applyLayout, applyApprovals: applyApprovals,
+        pushState: pushState, pushLayout: pushLayout, pushApprovals: pushApprovals
+      }
+    };
+  }
+
+  return {
+    authSessionFrom: authSessionFrom,
+    authErrorMessage: authErrorMessage,
+    authErrorText: authErrorText,
+    isMissingTable: isMissingTable,
+    normalizeLayout: normalizeLayout,
+    layoutFingerprint: layoutFingerprint,
+    normalizeApprovals: normalizeApprovals,
+    approvalsFingerprint: approvalsFingerprint,
+    mergeApprovals: mergeApprovals,
+    stateFingerprint: stateFingerprint,
+    mergeSyncPayload: mergeSyncPayload,
+    stableStringify: stableStringify
+  };
+})();
+/* @sync-pure:end */
+</script>
+
+<script>
 'use strict';
 (function(){
   /* ============================================================
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.19';
+  const APP_VERSION = '1.3.20';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1388,6 +1662,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   const TILE_BY_ID = {};
   TILES.forEach(t => { TILE_BY_ID[t.id] = t; });
   let layout = null;
+  let layoutUpdatedAt = '';   /* v1.3.20 · 타일 배치 마지막 변경 시각(계정 동기화 병합 기준) */
 
   function defaultOrder(boxId){
     return TILES.filter(t => t.box === boxId).map(t => t.id);
@@ -1397,10 +1672,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     TILE_BOXES.forEach(b => { order[b.id] = defaultOrder(b.id); });
     return { order, hidden:{} };
   }
-  function readLayout(){
+  function normalizeLayoutRaw(raw){
     const def = defaultLayout();
-    let raw = null;
-    try{ raw = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); }catch(e){ raw = null; }
     if(!raw || typeof raw !== 'object') return def;
     const ro = (raw.order && typeof raw.order === 'object') ? raw.order : {};
     for(const b of TILE_BOXES){
@@ -1420,11 +1693,21 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     for(const id of hid) if(TILE_BY_ID[id]) def.hidden[id] = true;
     return def;
   }
-  function writeLayout(){
+  function readLayout(){
+    let raw = null;
+    try{ raw = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); }catch(e){ raw = null; }
+    layoutUpdatedAt = (raw && typeof raw === 'object' && raw.updatedAt) ? String(raw.updatedAt) : '';
+    return normalizeLayoutRaw(raw);
+  }
+  /* v1.3.20 · opts.fromSync(서버 병합 반영)면 시각을 새로 찍지 않고 동기화 푸시도 하지 않는다. */
+  function writeLayout(opts){
     if(!layout) return;
+    const fromSync = !!(opts && opts.fromSync);
+    if(!(opts && opts.keepStamp)) layoutUpdatedAt = nowISO();
     try{
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ v:1, order:layout.order, hidden:Object.keys(layout.hidden) }));
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ v:1, order:layout.order, hidden:Object.keys(layout.hidden), updatedAt: layoutUpdatedAt || '' }));
     }catch(e){}
+    if(!fromSync) syncTouch();
   }
   function isTileHidden(id){ return !!(layout && layout.hidden[id]); }
   function tileOrderList(boxId){ return (layout && layout.order[boxId]) || defaultOrder(boxId); }
@@ -1650,8 +1933,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   }
 
   let saveTimer = null;
-  function save(silent){
-    state.updatedAt = nowISO();
+  /* v1.3.20 · opts.keepStamp(서버 병합 반영)면 updatedAt 을 새로 찍지 않고, opts.fromSync 면 동기화 푸시를 하지 않는다. */
+  function save(silent, opts){
+    if(!(opts && opts.keepStamp)) state.updatedAt = nowISO();
     try{
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }catch(e){
@@ -1666,6 +1950,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => el.classList.remove('on'), 1600);
     }
+    if(!(opts && opts.fromSync)) syncTouch();
     return true;
   }
   function commit(opts){
@@ -2407,8 +2692,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     if(typeof opts.afterOpen === 'function'){
       try{ opts.afterOpen(modalBody); }catch(e){}
     }
-    const first = modalBody.querySelector('input:not([type=hidden]):not([type=checkbox]),select,textarea');
-    setTimeout(() => { try{ (first || modalBody.querySelector('input,button'))?.focus(); }catch(e){} }, 40);
+    /* v1.3.20 · 계정 동기화 입력칸(.sync-input)은 자동 포커스에서 뺀다 — 설정을 열 때마다 모바일 키보드가 올라오지 않게 */
+    const first = modalBody.querySelector('input:not([type=hidden]):not([type=checkbox]):not(.sync-input),select,textarea');
+    setTimeout(() => { try{ (first || modalBody.querySelector('button'))?.focus(); }catch(e){} }, 40);
   }
 
   function closeModal(opts){
@@ -2877,6 +3163,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
             <button type="button" data-mode="dark" class="${mode === 'dark' ? 'on' : ''}">다크</button>
           </div>
         </div>
+        <div class="set-block" id="sync-block">${syncBlockHtml()}</div>
         <div class="set-block" id="tile-block">
           <h3>🧩 화면 타일 배치</h3>
           <p class="hint">자주 보는 타일을 위로 올리고, 필요 없는 타일은 숨겨요. 바꾼 배치는 이 기기 브라우저에만 저장되고, 언제든 기본 배치로 되돌릴 수 있어요.</p>
@@ -2932,6 +3219,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         <p class="about">쌀먹 대시보드 v${APP_VERSION} · 오프라인 저장(PWA) · 설문 패널 프리셋의 최소 환급액은 공개 자료 기준 기본값이며 직접 수정할 수 있어요.</p>`,
       afterOpen(body){
         wirePwaButtons(body);
+        syncWireSettings(body);
         body.querySelector('#theme-choice').addEventListener('click', e => {
           const b = e.target.closest('[data-mode]');
           if(!b) return;
@@ -3897,7 +4185,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   /* ============================================================
      9e. 승인 대기 확인 체크리스트 (approvals.json) · v1.3.19
      ------------------------------------------------------------
-     · approvals.json 의 항목을 보여 주고 [확인 완료]/[보류] 는 이 기기(localStorage)에만 저장한다.
+     · approvals.json 의 항목을 보여 주고 [확인 완료]/[보류] 는 이 기기(localStorage)에 저장한다
+       (v1.3.20부터 로그인하면 계정 동기화로 다른 기기에도 맞춘다. 로그인 전에는 이 기기에만).
        실제 발행·결제는 담당 피클이 실행하며 이 화면은 확인 체크리스트다.
      · status: pending(승인 대기) / approved(확인 완료) / deferred(보류)
      ============================================================ */
@@ -3911,7 +4200,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
   const APPROVALS_DEFAULT_NOTE = '이 화면은 확인 체크리스트이며 실제 발행/결제는 담당 피클이 실행합니다.';
   let approvals = null;
   let approvalsSync = { at:'', status:'idle' };     // idle | loading | ok | fail
-  let approvalsLocal = { checks:{}, open:false };
+  /* v1.3.20 · 계정 동기화용: 항목별 확인 시각(checkAt)과 '승인 대기로 되돌리기' 시각(cleared 톰스톤)을 함께 저장한다. */
+  let approvalsLocal = { checks:{}, checkAt:{}, cleared:{}, open:false, updatedAt:'' };
 
   function readApprovalsLocal(){
     try{
@@ -3920,12 +4210,27 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
         const checks = (raw.checks && typeof raw.checks === 'object' && !Array.isArray(raw.checks)) ? raw.checks : {};
         const clean = {};
         Object.keys(checks).forEach(k => { if(checks[k] === 'approved' || checks[k] === 'deferred') clean[k] = checks[k]; });
-        approvalsLocal = { checks: clean, open: !!raw.open };
+        const checkAt = {}, cleared = {};
+        if(raw.checkAt && typeof raw.checkAt === 'object' && !Array.isArray(raw.checkAt)){
+          Object.keys(raw.checkAt).forEach(k => { if(clean[k] && typeof raw.checkAt[k] === 'string') checkAt[k] = raw.checkAt[k]; });
+        }
+        if(raw.cleared && typeof raw.cleared === 'object' && !Array.isArray(raw.cleared)){
+          Object.keys(raw.cleared).forEach(k => { if(typeof raw.cleared[k] === 'string') cleared[k] = raw.cleared[k]; });
+        }
+        approvalsLocal = { checks: clean, checkAt, cleared, open: !!raw.open, updatedAt: raw.updatedAt ? String(raw.updatedAt) : '' };
       }
     }catch(e){}
   }
-  function writeApprovalsLocal(){
-    try{ localStorage.setItem(APPROVALS_KEY, JSON.stringify({ v:1, checks: approvalsLocal.checks, open: !!approvalsLocal.open })); }catch(e){}
+  function writeApprovalsLocal(opts){
+    opts = opts || {};
+    if(!opts.keepStamp) approvalsLocal.updatedAt = nowISO();
+    try{
+      localStorage.setItem(APPROVALS_KEY, JSON.stringify({
+        v:1, checks: approvalsLocal.checks, checkAt: approvalsLocal.checkAt || {}, cleared: approvalsLocal.cleared || {},
+        open: !!approvalsLocal.open, updatedAt: approvalsLocal.updatedAt || ''
+      }));
+    }catch(e){}
+    if(!opts.fromSync && !opts.noSync) syncTouch();
   }
   function normalizeApprovals(raw){
     const out = { updatedAt:'', note:APPROVALS_DEFAULT_NOTE, items:[] };
@@ -4521,7 +4826,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     const apToggle = $('#approvals-toggle');
     if(apToggle) apToggle.addEventListener('click', () => {
       approvalsLocal.open = !approvalsLocal.open;
-      writeApprovalsLocal();
+      writeApprovalsLocal({ noSync:true });
       renderApprovals();
     });
     const apList = $('#approvals-list');
@@ -4533,16 +4838,22 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       if(!item) return;
       if(btn.dataset.approvalDone){
         approvalsLocal.checks[id] = 'approved';
+        approvalsLocal.checkAt[id] = nowISO();
+        delete approvalsLocal.cleared[id];
         writeApprovalsLocal();
         renderApprovals();
-        toast('확인 완료로 표시했어요 — 이 기기에만 저장돼요', 'ok');
+        toast('확인 완료로 표시했어요 — ' + (syncLoggedIn() ? '다른 기기에도 동기화돼요' : '이 기기에 저장돼요'), 'ok');
       }else if(btn.dataset.approvalDefer){
         approvalsLocal.checks[id] = 'deferred';
+        approvalsLocal.checkAt[id] = nowISO();
+        delete approvalsLocal.cleared[id];
         writeApprovalsLocal();
         renderApprovals();
-        toast('보류로 표시했어요 — 이 기기에만 저장돼요');
+        toast('보류로 표시했어요 — ' + (syncLoggedIn() ? '다른 기기에도 동기화돼요' : '이 기기에 저장돼요'));
       }else{
         delete approvalsLocal.checks[id];
+        delete approvalsLocal.checkAt[id];
+        approvalsLocal.cleared[id] = nowISO();
         writeApprovalsLocal();
         renderApprovals();
         toast('승인 대기로 되돌렸어요');
@@ -4574,7 +4885,400 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
       }
     };
     setInterval(checkDay, 30000);
-    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') checkDay(); });
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'visible'){ checkDay(); syncAuto(); }
+    });
+  }
+
+  /* ============================================================
+     13-1. 계정 동기화 (Supabase Auth + ssalmeok_state) · v1.3.20
+     ------------------------------------------------------------
+     · 이메일·비밀번호로 Supabase Auth 로그인 → access token 으로
+       /rest/v1/ssalmeok_state 의 내 행(user_id = auth.uid())만 읽고 쓴다(RLS).
+     · 로그인한 기기끼리: 앱을 열 때 · 화면으로 돌아올 때 · 변경 후 1.5초 디바운스 ·
+       [지금 동기화] 때마다 서버 → 로컬 병합 후 달라진 쪽을 반영/업로드한다.
+     · 로그인 전(로컬 모드)에는 아무 것도 하지 않는다 — 기존 동작 100% 유지.
+     · 서버에 테이블이 없거나(404/PGRST205) 네트워크가 끊겨도 앱은 그대로 동작하고
+       설정의 '계정 동기화' 칸에 안내만 바뀐다(로컬 모드 유지 · SQL 실행 필요 등).
+     ============================================================ */
+  const SYNCP = window.SsalmeokSyncPure;
+  const SYNC_URL = 'https://zzrgjdzybrjemkorrlmj.supabase.co';
+  const SYNC_KEY = 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm';
+  const SYNC_TABLE = 'ssalmeok_state';
+  const SYNC_AUTH_KEY = 'ssalmeok-sync-auth-v1';
+  const SYNC_PUSH_DELAY = 1500;
+
+  let syncSession = null;
+  let syncStatus = 'local';      // local | syncing | synced | pending | auth | no-table
+  let syncBusy = false;
+  let syncAgain = false;
+  let syncTimer = null;
+  let syncApplying = false;
+  let syncRefreshing = null;
+  let syncEmailDraft = '';
+
+  function syncReadSession(){
+    try{
+      const s = JSON.parse(localStorage.getItem(SYNC_AUTH_KEY) || 'null');
+      if(s && s.access_token && s.user_id) return s;
+    }catch(e){}
+    return null;
+  }
+  function syncStoreSession(){
+    try{
+      if(syncSession) localStorage.setItem(SYNC_AUTH_KEY, JSON.stringify(syncSession));
+      else localStorage.removeItem(SYNC_AUTH_KEY);
+    }catch(e){}
+  }
+  function syncLoggedIn(){ return !!(syncSession && syncSession.access_token && syncSession.user_id); }
+
+  function syncFmtTime(iso){
+    if(!iso) return '아직 없음';
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return '아직 없음';
+    const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const now = new Date();
+    if(d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return `오늘 ${hm}`;
+    return `${d.getMonth() + 1}.${d.getDate()} ${hm}`;
+  }
+  function syncLabel(){
+    if(!syncLoggedIn()) return '로컬 모드 · 이 기기에만 저장';
+    if(syncStatus === 'syncing') return '동기화 중…';
+    if(syncStatus === 'synced') return '동기화됨';
+    if(syncStatus === 'pending') return '연결 대기 (오프라인·오류)';
+    if(syncStatus === 'auth') return '재로그인 필요';
+    if(syncStatus === 'no-table') return '로컬 모드 유지 (SQL 실행 필요)';
+    return '동기화 준비됨';
+  }
+  function syncStatusLine(){
+    if(!syncLoggedIn()) return '로그인하면 다른 기기와 자동으로 맞춰져요. 로그인하지 않아도 지금처럼 이 기기에만 저장돼요.';
+    if(syncStatus === 'syncing') return '동기화하는 중이에요…';
+    if(syncStatus === 'synced') return '다른 기기에서 같은 계정으로 로그인하면 자동으로 맞춰져요.';
+    if(syncStatus === 'pending') return '지금은 연결이 안 돼요. 오프라인이거나 서버 응답이 없어 잠시 기다리는 중이고, 기록은 이 기기에 그대로 남아 있어요. 연결되면 자동으로 다시 시도합니다.';
+    if(syncStatus === 'auth') return '로그인이 만료됐어요. 로그아웃 후 다시 로그인하면 동기화가 이어집니다.';
+    if(syncStatus === 'no-table') return 'Supabase에 ssalmeok_state 테이블이 아직 없어요. Supabase SQL Editor에서 ssalmeok/supabase/ssalmeok_state.sql 을 한 번 실행하면 동기화가 켜집니다. 그동안 이 기기에만 저장돼요.';
+    return '';
+  }
+  function syncNoteClass(){
+    if(!syncLoggedIn()) return '';
+    if(syncStatus === 'synced') return 'ok';
+    if(syncStatus === 'pending' || syncStatus === 'auth' || syncStatus === 'no-table') return 'warn';
+    return '';
+  }
+  function syncBlockHtml(){
+    const logged = syncLoggedIn();
+    const s = syncSession || {};
+    return `
+      <h3>☁️ 계정 동기화</h3>
+      <p class="hint">이메일로 로그인하면 수익·응모·루틴 기록, 목표·테마, 타일 배치, 승인 대기 확인이 다른 기기와 자동으로 맞춰져요. 가계부 클라우드 동기화와 같은 계정을 써요.</p>
+      <div id="sync-form"${logged ? ' hidden' : ''}>
+        <div class="field"><label for="sync-email">이메일</label>
+          <input class="sync-input" id="sync-email" name="sync-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@example.com" value="${esc(syncEmailDraft)}"></div>
+        <div class="field"><label for="sync-password">비밀번호</label>
+          <input class="sync-input" id="sync-password" name="sync-password" type="password" autocomplete="current-password" placeholder="6자 이상"></div>
+        <div class="sync-actions"><button type="button" class="btn primary" id="btn-sync-login">로그인</button></div>
+      </div>
+      <div id="sync-connected"${logged ? '' : ' hidden'}>
+        <ul class="kv">
+          <li><span>계정</span><b id="sync-email-text">${esc(s.email || '-')}</b></li>
+          <li><span>상태</span><b id="sync-status-text">${esc(syncLabel())}</b></li>
+          <li><span>마지막 동기화</span><b id="sync-time-text">${esc(syncFmtTime(s.last_synced_at))}</b></li>
+        </ul>
+        <div class="sync-actions">
+          <button type="button" class="btn primary" id="btn-sync-now">지금 동기화</button>
+          <button type="button" class="btn danger" id="btn-sync-logout">로그아웃</button>
+        </div>
+      </div>
+      <p class="sync-note${syncNoteClass() ? ' ' + syncNoteClass() : ''}" id="sync-status-line">${esc(syncStatusLine())}</p>`;
+  }
+  function renderSyncUI(){
+    const form = $('#sync-form'), conn = $('#sync-connected'), line = $('#sync-status-line');
+    if(!form && !conn && !line) return;   // 설정 모달이 닫혀 있으면 할 일 없음
+    const logged = syncLoggedIn();
+    if(form) form.hidden = logged;
+    if(conn) conn.hidden = !logged;
+    if(logged && syncSession){
+      const e = $('#sync-email-text'); if(e) e.textContent = syncSession.email || '-';
+      const t = $('#sync-time-text'); if(t) t.textContent = syncFmtTime(syncSession.last_synced_at);
+      const st = $('#sync-status-text'); if(st) st.textContent = syncLabel();
+    }
+    if(line){ line.textContent = syncStatusLine(); line.className = 'sync-note' + (syncNoteClass() ? ' ' + syncNoteClass() : ''); }
+    const loginBtn = $('#btn-sync-login'); if(loginBtn) loginBtn.disabled = syncBusy;
+    const nowBtn = $('#btn-sync-now'); if(nowBtn) nowBtn.disabled = syncBusy;
+  }
+
+  async function syncFetch(path, opts){
+    opts = opts || {};
+    const headers = { apikey: SYNC_KEY };
+    if(opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    if(opts.token) headers['Authorization'] = 'Bearer ' + opts.token;
+    if(opts.headers) Object.assign(headers, opts.headers);
+    let res;
+    try{
+      res = await fetch(SYNC_URL + path, {
+        method: opts.method || 'GET',
+        headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+      });
+    }catch(e){
+      return { ok:false, status:0, offline:true, data:null };
+    }
+    let data = null;
+    try{ const txt = await res.text(); data = txt ? JSON.parse(txt) : null; }catch(e){ data = null; }
+    return { ok:!!res.ok, status:res.status, data };
+  }
+  function syncRefresh(){
+    if(!syncSession || !syncSession.refresh_token) return Promise.resolve(false);
+    if(syncRefreshing) return syncRefreshing;
+    syncRefreshing = (async () => {
+      const res = await syncFetch('/auth/v1/token?grant_type=refresh_token', { method:'POST', body:{ refresh_token: syncSession.refresh_token } });
+      if(!res.ok || !res.data || !res.data.access_token) return false;
+      const next = SYNCP.authSessionFrom(res.data, syncSession);
+      if(!next) return false;
+      syncSession = next; syncStoreSession();
+      return true;
+    })();
+    return syncRefreshing.then(ok => { syncRefreshing = null; return ok; }, () => { syncRefreshing = null; return false; });
+  }
+  async function syncAuthedFetch(path, opts){
+    if(!syncLoggedIn()) return { ok:false, status:0, auth:true, data:null };
+    opts = opts || {};
+    if(!(Number(syncSession.expires_at || 0) - Date.now() > 60000)){
+      const ok = await syncRefresh();
+      if(!ok) return { ok:false, status:401, auth:true, data:null };
+    }
+    opts.token = syncSession.access_token;
+    let res = await syncFetch(path, opts);
+    if(res.status === 401 && syncSession && syncSession.refresh_token){
+      const ok = await syncRefresh();
+      if(ok){ opts.token = syncSession.access_token; res = await syncFetch(path, opts); }
+    }
+    return res;
+  }
+
+  function syncLocalPayload(){
+    const l = layout || defaultLayout();
+    return {
+      v: 1,
+      app: APP,
+      state: clone(state),
+      layout: { order: clone(l.order), hidden: Object.keys(l.hidden || {}), updatedAt: layoutUpdatedAt || '' },
+      approvals: {
+        checks: Object.assign({}, approvalsLocal.checks || {}),
+        checkAt: Object.assign({}, approvalsLocal.checkAt || {}),
+        cleared: Object.assign({}, approvalsLocal.cleared || {})
+      }
+    };
+  }
+
+  function syncApplyLocal(data){
+    if(!data || typeof data !== 'object') return;
+    syncApplying = true;
+    try{
+      if(data.state){
+        state = normalize(data.state);
+        if(!state.panels.length) state.panels = defaultPanels();
+      }
+      if(data.layout){
+        layout = normalizeLayoutRaw(data.layout);
+        layoutUpdatedAt = data.layout.updatedAt ? String(data.layout.updatedAt) : '';
+        writeLayout({ keepStamp:true, fromSync:true });
+      }
+      if(data.approvals){
+        const ap = SYNCP.normalizeApprovals(data.approvals);
+        approvalsLocal.checks = ap.checks;
+        approvalsLocal.checkAt = ap.checkAt;
+        approvalsLocal.cleared = ap.cleared;
+        writeApprovalsLocal({ keepStamp:true, fromSync:true });
+      }
+      applyTheme();
+      applyLayout();
+      save(true, { keepStamp:true, fromSync:true });
+      renderAll();
+    } finally {
+      syncApplying = false;
+    }
+  }
+
+  function syncSetStatus(st){
+    if(syncStatus === st) return;
+    syncStatus = st;
+    renderSyncUI();
+  }
+
+  async function syncRun(){
+    if(!syncLoggedIn()){ syncSetStatus('local'); return { code:'no-session' }; }
+    if(syncBusy){ syncAgain = true; return { code:'busy' }; }
+    syncBusy = true;
+    syncAgain = false;
+    clearTimeout(syncTimer); syncTimer = null;
+    let result = { code:'ok' };
+    syncSetStatus('syncing');
+    try{
+      const pull = await syncAuthedFetch(
+        `/rest/v1/${SYNC_TABLE}?user_id=eq.${encodeURIComponent(syncSession.user_id)}&select=data,updated_at`,
+        { headers:{ Accept:'application/json' } }
+      );
+      if(!pull.ok){
+        if(SYNCP.isMissingTable(pull)){ syncSetStatus('no-table'); result = { code:'no-table' }; }
+        else if(pull.auth || pull.status === 401 || pull.status === 403){ syncSetStatus('auth'); result = { code:'auth' }; }
+        else { syncSetStatus('pending'); result = { code: pull.offline ? 'offline' : 'pull-failed' }; }
+        return result;
+      }
+      const rows = Array.isArray(pull.data) ? pull.data : [];
+      const remoteRow = rows[0] && rows[0].data ? rows[0] : null;
+      const localPayload = syncLocalPayload();
+      const merged = SYNCP.mergeSyncPayload(localPayload, remoteRow ? remoteRow.data : null, (a, b) => mergeStates(normalize(a), normalize(b)));
+      if(merged.applyLocal) syncApplyLocal(merged.data);
+      if(merged.push){
+        const ts = nowISO();
+        const up = await syncAuthedFetch(`/rest/v1/${SYNC_TABLE}?on_conflict=user_id`, {
+          method:'POST',
+          headers:{ Prefer:'resolution=merge-duplicates,return=minimal', Accept:'application/json' },
+          body:{ user_id: syncSession.user_id, data: merged.data, updated_at: ts }
+        });
+        if(!up.ok){
+          if(SYNCP.isMissingTable(up)){ syncSetStatus('no-table'); result = { code:'no-table' }; }
+          else if(up.auth || up.status === 401 || up.status === 403){ syncSetStatus('auth'); result = { code:'auth' }; }
+          else { syncSetStatus('pending'); result = { code: up.offline ? 'offline' : 'push-failed' }; }
+          return result;
+        }
+        syncSession.last_synced_at = ts;
+        syncStoreSession();
+        syncSetStatus('synced');
+        result = { code:'ok', pushed:true, applied: !!merged.applyLocal };
+        return result;
+      }
+      const remoteAt = remoteRow && remoteRow.updated_at ? String(remoteRow.updated_at) : '';
+      if(remoteAt){ syncSession.last_synced_at = remoteAt; syncStoreSession(); }
+      syncSetStatus('synced');
+      result = { code:'ok', pushed:false, applied: !!merged.applyLocal };
+      return result;
+    }catch(e){
+      syncSetStatus('pending');
+      return { code:'error' };
+    }finally{
+      syncBusy = false;
+      renderSyncUI();
+      if(syncAgain){ syncAgain = false; setTimeout(() => { if(syncLoggedIn()) syncRun(); }, 60); }
+    }
+  }
+
+  function syncTouch(){
+    if(syncApplying || !syncLoggedIn()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { syncTimer = null; syncRun(); }, SYNC_PUSH_DELAY);
+    if(!syncBusy && syncStatus !== 'syncing') syncSetStatus('syncing');
+  }
+  function syncAuto(){
+    if(!syncLoggedIn() || syncApplying) return;
+    if(syncBusy){ syncAgain = true; return; }
+    syncRun();
+  }
+
+  async function syncSignIn(email, password){
+    if(syncBusy) return { code:'busy' };
+    if(!email || !password) return { code:'invalid-input' };
+    syncBusy = true;
+    syncSetStatus('syncing');
+    try{
+      const res = await syncFetch('/auth/v1/token?grant_type=password', { method:'POST', body:{ email, password } });
+      if(!res.ok){
+        syncBusy = false;
+        syncSetStatus(syncLoggedIn() ? 'synced' : 'local');
+        const msg = res.offline ? '인터넷 연결을 확인해 주세요.' : (SYNCP.authErrorText(res.status, SYNCP.authErrorMessage(res.data)) || '이메일 또는 비밀번호를 확인해 주세요.');
+        return { code:'auth-failed', status: res.status, offline: !!res.offline, message: msg };
+      }
+      const next = SYNCP.authSessionFrom(res.data, null);
+      if(!next){ syncBusy = false; syncSetStatus('local'); return { code:'bad-response' }; }
+      syncSession = next;
+      syncStoreSession();
+      syncBusy = false;
+      syncSetStatus('syncing');
+      const r = await syncRun();
+      return { code:'ok', email: syncSession.email, syncResult: r };
+    }catch(e){
+      syncBusy = false;
+      syncSetStatus(syncLoggedIn() ? 'synced' : 'local');
+      return { code:'error' };
+    }
+  }
+  async function syncSignOut(){
+    if(!syncLoggedIn()) return;
+    const token = syncSession.access_token;
+    clearTimeout(syncTimer); syncTimer = null;
+    syncSession = null;
+    syncStoreSession();
+    syncSetStatus('local');
+    try{ await syncFetch('/auth/v1/logout', { method:'POST', token }); }catch(e){}
+  }
+
+  async function syncUiLogin(){
+    if(syncBusy){ toast('잠시만 기다려 주세요'); return; }
+    const em = $('#sync-email');
+    const pw = $('#sync-password');
+    const email = em ? String(em.value || '').trim() : '';
+    const password = pw ? String(pw.value || '') : '';
+    if(!email){ toast('이메일을 입력해 주세요'); return; }
+    if(!password){ toast('비밀번호를 입력해 주세요'); return; }
+    syncEmailDraft = email;
+    toast('로그인하는 중…');
+    const r = await syncSignIn(email, password);
+    if(r.code === 'auth-failed' || r.code === 'invalid-input'){ toast(r.message || '이메일과 비밀번호를 확인해 주세요', 'error'); return; }
+    if(r.code !== 'ok'){ toast('로그인하지 못했어요 · 잠시 뒤 다시 시도해 주세요', 'error'); return; }
+    if(pw) pw.value = '';
+    renderSyncUI();
+    const sr = r.syncResult || {};
+    if(sr.code === 'no-table') toast('로그인했어요 · Supabase SQL 실행 후 동기화가 켜져요', 'error');
+    else if(sr.code === 'ok') toast(sr.pushed ? '로그인했어요 · 이 기기 기록을 올렸어요' : '로그인했어요 · 자동 동기화를 켰어요', 'ok');
+    else toast('로그인했어요 · 연결되면 자동으로 동기화합니다', 'ok');
+  }
+  async function syncDoNow(){
+    if(!syncLoggedIn()){ toast('먼저 로그인해 주세요'); return; }
+    if(syncBusy){ toast('지금 동기화 중이에요'); return; }
+    toast('동기화하는 중…');
+    const r = await syncRun();
+    if(r.code === 'ok'){
+      if(r.pushed && r.applied) toast('다른 기기 기록을 합치고 저장했어요', 'ok');
+      else if(r.pushed) toast('클라우드에 저장했어요', 'ok');
+      else if(r.applied) toast('다른 기기 기록을 가져왔어요', 'ok');
+      else toast('이미 최신 상태예요', 'ok');
+    }else if(r.code === 'no-table'){
+      toast('로컬 모드 유지 · Supabase에서 ssalmeok_state.sql 을 먼저 실행해 주세요', 'error');
+    }else if(r.code === 'auth'){
+      toast('로그인이 만료됐어요 · 로그아웃 후 다시 로그인해 주세요', 'error');
+    }else if(r.code === 'offline'){
+      toast('오프라인 상태예요 · 연결되면 자동으로 다시 시도합니다', 'error');
+    }else{
+      toast('동기화하지 못했어요 · 잠시 뒤 다시 시도해 주세요', 'error');
+    }
+  }
+  function syncUiLogout(){
+    if(!syncLoggedIn()) return;
+    closeModal({ keepHistory: true });
+    confirmModal({
+      title: '계정 동기화 로그아웃',
+      message: '이 기기에서 계정 동기화를 끌까요?<br>기기에 있는 기록은 그대로 남습니다.',
+      okLabel: '로그아웃', danger: false
+    }).then(ok => {
+      if(!ok) return;
+      syncSignOut().then(() => { toast('로그아웃했어요 · 이 기기에만 저장합니다'); });
+    });
+  }
+  function syncWireSettings(body){
+    const login = body.querySelector('#btn-sync-login');
+    if(login) login.addEventListener('click', syncUiLogin);
+    const now = body.querySelector('#btn-sync-now');
+    if(now) now.addEventListener('click', syncDoNow);
+    const out = body.querySelector('#btn-sync-logout');
+    if(out) out.addEventListener('click', syncUiLogout);
+    const em = body.querySelector('#sync-email');
+    if(em) em.addEventListener('input', () => { syncEmailDraft = String(em.value || '').trim(); });
+    ['#sync-email', '#sync-password'].forEach(sel => {
+      const inp = body.querySelector(sel);
+      if(inp) inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); syncUiLogin(); } });
+    });
+    renderSyncUI();
   }
 
   /* ============================================================
@@ -4594,6 +5298,8 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     pushBackExitGuard();
     loadLocal();
     readApprovalsLocal();
+    syncSession = syncReadSession();
+    syncStatus = syncLoggedIn() ? 'syncing' : 'local';
     layout = readLayout();
     applyTheme();
     bindEvents();
@@ -4610,6 +5316,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     loadYtViews({});
     loadSocialViews({});
     loadApprovals({});
+    // v1.3.20 · 로그인돼 있으면 앱을 열 때 서버 상태를 당겨 병합한다(서버에 없으면 현재 기기 상태를 첫 업로드).
+    if(syncLoggedIn()) syncAuto();
+    window.addEventListener('online', () => { if(syncLoggedIn()) syncAuto(); });
   }
 
   // 개발/테스트용 읽기 전용 훅
@@ -4634,6 +5343,9 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     resetLayout: () => { resetLayout(); applyLayout(); renderSideChannels(); },
     openSettings: () => openSettings(),
     mergeStates: (a, b) => mergeStates(normalize(a), normalize(b)),
+    getSync: () => ({ status: syncStatus, loggedIn: syncLoggedIn(), email: syncSession ? (syncSession.email || '') : '', lastSyncedAt: syncSession ? (syncSession.last_synced_at || null) : null, busy: syncBusy }),
+    getSyncPayload: () => syncLocalPayload(),
+    mergeSync: (local, remote) => SYNCP.mergeSyncPayload(local, remote, (a, b) => mergeStates(normalize(a), normalize(b))),
     dday: d => ddayInfo({ announceDate: d })
   };
 
