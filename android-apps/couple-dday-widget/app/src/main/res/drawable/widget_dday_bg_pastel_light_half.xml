@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- D-day 위젯 파스텔 바탕(라이트, 50%) — 배경화면이 비치도록 알파만 남긴다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="#B8F3F1FC"
+        android:startColor="#B8FDF6F9" />
+    <corners android:radius="20dp" />
+</shape>

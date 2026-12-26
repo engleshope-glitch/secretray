@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 우리 둘 **1×1 전용** D-day 위젯 (v1.1.18).
+     한 칸(≈56dp)에 들어가도록 제목 한 줄 + 숫자 하나만 그린다.
+     · 위: D-day 이름(이모지 포함, 넘치면 말줄임)
+     · 아래: `D-22` / `D-DAY` / `D+101`
+     글자·색·보임 여부는 DdayTinyWidgetProvider 가 RemoteViews 로 채운다.
+     색은 앱 설정의 `🎯 홈 화면 D-day 위젯` 카드(투명도·글자 크기·테마·글자색·파스텔톤)를 따른다. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/tiny_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_dday_bg_pastel_light_100"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingStart="5dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="5dp"
+    android:paddingBottom="3dp"
+    tools:ignore="SmallSp">
+
+    <TextView
+        android:id="@+id/tiny_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/widget_dday_header"
+        android:textColor="@color/widget_sub"
+        android:textSize="9sp" />
+
+    <TextView
+        android:id="@+id/tiny_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/widget_title"
+        android:textSize="19sp"
+        android:textStyle="bold"
+        tools:text="D-22" />
+</LinearLayout>

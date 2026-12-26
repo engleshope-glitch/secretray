@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 월간 위젯 배경 — 모서리 20dp. 투명도·테마에 따라 Provider 가 배경 drawable 을 고른다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFDFB" />
+    <corners android:radius="20dp" />
+</shape>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 월간 위젯 레이아웃이 쓰는 기본 색 — 실제 값은 MonthWidgetProvider 가 설정(테마·글자색)에 맞춰
+     RemoteViews 로 매번 다시 넣는다. 여기 값은 위젯 미리보기·초기 화면용 라이트 팔레트다. -->
+<resources>
+    <!-- 웹앱의 따뜻한 파스텔 라이트 배경과 같은 색 -->
+    <color name="app_bg">#FFF7F4</color>
+
+    <color name="widget_title">#4C3C43</color>
+    <color name="widget_sub">#6C5A62</color>
+    <color name="widget_day">#4C3C43</color>
+</resources>

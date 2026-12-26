@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">우리 둘 디데이</string>
+
+    <!-- 로그인 화면(이 초경량 앱의 유일한 화면) -->
+    <string name="login_title">우리 둘 디데이 위젯</string>
+    <string name="login_intro">웹앱에서 쓰는 이메일·비밀번호로 로그인하면, 위젯이 둘의 D-day를 서버에서 받아 와 홈 화면에 보여 줘요. 이 앱은 읽기 전용이고, 기록은 웹앱에서 고쳐요.</string>
+
+    <!-- v1.0.1 · 위젯 꾸미기 설정(LoginActivity 상단 버튼 → WidgetStyleActivity) -->
+    <string name="style_button">🎨 위젯 꾸미기 설정</string>
+    <string name="style_summary_prefix">지금 위젯 모양: %1$s</string>
+    <string name="login_email_hint">이메일</string>
+    <string name="login_password_hint">비밀번호</string>
+    <string name="login_button">로그인</string>
+    <string name="login_sync_button">↻ 지금 동기화</string>
+    <string name="login_web_button">웹앱 열기</string>
+    <string name="login_logout_button">로그아웃</string>
+    <string name="login_footer">위젯을 누르면 웹앱이 열려요.\n홈 화면에 위젯 추가: 홈 화면 길게 누르기 → 위젯 → ‘우리 둘 D-day’ 또는 ‘우리 둘 D-day 1×1’.\n위젯 크기를 바꾸면 글자 크기와 정렬이 그 크기에 맞춰 저절로 바뀌어요.</string>
+
+    <string name="login_need_both">이메일과 비밀번호를 넣어 주세요</string>
+    <string name="login_signing_in">로그인 중…</string>
+    <string name="login_syncing">동기화 중…</string>
+    <string name="login_logged_out">로그아웃했어요</string>
+    <string name="login_no_browser">열 수 있는 브라우저가 없어요</string>
+    <string name="login_state_logged_in">%1$s 계정으로 로그인됨</string>
+    <string name="login_state_logged_out">로그인 전이에요 — 로그인하면 위젯이 서버 기록과 맞춰져요</string>
+    <string name="login_state_no_snapshot">아직 받은 사본이 없어요</string>
+    <string name="login_state_snapshot">위젯 사본: D-day %1$d개 · 서버 갱신 %2$s</string>
+
+    <!-- 앱 화면: 홈 화면 위젯마다 띄울 D-day 고르기 -->
+    <string name="login_widgets_title">홈 화면 위젯별 D-day</string>
+    <string name="login_widgets_intro">위젯마다 다른 D-day 를 띄울 수 있어요. 위젯을 누르면 이 목록에서 바꿀 수 있어요.</string>
+    <string name="login_widgets_none">아직 홈 화면에 위젯이 없어요 — 홈 화면을 길게 눌러 위젯에서 ‘우리 둘 D-day’를 추가해 보세요.</string>
+    <string name="widget_kind_dday">D-day 위젯</string>
+    <string name="widget_kind_tiny">D-day 1×1 위젯</string>
+    <string name="login_widget_current_none">D-day 없음</string>
+    <string name="login_widget_current_auto">자동 · %1$s %2$s %3$s</string>
+    <string name="login_widget_current_pick">선택 · %1$s %2$s %3$s</string>
+    <string name="login_widget_current_missing">선택한 D-day 없음 → 가까운 D-day · %1$s %2$s %3$s</string>
+    <string name="login_widget_pick_auto">자동 (핀 고정 → 가까운 날)</string>
+    <string name="login_widget_pick_title">%1$s — 띄울 D-day</string>
+
+    <!-- 홈 화면 D-day 위젯 -->
+    <string name="widget_dday_label">우리 둘 D-day</string>
+    <string name="widget_dday_description">우리가 함께 세는 D-day를 홈 화면에서 봐요. 크기를 바꾸면 그 크기에 맞춰 글자 크기와 정렬이 저절로 맞춰져요. 누르면 웹앱이 열려요.</string>
+    <string name="widget_dday_tiny_label">우리 둘 D-day 1×1</string>
+    <string name="widget_dday_tiny_description">한 칸(1×1)에 D-day 하나만 — 이름과 D-22 숫자를 크게 봐요. 크기를 바꾸면 그 크기에 맞춰 저절로 정렬돼요. 누르면 웹앱이 열려요.</string>
+    <string name="widget_dday_header">우리의 D-DAY</string>
+    <string name="widget_dday_empty">D-day를 추가해 보세요 💗</string>
+    <string name="widget_dday_hint">로그인하면 우리의 D-day가 여기 보여요</string>
+    <string name="widget_dday_hint_wide">로그인하면 우리의 D-day가 여기 보여요</string>
+    <string name="widget_dday_tiny_hint">로그인하면\n보여요</string>
+    <string name="widget_dday_tiny_empty">D-day\n없음</string>
+    <string name="widget_dday_hint_tiny">로그인하면\n보여요</string>
+    <string name="widget_dday_empty_tiny">D-day\n없음</string>
+    <string name="widget_dday_open">우리 둘 D-day 열기</string>
+    <string name="widget_dday_pin">📌</string>
+    <string name="widget_dday_picker_title">어떤 D-day를 띄울까요?</string>
+    <string name="widget_refresh">지금 동기화</string>
+    <string name="widget_syncing">동기화 중…</string>
+
+    <!-- v1.0.1 · 위젯 꾸미기 설정 화면(WidgetStyleActivity) -->
+    <string name="style_title">🎨 위젯 꾸미기 설정</string>
+    <string name="style_intro">바꾸는 즉시 저장되고 홈 화면의 D-day 위젯(기본 · 1×1)에 바로 반영돼요. 아래 미리보기 카드에서 모양을 확인하세요.</string>
+    <string name="style_preview_label">미리보기</string>
+    <string name="style_section_background">배경 스타일</string>
+    <string name="style_pastel_on">파스텔</string>
+    <string name="style_pastel_off">심플</string>
+    <string name="style_section_transparency">배경 투명도</string>
+    <string name="style_transparency_note" formatted="false">0% = 배경 없이 배경화면이 그대로 · 100% = 꽉 찬 카드</string>
+    <string name="style_transparency_value">%1$s · %2$s</string>
+    <string name="style_section_count_font">디데이 숫자 크기</string>
+    <string name="style_section_title_font">제목 크기</string>
+    <string name="style_font_small">작게</string>
+    <string name="style_font_normal">보통</string>
+    <string name="style_font_large">크게</string>
+    <string name="style_font_xlarge">아주 크게</string>
+    <string name="style_section_theme">테마</string>
+    <string name="style_theme_system">시스템</string>
+    <string name="style_theme_light">라이트</string>
+    <string name="style_theme_dark">다크</string>
+    <string name="style_section_text_color">글자색</string>
+    <string name="style_text_auto">자동</string>
+    <string name="style_text_white">흰색</string>
+    <string name="style_text_black">검정</string>
+    <string name="style_section_pick">표시할 D-day (기본)</string>
+    <string name="style_pick_intro">위젯별로 따로 고른 D-day가 있으면 그것이 우선이에요. 여기서 고르면 아직 따로 고르지 않은 위젯에 적용돼요.</string>
+    <string name="style_pick_none">아직 D-day가 없어요 — 로그인하면 서버 목록을 받아 와요.</string>
+    <string name="style_pick_saved">표시할 D-day를 바꿨어요</string>
+    <string name="style_reset_button">기본값 복원</string>
+    <string name="style_saved_message">홈 화면 위젯에 바로 반영했어요</string>
+    <string name="style_reset_message">기본값으로 되돌렸어요</string>
+</resources>
