@@ -1,11 +1,12 @@
-/* 쌀먹 대시보드 v1.3.19 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+/* 쌀먹 대시보드 v1.3.20 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+   · v1.3.20: 설정 모달에 '계정 동기화'(Supabase 로그인 · ssalmeok_state 병합 동기화) 추가에 맞춰 캐시 이름을 올린다.
    · v1.3.19: 상단 '승인 대기 N건' 확인 체크리스트(approvals.json) 추가에 맞춰 캐시 이름을 올린다.
    · 새 버전을 올리면 새로고침 한 번으로 바로 반영된다(캐시가 옛 화면을 붙잡지 않는다).
    · install → 앱 껍데기를 미리 받아 두고 skipWaiting, activate → 옛 캐시 삭제 + clients.claim.
    · fetch 핸들러가 있어야 Chrome·삼성 인터넷의 '홈 화면에 추가'(PWA 설치) 요건을 통과한다.
    · 모든 GET: 네트워크 우선 → 성공하면 캐시 갱신, 실패(오프라인)하면 캐시로 대신 응답.
      data.json·side-income.json 은 늘 최신을 먼저 보되 오프라인이면 캐시를 쓴다(같은 규칙). */
-const CACHE = 'ssalmeok-dashboard-v1.3.19';
+const CACHE = 'ssalmeok-dashboard-v1.3.20';
 const ASSETS = [
   './',
   './index.html',
