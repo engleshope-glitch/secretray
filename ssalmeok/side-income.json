@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-26 14:48",
+  "updatedAt": "2026-12-26 15:12",
   "totalEarned": 4674,
   "channels": {
     "naverPay": {
@@ -72,8 +72,8 @@
       "url": "https://www.pinterest.com/misiclofi/",
       "schedule": "화·목·토 15:00 핀 업로드",
       "earned": 0,
-      "pins": 6,
-      "status": "06호 핀 게시 완료 (눈 내리는 크리스마스 이브 서점 창가)",
+      "pins": 7,
+      "status": "07호 핀 게시 완료 (눈 내리는 해 질 녘 산골 간이역)",
       "healthCheck": "growth",
       "short": "화·목·토 15:00",
       "rows": [
@@ -87,7 +87,7 @@
         ],
         [
           "게시 핀",
-          "6개"
+          "7개"
         ],
         [
           "연계",
@@ -1319,6 +1319,14 @@
       "title": "잠깐 힐링 Calm Moment EP.13 쇼츠 공개 (햇살 드는 눈 덮인 겨울 유리 온실)",
       "amount": 0,
       "note": "https://www.youtube.com/shorts/sGO-l2DiAsY · 공개(Public) 확인(비로그인 oEmbed 200) · 15.000초 1080×1920 24fps · 13.18MB · −19.0 LUFS / TP −5.6 dBFS · 0.3초 디졸브 무끊김 루프(프레임 0 vs 359 평균 차이 2.530/255)·첫 프레임 문구 '포근한 겨울 오후' · AI 영상 10초 슬로우 + 피아노·어쿠스틱 기타 인스트루멘탈 · 태그 22개(165/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 · 쿠팡 파트너스 간접조명 무드등 링크(https://link.coupang.com/a/jLaWBWBxW8)·대가성 문구 포함 · 14:30 낮 슬롯 정규 · 수익화 전"
+    },
+    {
+      "date": "2026-12-26",
+      "channel": "pinterest",
+      "source": "핀터레스트",
+      "title": "힐링 감성 배경 07호 핀 게시 (눈 내리는 해 질 녘 산골 간이역)",
+      "amount": 0,
+      "note": "https://www.pinterest.com/pin/245305510952577446/ · 보드 '힐링 로파이 감성 배경' 핀 7개 확인 · 1000×1500 (2:3) JPG · AI 수정 표시 체크(핀 페이지 'AI 수정' 배지 확인) · 링크 유튜브 misic lofi 채널"
     }
   ]
 }
