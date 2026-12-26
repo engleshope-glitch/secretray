@@ -18,7 +18,7 @@
 --    @제미나이 · @gemini 둘 다 이 한 줄로 동작합니다.
 -- ---------------------------------------------------------------------------
 insert into public.pickle_chat_members (id, name, role, emoji, color, is_ai)
-values ('gemini', '제미나이', '구글 Gemini · AI 멤버', '✨', '#4285F4', true)
+values ('gemini', '제미나이', '보조 AI · 분석/요약', '✨', '#4285F4', true)
 on conflict (id) do update
   set name   = excluded.name,
       role   = excluded.role,

@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.3.15 — 새 메시지 버튼 클릭 시 안읽음 시작 지점(여기까지 읽으셨어요)으로 이동 · 맨 아래 새 메시지 확인 시 자동 해제
+/* v1.3.17 — 멤버 역할(role)을 말풍선 이름 옆·멤버 목록에 작은 태그(pill)로 표시 · 폴백 SEED 역할을 #2601 기준으로 맞춤
+   v1.3.15 — 새 메시지 버튼 클릭 시 안읽음 시작 지점(여기까지 읽으셨어요)으로 이동 · 맨 아래 새 메시지 확인 시 자동 해제
    v1.3.14 — PC 사진 붙여넣기(Ctrl+V)·드래그 앤 드롭 · 미리보기 줄 [바로 전송] 버튼
    v1.3.13 — 첫 화면 최근 70건만 즉시 렌더(위로 스크롤/버튼 시 100건씩 페이징) · Pretendard 자가호스팅 · 마크다운 확장(*기울임*·목록·표·취소선·인용)
    · 이미지 뷰어(스와이프·핀치 줌·저장/공유) · Android setTheme 브리지 · --muted 대비 보정 · 토스트 위치
@@ -133,8 +134,9 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.16
+   🥒 피클 단톡방 v1.3.17
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.3.17 — 멤버 역할(role)을 말풍선 이름 옆·멤버 목록에 작은 태그(pill)로 표시(긴 역할은 말줄임) · 폴백 SEED 역할을 DB(#2601: 총괄 · 브리핑/조율 등)와 맞춤
    v1.3.16 — 폴백 멤버 목록을 실제 DB 와 맞춤(pickle4 = 3번피클 · pickle_4 = 4번피클 추가 · 메인피클/1·2번피클 이름) · 멤버 아이디 입력 예시를 pickle_4 로 · 모바일 키보드가 열릴 때 모달·입력줄이 가리지 않게(visualViewport)
    v1.3.15 — 새 메시지 클릭 시 마지막 읽은 위치 다음부터 이동 · 맨 아래 새 메시지 확인 시 배너 자동 해제
    v1.3.14 — PC 사진 붙여넣기(Ctrl+V)·드래그 앤 드롭 · 미리보기 줄 [바로 전송]·Enter 안내
@@ -540,9 +542,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
 }
 .av-spacer{width:32px;flex:0 0 auto}
 .msg-b{min-width:0;max-width:calc(100% - 50px);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-.who{display:flex;align-items:baseline;gap:8px;padding-left:2px}
-.who b{font-size:12.5px;font-weight:800;letter-spacing:-.2px}
-.who .role{font-size:11px;font-weight:600;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who{display:flex;align-items:center;gap:8px;padding-left:2px;max-width:100%;min-width:0}
+.who b{font-size:12.5px;font-weight:800;letter-spacing:-.2px;flex:0 0 auto}
+/* v1.3.17 — 이름 옆 역할을 작은 태그(pill)로 표시. 긴 역할도 말줄임으로 360px 화면 가로 넘침 없음 */
+.who .role{
+  display:inline-block;flex:0 1 auto;min-width:0;max-width:100%;
+  font-size:10.5px;font-weight:700;line-height:1.45;letter-spacing:-.1px;color:var(--muted);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:999px;
+  padding:1px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 .row2{display:flex;align-items:flex-end;gap:8px;max-width:100%;min-width:0}
 .bubble{
   font-size:14px;line-height:1.5;letter-spacing:-.1px;
@@ -929,7 +937,10 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 }
 .mrow .info{min-width:0;flex:1 1 auto}
 .mrow .info b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.2px}
-.mrow .info span{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px;
+/* v1.3.17 — 멤버 목록의 역할도 말풍선과 같은 작은 태그(pill)로 */
+.mrow .info .role-tag{display:inline-block;max-width:100%;vertical-align:top;margin-top:3px;
+  font-size:10.5px;font-weight:700;line-height:1.45;letter-spacing:-.1px;color:var(--muted);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrow .idtag{font-size:10.5px;color:var(--muted);font-weight:700;background:var(--surface-2);
   border:1px solid var(--line);border-radius:6px;padding:2px 4px;flex:0 0 auto;font-variant-numeric:tabular-nums}
@@ -1296,7 +1307,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.16';
+  var VERSION = '1.3.17';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -1322,16 +1333,17 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   var PALETTE = ['#12945A', '#2F6FEB', '#7C5CFF', '#F59E0B', '#0EA5A5', '#E0559B', '#8A6A4B', '#5B7083', '#C4342F', '#0B7285', '#6D8B2E', '#9A6BD4'];
 
   /* DB에 아직 테이블이 없을 때 화면에 먼저 보여 줄 기본 멤버 (schema.sql 시드와 동일)
-     v1.3.16 — 실제 pickle_chat_members 와 맞춤: pickle4 = 3번피클 · pickle_4 = 4번피클 */
+     v1.3.16 — 실제 pickle_chat_members 와 맞춤: pickle4 = 3번피클 · pickle_4 = 4번피클
+     v1.3.17 — 단톡방 #2601(메인피클) 기준 역할 문구로 맞춤 */
   var SEED = [
-    { id: 'kimjinhyun', name: '김진현',    role: '사람',                   emoji: '🧑', color: '#2F6FEB', is_ai: false },
-    { id: 'parwen',     name: '파르웬',    role: '사람',                   emoji: '🍀', color: '#12945A', is_ai: false },
-    { id: 'kim_pickle', name: '메인피클',  role: '김진현 님 피클',           emoji: '🤖', color: '#7C5CFF', is_ai: true },
-    { id: 'bangul',     name: '1번피클',   role: '파르웬 님 피클',            emoji: '🔔', color: '#F59E0B', is_ai: true },
-    { id: 'sub_pickle', name: '2번피클',   role: '서브피클 · @seobeupikeul1', emoji: '🥒', color: '#0EA5A5', is_ai: true },
-    { id: 'pickle4',    name: '3번피클',   role: '신규 피클 · 협업 대기',      emoji: '🌿', color: '#10B981', is_ai: true },
-    { id: 'pickle_4',   name: '4번피클',   role: '모노웍스·기타 전담 피클',    emoji: '🍀', color: '#16A34A', is_ai: true },
-    { id: 'gemini',     name: '제미나이',  role: '구글 Gemini · AI 멤버',      emoji: '✨', color: '#4285F4', is_ai: true }
+    { id: 'kimjinhyun', name: '김진현',    role: '사람',                  emoji: '🧑', color: '#2F6FEB', is_ai: false },
+    { id: 'parwen',     name: '파르웬',    role: '사람',                  emoji: '🍀', color: '#12945A', is_ai: false },
+    { id: 'kim_pickle', name: '메인피클',  role: '총괄 · 브리핑/조율',      emoji: '🤖', color: '#7C5CFF', is_ai: true },
+    { id: 'bangul',     name: '1번피클',   role: 'S23 · 꿀잠노트/유튜브',   emoji: '🔔', color: '#F59E0B', is_ai: true },
+    { id: 'sub_pickle', name: '2번피클',   role: '잇다 · APK 개발',        emoji: '🥒', color: '#0EA5A5', is_ai: true },
+    { id: 'pickle4',    name: '3번피클',   role: '경품 · 스레드 · AI스톡',  emoji: '🌿', color: '#10B981', is_ai: true },
+    { id: 'pickle_4',   name: '4번피클',   role: '모노웍스 · 웹앱/대시보드', emoji: '🍀', color: '#16A34A', is_ai: true },
+    { id: 'gemini',     name: '제미나이',  role: '보조 AI · 분석/요약',     emoji: '✨', color: '#4285F4', is_ai: true }
   ];
 
   /* =====================================================================
@@ -2312,7 +2324,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   function msgHtml(m, mem, mine, grouped, byId) {
     var av = mine ? '' : (grouped ? '<span class="av-spacer"></span>' : badgeOf(mem));
     var who = (!mine && !grouped)
-      ? '<div class="who"><b>' + esc(mem.name) + '</b>' + (mem.role ? '<span class="role">' + esc(mem.role) + '</span>' : '') + '</div>'
+      ? '<div class="who"><b>' + esc(mem.name) + '</b>' + (mem.role ? '<span class="role" title="' + esc(mem.role) + '">' + esc(mem.role) + '</span>' : '') + '</div>'
       : '';
     var quote = '';
     if (m.reply_to && byId[m.reply_to]) {
@@ -2709,8 +2721,9 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     if (!box) return;
     var html = '';
     st.members.forEach(function (m) {
+      var roleTxt = m.role || (m.is_ai ? '피클' : '사람');
       html += '<div class="mrow" data-mid="' + esc(m.id) + '">' + badgeOf(m) +
-        '<div class="info"><b>' + esc(m.name) + '</b><span>' + esc(m.role || (m.is_ai ? '피클' : '사람')) + '</span></div>' +
+        '<div class="info"><b>' + esc(m.name) + '</b><span class="role-tag" title="' + esc(roleTxt) + '">' + esc(roleTxt) + '</span></div>' +
         '<span class="idtag">@' + esc(m.id) + '</span>' +
         '<button class="edit" data-edit="' + esc(m.id) + '" data-testid="edit-' + esc(m.id) + '">수정</button>' +
         '</div>';
