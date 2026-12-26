@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.20</title>
-<meta name="description" content="설문·경품·포인트 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 설문 패널 환급률, 부수입 채널 추이, 루틴 체크리스트.">
+<title>쌀먹 대시보드 v1.3.21</title>
+<meta name="description" content="포인트·경품 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.20 — 계정 동기화: Supabase 이메일·비밀번호 로그인으로 수익·응모·루틴·목표·타일 배치·승인 확인을 여러 기기와 병합 동기화
+/* v1.3.21 — 중단된 설문 패널(설문·패널 관련 활성 카드/루틴) 제외: SIDE_CHANNELS surveys paused · 활성 채널 목록/홈 요약/차트 범례/주간 리포트/이상 감지에서 숨김 · 과거 수익(entries·earned·totalEarned)은 그대로 유지
+   v1.3.20 — 계정 동기화: Supabase 이메일·비밀번호 로그인으로 수익·응모·루틴·목표·타일 배치·승인 확인을 여러 기기와 병합 동기화
    v1.3.19 — 상단 '승인 대기 N건' 확인 체크리스트(approvals.json · 이 기기 확인 상태만 토글 · 실제 발행/결제는 담당 피클)
    v1.3.18 — 모바일 키보드가 열릴 때 모달(시트)이 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤 · body min-height 100dvh
    v1.3.17 — 유튜브 3채널 구독자 수 표시 추가('조회수 모아보기'·'유튜브 3채널 조회수' 카드와 합계 부제에 공개 구독자 수 반영, 미표시 채널은 '구독 –')
@@ -456,6 +457,7 @@ html[data-theme="dark"] .check[aria-checked="true"]{color:#06210f}
 .sq-total b{font-size:19px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--accent-text);line-height:1.2}
 .sq-total span{font-size:10.5px;color:var(--muted);font-weight:600}
 .sq-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.sq-grid.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sq-cell{
   appearance:none;text-align:left;font:inherit;color:inherit;
   background:var(--surface-2);border:1px solid var(--border);border-radius:12px;
@@ -615,6 +617,7 @@ a.yt-ch:hover{background:var(--surface-3);border-color:var(--border-strong)}
 .stack > i.np{background:var(--accent)}
 .stack > i.sv{background:var(--blue)}
 .stack > i.yt{background:#ef4444}
+.stack > i.etc{background:var(--muted);opacity:.45}
 html[data-theme="dark"] .stack > i.yt{background:#f87171}
 .stack.zero{height:2px!important;background:var(--border-strong);border-radius:2px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11px;color:var(--muted);font-weight:600}
@@ -624,6 +627,7 @@ html[data-theme="dark"] .stack > i.yt{background:#f87171}
 .legend i.np{background:var(--accent)}
 .legend i.sv{background:var(--blue)}
 .legend i.yt{background:#ef4444}
+.legend i.etc{background:var(--muted);opacity:.45}
 html[data-theme="dark"] .legend i.yt{background:#f87171}
 .side-sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:16px 0 8px;flex-wrap:wrap}
 .side-sub-head h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em}
@@ -915,7 +919,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.20</span>
+      <span class="ver">v1.3.21</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1096,7 +1100,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <div class="panel-head">
       <div>
         <h2 class="panel-title">부수입 파이프라인</h2>
-        <p class="muted">자동 적립 3개 파이프라인과 운영·유입 채널 4개를 한 화면에서 봐요.</p>
+        <p class="muted">자동 적립 2개 파이프라인과 운영·유입 채널 9개를 한 화면에서 봐요.</p>
       </div>
       <button class="btn" id="btn-side-reload" type="button">↻ 새로고침</button>
     </div>
@@ -1177,7 +1181,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <div id="gw-list" class="gw-grid"></div>
   </section>
 
-  <!-- ④ 루틴 (v1.3.3 · 설문 패널 탭 제거 · 부수입 탭의 '설문 패널 3종' 카드는 유지) -->
+  <!-- ④ 루틴 (v1.3.3 · 설문 패널 탭 제거 · v1.3.21 · 설문 패널 중단 → 활성 카드·루틴에서 제외) -->
   <section class="tab-panel" id="tab-routine" role="tabpanel" aria-labelledby="tabbtn-routine" hidden>
     <div class="panel-head">
       <div>
@@ -1482,7 +1486,7 @@ var SsalmeokSyncPure = (function(){
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.20';
+  const APP_VERSION = '1.3.21';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -1515,7 +1519,9 @@ var SsalmeokSyncPure = (function(){
      side-income.json 의 같은 키에 healthCheck 가 있으면 그 값이 우선한다. */
   const SIDE_CHANNELS = [
     { key:'naverPay', label:'네이버페이', full:'네이버페이 앱테크', icon:'💳', cls:'np', group:'income', check:'auto' },
-    { key:'surveys', label:'설문 패널', full:'설문 패널 3종', icon:'📋', cls:'sv', group:'income', check:'auto' },
+    /* v1.3.21 · 설문 패널은 2026-12-26 중단(paused) — 과거 수익(earned·entries·daily·totalEarned)은 그대로 두고
+       활성 채널 카드·홈 요약·차트 범례·주간 리포트·이상 감지에서만 뺀다. */
+    { key:'surveys', label:'설문 패널', full:'설문 패널 3종', icon:'📋', cls:'sv', group:'income', check:'auto', paused:true },
     { key:'youtube', label:'유튜브', full:'유튜브 misic lofi', icon:'🎬', cls:'yt', group:'income', check:'auto' },
     { key:'threads', label:'스레드', full:'스레드 @lolofifimusic2026', icon:'🧵', cls:'th', group:'channel', check:'external' },
     { key:'pinterest', label:'핀터레스트', full:'핀터레스트 misiclofi', icon:'📌', cls:'pt', group:'channel', check:'growth' },
@@ -1544,8 +1550,24 @@ var SsalmeokSyncPure = (function(){
     growth:   { label:'신규 채널', badge:'gray' },
     setup:    { label:'세팅 중', badge:'warn' }
   };
-  /* 차트는 자동 적립 파이프라인 3종 기준(운영 채널은 카드·배지로만 보여 막대가 길어지지 않게). */
+  /* 차트는 자동 적립 파이프라인 기준(운영 채널은 카드·배지로만 보여 막대가 길어지지 않게).
+     v1.3.21 부터 중단(paused) 채널은 활성 목록에서 빠지고, 과거 금액은 차트에서 '기타(중단)'으로 합산한다. */
   const CHART_CHANNELS = SIDE_CHANNELS.filter(c => c.group === 'income');
+
+  /* v1.3.21 · 중단(paused) 채널 판별 — SIDE_CHANNELS 기본값(paused:true) 또는
+     side-income.json channels[key] 의 paused:true / status:'paused' 를 따른다.
+     중단 채널은 활성 목록·카드·홈 요약·주간 리포트 행·이상 감지에서 빠지지만,
+     과거 수익(earned·entries·daily·totalEarned)과 합계 계산에는 그대로 남는다. */
+  function channelPaused(key){
+    const def = SIDE_CHANNELS.find(c => c.key === key);
+    if(def && def.paused) return true;
+    const ch = side && side.channels ? side.channels[key] : null;
+    if(!ch) return false;
+    return ch.paused === true || String(ch.status || '').toLowerCase() === 'paused';
+  }
+  function activeSideChannels(){ return SIDE_CHANNELS.filter(c => !channelPaused(c.key)); }
+  function activeChartChannels(){ return CHART_CHANNELS.filter(c => !channelPaused(c.key)); }
+  function pausedChartChannels(){ return CHART_CHANNELS.filter(c => channelPaused(c.key)); }
 
   const PANEL_PRESETS = [
     {id:'preset-embrain', name:'엠브레인 패널파워', url:'https://www.panel.co.kr', minPayout:10000, memo:'현금 1만 원부터(1만 원 단위) · 상품권 3,000원·네이버페이 5,000원부터'},
@@ -1654,7 +1676,9 @@ var SsalmeokSyncPure = (function(){
     { id:'side-cards',    box:'tab-side', el:'#side-channels',      label:'부수입 채널 카드 묶음', hint:'카드별 순서는 아래 채널 카드에서' },
     { id:'side-chart',    box:'tab-side', el:'#side-chart-card',    label:'부수입 일별 추이 차트' },
     { id:'side-timeline', box:'tab-side', el:'#side-timeline-block', label:'루틴별 실행 내역' }
-  ].concat(SIDE_CHANNELS.map(c => ({
+  /* v1.3.21 · 중단 채널 타일(ch-surveys)은 기본 정의에서 뺀다 — 이미 저장된 ssalmeok_layout_v1 의
+     order·hidden 에 남아 있어도 normalizeLayoutRaw 가 TILE_BY_ID 에 없는 id 로 보고 버린다. */
+  ].concat(SIDE_CHANNELS.filter(c => !c.paused).map(c => ({
     id:'ch-' + c.key, box:'side-channels', ch:c.key,
     label:(c.label || c.full) + ' 카드',
     hint:(c.group === 'income' ? '수익 파이프라인' : '운영·유입 채널')
@@ -1879,9 +1903,17 @@ var SsalmeokSyncPure = (function(){
       title: String(x.title || '루틴').slice(0, 100),
       cycle: CYCLES[x.cycle] ? x.cycle : 'daily',
       memo: String(x.memo || '').slice(0, 300),
+      paused: !!x.paused,   /* v1.3.21 · 중단 루틴 — 기록·루틴은 유지하고 화면 목록·오늘 루틴에서만 뺀다 */
       createdAt: String(x.createdAt || nowISO()),
       updatedAt: String(x.updatedAt || x.createdAt || nowISO())
     };
+  }
+  /* v1.3.21 · 중단(paused) 루틴 판별 — data.json 의 paused:true 또는 중단된 설문 점검 루틴 id.
+     과거 체크 기록(routineLogs)과 루틴 자체는 지우지 않고 '오늘 루틴' 집계·루틴 목록에서만 뺀다. */
+  const PAUSED_ROUTINE_IDS = ['rt-daily-survey'];
+  function routinePaused(r){
+    if(!r) return false;
+    return r.paused === true || PAUSED_ROUTINE_IDS.includes(r.id);
   }
   function normLogs(raw){
     const out = {};
@@ -2119,7 +2151,8 @@ var SsalmeokSyncPure = (function(){
 
   function pipelineStatus(){
     if(!side) return { ready:false, items:[], warn:[], auto:0, managed:0, kinds:{ external:0, growth:0, setup:0 } };
-    const items = SIDE_CHANNELS.map(c => Object.assign({ label:c.label, full:c.full, icon:c.icon, group:c.group }, channelHealth(c.key)));
+    /* v1.3.21 · 중단(paused) 채널은 이상 감지 대상에서 뺀다 — 기록이 없어도 점검 건으로 세지 않는다. */
+    const items = activeSideChannels().map(c => Object.assign({ label:c.label, full:c.full, icon:c.icon, group:c.group }, channelHealth(c.key)));
     const kinds = { external:0, growth:0, setup:0 };
     items.forEach(i => { if(kinds[i.kind] != null) kinds[i.kind]++; });
     return {
@@ -2524,13 +2557,15 @@ var SsalmeokSyncPure = (function(){
 
   function renderRoutines(){
     const t = todayKey();
-    const daily = state.routines.filter(r => r.cycle === 'daily');
+    /* v1.3.21 · 중단(paused) 루틴은 오늘 루틴 집계·목록에서 뺀다(기록·루틴 데이터는 그대로). */
+    const active = state.routines.filter(r => !routinePaused(r));
+    const daily = active.filter(r => r.cycle === 'daily');
     const done = daily.filter(r => routineDone(r, t)).length;
     const rate = daily.length ? Math.round((done / daily.length) * 100) : 0;
-    const weeklyDone = state.routines.filter(r => r.cycle === 'weekly' && isDoneNow(r)).length;
-    const weeklyAll = state.routines.filter(r => r.cycle === 'weekly').length;
-    const monthlyDone = state.routines.filter(r => r.cycle === 'monthly' && isDoneNow(r)).length;
-    const monthlyAll = state.routines.filter(r => r.cycle === 'monthly').length;
+    const weeklyDone = active.filter(r => r.cycle === 'weekly' && isDoneNow(r)).length;
+    const weeklyAll = active.filter(r => r.cycle === 'weekly').length;
+    const monthlyDone = active.filter(r => r.cycle === 'monthly' && isDoneNow(r)).length;
+    const monthlyAll = active.filter(r => r.cycle === 'monthly').length;
     $('#routine-summary').innerHTML = `
       <div class="rs-top">
         <strong>오늘 루틴 <b>${done}/${daily.length}</b></strong>
@@ -2540,14 +2575,14 @@ var SsalmeokSyncPure = (function(){
       <div class="rs-sub">${fmtDateKo(t)} · 매주 ${weeklyDone}/${weeklyAll} · 매월 ${monthlyDone}/${monthlyAll} 완료</div>`;
 
     const wrap = $('#routine-list');
-    if(!state.routines.length){
+    if(!active.length){
       wrap.innerHTML = emptyState('✅', '아직 루틴이 없어요', '＋ 루틴 추가로 매일 출석·리뷰·포인트 체크를 만들어 보세요. 날짜가 바뀌면 매일 루틴은 자동으로 초기화돼요.');
       return;
     }
     const groups = [['daily','매일 루틴'],['weekly','매주 루틴'],['monthly','매월 루틴']];
     let html = '';
     for(const [cycle, title] of groups){
-      const items = state.routines.filter(r => r.cycle === cycle);
+      const items = active.filter(r => r.cycle === cycle);
       if(!items.length) continue;
       html += `<div class="routine-group"><h3>${title}</h3>`;
       html += items.map(r => {
@@ -2751,10 +2786,10 @@ var SsalmeokSyncPure = (function(){
         <div class="field"><label for="in-date">날짜</label><input id="in-date" name="date" type="date" required value="${esc(d.date || todayKey())}"></div>
         <div class="field"><label for="in-amount">금액 (원)</label><input id="in-amount" name="amount" type="number" inputmode="numeric" min="0" step="10" required placeholder="12300" value="${editing ? editing.amount : ''}"></div>
         <div class="field-row">
-          <div class="field"><label for="in-cat">카테고리</label><select id="in-cat" name="category">${options(CATEGORIES, d.category || '설문')}</select></div>
+          <div class="field"><label for="in-cat">카테고리</label><select id="in-cat" name="category">${options(CATEGORIES, d.category || '리뷰·포인트')}</select></div>
           <div class="field"><label for="in-method">수단</label><select id="in-method" name="method">${options(METHODS, d.method || '현금')}</select></div>
         </div>
-        <div class="field"><label for="in-memo">메모</label><input id="in-memo" name="memo" type="text" maxlength="120" placeholder="예: 엠브레인 브랜드 조사" value="${esc(d.memo || '')}"></div>`,
+        <div class="field"><label for="in-memo">메모</label><input id="in-memo" name="memo" type="text" maxlength="120" placeholder="예: 네이버페이 클릭 적립" value="${esc(d.memo || '')}"></div>`,
       submitLabel: editing ? '저장' : '기록 추가',
       onDelete: editing ? () => {
         const target = editing;
@@ -2920,7 +2955,7 @@ var SsalmeokSyncPure = (function(){
     openModal({
       title: editing ? '루틴 수정' : '루틴 추가',
       body: `
-        <div class="field"><label for="rt-title">루틴 이름 <span aria-hidden="true">*</span></label><input id="rt-title" name="title" type="text" required maxlength="100" placeholder="예: 패널나우 출석체크" value="${esc(r.title || '')}"></div>
+        <div class="field"><label for="rt-title">루틴 이름 <span aria-hidden="true">*</span></label><input id="rt-title" name="title" type="text" required maxlength="100" placeholder="예: 네이버페이 클릭 적립" value="${esc(r.title || '')}"></div>
         <div class="field"><label for="rt-cycle">주기</label><select id="rt-cycle" name="cycle">
           <option value="daily"${(r.cycle || 'daily') === 'daily' ? ' selected' : ''}>매일</option>
           <option value="weekly"${r.cycle === 'weekly' ? ' selected' : ''}>매주</option>
@@ -3216,7 +3251,7 @@ var SsalmeokSyncPure = (function(){
           <h3>데이터 초기화</h3>
           <div class="row"><button type="button" class="btn sm danger" id="btn-reset">모든 기록 지우기</button></div>
         </div>
-        <p class="about">쌀먹 대시보드 v${APP_VERSION} · 오프라인 저장(PWA) · 설문 패널 프리셋의 최소 환급액은 공개 자료 기준 기본값이며 직접 수정할 수 있어요.</p>`,
+        <p class="about">쌀먹 대시보드 v${APP_VERSION} · 오프라인 저장(PWA) · 중단된 채널과 루틴은 활성 목록에서 빼고 과거 기록만 보관해요.</p>`,
       afterOpen(body){
         wirePwaButtons(body);
         syncWireSettings(body);
@@ -3563,7 +3598,7 @@ var SsalmeokSyncPure = (function(){
     const paceGoal = weekGoal > 0 ? Math.round(weekGoal * elapsedDays / 7) : 0;
     const pacePct = paceGoal > 0 ? Math.round((curTotal / paceGoal) * 1000) / 10 : 0;
     const rows = SIDE_CHANNELS
-      .filter(c => c.group === 'income' || c.report === true || (cur[c.key] || 0) > 0 || (prev[c.key] || 0) > 0)
+      .filter(c => !channelPaused(c.key) && (c.group === 'income' || c.report === true || (cur[c.key] || 0) > 0 || (prev[c.key] || 0) > 0))
       .map(c => {
         const ch = (side && side.channels[c.key]) || {};
         const amount = cur[c.key] || 0;
@@ -3676,7 +3711,10 @@ var SsalmeokSyncPure = (function(){
     }
     totalEl.textContent = fmtWon(side.totalEarned);
     subEl.textContent = `루틴 누적${side.updatedAt ? ' · ' + side.updatedAt + ' 기준' : ''}`;
-    grid.innerHTML = CHART_CHANNELS.map(c => {
+    /* v1.3.21 · 중단(paused) 채널은 활성 파이프라인 요약에서 뺀다. 2개가 되면 2열로 펌친다. */
+    const qChans = activeChartChannels();
+    grid.classList.toggle('n2', qChans.length === 2);
+    grid.innerHTML = qChans.map(c => {
       const ch = side.channels[c.key] || {};
       const sub = sideCellSub(c.key, ch);
       const health = channelHealth(c.key);
@@ -3793,7 +3831,7 @@ var SsalmeokSyncPure = (function(){
        묶음 머리는 그 묶음의 첫 카드 앞에 한 번만 붙는다. */
     const order = tileOrderList('side-channels');
     const list = SIDE_CHANNELS
-      .filter(c => !isTileHidden('ch-' + c.key))
+      .filter(c => !channelPaused(c.key) && !isTileHidden('ch-' + c.key))
       .slice()
       .sort((a, b) => {
         const ia = order.indexOf('ch-' + a.key), ib = order.indexOf('ch-' + b.key);
@@ -3840,6 +3878,11 @@ var SsalmeokSyncPure = (function(){
     $$('#side-range button').forEach(b => b.classList.toggle('on', Number(b.dataset.srange) === n));
     const { days, map } = sideChartRows(n);
     const t = todayKey();
+    /* v1.3.21 · 중단(paused) 채널은 색·범례에서 빼되, 과거 일별 금액은 '기타(중단)'으로 합산해
+       기간 합계·막대 높이가 예전과 똑같이 유지되게 한다. */
+    const actChans = activeChartChannels();
+    const pausedChans = pausedChartChannels();
+    const etcOf = row => pausedChans.reduce((a, c) => a + (row[c.key] || 0), 0);
     const totals = days.map(d => CHART_CHANNELS.reduce((a, c) => a + (map.get(d)[c.key] || 0), 0));
     const max = Math.max(1, ...totals);
     const total = totals.reduce((a, b) => a + b, 0);
@@ -3853,16 +3896,17 @@ var SsalmeokSyncPure = (function(){
       const row = map.get(d);
       const v = totals[idx];
       const pct = v > 0 ? Math.max(3, Math.round((v / max) * 100)) : 0;
-      const segs = v > 0 ? CHART_CHANNELS.map(c => {
+      const etc = etcOf(row);
+      const segs = v > 0 ? actChans.map(c => {
         const cv = row[c.key] || 0;
         return cv > 0 ? `<i class="${c.cls}" style="height:${(cv / v * 100).toFixed(2)}%"></i>` : '';
-      }).join('') : '';
+      }).join('') + (etc > 0 ? `<i class="etc" style="height:${(etc / v * 100).toFixed(2)}%"></i>` : '') : '';
       const dt = keyToDate(d);
       const xlab = (d === t || (idx % step === 0 && (step === 1 || (n - 1 - idx) >= 2))) ? `${dt.getMonth() + 1}/${dt.getDate()}` : '';
       const label = showLabel && v > 0 ? `<span class="val">${fmtNum(v)}</span>` : '';
-      const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일 ` + CHART_CHANNELS
-        .filter(c => (row[c.key] || 0) > 0)
-        .map(c => `${c.label} ${fmtWon(row[c.key])}`).join(' ') + (v ? ` 합계 ${fmtWon(v)}` : ' 기록 없음');
+      const ariaParts = actChans.filter(c => (row[c.key] || 0) > 0).map(c => `${c.label} ${fmtWon(row[c.key])}`);
+      if(etc > 0) ariaParts.push(`기타(중단) ${fmtWon(etc)}`);
+      const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일 ` + ariaParts.join(' ') + (v ? ` 합계 ${fmtWon(v)}` : ' 기록 없음');
       return `<div class="col${d === t ? ' today' : ''}" data-date="${d}" data-np="${row.naverPay || 0}" data-sv="${row.surveys || 0}" data-yt="${row.youtube || 0}" tabindex="0" aria-label="${esc(aria.trim())}">
         <div class="bar-area">${v > 0
           ? `<div class="bar" style="height:${pct}%;background:none">${label}<div class="stack" style="height:100%">${segs}</div></div>`
@@ -3878,15 +3922,26 @@ var SsalmeokSyncPure = (function(){
     }
     const legend = $('#side-legend');
     if(legend){
-      legend.innerHTML = CHART_CHANNELS.map(c => {
+      const legendItems = actChans.map(c => {
         const sum = days.reduce((a, d) => a + (map.get(d)[c.key] || 0), 0);
         return `<span><i class="${c.cls}" aria-hidden="true"></i>${esc(c.label)} <b>${fmtWon(sum)}</b></span>`;
-      }).join('');
+      });
+      if(pausedChans.length){
+        const etcSum = days.reduce((a, d) => a + etcOf(map.get(d)), 0);
+        if(etcSum > 0) legendItems.push(`<span><i class="etc" aria-hidden="true"></i>기타(중단) <b>${fmtWon(etcSum)}</b></span>`);
+      }
+      legend.innerHTML = legendItems.join('');
     }
     const tip = $('#side-tip');
     if(tip && !tip.classList.contains('on')){
       tip.textContent = total > 0 ? chartTipBase('side') : '루틴이 돌면 채널별 막대가 쌓여요';
     }
+  }
+
+  /* v1.3.21 · 부수입 차트 막대(col)에 담긴 채널별 금액(data-np/data-sv/data-yt) 읽기 */
+  function sideChartColValue(col, key){
+    const attr = key === 'naverPay' ? 'np' : (key === 'surveys' ? 'sv' : 'yt');
+    return Number(col.dataset[attr]) || 0;
   }
 
   /* ---- 루틴별 실행 내역(타임라인) ---- */
@@ -4511,7 +4566,7 @@ var SsalmeokSyncPure = (function(){
         <ul class="kv">
           <li><span>수익 기록</span><b>${fmtNum(c.incomes)}건</b></li>
           <li><span>경품 응모</span><b>${fmtNum(c.giveaways)}건</b></li>
-          <li><span>설문 패널</span><b>${fmtNum(c.panels)}개</b></li>
+          <li><span>패널 기록</span><b>${fmtNum(c.panels)}개</b></li>
           <li><span>루틴</span><b>${fmtNum(c.routines)}개</b></li>
         </ul>
         <p class="hint">병합은 지금 기록을 두고 백업 내용을 더해요. 덮어쓰기는 지금 기록을 모두 지우고 백업으로 바꿔요.</p>
@@ -4554,14 +4609,14 @@ var SsalmeokSyncPure = (function(){
   function seedDemo(){
     const t = todayKey();
     const rows = [
-      [-13, 3200, '설문', '현금', '엠브레인 브랜드 인지도 조사'],
+      [-13, 3200, '리뷰·포인트', '현금', '출석 보너스 현금 전환'],
       [-11, 1500, '경품·퀴즈', '기프티콘', '편의점 퀴즈 정답 적립'],
-      [-9, 4800, '설문', '포인트', '패널나우 신제품 조사'],
+      [-9, 4800, '리뷰·포인트', '포인트', '앱테크 출석 포인트'],
       [-7, 2000, '리뷰·포인트', '포인트', '리뷰 작성 포인트'],
-      [-5, 6500, '설문', '현금', '오베이 15분 심층 설문'],
+      [-5, 6500, '리뷰·포인트', '현금', '포인트 현금 전환'],
       [-3, 10000, '경품·퀴즈', '상품권', '신제품 출시 이벤트 당첨'],
       [-1, 2500, '리뷰·포인트', '포인트', '출석체크 7일 보너스'],
-      [0, 4300, '설문', '현금', '서베이링크 일상 조사'],
+      [0, 4300, '리뷰·포인트', '현금', '포인트 환전'],
       [0, 1000, '추천인', '포인트', '친구 추천 보너스']
     ];
     for(const [off, amount, category, method, memo] of rows){
@@ -4577,10 +4632,10 @@ var SsalmeokSyncPure = (function(){
       state.giveaways.push(Object.assign({ id:uid(), incomeId:'', createdAt:now, updatedAt:now }, g));
     }
     const routines = [
-      { title:'패널나우 출석체크', cycle:'daily', memo:'앱 열고 출석 버튼 누르기' },
-      { title:'엠브레인 새 설문 확인', cycle:'daily', memo:'알림 온 설문 1건 이상 참여' },
+      { title:'네이버페이 클릭 적립', cycle:'daily', memo:'앱 열고 클릭 적립 버튼 누르기' },
+      { title:'유튜브 새 영상 확인', cycle:'daily', memo:'공개 예약 영상 1편 이상 확인' },
       { title:'주말 리뷰 2건 작성', cycle:'weekly', memo:'사진 리뷰 포함' },
-      { title:'월간 환급 정산', cycle:'monthly', memo:'최소 환급액 넘은 패널 환급 신청' }
+      { title:'월간 정산 확인', cycle:'monthly', memo:'출금 가능 금액 확인' }
     ];
     for(const r of routines){
       const id = uid();
@@ -4591,12 +4646,6 @@ var SsalmeokSyncPure = (function(){
         addLog(addDays(t, -2), id);
       }
     }
-    const p1 = state.panels.find(p => p.id === 'preset-panelnow');
-    if(p1){ p1.points = 6400; p1.joined = true; p1.updatedAt = now; }
-    const p2 = state.panels.find(p => p.id === 'preset-embrain');
-    if(p2){ p2.points = 10800; p2.joined = true; p2.updatedAt = now; }
-    const p3 = state.panels.find(p => p.id === 'preset-ovey');
-    if(p3){ p3.points = 400; p3.joined = true; p3.updatedAt = now; }
     commit();
     toast('예시 데이터를 넣었어요', 'ok');
   }
@@ -4716,11 +4765,14 @@ var SsalmeokSyncPure = (function(){
         const tip = $('#side-tip');
         if(!tip) return;
         const d = col.dataset.date;
-        const parts = SIDE_CHANNELS
-          .map(c => [c.label, Number(col.dataset[c.key === 'naverPay' ? 'np' : c.key === 'surveys' ? 'sv' : 'yt']) || 0])
+        /* v1.3.21 · 중단(paused) 채널은 '기타(중단)'으로 묶어 보여 준다. */
+        const parts = activeChartChannels()
+          .map(c => [c.label, sideChartColValue(col, c.key)])
           .filter(([, v]) => v > 0)
           .map(([label, v]) => `${label} ${fmtWon(v)}`);
-        const total = SIDE_CHANNELS.reduce((a, c) => a + (Number(col.dataset[c.key === 'naverPay' ? 'np' : c.key === 'surveys' ? 'sv' : 'yt']) || 0), 0);
+        const pausedV = pausedChartChannels().reduce((a, c) => a + sideChartColValue(col, c.key), 0);
+        if(pausedV > 0) parts.push(`기타(중단) ${fmtWon(pausedV)}`);
+        const total = CHART_CHANNELS.reduce((a, c) => a + sideChartColValue(col, c.key), 0);
         tip.textContent = `${fmtDateKo(d)} · ${parts.length ? parts.join(' + ') + ' = ' + fmtWon(total) : '기록 없음'}`;
         tip.classList.add('on');
       };
@@ -5338,6 +5390,9 @@ var SsalmeokSyncPure = (function(){
     todayKey: () => todayKey(),
     getLayout: () => JSON.parse(JSON.stringify(layout)),
     getTiles: () => TILES.map(t => ({ id:t.id, box:t.box, label:t.label })),
+    getActiveChannels: () => activeSideChannels().map(c => c.key),
+    getPausedRoutines: () => state.routines.filter(r => routinePaused(r)).map(r => r.id),
+    isRoutinePaused: r => routinePaused(r),
     moveTile: (id, dir) => { const ok = moveTile(id, dir); applyLayout(); if(ok && TILE_BY_ID[id].box === 'side-channels') renderSideChannels(); return ok; },
     setTileHidden: (id, on) => { setTileHidden(id, on); applyLayout(); if(TILE_BY_ID[id].box === 'side-channels') renderSideChannels(); },
     resetLayout: () => { resetLayout(); applyLayout(); renderSideChannels(); },
