@@ -16,6 +16,7 @@
 하루 단위 비교에는 영향이 없다.
 """
 import argparse
+import concurrent.futures
 import gzip
 import json
 import os
@@ -33,6 +34,12 @@ UA = {
 }
 
 DEFAULT_STORE = "repos/secretray/ssalmeok/youtube-views.json"
+
+# 병렬 조회 설정 (2026-12-27: 영상별 직렬 조회 + sleep(1) 로 120~180초 타임아웃이 나던 것을
+# 채널 탭·영상 페이지 모두 ThreadPoolExecutor 병렬 수집으로 바꿔 수 초 내에 끝낸다)
+FETCH_TIMEOUT = 15
+FETCH_RETRIES = 2
+WORKERS = 6
 
 # 단톡방 id 315 (방울) 로 받은 유튜브 3채널 공개 URL
 CHANNELS = [
@@ -60,12 +67,18 @@ CHANNELS = [
 ]
 
 
-def fetch(url, retries=3):
+def log(verbose, msg):
+    """--verbose 일 때 stderr 로 단계별 진행·소요 시간을 남긴다(stdout JSON 파싱 방해 없음)."""
+    if verbose:
+        print(f"[yt_views] {msg}", file=sys.stderr, flush=True)
+
+
+def fetch(url, retries=FETCH_RETRIES, timeout=FETCH_TIMEOUT):
     last = None
     for i in range(retries):
         try:
             req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=30) as f:
+            with urllib.request.urlopen(req, timeout=timeout) as f:
                 data = f.read()
                 if f.headers.get("Content-Encoding") == "gzip":
                     data = gzip.decompress(data)
@@ -73,7 +86,7 @@ def fetch(url, retries=3):
         except Exception as e:  # noqa: BLE001
             last = e
             if i < retries - 1:
-                time.sleep(2 + 2 * i)
+                time.sleep(1 + i)
     raise last
 
 
@@ -99,85 +112,153 @@ def video_ids(page_html):
     return out
 
 
-def view_count(vid):
-    h = fetch("https://www.youtube.com/watch?v=" + vid)
+def parse_view_count(h):
+    """정확한 조회수만 읽는다(탭 페이지의 '1.2천회' 같은 반올림 값은 쓰지 않음)."""
+    # 1) 일반 영상: playerResponse 의 "viewCount":"12345"
     m = re.search(r'"viewCount":"(\d+)"', h)
     if m:
         return int(m.group(1))
-    m2 = re.search(r'([\d,]+)회', h)
-    return int(m2.group(1).replace(",", "")) if m2 else None
+    # 2) 쇼츠 등 일부 /watch 페이지: "videoViewCountRenderer":{"viewCount":{"simpleText":"조회수 1,133회"}}
+    m2 = re.search(r'"videoViewCountRenderer":\{"viewCount":\{"simpleText":"[^\d]*([\d,]+)', h)
+    if m2:
+        return int(m2.group(1).replace(",", ""))
+    m3 = re.search(r'([\d,]+)회', h)
+    return int(m3.group(1).replace(",", "")) if m3 else None
+
+
+def view_count(vid):
+    h = fetch("https://www.youtube.com/watch?v=" + vid)
+    return parse_view_count(h)
+
+
+def view_count_safe(vid):
+    try:
+        return view_count(vid)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def parse_subscribers(page_html):
     """유튜브 채널 공개 페이지에서 구독자 수를 정수로 읽는다(0명·비공개로 생략되면 None)."""
     # 1) 한국어: "구독자 3명", "구독자 1.2만명", "구독자 3.5천명"
-    m = re.search(r'구독자\s*([\d.,]+)\s*(억|만|천)?\s*명', page_html)
-    if m:
-        val = float(m.group(1).replace(",", ""))
-        unit = m.group(2)
-        if unit == "억":
-            val *= 100_000_000
-        elif unit == "만":
-            val *= 10_000
-        elif unit == "천":
-            val *= 1_000
-        return int(round(val))
+    #    (1MB HTML 에서 영문 정규식이 실패할 때마다 ~0.5s 백트래킹하므로, 없을 때는 먼저 걸러낸다)
+    if "구독자" in page_html:
+        m = re.search(r'구독자\s*([\d.,]+)\s*(억|만|천)?\s*명', page_html)
+        if m:
+            val = float(m.group(1).replace(",", ""))
+            unit = m.group(2)
+            if unit == "억":
+                val *= 100_000_000
+            elif unit == "만":
+                val *= 10_000
+            elif unit == "천":
+                val *= 1_000
+            return int(round(val))
     # 2) 영어: "1.2K subscribers", "3 subscribers"
-    m2 = re.search(r'([\d.,]+)\s*([KMB])?\s*subscribers?\b', page_html, re.I)
-    if m2:
-        val = float(m2.group(1).replace(",", ""))
-        unit = (m2.group(2) or "").upper()
-        if unit == "B":
-            val *= 1_000_000_000
-        elif unit == "M":
-            val *= 1_000_000
-        elif unit == "K":
-            val *= 1_000
-        return int(round(val))
+    if "subscriber" in page_html.lower():
+        m2 = re.search(r'([\d.,]+)\s*([KMB])?\s*subscribers?\b', page_html, re.I)
+        if m2:
+            val = float(m2.group(1).replace(",", ""))
+            unit = (m2.group(2) or "").upper()
+            if unit == "B":
+                val *= 1_000_000_000
+            elif unit == "M":
+                val *= 1_000_000
+            elif unit == "K":
+                val *= 1_000
+            return int(round(val))
     return None
 
 
-def collect(target):
-    path = channel_path(target)
-    subscribers = None
-    try:
-        home_html = fetch(f"https://www.youtube.com/{path}")
-        subscribers = parse_subscribers(home_html)
-    except Exception:  # noqa: BLE001
-        subscribers = None
-    ids = []
-    for tab in ("videos", "shorts"):
-        try:
-            h = fetch(f"https://www.youtube.com/{path}/{tab}")
-        except Exception:  # noqa: BLE001
+def collect_all(channels, verbose=False):
+    """모든 채널의 탭 페이지와 영상 /watch 페이지를 ThreadPoolExecutor 로 병렬 수집한다.
+
+    - 1단계: 채널별 홈·videos·shorts 탭(3×N 페이지)을 한 풀에서 병렬로 받아
+      구독자 수와 공개 영상 ID 를 모은다.
+    - 2단계: 영상 ID 마다 /watch?v=... 페이지의 정확한 "viewCount" 를 병렬로 읽는다.
+      실패(ID 누락)가 있으면 그 ID 들만 한 번 더 병렬 재시도한다.
+    채널 순서를 유지한 리스트(channels 와 같은 길이)를 돌려준다.
+    """
+    t0 = time.time()
+    tab_urls = []
+    for idx, ch in enumerate(channels):
+        path = channel_path(ch["url"])
+        tab_urls.append((idx, "home", f"https://www.youtube.com/{path}"))
+        tab_urls.append((idx, "videos", f"https://www.youtube.com/{path}/videos"))
+        tab_urls.append((idx, "shorts", f"https://www.youtube.com/{path}/shorts"))
+
+    pages = [{} for _ in channels]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        fut_map = {ex.submit(fetch, url): (idx, tab) for idx, tab, url in tab_urls}
+        for fut in concurrent.futures.as_completed(fut_map):
+            idx, tab = fut_map[fut]
+            try:
+                pages[idx][tab] = fut.result()
+            except Exception as e:  # noqa: BLE001
+                log(verbose, f"{channels[idx]['key']} {tab} fetch failed: {e!r}")
+    log(verbose, f"tabs: {len(tab_urls)} pages in {time.time() - t0:.2f}s")
+
+    channel_ids, subscribers = [], []
+    for idx, ch in enumerate(channels):
+        p = pages[idx]
+        subs = parse_subscribers(p.get("home", "") or "")
+        ids = []
+        for tab in ("videos", "shorts"):
+            h = p.get(tab) or ""
+            if not h:
+                continue
+            if subs is None:
+                subs = parse_subscribers(h)
+            for v in video_ids(h):
+                if v not in ids:
+                    ids.append(v)
+        channel_ids.append(ids)
+        subscribers.append(subs)
+        log(verbose, f"{ch['key']}: {len(ids)} videos · subscribers={subs}")
+
+    all_ids, seen = [], set()
+    for ids in channel_ids:
+        for v in ids:
+            if v not in seen:
+                seen.add(v)
+                all_ids.append(v)
+
+    counts = {}
+
+    def fetch_counts(ids, label):
+        if not ids:
+            return
+        st = time.time()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
+            fut_map = {ex.submit(view_count_safe, v): v for v in ids}
+            for fut in concurrent.futures.as_completed(fut_map):
+                counts[fut_map[fut]] = fut.result()
+        ok = sum(1 for v in ids if counts.get(v) is not None)
+        log(verbose, f"{label}: {len(ids)} watch pages in {time.time() - st:.2f}s · ok {ok}/{len(ids)}")
+
+    fetch_counts(all_ids, "watch#1")
+    missing_ids = [v for v in all_ids if counts.get(v) is None]
+    if missing_ids:
+        log(verbose, f"retry missing ids: {', '.join(missing_ids)}")
+        fetch_counts(missing_ids, "watch#2(retry)")
+
+    results = []
+    for idx in range(len(channels)):
+        ids = channel_ids[idx]
+        if not ids:
+            results.append(None)
             continue
-        if subscribers is None:
-            subscribers = parse_subscribers(h)
-        for v in video_ids(h):
-            if v not in ids:
-                ids.append(v)
-        time.sleep(1)
-    total, counted, missing = 0, 0, []
-    for v in ids:
-        try:
-            c = view_count(v)
-        except Exception:  # noqa: BLE001
-            c = None
-        if c is None:
-            missing.append(v)
-        else:
-            total += c
-            counted += 1
-        time.sleep(1)
-    if not ids:
-        return None
-    return {
-        "videos": len(ids),
-        "counted": counted,
-        "views": total,
-        "missing": missing,
-        "subscribers": subscribers,
-    }
+        missing = [v for v in ids if counts.get(v) is None]
+        total = sum(counts[v] for v in ids if counts.get(v) is not None)
+        results.append({
+            "videos": len(ids),
+            "counted": len(ids) - len(missing),
+            "views": total,
+            "missing": missing,
+            "subscribers": subscribers[idx],
+        })
+    log(verbose, f"collected {len(all_ids)} unique videos in {time.time() - t0:.2f}s")
+    return results
 
 
 def main(argv=None):
@@ -185,6 +266,8 @@ def main(argv=None):
     ap.add_argument("--channels", default="", help="쉼표로 구분한 핸들/URL (기본: 3채널)")
     ap.add_argument("--store", default=DEFAULT_STORE)
     ap.add_argument("--day", default=None, help="YYYY-MM-DD (기본: 한국 기준 오늘)")
+    ap.add_argument("--verbose", "-v", action="store_true",
+                    help="stderr 에 단계별 진행·소요 시간 로그 출력(기본은 요약 1줄만)")
     a = ap.parse_args(argv)
 
     day = a.day or datetime.now(KST).date().isoformat()
@@ -219,9 +302,11 @@ def main(argv=None):
         if d < day and isinstance(history.get(d), dict):
             prev_day = d
 
+    t_start = time.time()
+    collected = collect_all(channels, verbose=a.verbose)
+
     out = []
-    for ch in channels:
-        r = collect(ch["url"])
+    for ch, r in zip(channels, collected):
         row = {
             "key": ch["key"],
             "name": ch["name"],
@@ -333,6 +418,9 @@ def main(argv=None):
     os.replace(tmp, a.store)
     sub_msg = f" / 구독 {total_subs}명" if total_subs is not None else ""
     print(f"[saved] {a.store} · {day} · 총 {snapshot['totalViews']}회 / {snapshot['totalVideos']}편{sub_msg}")
+    n_missing = sum(len(r.get("missing") or []) for r in out)
+    print(f"[yt_views] {len(out)}ch · {snapshot['totalVideos']} videos · missing {n_missing} · "
+          f"{time.time() - t_start:.2f}s", file=sys.stderr, flush=True)
     return 0
 
 
