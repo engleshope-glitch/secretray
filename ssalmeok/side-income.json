@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-26 15:34",
+  "updatedAt": "2026-12-26 16:12",
   "totalEarned": 4674,
   "channels": {
     "naverPay": {
@@ -104,7 +104,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 11편 게시 (10호 정규·11호 크리스마스 추가)",
+      "status": "꿀잠노트 리브랜딩 완료 · 12편 게시 (12호 겨울 유리 온실 오후 햇살)",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -114,11 +114,11 @@
         ],
         [
           "게시 클립",
-          "11개"
+          "12개"
         ],
         [
           "최근 게시",
-          "2026-12-25 크리스마스 아침·저녁"
+          "2026-12-26 겨울 유리 온실 오후 햇살"
         ],
         [
           "리브랜딩",
@@ -129,8 +129,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 11,
-      "lastPost": "https://naver.me/5mvjtCuw"
+      "videos": 12,
+      "lastPost": "https://naver.me/5746aCHB"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1343,6 +1343,14 @@
       "title": "숏폼 11호 게시 — 겨울 유리 온실 오후 햇살",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #겨울온실 #주말힐링 #힐링 #asmr. 게시 시각 2026-12-26 15:31:20 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7723496385953156353"
+    },
+    {
+      "date": "2026-12-26",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 12호 게시 · 겨울 유리 온실 오후 햇살 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/5746aCHB · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 12) · 본문 '눈 덮인 겨울 유리 온실에 오후 햇살이 스며들고, 잔잔한 피아노 소리와 함께 잠깐 쉬어가세요 🌿☀️ / 약속 없는 주말 오후, 온실 창가에서 멍하니 바깥 눈을 보던 시간이 떠올라요.' · 해시태그 #꿀잠노트 #겨울온실 #주말힐링 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep13.mp4 · 겨울 주말 테마 · 벤치마킹 15건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId 14758C1DDC6DE829CC10A1620836286EFBA7 · 수익화 전"
     }
   ]
 }
