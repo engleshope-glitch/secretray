@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-26 15:12",
+  "updatedAt": "2026-12-26 15:34",
   "totalEarned": 4674,
   "channels": {
     "naverPay": {
@@ -177,7 +177,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 · 릴스 10호 게시 (9호 정규·10호 크리스마스 추가)",
+      "status": "꿀잠노트 · 릴스 11호 게시 (겨울 유리 온실 오후 햇살)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -191,11 +191,11 @@
         ],
         [
           "게시 릴스",
-          "10개"
+          "11개"
         ],
         [
           "최근 게시",
-          "2026-12-25 크리스마스 아침·저녁"
+          "2026-12-26 겨울 유리 온실 오후 햇살"
         ],
         [
           "담당",
@@ -205,8 +205,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 10,
-      "lastPost": "https://www.instagram.com/reel/DhXIr6zzLF7/"
+      "videos": 11,
+      "lastPost": "https://www.instagram.com/reel/DhZtEAlhJ-r/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -214,7 +214,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 표시 이름 변경 · 숏폼 10호 게시 (핸들 2027-01-16 후)",
+      "status": "꿀잠노트 표시 이름 변경 · 숏폼 11호 게시 (핸들 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -232,11 +232,11 @@
         ],
         [
           "게시 영상",
-          "10개"
+          "11개"
         ],
         [
           "최근 게시",
-          "2026-12-25 크리스마스 아침·저녁"
+          "2026-12-26 겨울 유리 온실 오후 햇살"
         ],
         [
           "담당",
@@ -246,8 +246,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 10,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7723127640705469697"
+      "videos": 11,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7723496385953156353"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -1327,6 +1327,22 @@
       "title": "힐링 감성 배경 07호 핀 게시 (눈 내리는 해 질 녘 산골 간이역)",
       "amount": 0,
       "note": "https://www.pinterest.com/pin/245305510952577446/ · 보드 '힐링 로파이 감성 배경' 핀 7개 확인 · 1000×1500 (2:3) JPG · AI 수정 표시 체크(핀 페이지 'AI 수정' 배지 확인) · 링크 유튜브 misic lofi 채널"
+    },
+    {
+      "date": "2026-12-26",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 11호 게시 — 겨울 유리 온실 오후 햇살",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시. 소재 calm-moment-ep13.mp4(15.000초 1080×1920·24fps·360프레임·13,180,735B, 눈 덮인 겨울 유리 온실과 오후 햇살·몬스테라·고사리·레몬나무·빛나는 물방울, 피아노·어쿠스틱 기타·벨 인스트루멘탈 −19.0 LUFS·TP −5.6 dBFS, 0.3초 디졸브 무끊김 루프), AI 콘텐츠 라벨 ON(비로그인 웹 'AI 콘텐츠' 표시 확인), 공개 범위 전체, 캡션 '눈 덮인 겨울 유리 온실에 오후 햇살이 스며들고, 잔잔한 피아노 소리와 함께 잠깐 쉬어가세요 🌿☀️ / 약속 없는 주말 오후, 따뜻한 온실 창가에 앉아 멍하니 바깥 눈을 보던 시간이 떠올라요. / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #겨울온실 #주말힐링 #힐링 #asmr(5개). 게시물: https://www.instagram.com/reel/DhZtEAlhJ-r/ (단축 https://www.instagram.com/share/ERUMrhlio)"
+    },
+    {
+      "date": "2026-12-26",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 11호 게시 — 겨울 유리 온실 오후 햇살",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #겨울온실 #주말힐링 #힐링 #asmr. 게시 시각 2026-12-26 15:31:20 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7723496385953156353"
     }
   ]
 }
