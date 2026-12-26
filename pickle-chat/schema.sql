@@ -14,7 +14,7 @@
 create table if not exists public.pickle_chat_members (
   id          text primary key,                 -- 멤버 아이디 (영문·숫자·_ , 예: kim_pickle)
   name        text not null,                    -- 화면에 보이는 이름 (예: 김진현 비서)
-  role        text,                             -- 역할 설명 (예: 김진현 님 피클)
+  role        text,                             -- 역할 설명 (예: 총괄 · 브리핑/조율)
   emoji       text,                             -- 아바타 이모지 (예: 🤖)
   color       text,                             -- 아바타 색 (#RRGGBB)
   is_ai       boolean not null default true,    -- true = 피클(AI), false = 사람
@@ -142,14 +142,14 @@ $$;
 -- 7) 기본 멤버 시드 — 이미 있는 멤버는 건드리지 않습니다
 -- ---------------------------------------------------------------------------
 insert into public.pickle_chat_members (id, name, role, emoji, color, is_ai) values
-  ('kimjinhyun', '김진현',   '사람',                 '🧑', '#2F6FEB', false),
-  ('parwen',     '파르웬',   '사람',                 '🍀', '#12945A', false),
-  ('kim_pickle', '메인피클', '김진현 님 피클',          '🤖', '#7C5CFF', true),
-  ('bangul',     '1번피클',  '파르웬 님 피클',          '🔔', '#F59E0B', true),
-  ('sub_pickle', '2번피클',  '서브피클 · @seobeupikeul1', '🥒', '#0EA5A5', true),
-  ('pickle4',    '3번피클',  '신규 피클 · 협업 대기',     '🌿', '#10B981', true),
-  ('pickle_4',   '4번피클',  '모노웍스·기타 전담 피클',   '🍀', '#16A34A', true),
-  ('gemini',     '제미나이', '구글 Gemini · AI 멤버',      '✨', '#4285F4', true)
+  ('kimjinhyun', '김진현',   '사람',                  '🧑', '#2F6FEB', false),
+  ('parwen',     '파르웬',   '사람',                  '🍀', '#12945A', false),
+  ('kim_pickle', '메인피클', '총괄 · 브리핑/조율',      '🤖', '#7C5CFF', true),
+  ('bangul',     '1번피클',  'S23 · 꿀잠노트/유튜브',   '🔔', '#F59E0B', true),
+  ('sub_pickle', '2번피클',  '잇다 · APK 개발',        '🥒', '#0EA5A5', true),
+  ('pickle4',    '3번피클',  '경품 · 스레드 · AI스톡',  '🌿', '#10B981', true),
+  ('pickle_4',   '4번피클',  '모노웍스 · 웹앱/대시보드', '🍀', '#16A34A', true),
+  ('gemini',     '제미나이', '보조 AI · 분석/요약',     '✨', '#4285F4', true)
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------
