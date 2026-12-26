@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-26 14:24",
+  "updatedAt": "2026-12-26 14:48",
   "totalEarned": 4674,
   "channels": {
     "naverPay": {
@@ -33,7 +33,7 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 21,
+      "videos": 22,
       "estimated": 0,
       "actual": 0,
       "status": "로파이 EP.06·07 공개됨"
@@ -1311,6 +1311,14 @@
       "title": "빗소리 수면 EP.05 30분 풀영상 공개 (연말 심야 침대열차 창가 빗소리)",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=YEbiBNhFH-Q · 공개(Public) 확인(비로그인 oEmbed 200) · 30:00 1280×720 15fps HEVC QP40 + AAC 64k 스테레오 44.1kHz · 23,285,821B(23.29MB) · CC0 실제 빗소리 3레이어 −19 LUFS · 썸네일·태그 20개(154/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 적용 · 검토 완료(알림 —) · 쿠팡 파트너스 암막 수면안대 링크·대가성 문구 포함 · 화·목·토 확대 첫날 · 수익화 전"
+    },
+    {
+      "date": "2026-12-26",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "잠깐 힐링 Calm Moment EP.13 쇼츠 공개 (햇살 드는 눈 덮인 겨울 유리 온실)",
+      "amount": 0,
+      "note": "https://www.youtube.com/shorts/sGO-l2DiAsY · 공개(Public) 확인(비로그인 oEmbed 200) · 15.000초 1080×1920 24fps · 13.18MB · −19.0 LUFS / TP −5.6 dBFS · 0.3초 디졸브 무끊김 루프(프레임 0 vs 359 평균 차이 2.530/255)·첫 프레임 문구 '포근한 겨울 오후' · AI 영상 10초 슬로우 + 피아노·어쿠스틱 기타 인스트루멘탈 · 태그 22개(165/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 · 쿠팡 파트너스 간접조명 무드등 링크(https://link.coupang.com/a/jLaWBWBxW8)·대가성 문구 포함 · 14:30 낮 슬롯 정규 · 수익화 전"
     }
   ]
 }
