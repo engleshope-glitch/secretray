@@ -304,9 +304,10 @@ svg{display:block}
 .iconbtn:active{background:#f6f8fb}
 
 /* ---------- 탭 ---------- */
-.tabs{display:flex;gap:2px;background:#e6eaf2;border-radius:13px;padding:3px;position:sticky;top:8px;z-index:30;
-  box-shadow:0 6px 16px rgba(16,24,40,.05)}
-.tab{flex:1;text-align:center;font-size:13px;font-weight:700;color:#6b7482;padding:8px 0;border-radius:10px;white-space:nowrap;min-height:44px;display:flex;align-items:center;justify-content:center}
+.tabs{display:flex;flex-wrap:nowrap;gap:3px;background:#e6eaf2;border-radius:13px;padding:3px;position:sticky;top:8px;z-index:30;
+  box-shadow:0 6px 16px rgba(16,24,40,.05);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-behavior:smooth}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;text-align:center;font-size:13px;font-weight:700;color:#6b7482;padding:8px 12px;border-radius:10px;white-space:nowrap;min-height:44px;display:flex;align-items:center;justify-content:center}
 .tab.on{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(16,24,40,.14)}
 
 /* v2.0.7 — 백업 권유 배너 · 설정의 마지막 백업 기록 */
@@ -1157,24 +1158,14 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
 @media (max-width:560px){table.agg .qn{font-size:11.5px}table.agg .qn i{font-size:10px;margin-left:1px}.linkpill{max-width:104px;padding:0 8px;font-size:10px}.lc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.lc-grid select, .lc-grid input{height:36px;font-size:12px;padding:0 8px}.lc-grid select{padding-right:20px;background-position:right 6px center;background-size:10px}}
 
 /* ================= v2.0.1 통합 — 탭 6개 · 출고현황(전체 전표 · 자사재고 사용) ================= */
-/* 탭: PC는 한 줄, 좁은 화면은 4칸씩 두 줄로 접어 모두 보이게 한다 */
-.sumbig > div:first-child{flex:1 1 auto;min-width:0}
-.sumbig .v{white-space:nowrap}
-.sumbig > div:first-child{flex:1 1 auto;min-width:0}
-.sumbig .v{white-space:nowrap}
-.sumbig > div:first-child{flex:1 1 auto;min-width:0}
-.sumbig .v{white-space:nowrap}
-.sumbig > div:first-child{flex:1 1 auto;min-width:0}
-.sumbig .v{white-space:nowrap}
+/* 탭 6개 — 모바일·PC 모두 한 줄, 좁은 화면은 가로 스크롤 (v2.0.15) */
 .tabs{flex-wrap:nowrap}
-.tab{flex:1 1 0;min-width:0;padding:8px 4px}
+.tab{flex:0 0 auto;min-width:0;padding:8px 12px}
 @media (max-width:640px){
-  /* 탭 6개 — 좁은 화면은 3칸씩 두 줄로 접어 모두 보이게 한다 */
-  .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
-  .tab{font-size:12px;padding:8px 0;border-radius:9px}
+  .tab{font-size:12.5px;padding:8px 12px;border-radius:9px}
 }
 @media (max-width:359px){
-  .tab{font-size:11px}
+  .tab{font-size:11.5px;padding:8px 10px}
 }
 /* 출고 화면 — 자재 화면과 같은 간격 · 카드 */
 #view-slip .grid2,#view-sliplist .grid2,#view-slipsummary .grid2{align-items:start}
@@ -1196,7 +1187,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
   .savepill{font-size:12px}
   .iconbtn{width:40px;height:40px;border-radius:12px;font-size:17px}
   .tabs{padding:4px;border-radius:14px}
-  .tab{font-size:14.5px;padding:12px 8px;border-radius:11px}
+  .tab{font-size:14.5px;padding:12px 8px;border-radius:11px;flex:1 0 auto}
   .card-h .t{font-size:15px}
   .card-h .a{font-size:13.5px}
   .card-sub{font-size:12.5px}
@@ -1621,7 +1612,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.14</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.15</div>
       </div>
     </div>
     <div class="top-r">
@@ -7111,6 +7102,11 @@ function setTab(name, silent) {
   if (name === 'slipsummary') ui.view = 'summary';
   else if (name === 'sliplist' && ui.view === 'summary') ui.view = 'doc';
   $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tabKey));
+  /* 가로 스크롤 탭 — 선택한 탭이 화면 밖에 있으면 가운데로 끌어온다 */
+  const activeTab = $('#tabs .tab.on');
+  if (activeTab && activeTab.scrollIntoView) {
+    try { activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) { }
+  }
   const shown = (name === 'sliplist' && ui.view === 'summary') ? 'slipsummary' : name;
   TAB_KEYS.forEach(t => {
     const v = $('#view-' + t);
