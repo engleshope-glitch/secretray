@@ -3,7 +3,9 @@
 
 대상 4개 플랫폼 중 공개 페이지만으로 조회수를 읽을 수 있는 곳만 실제 값을 모은다.
   · 네이버 클립 @parwen11  — creatorhub-api 프로필/피드 JSON (클립별 count 합)
-  · 틱톡 @danjam_lab       — 공개 embed 페이지의 videoList playCount 합
+  · 틱톡 @danjam_lab       — 공개 embed(최신 10개) playCount + 목록에서 밀려난 이전 영상은
+                             개별 영상 페이지 SSR stats.playCount 로 보충 합산
+                             (영상 ID 아카이브는 social-views.json 의 tiktokVideos 키에 저장)
   · 인스타그램 @gguljam_note — 공개 조회수 없음(로그인 필요) → views=null, note 만 기록
   · 핀터레스트 misiclofi    — 공개 조회수 없음(소유자 분석 전용) → views=null, note 만 기록
 숫자를 읽지 못한 플랫폼은 절대 추정하지 않고 null + note 로 남긴다.
@@ -17,6 +19,7 @@
   python3 repos/secretray/tools/social_views.py --store /tmp/s.json --day 2026-12-20
 """
 import argparse
+import concurrent.futures
 import gzip
 import json
 import os
@@ -172,8 +175,15 @@ def collect_naver_clip(clip_id):
 
 
 # ---------------------------------------------------------------- 틱톡
-def collect_tiktok(unique_id):
-    """공개 embed 페이지(/embed/@아이디)의 JSON 에 있는 videoList[].playCount 합."""
+# /embed/@아이디 의 videoList 는 최신 10개만 내려준다(하드 캡, 2026-12-27 확인).
+# 새 영상이 올라오면 가장 오래된 영상이 목록에서 빠져 합계가 줄어든 것처럼 보이므로
+# (2026-12-27 @danjam_lab 614→578, -36 착시) 한 번 본 영상 ID 는 아카이브에 남기고,
+# 목록에서 빠진 영상은 개별 영상 페이지의 SSR playCount 로 보충한다.
+TIKTOK_EMBED_LIMIT = 10
+
+
+def _tiktok_embed_videos(unique_id):
+    """공개 embed 페이지(/embed/@아이디)의 JSON 에 있는 videoList → {videoId: playCount}."""
     html = fetch(f"https://www.tiktok.com/embed/@{unique_id}")
     data = None
     for s in re.findall(r"<script[^>]*>(.*?)</script>", html, re.S):
@@ -197,32 +207,123 @@ def collect_tiktok(unique_id):
             for v in o:
                 yield from find_lists(v)
 
-    vids, seen = [], set()
+    vids = {}
     for lst in find_lists(data):
         for it in lst:
             if not isinstance(it, dict):
                 continue
             vid = str(it.get("id") or "")
             author = it.get("authorUniqueId")
-            if not vid or vid in seen:
+            if not vid or vid in vids:
                 continue
             if author and author != unique_id:
                 continue
             if it.get("playCount") is None:
                 continue
-            seen.add(vid)
-            vids.append(it)
+            vids[vid] = int(it.get("playCount") or 0)
         if vids:
             break
-    if not vids:
+    return vids
+
+
+def _rehydration_scope(html):
+    """틱톡 페이지 SSR 스크립트(__UNIVERSAL_DATA_FOR_REHYDRATION__)의 __DEFAULT_SCOPE__."""
+    m = re.search(r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        return {}
+    try:
+        return (json.loads(m.group(1)).get("__DEFAULT_SCOPE__") or {})
+    except ValueError:
+        return {}
+
+
+def _tiktok_profile_video_count(unique_id):
+    """프로필 페이지 SSR 데이터의 stats.videoCount (전체 공개 영상 수). 실패하면 None."""
+    try:
+        html = fetch(f"https://www.tiktok.com/@{unique_id}")
+    except Exception:  # noqa: BLE001
         return None
-    views = sum(int(v.get("playCount") or 0) for v in vids)
-    return {"views": views, "posts": len(vids), "counted": len(vids)}
+    scope = _rehydration_scope(html)
+    info = (scope.get("webapp.user-detail") or {}).get("userInfo") or {}
+    vc = (info.get("stats") or {}).get("videoCount")
+    return vc if isinstance(vc, int) else None
+
+
+class TikTokVideoGone(Exception):
+    """영상 페이지는 열리는데 영상 데이터가 없음(삭제·비공개)."""
+
+
+def _tiktok_video_play_count(unique_id, video_id):
+    """개별 영상 페이지(/@아이디/video/{id}) SSR 데이터의 stats.playCount."""
+    html = fetch(f"https://www.tiktok.com/@{unique_id}/video/{video_id}")
+    scope = _rehydration_scope(html)
+    detail = scope.get("webapp.video-detail") or {}
+    item = ((detail.get("itemInfo") or {}).get("itemStruct")) or {}
+    stats = item.get("stats") or {}
+    pc = stats.get("playCount")
+    if str(item.get("id") or "") != video_id or pc is None:
+        raise TikTokVideoGone(video_id)
+    return int(pc)
+
+
+def collect_tiktok(unique_id, archive=None):
+    """틱톡 공개 조회수 합.
+
+    embed videoList(최신 10개) + 아카이브에만 있는 이전 영상(개별 영상 페이지)
+    을 모두 더한다. posts 는 프로필 SSR 의 stats.videoCount(전체 영상 수).
+    archive({videoId: 마지막 playCount})는 다음 실행을 위해 그대로 돌려준다.
+    """
+    archive = dict(archive or {})
+    latest = _tiktok_embed_videos(unique_id)
+    if not latest:
+        return None
+
+    videos = dict(latest)
+    archive.update(latest)
+
+    older = [vid for vid in archive if vid not in videos]
+    stale, gone = [], []
+    if older:
+        workers = min(4, len(older))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(_tiktok_video_play_count, unique_id, vid): vid for vid in older}
+            for fut in concurrent.futures.as_completed(futs):
+                vid = futs[fut]
+                try:
+                    pc = fut.result()
+                except TikTokVideoGone:
+                    gone.append(vid)
+                    archive.pop(vid, None)
+                    continue
+                except Exception:  # noqa: BLE001  (일시적 오류 → 직전 값 유지)
+                    stale.append(vid)
+                    videos[vid] = archive.get(vid, 0)
+                    continue
+                videos[vid] = pc
+                archive[vid] = pc
+
+    video_count = _tiktok_profile_video_count(unique_id)
+    posts = video_count if isinstance(video_count, int) and video_count > 0 else len(videos)
+    notes = []
+    if isinstance(video_count, int) and len(videos) < video_count:
+        notes.append(f"프로필 영상 {video_count}개 중 {len(videos)}개 조회수 합산")
+    if stale:
+        notes.append(f"일부 영상 {len(stale)}개는 직전 값 사용")
+    if gone:
+        notes.append(f"삭제·비공개 영상 {len(gone)}개 제외")
+    out = {
+        "views": sum(videos.values()),
+        "posts": posts,
+        "counted": len(videos),
+        "archive": {k: archive[k] for k in sorted(archive, reverse=True)},
+    }
+    if notes:
+        out["note"] = " · ".join(notes)
+    return out
 
 
 COLLECTORS = {
     "naver_clip": lambda p: collect_naver_clip(p["clipId"]),
-    "tiktok": lambda p: collect_tiktok(p["uniqueId"]),
 }
 
 
@@ -243,6 +344,7 @@ def main(argv=None):
         except (OSError, ValueError):
             store = {}
     history = store.get("history") if isinstance(store.get("history"), dict) else {}
+    tiktok_videos = store.get("tiktokVideos") if isinstance(store.get("tiktokVideos"), dict) else {}
 
     prev_day = None
     for d in sorted(history):
@@ -263,7 +365,10 @@ def main(argv=None):
             out.append(row)
             continue
         try:
-            r = COLLECTORS[p["kind"]](p)
+            if p["kind"] == "tiktok":
+                r = collect_tiktok(p["uniqueId"], archive=tiktok_videos.get(p["uniqueId"]))
+            else:
+                r = COLLECTORS[p["kind"]](p)
         except Exception as e:  # noqa: BLE001
             r = None
             row["error"] = f"{type(e).__name__}: {e}"[:160]
@@ -275,6 +380,10 @@ def main(argv=None):
             out.append(row)
             continue
         row.update({"views": r["views"], "posts": r["posts"]})
+        if r.get("archive") is not None:
+            tiktok_videos[p["uniqueId"]] = r["archive"]
+        if r.get("note"):
+            row["note"] = r["note"]
         prev = None
         if prev_day:
             prow = history.get(prev_day) or {}
@@ -322,6 +431,9 @@ def main(argv=None):
         },
         "history": history,
     }
+    if tiktok_videos:
+        # TikTok 영상 ID 아카이브: embed 목록(최신 10개)에서 밀려난 영상의 조회수 보충용
+        payload["tiktokVideos"] = tiktok_videos
 
     os.makedirs(os.path.dirname(a.store) or ".", exist_ok=True)
     tmp = a.store + ".tmp"
