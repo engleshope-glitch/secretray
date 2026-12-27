@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-27 15:35",
+  "updatedAt": "2026-12-27 16:13",
   "totalEarned": 4708,
   "channels": {
     "naverPay": {
@@ -106,7 +106,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 12편 게시 (12호 겨울 유리 온실 오후 햇살)",
+      "status": "꿀잠노트 리브랜딩 완료 · 13편 게시 (13호 겨울 한옥 처마 고드름 오후 햇살)",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -116,11 +116,11 @@
         ],
         [
           "게시 클립",
-          "12개"
+          "13개"
         ],
         [
           "최근 게시",
-          "2026-12-26 겨울 유리 온실 오후 햇살"
+          "2026-12-27 겨울 한옥 처마 고드름 오후 햇살"
         ],
         [
           "리브랜딩",
@@ -131,8 +131,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 12,
-      "lastPost": "https://naver.me/5746aCHB"
+      "videos": 13,
+      "lastPost": "https://naver.me/5QsmFwCY"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1415,6 +1415,14 @@
       "title": "숏폼 12호 게시 — 눈 덮인 한옥 처마와 고드름, 겨울 오후 햇살",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #겨울한옥 #주말힐링 #힐링 #asmr. 게시 시각 2026-12-27 15:32:21 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7723867349929053446"
+    },
+    {
+      "date": "2026-12-27",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 13호 게시 · 겨울 한옥 처마 고드름 오후 햇살 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/5QsmFwCY · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 13) · 본문 '눈 덮인 한옥 처마 끝, 햇살에 반짝이는 고드름과 똑똑 떨어지는 물방울 소리. 잔잔한 피아노와 함께 잠깐 쉬어가세요 ❄️☀️ / 눈이 그친 주말 오후, 처마 끝 고드름을 올려다보며 손을 호호 불던 어린 겨울이 떠올라요.' · 해시태그 #꿀잠노트 #겨울한옥 #주말힐링 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep15.mp4 · 겨울 주말 테마 · 벤치마킹 20건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId 123696FB56268507ABEE977D5A4B782B3374 · 수익화 전"
     }
   ]
 }
