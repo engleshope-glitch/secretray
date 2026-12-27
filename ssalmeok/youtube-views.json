@@ -3,8 +3,8 @@
  "kind": "youtube-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-27 08:57",
- "date": "2026-12-27",
+ "updatedAt": "2026-12-28 07:55",
+ "date": "2026-12-28",
  "channels": [
   {
    "key": "misic_lofi",
@@ -12,15 +12,15 @@
    "handle": "@misiclofi-u8e",
    "channelId": "UCWruqrW_SV5v_0NdKufPHcA",
    "url": "https://www.youtube.com/channel/UCWruqrW_SV5v_0NdKufPHcA",
-   "views": 185,
+   "views": 203,
    "videos": 7,
    "subscribers": null,
    "counted": 7,
    "missing": [],
-   "delta_views": 76,
+   "delta_views": 18,
    "first_record": false,
-   "prev_date": "2026-12-25",
-   "prev_views": 109,
+   "prev_date": "2026-12-27",
+   "prev_views": 185,
    "delta_subscribers": null
   },
   {
@@ -29,15 +29,15 @@
    "handle": "@deeprainsleepasmr-s7z",
    "channelId": "UCvN9O6GxeEnAOueC7BHctbg",
    "url": "https://www.youtube.com/channel/UCvN9O6GxeEnAOueC7BHctbg",
-   "views": 9,
+   "views": 10,
    "videos": 5,
    "subscribers": null,
    "counted": 5,
    "missing": [],
-   "delta_views": 2,
+   "delta_views": 1,
    "first_record": false,
-   "prev_date": "2026-12-25",
-   "prev_views": 7,
+   "prev_date": "2026-12-27",
+   "prev_views": 9,
    "delta_subscribers": null
   },
   {
@@ -46,21 +46,21 @@
    "handle": "@calmmoment-y4g",
    "channelId": "UCn4TmIuvgdy7iubRwVfo98Q",
    "url": "https://www.youtube.com/channel/UCn4TmIuvgdy7iubRwVfo98Q",
-   "views": 9354,
-   "videos": 14,
+   "views": 10721,
+   "videos": 16,
    "subscribers": 8,
-   "counted": 14,
+   "counted": 16,
    "missing": [],
-   "delta_views": 2673,
+   "delta_views": 1367,
    "first_record": false,
-   "prev_date": "2026-12-25",
-   "prev_views": 6681,
-   "delta_subscribers": 3
+   "prev_date": "2026-12-27",
+   "prev_views": 9354,
+   "delta_subscribers": 0
   }
  ],
  "totals": {
-  "views": 9548,
-  "videos": 26,
+  "views": 10934,
+  "videos": 28,
   "subscribers": 8
  },
  "history": {
@@ -254,6 +254,28 @@
     }
    },
    "totalViews": 9548,
+   "totalSubscribers": 8
+  },
+  "2026-12-28": {
+   "updatedAt": "2026-12-28 07:55",
+   "channels": {
+    "misic_lofi": {
+     "views": 203,
+     "videos": 7,
+     "subscribers": null
+    },
+    "deep_rain_sleep": {
+     "views": 10,
+     "videos": 5,
+     "subscribers": null
+    },
+    "calm_moment": {
+     "views": 10721,
+     "videos": 16,
+     "subscribers": 8
+    }
+   },
+   "totalViews": 10934,
    "totalSubscribers": 8
   }
  }

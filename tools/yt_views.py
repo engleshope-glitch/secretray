@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -40,6 +41,18 @@ DEFAULT_STORE = "repos/secretray/ssalmeok/youtube-views.json"
 FETCH_TIMEOUT = 15
 FETCH_RETRIES = 2
 WORKERS = 6
+SHORTS_WORKERS = 4  # /watch 차단(429) 시 쇼츠 /shorts/<id> 대체 조회는 조금 더 천천히
+
+# 유튜브 채널 탭(videos/shorts) HTML 의 영상 항목 1개: richItemRenderer(lockupViewModel /
+# shortsLockupViewModel) 안에 영상 ID 와 "조회수 83회" 같은 표시 텍스트가 함께 있다.
+# 1000회 이상은 "1.2천회" 로 반올림되므로, 반올림 없는 정수만 마지막 대체값으로 쓴다.
+TAB_ITEM_SPLIT = re.compile(r'"richItemRenderer":\s*\{\s*"content":\s*\{')
+TAB_VIDEO_ID = re.compile(
+    r'"contentId":"([\w-]{11})"'
+    r'|"entityId":"shorts-shelf-item-([\w-]{11})"'
+    r'|"videoId":"([\w-]{11})"'
+)
+TAB_VIEW_TEXT = re.compile(r'조회수\s*([\d,.]+)\s*(억|만|천)?\s*회')
 
 # 단톡방 id 315 (방울) 로 받은 유튜브 3채널 공개 URL
 CHANNELS = [
@@ -73,6 +86,23 @@ def log(verbose, msg):
         print(f"[yt_views] {msg}", file=sys.stderr, flush=True)
 
 
+class FetchError(Exception):
+    """HTTP 상태 코드를 보존하는 fetch 실패 (429·403·5xx 같은 원인을 로그에 그대로 남긴다)."""
+
+    def __init__(self, status, url=""):
+        self.status = status
+        super().__init__(f"HTTP {status}" + (f" · {url}" if url else ""))
+
+
+def error_label(err):
+    """예외를 로그용 짧은 문자열로 (HTTP 상태 코드 우선)."""
+    if isinstance(err, FetchError):
+        return f"HTTP {err.status}"
+    if err is None:
+        return "unknown"
+    return type(err).__name__
+
+
 def fetch(url, retries=FETCH_RETRIES, timeout=FETCH_TIMEOUT):
     last = None
     for i in range(retries):
@@ -83,6 +113,15 @@ def fetch(url, retries=FETCH_RETRIES, timeout=FETCH_TIMEOUT):
                 if f.headers.get("Content-Encoding") == "gzip":
                     data = gzip.decompress(data)
                 return data.decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            # HTTP 오류는 상태 코드를 보존해 기록한다. 429(구글 "비정상적인 트래픽" 차단)는
+            # 같은 요청을 곧바로 반복해도 풀리지 않으므로 여기서 재시도하지 않고,
+            # collect_all 의 대체 경로(/shorts, 채널 탭)로 넘긴다. 5xx 만 한 번 더 시도.
+            last = FetchError(e.code, url)
+            e.close()
+            if e.code < 500 or i >= retries - 1:
+                break
+            time.sleep(1 + i)
         except Exception as e:  # noqa: BLE001
             last = e
             if i < retries - 1:
@@ -112,6 +151,28 @@ def video_ids(page_html):
     return out
 
 
+def parse_tab_views(page_html):
+    """채널 탭 HTML 의 영상 항목에서 '반올림 없는 정수' 조회수만 뽑는다 ({videoId: views}).
+
+    예: "조회수 83회" → 83 (정확) / "조회수 1.2천회" → 버림(반올림 값).
+    /watch 가 막혔을 때만 쓰는 마지막 대체값이다.
+    """
+    out = {}
+    for seg in TAB_ITEM_SPLIT.split(page_html)[1:]:
+        vm = TAB_VIDEO_ID.search(seg)
+        if not vm:
+            continue
+        vid = next(g for g in vm.groups() if g)
+        m = TAB_VIEW_TEXT.search(seg)
+        if not m or m.group(2) is not None:
+            continue
+        num = m.group(1).replace(",", "")
+        if "." in num:
+            continue
+        out.setdefault(vid, int(num))
+    return out
+
+
 def parse_view_count(h):
     """정확한 조회수만 읽는다(탭 페이지의 '1.2천회' 같은 반올림 값은 쓰지 않음)."""
     # 1) 일반 영상: playerResponse 의 "viewCount":"12345"
@@ -126,16 +187,20 @@ def parse_view_count(h):
     return int(m3.group(1).replace(",", "")) if m3 else None
 
 
-def view_count(vid):
-    h = fetch("https://www.youtube.com/watch?v=" + vid)
+def view_count(vid, kind="watch"):
+    """kind='watch' → /watch?v=… (기본) / kind='shorts' → /shorts/<id> (쇼츠 대체 경로)."""
+    if kind == "shorts":
+        h = fetch("https://www.youtube.com/shorts/" + vid)
+    else:
+        h = fetch("https://www.youtube.com/watch?v=" + vid)
     return parse_view_count(h)
 
 
-def view_count_safe(vid):
+def view_count_safe(vid, kind="watch"):
     try:
-        return view_count(vid)
-    except Exception:  # noqa: BLE001
-        return None
+        return view_count(vid, kind), None
+    except Exception as e:  # noqa: BLE001
+        return None, e
 
 
 def parse_subscribers(page_html):
@@ -171,12 +236,15 @@ def parse_subscribers(page_html):
 
 
 def collect_all(channels, verbose=False):
-    """모든 채널의 탭 페이지와 영상 /watch 페이지를 ThreadPoolExecutor 로 병렬 수집한다.
+    """모든 채널의 탭 페이지와 영상 페이지를 ThreadPoolExecutor 로 병렬 수집한다.
 
     - 1단계: 채널별 홈·videos·shorts 탭(3×N 페이지)을 한 풀에서 병렬로 받아
-      구독자 수와 공개 영상 ID 를 모은다.
+      구독자 수와 공개 영상 ID 를 모은다. 탭에 반올림 없이 적힌 정확한 조회수도
+      (예: "조회수 83회") 마지막 대체값으로 함께 뽑아 둔다.
     - 2단계: 영상 ID 마다 /watch?v=... 페이지의 정확한 "viewCount" 를 병렬로 읽는다.
-      실패(ID 누락)가 있으면 그 ID 들만 한 번 더 병렬 재시도한다.
+    - 3단계(누락분): 유튜브가 비정상 트래픽으로 보고 /watch 에 HTTP 429 를 주면
+      (2026-12-28 07:30 사례) 쇼츠는 /shorts/<id> 페이지로 대체 조회하고,
+      그래도 못 채운 영상은 탭의 반올림 없는 정수 조회수(1000회 미만)를 쓴다.
     채널 순서를 유지한 리스트(channels 와 같은 길이)를 돌려준다.
     """
     t0 = time.time()
@@ -198,11 +266,12 @@ def collect_all(channels, verbose=False):
                 log(verbose, f"{channels[idx]['key']} {tab} fetch failed: {e!r}")
     log(verbose, f"tabs: {len(tab_urls)} pages in {time.time() - t0:.2f}s")
 
-    channel_ids, subscribers = [], []
+    channel_ids, subscribers, tab_views = [], [], []
     for idx, ch in enumerate(channels):
         p = pages[idx]
         subs = parse_subscribers(p.get("home", "") or "")
         ids = []
+        tv = {}
         for tab in ("videos", "shorts"):
             h = p.get(tab) or ""
             if not h:
@@ -212,8 +281,11 @@ def collect_all(channels, verbose=False):
             for v in video_ids(h):
                 if v not in ids:
                     ids.append(v)
+            for v, val in parse_tab_views(h).items():
+                tv.setdefault(v, val)
         channel_ids.append(ids)
         subscribers.append(subs)
+        tab_views.append(tv)
         log(verbose, f"{ch['key']}: {len(ids)} videos · subscribers={subs}")
 
     all_ids, seen = [], set()
@@ -223,24 +295,55 @@ def collect_all(channels, verbose=False):
                 seen.add(v)
                 all_ids.append(v)
 
-    counts = {}
+    counts, sources, errors = {}, {}, {}
 
-    def fetch_counts(ids, label):
+    def error_summary(ids):
+        """아직 못 채운 ID 들의 실패 원인을 'HTTP 429×28' 처럼 묶어 보여준다."""
+        labels = {}
+        for v in ids:
+            if counts.get(v) is None:
+                lab = error_label(errors.get(v))
+                labels[lab] = labels.get(lab, 0) + 1
+        return ", ".join(f"{k}×{n}" for k, n in sorted(labels.items(), key=lambda kv: -kv[1]))
+
+    def fetch_counts(ids, kind, label, workers=WORKERS):
         if not ids:
             return
         st = time.time()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
-            fut_map = {ex.submit(view_count_safe, v): v for v in ids}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            fut_map = {ex.submit(view_count_safe, v, kind): v for v in ids}
             for fut in concurrent.futures.as_completed(fut_map):
-                counts[fut_map[fut]] = fut.result()
+                v = fut_map[fut]
+                val, err = fut.result()
+                if val is not None:
+                    counts[v] = val
+                    sources[v] = kind
+                else:
+                    errors[v] = err
         ok = sum(1 for v in ids if counts.get(v) is not None)
-        log(verbose, f"{label}: {len(ids)} watch pages in {time.time() - st:.2f}s · ok {ok}/{len(ids)}")
+        detail = error_summary(ids)
+        log(verbose, f"{label}: {len(ids)} {kind} pages in {time.time() - st:.2f}s · ok {ok}/{len(ids)}"
+                      + (f" · errors: {detail}" if ok < len(ids) else ""))
 
-    fetch_counts(all_ids, "watch#1")
+    fetch_counts(all_ids, "watch", "watch#1")
+
     missing_ids = [v for v in all_ids if counts.get(v) is None]
     if missing_ids:
-        log(verbose, f"retry missing ids: {', '.join(missing_ids)}")
-        fetch_counts(missing_ids, "watch#2(retry)")
+        log(verbose, f"watch missing {len(missing_ids)} ({error_summary(missing_ids)}) → /shorts fallback: "
+                      f"{', '.join(missing_ids)}")
+        fetch_counts(missing_ids, "shorts", "shorts#2", workers=SHORTS_WORKERS)
+
+    missing_ids = [v for v in all_ids if counts.get(v) is None]
+    if missing_ids:
+        filled = []
+        for idx in range(len(channels)):
+            for v in channel_ids[idx]:
+                if counts.get(v) is None and v in tab_views[idx]:
+                    counts[v] = tab_views[idx][v]
+                    sources[v] = "tab"
+                    filled.append(v)
+        if filled:
+            log(verbose, f"tab#3: {len(filled)} ids filled from channel tab exact counts: {', '.join(filled)}")
 
     results = []
     for idx in range(len(channels)):
@@ -256,7 +359,19 @@ def collect_all(channels, verbose=False):
             "views": total,
             "missing": missing,
             "subscribers": subscribers[idx],
+            "error_summary": error_summary(ids) if missing else "",
         })
+        if missing:
+            log(verbose, f"{channels[idx]['key']}: still missing {len(missing)} · {error_summary(ids)}")
+
+    if verbose:
+        by_source = {}
+        for v in all_ids:
+            if counts.get(v) is not None:
+                src = sources.get(v, "?")
+                by_source[src] = by_source.get(src, 0) + 1
+        if by_source:
+            log(verbose, "sources: " + " · ".join(f"{k} {n}" for k, n in by_source.items()))
     log(verbose, f"collected {len(all_ids)} unique videos in {time.time() - t0:.2f}s")
     return results
 
@@ -419,8 +534,10 @@ def main(argv=None):
     sub_msg = f" / 구독 {total_subs}명" if total_subs is not None else ""
     print(f"[saved] {a.store} · {day} · 총 {snapshot['totalViews']}회 / {snapshot['totalVideos']}편{sub_msg}")
     n_missing = sum(len(r.get("missing") or []) for r in out)
-    print(f"[yt_views] {len(out)}ch · {snapshot['totalVideos']} videos · missing {n_missing} · "
-          f"{time.time() - t_start:.2f}s", file=sys.stderr, flush=True)
+    err_bits = [r.get("error_summary") for r in out if r.get("error_summary")]
+    print(f"[yt_views] {len(out)}ch · {snapshot['totalVideos']} videos · missing {n_missing}"
+          + (f" ({'; '.join(err_bits)})" if err_bits else "")
+          + f" · {time.time() - t_start:.2f}s", file=sys.stderr, flush=True)
     return 0
 
 
