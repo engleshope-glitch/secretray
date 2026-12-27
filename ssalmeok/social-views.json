@@ -3,20 +3,20 @@
  "kind": "social-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-27 09:03",
- "date": "2026-12-27",
+ "updatedAt": "2026-12-28 07:31",
+ "date": "2026-12-28",
  "platforms": [
   {
    "key": "naver_clip",
    "name": "네이버 클립",
    "handle": "@parwen11",
    "url": "https://clip.naver.com/@parwen11",
-   "views": 44,
-   "posts": 12,
-   "delta_views": 3,
+   "views": 53,
+   "posts": 13,
+   "delta_views": 9,
    "first_record": false,
-   "prev_date": "2026-12-26",
-   "prev_views": 41
+   "prev_date": "2026-12-27",
+   "prev_views": 44
   },
   {
    "key": "instagram",
@@ -34,12 +34,12 @@
    "name": "틱톡",
    "handle": "@danjam_lab",
    "url": "https://www.tiktok.com/@danjam_lab",
-   "views": 679,
-   "posts": 11,
-   "delta_views": 65,
+   "views": 718,
+   "posts": 12,
+   "delta_views": 39,
    "first_record": false,
-   "prev_date": "2026-12-26",
-   "prev_views": 614
+   "prev_date": "2026-12-27",
+   "prev_views": 679
   },
   {
    "key": "pinterest",
@@ -54,8 +54,8 @@
   }
  ],
  "totals": {
-  "views": 723,
-  "posts": 23,
+  "views": 771,
+  "posts": 25,
   "platforms_counted": 2,
   "platforms_total": 4
  },
@@ -235,19 +235,42 @@
     }
    },
    "totalViews": 723
+  },
+  "2026-12-28": {
+   "updatedAt": "2026-12-28 07:31",
+   "platforms": {
+    "naver_clip": {
+     "views": 53,
+     "posts": 13
+    },
+    "instagram": {
+     "views": null,
+     "posts": null
+    },
+    "tiktok": {
+     "views": 718,
+     "posts": 12
+    },
+    "pinterest": {
+     "views": null,
+     "posts": null
+    }
+   },
+   "totalViews": 771
   }
  },
  "tiktokVideos": {
   "danjam_lab": {
-   "7723496385953156353": 52,
+   "7723867349929053446": 31,
+   "7723496385953156353": 55,
    "7723127640705469697": 45,
-   "7723126187937058056": 47,
-   "7722752930666925313": 52,
+   "7723126187937058056": 50,
+   "7722752930666925313": 53,
    "7722382457047092532": 60,
    "7722010750511844660": 65,
    "7721639677375155457": 69,
    "7721268769934396724": 64,
-   "7720901754975456518": 104,
+   "7720901754975456518": 105,
    "7720531797943045382": 37,
    "7720456428560960774": 84
   }
