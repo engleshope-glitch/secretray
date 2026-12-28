@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '1.0.3');
+  assert.equal(C.APP_VERSION, '1.0.4');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -420,6 +420,11 @@ test('숫자·비율 포맷 — 천 단위 쉼표 · 부호 · %', () => {
   assert.equal(C.fmtPct(4.7688), '+4.8%');
   assert.equal(C.fmtPct(-3.2133), '-3.2%');
   assert.equal(C.fmtPct(0), '0.0%');
+  assert.equal(C.pnlPctLabel(0, 0, 2), '0.00%');
+  assert.equal(C.pnlPctLabel(14719, 1.4719, 2), '+1.47%');
+  assert.equal(C.pnlPctLabel(-2598, -1.396, 2), '-1.40%');
+  assert.equal(C.pnlPctLabel(-48, -0.0048, 2), '-0.01%');
+  assert.equal(C.pnlPctLabel(48, 0.0048, 2), '+0.01%');
   assert.equal(C.feePctLabel(0.01), '0.01%');
   assert.equal(C.feePctLabel(0.0044), '0.0044%');
   assert.equal(C.feePctLabel(0), '0%');
@@ -660,10 +665,10 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.3'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.4'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("fetch('./prices.json', { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아온다');
+  assert.ok(html.includes("'./prices.json?t=' + Date.now()") && html.includes("fetch(url, { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아오고 새로고침 시 캐시 버스트');
   assert.ok(html.includes("'swing-paper-prices-v1'"), '오프라인 대비 종가 캐시');
   assert.ok(html.includes('평일 장중 15분 · 마감 16:05 자동 갱신'), '상태 문구에 장중 15분·마감 16:05 안내');
   // 워크플로는 저장소에 .github/workflows/swing-paper-prices.yml로 설치한다.
@@ -909,7 +914,7 @@ test('관찰 후보 목록·필터 — 신호 매칭·30만 이하 필터·정�
 });
 
 test('숨긴 후보(hiddenCandidates) — 상태 기본값·정규화(중복·잘못된 값 제거)·기존 데이터 100% 호환·백업 보존', () => {
-  assert.equal(C.APP_VERSION, '1.0.3');
+  assert.equal(C.APP_VERSION, '1.0.4');
   const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
   assert.deepEqual(J(st.hiddenCandidates), []);
 
@@ -993,17 +998,17 @@ test('관찰 후보 숨기기 — candidateList/candidateFilterCounts에서 제�
   assert.ok(st.watchlist.some((w) => w.code === '069500'));
 });
 
-test('v1.0.3 구조 스모크 — 내 목록 바로 삭제+되돌리기 · 관찰 후보 숨기기+설정 복구 · 버전·캐시·토큰', () => {
+test('v1.0.3 구조 스모크(하위 호환) — 내 목록 바로 삭제+되돌리기 · 관찰 후보 숨기기+설정 복구 · 버전·캐시·토큰', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.3'"), 'sw.js 캐시 v1.0.3');
-  assert.ok(!sw.includes('swing-paper-v1.0.2'), '옛 캐시 이름 제거');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.4'"), 'sw.js 캐시 v1.0.4');
+  assert.ok(!sw.includes('swing-paper-v1.0.3'), '옛 캐시 이름 제거');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
   assert.equal(man.start_url, './');
   assert.ok(man.description.includes('숨기기'), 'manifest 설명에 숨기기·복구 반영');
 
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("var APP_VERSION = '1.0.3'"), 'APP_VERSION 1.0.3');
-  assert.ok(html.includes('순수 계산 모듈 v1.0.3'), '헤더 주석 버전');
+  assert.ok(html.includes("var APP_VERSION = '1.0.4'"), 'APP_VERSION 1.0.4');
+  assert.ok(html.includes('순수 계산 모듈 v1.0.4'), '헤더 주석 버전');
 
   // 내 목록 카드 바로 삭제 (aria-label 명확·터치 44px btn) + 되돌리기 토스트
   assert.ok(html.includes('data-act="watch-delete"'), '내 목록 카드 바로 삭제 버튼');
@@ -1034,6 +1039,281 @@ test('v1.0.3 구조 스모크 — 내 목록 바로 삭제+되돌리기 · 관�
   assert.ok(html.includes('C.candidateList(market, ui.candFilter, state.hiddenCandidates)'), '후보 목록 숨김 반영');
 
   // 새 hex 색상 없음(기존 라이트/다크 토큰만 사용)
+  const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+  const hexes = [...style.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map((m) => m[0].toUpperCase());
+  const allowed = new Set(['#08201D', '#0F766E', '#101216', '#12332F', '#17191C', '#191C22', '#1B2740', '#1C5CD6', '#20242C', '#2DD4BF', '#343B47', '#3A1B1B', '#3B2F0B', '#5D6570', '#74A8FF', '#7B8491', '#9A5B00', '#A9B0BC', '#C92A2A', '#D7DCE3', '#E3F2EF', '#E8F0FE', '#F1F3F5', '#F1F3F6', '#F2F4F7', '#F7FAF9', '#FCC419', '#FCFCFD', '#FDECEC', '#FDF0D5', '#FF8787']);
+  const extra = [...new Set(hexes.filter((h) => !allowed.has(h)))];
+  assert.deepEqual(extra, [], '새 hex 색상 없음: ' + extra.join(','));
+});
+
+test('v1.0.4 자산 히어로(accountOverview) — 총 평가자산·총 평가손익(세금·수수료 반영 청산 추정)·투자원금/주문가능 예수금', () => {
+  const prices = C.normalizePrices({
+    updatedAt: '2026-12-28T05:37:35Z', source: 'test',
+    items: {
+      '229200': { name: 'KODEX 코스닥150', type: 'ETF', close: 11745, prevClose: 11690, change: 55, changePct: 0.47, tradeDate: '2026-12-28', stale: false, priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 180800, prevClose: 183900, change: -3100, changePct: -1.69, tradeDate: '2026-12-28', stale: false, priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' }
+    }
+  });
+
+  // 빈 계좌: 자산 100만 원 · 손익 0원 · 투자원금 0 · 예수금 100만 원
+  const empty = C.createDefaultState('2026-12-20T00:00:00.000Z', '2026-12-20');
+  const ov0 = C.accountOverview(empty, '2026-12-28', prices);
+  assert.equal(ov0.assets, 1000000);
+  assert.equal(ov0.cash, 1000000);
+  assert.equal(ov0.investmentPrincipal, 0);
+  assert.equal(ov0.liquidationValue, 1000000);
+  assert.equal(ov0.totalPnl, 0);
+  assert.equal(ov0.totalPnlPct, 0);
+  assert.equal(ov0.estimatedSellCost, 0);
+
+  // 수익 1(코스닥150 ETF) + 손실 1(삼성전자) + 실현 순수익 12,000원
+  const st = C.createDefaultState('2026-12-20T00:00:00.000Z', '2026-12-20');
+  st.positions = [
+    { id: 'p1', code: '229200', name: 'KODEX 코스닥150', type: 'ETF', entryPrice: 11650, qty: 25, entryAmount: 291250, entryFee: 29, currentPrice: 11650, priceManual: false, openedAt: '2026-12-24T00:40:00.000Z', openedDate: '2026-12-24', memo: '' },
+    { id: 'p2', code: '005930', name: '삼성전자', type: 'STOCK', entryPrice: 180000, qty: 1, entryAmount: 180000, entryFee: 18, currentPrice: 180000, priceManual: false, openedAt: '2026-12-24T01:00:00.000Z', openedDate: '2026-12-24', memo: '' }
+  ];
+  st.trades = [{ id: 't1', netPnl: 12000, entryFee: 24, sellFee: 24, sellTax: 0, openedDate: '2026-12-21', closedDate: '2026-12-22' }];
+
+  const ov = C.accountOverview(st, '2026-12-28', prices);
+  // 시가 평가: 코스닥150 11,745×25 = 293,625 / 삼성전자 180,800×1 = 180,800
+  assert.equal(ov.holdingsValue, 293625 + 180800);
+  // 투자원금(매입금액 + 매수 수수료) = 291,250+29 + 180,000+18
+  assert.equal(ov.investmentPrincipal, 471297);
+  // 주문가능 예수금 = 1,000,000 + 실현 12,000 - 471,297
+  assert.equal(ov.cash, 540703);
+  // 총 평가자산 = 예수금 + 보유 평가
+  assert.equal(ov.assets, 540703 + 474425);
+  assert.equal(ov.assets, 1015128);
+  // 예상 매도 비용: 코스닥150 수수료 29 + 세금 0, 삼성전자 수수료 18 + 세금 362
+  assert.equal(ov.estimatedSellCost, 29 + 18 + 362);
+  assert.equal(ov.estimatedSellCost, 409);
+  assert.equal(ov.liquidationValue, 1015128 - 409);
+  // 총 평가손익 = 실현 12,000 + 코스닥150 순수익 2,317 + 삼성전자 순수익 402
+  assert.equal(ov.totalPnl, 12000 + 2317 + 402);
+  assert.equal(ov.totalPnl, 14719);
+  assert.ok(Math.abs(ov.totalPnlPct - 1.4719) < 1e-9);
+  assert.equal(ov.realized, 12000);
+});
+
+test('v1.0.4 보유 종목 계산(holdingStats) — 현재가·전일대비 등락·평가금액·평가손익(세금·수수료 반영 추정) · 수동/저장 가격 처리', () => {
+  const prices = C.normalizePrices({
+    updatedAt: '2026-12-28T05:37:35Z', source: 'test',
+    items: {
+      '229200': { name: 'KODEX 코스닥150', type: 'ETF', close: 11745, prevClose: 11690, change: 55, changePct: 0.47, tradeDate: '2026-12-28', stale: false, priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 180800, prevClose: 183900, change: -3100, changePct: -1.69, tradeDate: '2026-12-28', stale: false, priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' }
+    }
+  });
+  const etf = { id: 'p1', code: '229200', name: 'KODEX 코스닥150', type: 'ETF', entryPrice: 11650, qty: 25, entryAmount: 291250, entryFee: 29, currentPrice: 11650, priceManual: false, openedDate: '2026-12-24' };
+  const h = C.holdingStats(etf, prices, 0.01);
+  assert.equal(h.price, 11745);
+  assert.equal(h.source, 'close');
+  assert.equal(h.quoteFromMarket, true);
+  assert.equal(h.change, 55);
+  assert.equal(h.changePct, 0.47);
+  assert.equal(h.marketValue, 11745 * 25);
+  assert.equal(h.costBasis, 291250 + 29);
+  assert.equal(h.grossPnl, 11745 * 25 - 291250);
+  assert.equal(h.sellFee, 29);
+  assert.equal(h.sellTax, 0);
+  assert.equal(h.netPnl, 293625 - 29 - 291279);
+  assert.equal(h.netPnl, 2317);
+  assert.ok(Math.abs(h.netReturnPct - 2317 / 291279 * 100) < 1e-9);
+  assert.equal(h.stopPrice, 11301);
+  assert.equal(h.tp5Price, 12233);
+  assert.equal(h.tp7Price, 12466);
+  assert.equal(h.gauge.zone, 'gain');
+
+  // 손실 종목 (개별주): 전일대비 음수 · 거래세 반영
+  const stock = { id: 'p2', code: '005930', name: '삼성전자', type: 'STOCK', entryPrice: 183000, qty: 1, entryAmount: 183000, entryFee: 18, currentPrice: 183000, priceManual: false, openedDate: '2026-12-24' };
+  const hs = C.holdingStats(stock, prices, 0.01);
+  assert.equal(hs.change, -3100);
+  assert.equal(hs.changePct, -1.69);
+  assert.equal(hs.sellFee, 18);
+  assert.equal(hs.sellTax, 362);
+  assert.equal(hs.netPnl, 180800 - 18 - 362 - (183000 + 18));
+  assert.equal(hs.netPnl, -2598);
+  assert.equal(hs.gauge.zone, 'loss');
+
+  // 수동 현재가가 우선하며 시세 전일대비는 쓰지 않는다
+  const manual = { ...etf, priceManual: true, currentPrice: 11800 };
+  const hm = C.holdingStats(manual, prices, 0.01);
+  assert.equal(hm.price, 11800);
+  assert.equal(hm.source, 'manual');
+  assert.equal(hm.quoteFromMarket, false);
+  assert.equal(hm.change, null);
+  assert.equal(hm.marketValue, 11800 * 25);
+
+  // 시세 없는 종목은 저장된 현재가 → 없으면 매수가 기준
+  const noQuote = { ...etf, code: '035420', name: 'NAVER', type: 'STOCK', currentPrice: 210000, entryPrice: 215000, priceManual: false };
+  const hn = C.holdingStats(noQuote, prices, 0.01);
+  assert.equal(hn.price, 210000);
+  assert.equal(hn.source, 'stored');
+  assert.equal(hn.quoteFromMarket, false);
+  const nocache = { ...noQuote, currentPrice: 0 };
+  const nc = C.normalizeState({ ...C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28'), positions: [nocache] }, { now: '2026-12-28T00:00:00.000Z', today: '2026-12-28' });
+  assert.equal(C.holdingStats({ ...noQuote, currentPrice: 0 }, prices, 0.01).source, 'entry');
+  assert.equal(C.holdingStats({ ...noQuote, currentPrice: 0 }, prices, 0.01).price, 215000);
+});
+
+test('v1.0.4 손절↔현재가↔목표 미니 게이지(positionGauge) — 위치 %·진입/+5% 틱·구간 판정', () => {
+  // 80,000원 진입: 손절 77,600 · +5% 84,000 · +7% 85,600 (구간 8,000원, 진입 30%, +5% 80%)
+  const mid = C.positionGauge(80000, 81600);
+  assert.equal(mid.stopPrice, 77600);
+  assert.equal(mid.tp5Price, 84000);
+  assert.equal(mid.tp7Price, 85600);
+  assert.equal(mid.pct, 50);
+  assert.equal(mid.entryPct, 30);
+  assert.equal(mid.tp5Pct, 80);
+  assert.equal(mid.zone, 'gain');
+  assert.equal(mid.changeFromEntryPct, 2);
+  assert.equal(mid.toStopPct, 5);
+  assert.equal(mid.toTp5Pct, 3);
+
+  assert.equal(C.positionGauge(80000, 85000).zone, 'tp5');
+  assert.ok(Math.abs(C.positionGauge(80000, 85000).pct - 92.5) < 1e-9);
+  assert.equal(C.positionGauge(80000, 86000).zone, 'tp7');
+  assert.equal(C.positionGauge(80000, 86000).pct, 100); // 상한 고정
+  assert.equal(C.positionGauge(80000, 90000).pct, 100);
+  assert.equal(C.positionGauge(80000, 77000).zone, 'stop');
+  assert.equal(C.positionGauge(80000, 77000).pct, 0); // 하한 고정
+  assert.equal(C.positionGauge(80000, 79000).zone, 'loss');
+  assert.ok(Math.abs(C.positionGauge(80000, 79000).pct - 17.5) < 1e-9);
+  assert.equal(C.positionGauge(80000, 80000).zone, 'gain'); // 진입가 = 본전 이상
+  assert.equal(C.positionGauge(80000, 80000).pct, 30);
+
+  // 10,000원: 손절 9,700 · +5% 10,500 · +7% 10,700
+  const g10 = C.positionGauge(10000, 10000);
+  assert.equal(g10.stopPrice, 9700);
+  assert.equal(g10.tp5Price, 10500);
+  assert.equal(g10.tp7Price, 10700);
+  assert.equal(g10.entryPct, 30);
+  assert.equal(g10.tp5Pct, 80);
+  assert.equal(g10.pct, 30);
+});
+
+test('v1.0.4 시세 기준 배지(marketStamp) — 장중 HH:MM(KST) / 종가 MM/DD 자동 분기', () => {
+  const intra = C.normalizePrices({
+    updatedAt: '2026-12-28T05:37:35Z', source: 'test',
+    items: { '069500': { name: 'KODEX 200', type: 'ETF', close: 80180, prevClose: 81495, tradeDate: '2026-12-28', priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z', stale: false } }
+  });
+  const s1 = C.marketStamp(intra);
+  assert.equal(s1.type, 'INTRADAY');
+  assert.equal(s1.badge, '장중');
+  assert.equal(s1.time, '14:37');
+  assert.equal(s1.label, '장중 14:37');
+  assert.equal(s1.stale, false);
+
+  const close = C.normalizePrices({
+    updatedAt: '2026-12-24T07:05:00Z', source: 'test',
+    items: { '069500': { name: 'KODEX 200', type: 'ETF', close: 81495, prevClose: 80785, tradeDate: '2026-12-24', priceType: 'CLOSE', stale: false } }
+  });
+  const s2 = C.marketStamp(close);
+  assert.equal(s2.type, 'CLOSE');
+  assert.equal(s2.badge, '종가');
+  assert.equal(s2.time, '12/24');
+  assert.equal(s2.label, '종가 12/24');
+
+  // 장중 항목이 하나라도 있으면 장중 기준(최신 asOf)
+  const mixed = C.normalizePrices({
+    updatedAt: '2026-12-28T05:37:35Z', source: 'test',
+    items: {
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 80180, prevClose: 81495, tradeDate: '2026-12-28', priceType: 'INTRADAY', asOf: '2026-12-28T04:29:51Z', stale: false },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 180800, prevClose: 183900, tradeDate: '2026-12-28', priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z', stale: true }
+    }
+  });
+  const s3 = C.marketStamp(mixed);
+  assert.equal(s3.label, '장중 14:37');
+  assert.equal(s3.stale, true);
+
+  assert.deepEqual(J(C.marketStamp(null)), { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: false });
+  assert.equal(C.marketStamp({ items: {} }).label, '시세 없음');
+});
+
+test('v1.0.4 빈 계좌 관찰 시세 TOP 3(topObserved) — 기본 KODEX 200·삼성전자·SK하이닉스 순 · 부족하면 다른 종목으로 채움', () => {
+  const prices = C.normalizePrices({
+    updatedAt: '2026-12-28T05:37:35Z', source: 'test',
+    items: {
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 80180, prevClose: 81495, change: -1315, changePct: -1.61, tradeDate: '2026-12-28', priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 180800, prevClose: 183900, change: -3100, changePct: -1.69, tradeDate: '2026-12-28', priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' },
+      '000660': { name: 'SK하이닉스', type: 'STOCK', close: 1143000, prevClose: 1175000, change: -32000, changePct: -2.72, tradeDate: '2026-12-28', priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' },
+      '035420': { name: 'NAVER', type: 'STOCK', close: 210000, prevClose: 208000, change: 2000, changePct: 0.96, tradeDate: '2026-12-28', priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z' }
+    }
+  });
+  const top = C.topObserved(prices);
+  assert.equal(top.length, 3);
+  assert.deepEqual(J(top.map((t) => t.code)), ['069500', '005930', '000660']);
+  assert.equal(top[0].close, 80180);
+  assert.equal(top[0].change, -1315);
+  assert.equal(top[0].changePct, -1.61);
+  assert.equal(top[2].name, 'SK하이닉스');
+
+  const partial = C.normalizePrices({
+    items: {
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 80180, prevClose: 81495, tradeDate: '2026-12-28' },
+      '000660': { name: 'SK하이닉스', type: 'STOCK', close: 1143000, prevClose: 1175000, tradeDate: '2026-12-28' },
+      '035420': { name: 'NAVER', type: 'STOCK', close: 210000, prevClose: 208000, tradeDate: '2026-12-28' }
+    }
+  });
+  assert.deepEqual(J(C.topObserved(partial).map((t) => t.code)), ['069500', '000660', '035420']);
+  assert.deepEqual(J(C.topObserved(null)), []);
+  assert.deepEqual(J(C.topObserved({ items: {} })), []);
+});
+
+test('v1.0.4 구조 스모크 — 자산 히어로·보유 종목 카드·빈 계좌 CTA/TOP3·새로고침·시세 안내·매수 탭 등락 스트립', () => {
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.4'"), 'sw.js 캐시 v1.0.4');
+  assert.ok(html.includes("var APP_VERSION = '1.0.4'"));
+  assert.ok(html.includes('순수 계산 모듈 v1.0.4'));
+
+  // 1) 상단 자산 히어로 카드
+  for (const token of [
+    'id="heroCard"', '총 평가자산', '총 평가손익', '세금·수수료 반영 실제 청산 추정 기준',
+    '투자원금 (매입금액)', '주문가능 예수금', 'id="marketStamp"', 'id="refreshBtn"',
+    'data-act="refresh-prices"', '>새로고침<', 'aria-label="시세 새로고침"',
+    '무료 자동 갱신(GitHub Actions, 장중 15분 주기 · 혼잡 시 지연 가능) · 모의투자'
+  ]) {
+    assert.ok(html.includes(token), `히어로 요소: ${token}`);
+  }
+  assert.ok(html.includes('C.accountOverview(state, todayStr(), market)'), '히어로는 accountOverview 사용');
+  assert.ok(html.includes('C.marketStamp(market)'), '시세 기준 배지는 marketStamp 사용');
+  assert.ok(html.includes("'./prices.json?t=' + Date.now()"), '새로고침은 prices.json 캐시 버스트');
+  assert.ok(html.includes("toast('시세 새로고침 완료 · ' + C.marketStamp(market).label)"), '새로고침 완료 토스트');
+
+  // 2) 보유 종목 카드 + 미니 게이지 + [2583] 안내 + 직접 매도
+  for (const token of [
+    'class="hold-section"', '보유 종목 ', 'data-hold="', 'class="hold-eval"', '평가손익 · 세금·수수료 반영 추정',
+    '내 평균매수가 1주 ', 'class="pg-track"', 'class="pg-mark ', 'class="pg-zone loss"', 'class="pg-zone gain"',
+    'class="pg-tick tp5"', '손절 -3% ', '목표 +5% ', '[2583] 자동주문', 'data-act="sell-open"', '>직접 매도<',
+    'C.holdingStats(p, market, state.settings.feePct)', 'C.fmtSigned(h.netPnl)', 'C.fmtPct(h.netReturnPct, 2)'
+  ]) {
+    assert.ok(html.includes(token), `보유 종목 카드 요소: ${token}`);
+  }
+
+  // 3) 빈 계좌: CTA + 오늘 관찰 시세 TOP 3
+  for (const token of [
+    'id="holdEmpty"', 'data-act="go-buy-empty"', '매수 탭에서 첫 모의 매수하기', '오늘 관찰 시세 TOP 3',
+    'class="top3-list"', 'C.topObserved(market)'
+  ]) {
+    assert.ok(html.includes(token), `빈 계좌 요소: ${token}`);
+  }
+
+  // 4) 3분할 한도는 얇은 보조 바로 유지
+  assert.ok(html.includes('class="card split-bar"'));
+  assert.ok(html.includes('class="gauge thin"'));
+  assert.ok(html.includes('1분할 <b>'));
+  assert.ok(html.includes('현금 버퍼 <b>'));
+
+  // 5) 매수 탭 선택 종목 현재가·전일대비 등락 스트립
+  for (const token of ['class="quote-strip"', 'class="quote-price num"', 'class="quote-chg num ', "C.fmtSigned(mi.change) + '원 ("]) {
+    assert.ok(html.includes(token), `매수 탭 시세 스트립: ${token}`);
+  }
+
+  // 6) 기존 localStorage 키·기능 토큰 유지 (100% 호환)
+  assert.ok(html.includes("'swing-paper-v1'") && html.includes("'swing-paper-ui-v1'") && html.includes("'swing-paper-prices-v1'"));
+  assert.ok(html.includes('data-act="buy-submit"') && html.includes('data-act="calc-copy"') && html.includes('data-act="cand-hide"') && html.includes('data-act="watch-delete"'));
+
+  // 7) 새 hex 색상 없음(기존 토큰만 사용) — 라이트/다크 대비는 기존 토큰 그대로
   const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
   const hexes = [...style.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map((m) => m[0].toUpperCase());
   const allowed = new Set(['#08201D', '#0F766E', '#101216', '#12332F', '#17191C', '#191C22', '#1B2740', '#1C5CD6', '#20242C', '#2DD4BF', '#343B47', '#3A1B1B', '#3B2F0B', '#5D6570', '#74A8FF', '#7B8491', '#9A5B00', '#A9B0BC', '#C92A2A', '#D7DCE3', '#E3F2EF', '#E8F0FE', '#F1F3F5', '#F1F3F6', '#F2F4F7', '#F7FAF9', '#FCC419', '#FCFCFD', '#FDECEC', '#FDF0D5', '#FF8787']);
