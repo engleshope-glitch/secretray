@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-28 14:50",
+  "updatedAt": "2026-12-28 15:36",
   "totalEarned": 4734,
   "channels": {
     "naverPay": {
@@ -179,7 +179,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 · 릴스 12호 게시 (한옥 처마 고드름 겨울 오후 햇살)",
+      "status": "꿀잠노트 · 릴스 13호 게시 (눈 덮인 돌담 동백꽃 겨울 오후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -193,11 +193,11 @@
         ],
         [
           "게시 릴스",
-          "12개"
+          "13개"
         ],
         [
           "최근 게시",
-          "2026-12-27 한옥 처마 고드름 겨울 오후 햇살"
+          "2026-12-28 돌담 동백꽃 겨울 오후 햇살"
         ],
         [
           "담당",
@@ -207,8 +207,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 12,
-      "lastPost": "https://www.instagram.com/reel/DhcRpiShVR-/"
+      "videos": 13,
+      "lastPost": "https://www.instagram.com/reel/Dhe2UcOBi-o/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -216,7 +216,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 표시 이름 변경 · 숏폼 12호 게시 (핸들 2027-01-16 후)",
+      "status": "꿀잠노트 표시 이름 변경 · 숏폼 13호 게시 (핸들 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -234,11 +234,11 @@
         ],
         [
           "게시 영상",
-          "12개"
+          "13개"
         ],
         [
           "최근 게시",
-          "2026-12-27 한옥 처마 고드름 겨울 오후 햇살"
+          "2026-12-28 돌담 동백꽃 겨울 오후 햇살"
         ],
         [
           "담당",
@@ -248,8 +248,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 12,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7723867349929053446"
+      "videos": 13,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7724238464685722881"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -1485,6 +1485,22 @@
       "title": "잠깐 힐링 Calm Moment EP.17 쇼츠 공개 (눈 덮인 돌담과 붉은 동백꽃, 겨울 오후 햇살)",
       "amount": 0,
       "note": "https://www.youtube.com/shorts/FRAzlLfAI1Y · 공개(Public) 확인(비로그인 oEmbed 200) · 15.000초 1080×1920 24fps · 10.73MB · −19.3 LUFS / TP −6.5 dBFS / LRA 1.1 LU · 0.3초 디졸브 무끊김 루프(프레임 0 vs 359 평균 차이 2.070/255)·첫 프레임 문구 '눈 덮인 돌담 동백꽃' · AI 영상 10초 슬로우 + 펠트 피아노·어쿠스틱 기타·스트링 패드·벨·첼레스타·하프 인스트루멘탈 · 태그 22개(146/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 · 쿠팡 파트너스 저소음 가습기 링크(https://link.coupang.com/a/jLaYTX3XqK)·대가성 문구 포함 · 14:30 낮 슬롯 정규 · 수익화 전"
+    },
+    {
+      "date": "2026-12-28",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 13호 게시 — 눈 덮인 돌담과 붉은 동백꽃, 겨울 오후 햇살",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시(DroidPod v1.1.0 run 일괄 실행). 소재 calm-moment-ep17.mp4(15.000초 1080×1920·24fps·360프레임·10,726,831B(10.73MB)·H.264 High@4.0 + AAC LC 160k 48kHz stereo, 눈 덮인 검은 화산석 돌담에 핀 붉은 동백꽃과 꽃봉오리·잎끝의 눈과 녹은 물방울·눈 위에 떨어진 붉은 꽃잎·배경 눈 앉은 소나무와 잔잔한 바다, 겨울 오후 햇살, 잔잔한 펠트 피아노·어쿠스틱 기타·스트링 패드·벨 인스트루멘탈 + 겨울 바람·물방울 앰비언스 −19.3 LUFS / TP −6.5 dBFS / LRA 1.1 LU, 0.3초 디졸브 무끊김 루프, 첫 프레임 문구 '눈 덮인 돌담 동백꽃'·하단 'Calm Moment'), AI 콘텐츠 라벨 ON(비로그인 웹 'AI 콘텐츠' 표시 확인), 공개 범위 전체, 캡션 '눈 덮인 검은 돌담 위로 붉게 핀 동백꽃, 잔잔한 피아노와 바람 소리와 함께 잠깐 쉬어가세요 🌺❄️ / 겨울 오후 햇살이 내려앉은 돌담 곁, 눈을 뚫고 피어난 동백이 참 곱게 보여요. / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #겨울동백 #겨울풍경 #힐링 #asmr(5개). 게시물: https://www.instagram.com/reel/Dhe2UcOBi-o/ (단축 https://www.instagram.com/share/Jfo_mg3C6)"
+    },
+    {
+      "date": "2026-12-28",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 13호 게시 — 눈 덮인 돌담과 붉은 동백꽃, 겨울 오후 햇살",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회, DroidPod v1.1.0 run 일괄 실행). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #겨울동백 #겨울풍경 #힐링 #asmr. 게시 시각 2026-12-28 15:31:22 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7724238464685722881"
     }
   ]
 }
