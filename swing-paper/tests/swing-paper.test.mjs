@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '1.0.2');
+  assert.equal(C.APP_VERSION, '1.0.3');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -660,7 +660,7 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.2'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.3'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("fetch('./prices.json', { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아온다');
@@ -906,4 +906,137 @@ test('관찰 후보 목록·필터 — 신호 매칭·30만 이하 필터·정�
   const legacy = C.normalizePrices({ updatedAt: '2026-12-28T03:05:14Z', source: 'naver-finance-siseJson', items: { '069500': { name: 'KODEX 200', type: 'ETF', close: 81495, prevClose: 80785, change: 710, changePct: 0.88, tradeDate: '2026-12-24', stale: false } } });
   assert.equal(C.candidateList(legacy, 'all').length, 0);
   assert.equal(C.candidateFilterCounts(legacy).all, 0);
+});
+
+test('숨긴 후보(hiddenCandidates) — 상태 기본값·정규화(중복·잘못된 값 제거)·기존 데이터 100% 호환·백업 보존', () => {
+  assert.equal(C.APP_VERSION, '1.0.3');
+  const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  assert.deepEqual(J(st.hiddenCandidates), []);
+
+  // v1.0.2 이전 저장 데이터(hiddenCandidates 없음) → 기본 [] 로 호환
+  const legacy = C.normalizeState({
+    settings: { capital: 1000000, feePct: 0.01, circuitLimit: 50000, theme: 'light' },
+    watchlist: [{ id: 'w1', code: '069500', name: 'KODEX 200', type: 'ETF', price: 0 }],
+    positions: [], trades: []
+  }, { now: '2026-12-28T00:00:00.000Z', today: '2026-12-28' });
+  assert.ok(legacy);
+  assert.deepEqual(J(legacy.hiddenCandidates), []);
+
+  // 정규화: 문자열 코드만, 공백·기호 제거, 중복 제거, 잘못된 타입 무시
+  assert.deepEqual(J(C.normalizeHiddenCandidates(['069500', ' 069500 ', '035420', '035420', '', null, 123, { a: 1 }, '12-34 56'])), ['069500', '035420', '123456']);
+  assert.deepEqual(J(C.normalizeHiddenCandidates(null)), []);
+  assert.deepEqual(J(C.normalizeHiddenCandidates('069500')), []);
+  assert.deepEqual(J(C.normalizeHiddenCandidates(['', '...', '!@#'])), []);
+
+  const withHidden = C.normalizeState({
+    ...st,
+    hiddenCandidates: ['069500', 'bad code!', '069500', '', '035420', null, 42]
+  }, { now: '2026-12-28T00:00:00.000Z', today: '2026-12-28' });
+  assert.deepEqual(J(withHidden.hiddenCandidates), ['069500', 'badcode', '035420']);
+
+  // 백업 내보내기·불러오기에서 hiddenCandidates 보존
+  withHidden.hiddenCandidates = ['069500', '035420'];
+  const parsed = C.parseBackup(JSON.stringify(C.buildBackup(withHidden, '2026-12-28T02:00:00.000Z')));
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(J(parsed.state.hiddenCandidates), ['069500', '035420']);
+});
+
+test('관찰 후보 숨기기 — candidateList/candidateFilterCounts에서 제외되고 카운트가 즉시 줄어든다', () => {
+  const prices = C.normalizePrices({
+    strategies: [
+      { id: 'pullback_ma20', name: '20일선 눌림목' }, { id: 'rsi_rebound', name: 'RSI 반등' },
+      { id: 'vol_breakout', name: '거래량 돌파' }, { id: 'vb_watch', name: '변동성 돌파' },
+      { id: 'high_liquidity_etf', name: '고유동성 ETF' }
+    ],
+    items: {
+      'A': { close: 100 },
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 80000, prevClose: 79000, change: 1000, changePct: 1.27, tradeDate: '2026-12-24', priceType: 'INTRADAY', asOf: '2026-12-28T03:00:00Z', fits300k: true, indicators: { ma20: 79000, rsi14: 50 }, signals: [{ id: 'pullback_ma20', label: '20일선 눌림목', reason: 'r1' }, { id: 'rsi_rebound', label: 'RSI 반등', reason: 'r2' }, { id: 'high_liquidity_etf', label: '고유동성 ETF', reason: 'r3' }] },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 180000, prevClose: 182000, change: -2000, changePct: -1.1, tradeDate: '2026-12-24', fits300k: true, indicators: { ma20: 180000, rsi14: 46 }, signals: [{ id: 'rsi_rebound', label: 'RSI 반등', reason: 'r4' }, { id: 'vb_watch', label: '변동성 돌파', reason: 'r5' }] },
+      '005380': { name: '현대차', type: 'STOCK', close: 326000, prevClose: 317000, change: 9000, changePct: 2.84, tradeDate: '2026-12-24', fits300k: false, indicators: { ma20: 281800, rsi14: 69 }, signals: [{ id: 'vol_breakout', label: '거래량 돌파', reason: 'r6' }, { id: 'vb_watch', label: '변동성 돌파', reason: 'r7' }] },
+      '035720': { name: '카카오', type: 'STOCK', close: 30850, prevClose: 30700, change: 150, changePct: 0.49, tradeDate: '2026-12-24', fits300k: true, indicators: { ma20: 30800, rsi14: 50 }, signals: [{ id: 'pullback_ma20', label: '20일선 눌림목', reason: 'r8' }] },
+      '000660': { name: 'SK하이닉스', type: 'STOCK', close: 1175000, prevClose: 1187000, change: -12000, changePct: -1.01, tradeDate: '2026-12-24', fits300k: false, indicators: { ma20: 1222100, rsi14: 46 }, signals: [] }
+    }
+  });
+
+  // 숨김 인자를 주지 않거나 빈 배열이면 기존 동작 그대로(하위 호환)
+  assert.equal(C.candidateList(prices, 'all').length, 5);
+  assert.equal(C.candidateFilterCounts(prices).all, 5);
+  assert.equal(C.candidateList(prices, 'all', []).length, 5);
+  assert.equal(C.candidateFilterCounts(prices, undefined).all, 5);
+
+  const hidden = ['069500'];
+  assert.deepEqual(J(C.candidateList(prices, 'all', hidden).map((x) => x.code)), ['005930', '005380', '035720', '000660']);
+  assert.deepEqual(J(C.candidateList(prices, 'pullback_ma20', hidden).map((x) => x.code)), ['035720']);
+  assert.deepEqual(J(C.candidateList(prices, 'rsi_rebound', hidden).map((x) => x.code)), ['005930']);
+  assert.deepEqual(J(C.candidateList(prices, 'fit300k', hidden).map((x) => x.code)), ['005930', '035720']);
+  const counts = C.candidateFilterCounts(prices, hidden);
+  assert.equal(counts.all, 4);
+  assert.equal(counts.fit300k, 2);
+  assert.equal(counts.pullback_ma20, 1);
+  assert.equal(counts.rsi_rebound, 1);
+  assert.equal(counts.vol_breakout, 1);
+  assert.equal(counts.vb_watch, 2);
+  assert.ok(!counts.high_liquidity_etf, '고유동성 ETF 0개');
+
+  // 여러 종목 숨김 + 목록에 없는 코드/중복/잘못된 값은 무시
+  const two = C.candidateFilterCounts(prices, ['069500', '005930', '000000', '069500', '', null]);
+  assert.equal(two.all, 3);
+  assert.equal(two.vb_watch, 1);
+  assert.equal(two.fit300k, 1);
+  assert.ok(!two.high_liquidity_etf, '고유동성 ETF 0개');
+  const allCodes = ['069500', '005930', '005380', '035720', '000660'];
+  assert.equal(C.candidateList(prices, 'all', allCodes).length, 0);
+  assert.equal(C.candidateFilterCounts(prices, allCodes).all, 0);
+  // 숨김은 내 목록(watchlist)과 별개 — watchlist 상태는 건드리지 않는다
+  const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  assert.equal(st.watchlist.length, 5);
+  assert.ok(st.watchlist.some((w) => w.code === '069500'));
+});
+
+test('v1.0.3 구조 스모크 — 내 목록 바로 삭제+되돌리기 · 관찰 후보 숨기기+설정 복구 · 버전·캐시·토큰', () => {
+  const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.3'"), 'sw.js 캐시 v1.0.3');
+  assert.ok(!sw.includes('swing-paper-v1.0.2'), '옛 캐시 이름 제거');
+  const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
+  assert.equal(man.start_url, './');
+  assert.ok(man.description.includes('숨기기'), 'manifest 설명에 숨기기·복구 반영');
+
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes("var APP_VERSION = '1.0.3'"), 'APP_VERSION 1.0.3');
+  assert.ok(html.includes('순수 계산 모듈 v1.0.3'), '헤더 주석 버전');
+
+  // 내 목록 카드 바로 삭제 (aria-label 명확·터치 44px btn) + 되돌리기 토스트
+  assert.ok(html.includes('data-act="watch-delete"'), '내 목록 카드 바로 삭제 버튼');
+  assert.ok(html.includes("aria-label=\"' + esc(w.name) + ' 삭제\""), '삭제 버튼 aria-label에 종목명');
+  assert.ok(html.includes('>삭제</button>'), '삭제 버튼 라벨');
+  assert.ok(html.includes('class="btn ghost compact"'), '삭제 버튼 compact 스타일');
+  assert.ok(html.includes("'삭제됨'"), '삭제 토스트 문구');
+  assert.ok(html.includes('data-act="toast-undo"') && html.includes('>되돌리기</button>'), '토스트 되돌리기 버튼');
+  assert.ok(html.includes('id="wlDelete"'), '편집 모달 삭제 그대로 유지');
+
+  // 관찰 후보 숨기기
+  assert.ok(html.includes('data-act="cand-hide"'), '관찰 후보 숨기기 버튼');
+  assert.ok(html.includes("aria-label=\"' + esc(c.name) + ' 숨기기\""), '숨기기 버튼 aria-label에 종목명');
+  assert.ok(html.includes('>숨기기</button>'), '숨기기 버튼 라벨');
+  assert.ok(html.includes("'숨김 처리됨'"), '숨김 토스트 문구');
+  assert.ok(html.includes('data-act="go-hidden-settings"') && html.includes('설정에서 복구'), '숨긴 종목 안내 줄');
+  assert.ok(html.includes("숨긴 종목 ' + hiddenN + '개 · 설정에서 복구"), '숨긴 종목 N개 안내 문구');
+
+  // 설정 탭 복구
+  assert.ok(html.includes('id="hiddenSection"'), '설정 숨긴 관찰 후보 섹션');
+  assert.ok(html.includes('숨긴 관찰 후보'), '섹션 제목');
+  assert.ok(html.includes('숨긴 종목이 없어요'), '0개 안내');
+  assert.ok(html.includes('data-act="hidden-restore"') && html.includes('>다시 보기<'), '개별 다시 보기 버튼');
+  assert.ok(html.includes('data-act="hidden-restore-all"') && html.includes('>전체 복구<'), '전체 복구 버튼');
+
+  // 숨김 인자를 후보 목록·카운트·세그먼트 배지에 반영
+  assert.ok(html.includes('C.candidateFilterCounts(market, state.hiddenCandidates)'), '세그먼트/칩 카운트 숨김 반영');
+  assert.ok(html.includes('C.candidateList(market, ui.candFilter, state.hiddenCandidates)'), '후보 목록 숨김 반영');
+
+  // 새 hex 색상 없음(기존 라이트/다크 토큰만 사용)
+  const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+  const hexes = [...style.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map((m) => m[0].toUpperCase());
+  const allowed = new Set(['#08201D', '#0F766E', '#101216', '#12332F', '#17191C', '#191C22', '#1B2740', '#1C5CD6', '#20242C', '#2DD4BF', '#343B47', '#3A1B1B', '#3B2F0B', '#5D6570', '#74A8FF', '#7B8491', '#9A5B00', '#A9B0BC', '#C92A2A', '#D7DCE3', '#E3F2EF', '#E8F0FE', '#F1F3F5', '#F1F3F6', '#F2F4F7', '#F7FAF9', '#FCC419', '#FCFCFD', '#FDECEC', '#FDF0D5', '#FF8787']);
+  const extra = [...new Set(hexes.filter((h) => !allowed.has(h)))];
+  assert.deepEqual(extra, [], '새 hex 색상 없음: ' + extra.join(','));
 });

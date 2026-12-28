@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""100만 원 단기 스윙 모의일지 v1.0.2 — Playwright Chromium 검증 스크립트
+"""100만 원 단기 스윙 모의일지 v1.0.3 — Playwright Chromium 검증 스크립트
 
-v1.0.2 변경: 워치리스트 탭을 `매수`(빠른 매수 + 손절·목표 계산기)와 `후보`(내 목록 / 관찰 후보 세그먼트)로 분리, 하단 탭 5개(요약·매수·후보·일지·설정).
+v1.0.3 변경: ① `내 목록` 카드 바로 삭제 + 토스트 `삭제됨 · 되돌리기`, ② `관찰 후보` 카드 `숨기기`(관심 없음) + 토스트 `숨김 처리됨 · 되돌리기`,
+③ `설정` 탭 `숨긴 관찰 후보` 섹션(개별 `다시 보기` / `전체 복구`), 숨긴 종목은 후보 목록·필터 카운트·세그먼트 배지에서 즉시 제외.
+v1.0.2: 워치리스트 탭을 `매수`(빠른 매수 + 손절·목표 계산기)와 `후보`(내 목록 / 관찰 후보 세그먼트)로 분리, 하단 탭 5개(요약·매수·후보·일지·설정).
 
 서빙: 이 저장소 루트를 로컬 HTTP(127.0.0.1)로 열어 `/swing-paper/index.html`을 검사한다.
   · 핵심 흐름은 12/24 종가 기반 결정적 CLOSE 픽스처(prices.json을 12/24 종가·CLOSE로 되돌린 것)로 확인하고,
@@ -107,6 +109,22 @@ def check(name: str, cond: bool, detail: str = ""):
     ok = bool(cond)
     RESULTS.append((name, ok, detail if not ok else ""))
     print(("PASS " if ok else "FAIL ") + name + ((" · " + str(detail)[:260]) if (detail and not ok) else ""), flush=True)
+
+
+def candidate_counts(prices_obj, hidden_codes=()):
+    """fixture 기준 6개 필터 칩의 기대 카운트(숨긴 코드 제외)."""
+    hidden = set(hidden_codes)
+    counts = {"all": 0, "pullback_ma20": 0, "rsi_rebound": 0, "vol_breakout": 0, "vb_watch": 0, "fit300k": 0}
+    for code, it in prices_obj["items"].items():
+        if code in hidden:
+            continue
+        counts["all"] += 1
+        if it.get("fits300k"):
+            counts["fit300k"] += 1
+        for s in (it.get("signals") or []):
+            if s.get("id") in counts:
+                counts[s["id"]] += 1
+    return counts
 
 
 def demo_state(prices):
@@ -855,7 +873,252 @@ def run():
                 check(f"[{tag}] 관찰 후보+범례 가로 넘침 0", ov["sw"] <= ov["iw"] and ov["bsw"] <= ov["iw"] and not ov["overflow"], str(ov)[:240])
                 check(f"[{tag}] 관찰 후보+범례 터치 ≥44px·글자 잘림 0", len(bad) == 0 and len(trunc) == 0, str(bad)[:140] + str(trunc)[:140])
                 check(f"[{tag}] 관찰 후보+범례 콘솔·페이지 오류 0", len(e2) == 0, str(e2)[:200])
+                # v1.0.3: 숨기기 → 안내 줄 · 되돌리기 토스트 · 설정 숨긴 관찰 후보 섹션
+                pg.locator('[data-act="cand-hide"]').first.click()
+                pg.wait_for_timeout(160)
+                ov_h = pg.evaluate(OVERFLOW_JS)
+                bad_h = pg.evaluate(TOUCH_JS)
+                tr_h = pg.evaluate(TRUNC_JS)
+                note_cnt = pg.locator('[data-act="go-hidden-settings"]').count()
+                note_txt = pg.inner_text('[data-act="go-hidden-settings"]') if note_cnt else ""
+                check(f"[{tag}] 숨기기 후 후보 화면 가로 넘침 0", ov_h["sw"] <= ov_h["iw"] and ov_h["bsw"] <= ov_h["iw"] and not ov_h["overflow"], str(ov_h)[:240])
+                check(f"[{tag}] 숨기기 후 후보 화면 터치 ≥44px·글자 잘림 0 (되돌리기 토스트 포함)", len(bad_h) == 0 and len(tr_h) == 0, str(bad_h)[:140] + str(tr_h)[:140])
+                check(f"[{tag}] 숨기기 후 안내 줄 '숨긴 종목 1개 · 설정에서 복구'", note_cnt == 1 and note_txt.strip() == "숨긴 종목 1개 · 설정에서 복구", note_txt)
+                pg.click('[data-act="tab"][data-tab="settings"]')
+                pg.wait_for_timeout(160)
+                ov_s = pg.evaluate(OVERFLOW_JS)
+                bad_s = pg.evaluate(TOUCH_JS)
+                tr_s = pg.evaluate(TRUNC_JS)
+                hrow = pg.locator('#hiddenSection .hidden-row').count()
+                check(f"[{tag}] 설정 숨긴 관찰 후보 섹션 가로 넘침 0", ov_s["sw"] <= ov_s["iw"] and ov_s["bsw"] <= ov_s["iw"] and not ov_s["overflow"], str(ov_s)[:240])
+                check(f"[{tag}] 설정 숨긴 관찰 후보 섹션 터치 ≥44px·글자 잘림 0", len(bad_s) == 0 and len(tr_s) == 0 and hrow == 1, str(bad_s)[:140] + str(tr_s)[:140] + f" rows={hrow}")
+                check(f"[{tag}] 설정 숨긴 관찰 후보 콘솔·페이지 오류 0", len(e2) == 0, str(e2)[:200])
                 ctx2.close()
+
+        # ── 4-b) v1.0.3: 내 목록 바로 삭제 + 되돌리기 · 관찰 후보 숨기기 + 필터 카운트 · 설정 복구 ──
+        ctx = new_context(browser, 390, 844, "light")
+        page = ctx.new_page()
+        errs_v103 = []
+        attach_errors(page, errs_v103)
+        open_app(page, base)
+
+        def stored_state():
+            return page.evaluate("() => JSON.parse(localStorage.getItem('swing-paper-v1') || '{}')")
+
+        def chip_counts():
+            out = {}
+            for c in page.evaluate("""() => Array.from(document.querySelectorAll('[data-act="cand-filter"]')).map(b => b.innerText.trim().replace(/\\s+/g, ' '))"""):
+                parts = c.rsplit(" ", 1)
+                out[parts[0]] = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else None
+            return out
+
+        def seg_labels():
+            return page.evaluate("""() => Array.from(document.querySelectorAll('[data-act="cand-seg"]')).map(b => b.textContent.trim())""")
+
+        # 설정 탭 기본(숨긴 종목 0개)
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.wait_for_timeout(150)
+        set0 = page.inner_text("#hiddenSection")
+        check("v1.0.3 설정: 숨긴 관찰 후보 섹션(0개) — '숨긴 종목이 없어요'",
+              "숨긴 관찰 후보" in set0 and "숨긴 종목이 없어요" in set0 and page.locator("#hiddenSection .hidden-row").count() == 0
+              and page.locator('[data-act="hidden-restore-all"]').count() == 0, set0[:200])
+
+        # 1) 내 목록 카드 바로 삭제 버튼
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(150)
+        del_btns = page.evaluate("""() => Array.from(document.querySelectorAll('article.wl-card [data-act="watch-delete"]')).map(b => { const r = b.getBoundingClientRect(); return {t: b.textContent.trim(), al: b.getAttribute('aria-label'), h: Math.round(r.height * 10) / 10, w: Math.round(r.width * 10) / 10}; })""")
+        check("v1.0.3 내 목록: 카드마다 바로 삭제 버튼 5개 · 라벨 '삭제'", len(del_btns) == 5 and all(b["t"] == "삭제" for b in del_btns), str(del_btns))
+        check("v1.0.3 내 목록: 삭제 버튼 aria-label에 종목명", all(b["al"] and b["al"].endswith(" 삭제") for b in del_btns) and any(b["al"] == "KODEX 200 삭제" for b in del_btns), str([b["al"] for b in del_btns]))
+        check("v1.0.3 내 목록: 삭제 버튼 터치 ≥44px", all(b["h"] >= 44 and b["w"] >= 44 for b in del_btns), str(del_btns))
+        check("v1.0.3 내 목록: 편집(연필) 버튼 유지 5개 · 매수하기 5개",
+              page.locator('[data-act="watch-edit"]').count() == 5 and page.locator('#panel-candidates [data-act="watch-buy"]').count() == 5)
+
+        # 2) 바로 삭제 → 토스트 '삭제됨 · 되돌리기' → 되돌리기 복원
+        page.locator('article.wl-card').filter(has_text="KODEX 코스닥150").locator('[data-act="watch-delete"]').click()
+        page.wait_for_timeout(140)
+        toast_del = page.inner_text("#toast").replace("\n", " ")
+        check("v1.0.3 바로 삭제: 카드 4개 · 세그먼트 '내 목록 4'",
+              page.locator("article.wl-card").count() == 4 and seg_labels()[0] == "내 목록 4", str(seg_labels()) + f" cards={page.locator('article.wl-card').count()}")
+        check("v1.0.3 바로 삭제: 토스트 '삭제됨 · 되돌리기'", "삭제됨" in toast_del and "되돌리기" in toast_del and page.locator('[data-act="toast-undo"]').count() == 1, toast_del)
+        check("v1.0.3 바로 삭제: localStorage watchlist에서 즉시 제거(4개)",
+              [w.get("code") for w in stored_state().get("watchlist", [])] == ["069500", "360750", "005930", "000660"],
+              str([w.get("code") for w in stored_state().get("watchlist", [])]))
+        page.click('[data-act="toast-undo"]')
+        page.wait_for_timeout(140)
+        undo_txt = page.inner_text("#toast").replace("\n", " ")
+        check("v1.0.3 삭제 되돌리기: 카드 5개 복원 · 세그먼트 '내 목록 5'",
+              page.locator("article.wl-card").count() == 5 and seg_labels()[0] == "내 목록 5", str(seg_labels()))
+        check("v1.0.3 삭제 되돌리기: 원래 순서·아이디 그대로 복원",
+              [w.get("id") for w in stored_state().get("watchlist", [])] == ["w1", "w2", "w3", "w4", "w5"],
+              str([w.get("id") for w in stored_state().get("watchlist", [])]))
+        check("v1.0.3 삭제 되돌리기: 안내 토스트", "관심종목으로 되돌렸어요" in undo_txt, undo_txt)
+
+        # 3) 관찰 후보 숨기기 — 즉시 목록·카운트·배지 반영 + 토스트 '숨김 처리됨 · 되돌리기'
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
+        page.wait_for_selector("#candSection")
+        page.wait_for_timeout(180)
+        hide_btns = page.evaluate("""() => Array.from(document.querySelectorAll('article.cand-card [data-act="cand-hide"]')).map(b => { const r = b.getBoundingClientRect(); return {t: b.textContent.trim(), al: b.getAttribute('aria-label'), h: Math.round(r.height * 10) / 10, w: Math.round(r.width * 10) / 10}; })""")
+        check("v1.0.3 관찰 후보: 숨기기 버튼 15개 · 라벨 '숨기기'", len(hide_btns) == 15 and all(b["t"] == "숨기기" for b in hide_btns), str(hide_btns[:2]))
+        check("v1.0.3 관찰 후보: 숨기기 버튼 aria-label에 종목명", all(b["al"] and b["al"].endswith(" 숨기기") for b in hide_btns) and any(b["al"] == "KODEX 200 숨기기" for b in hide_btns), str([b["al"] for b in hide_btns[:4]]))
+        check("v1.0.3 관찰 후보: 숨기기 버튼 터치 ≥44px", all(b["h"] >= 44 and b["w"] >= 44 for b in hide_btns), str(hide_btns[:2]))
+        check("v1.0.3 관찰 후보: 숨긴 종목 0개일 때 안내 줄 없음", page.locator('[data-act="go-hidden-settings"]').count() == 0)
+        base_counts = candidate_counts(prices)
+        check("v1.0.3 관찰 후보: 초기 칩 카운트", chip_counts() == {"전체": base_counts["all"], "20일선 눌림목": base_counts["pullback_ma20"], "RSI 반등": base_counts["rsi_rebound"], "거래량 돌파": base_counts["vol_breakout"], "변동성 돌파": base_counts["vb_watch"], "30만 이하만": base_counts["fit300k"]}, str(chip_counts()))
+
+        # KODEX 200(069500) 숨기기 → 즉시 빠짐 → 되돌리기
+        page.locator('[data-act="cand-hide"][data-code="069500"]').click()
+        page.wait_for_timeout(150)
+        hide_txt = page.inner_text("#toast").replace("\n", " ")
+        after1 = candidate_counts(prices, ["069500"])
+        check("v1.0.3 숨기기: 카드 14개 · 069500 카드 즉시 제외", page.locator("article.cand-card").count() == 14 and page.locator('article.cand-card[data-cand="069500"]').count() == 0, str(page.locator("article.cand-card").count()))
+        check("v1.0.3 숨기기: 세그먼트 배지 '관찰 후보 14'", seg_labels() == ["내 목록 5", "관찰 후보 14"], str(seg_labels()))
+        check("v1.0.3 숨기기: 토스트 '숨김 처리됨 · 되돌리기'", "숨김 처리됨" in hide_txt and "되돌리기" in hide_txt and page.locator('[data-act="toast-undo"]').count() == 1, hide_txt)
+        check("v1.0.3 숨기기: localStorage hiddenCandidates=['069500']", stored_state().get("hiddenCandidates") == ["069500"], str(stored_state().get("hiddenCandidates")))
+        check("v1.0.3 숨기기: 필터 칩 카운트 즉시 감소(전체 14 · 20일선 2 · RSI 4 · 30만 12)",
+              chip_counts() == {"전체": after1["all"], "20일선 눌림목": after1["pullback_ma20"], "RSI 반등": after1["rsi_rebound"], "거래량 돌파": after1["vol_breakout"], "변동성 돌파": after1["vb_watch"], "30만 이하만": after1["fit300k"]}, str(chip_counts()))
+        check("v1.0.3 숨기기: 맨 아래 안내 줄 '숨긴 종목 1개 · 설정에서 복구'",
+              page.locator('[data-act="go-hidden-settings"]').count() == 1 and page.inner_text('[data-act="go-hidden-settings"]').strip() == "숨긴 종목 1개 · 설정에서 복구",
+              page.inner_text('[data-act="go-hidden-settings"]') if page.locator('[data-act="go-hidden-settings"]').count() else "(none)")
+        check("v1.0.3 숨기기: 내 목록은 그대로(세그먼트 '내 목록 5' — 별개 동작)", seg_labels()[0] == "내 목록 5")
+        # 되돌리기
+        page.click('[data-act="toast-undo"]')
+        page.wait_for_timeout(140)
+        undo_hide_txt = page.inner_text("#toast").replace("\n", " ")
+        check("v1.0.3 숨김 되돌리기: 카드 15개 · 069500 복귀 · 배지 '관찰 후보 15'", page.locator("article.cand-card").count() == 15 and page.locator('article.cand-card[data-cand="069500"]').count() == 1 and seg_labels() == ["내 목록 5", "관찰 후보 15"], str(seg_labels()))
+        check("v1.0.3 숨김 되돌리기: hiddenCandidates=[] · 안내 줄 사라짐", stored_state().get("hiddenCandidates") == [] and page.locator('[data-act="go-hidden-settings"]').count() == 0, str(stored_state().get("hiddenCandidates")))
+        check("v1.0.3 숨김 되돌리기: 칩 카운트 복원 · 토스트 안내", chip_counts() == {"전체": base_counts["all"], "20일선 눌림목": base_counts["pullback_ma20"], "RSI 반등": base_counts["rsi_rebound"], "거래량 돌파": base_counts["vol_breakout"], "변동성 돌파": base_counts["vb_watch"], "30만 이하만": base_counts["fit300k"]} and "다시 보이게 했어요" in undo_hide_txt, undo_hide_txt)
+
+        # 4) 두 종목 숨기기(내 목록에 있는 069500 + 내 목록에 없는 035420 NAVER) → 필터별 카운트·내 목록 유지
+        page.locator('[data-act="cand-hide"][data-code="069500"]').click()
+        page.wait_for_timeout(120)
+        page.locator('[data-act="cand-hide"][data-code="035420"]').click()
+        page.wait_for_timeout(150)
+        after2 = candidate_counts(prices, ["069500", "035420"])
+        check("v1.0.3 두 종목 숨기기: 카드 13개 · 배지 '관찰 후보 13' · 안내 '숨긴 종목 2개 · 설정에서 복구'",
+              page.locator("article.cand-card").count() == 13 and seg_labels() == ["내 목록 5", "관찰 후보 13"]
+              and page.locator('[data-act="go-hidden-settings"]').count() == 1 and page.inner_text('[data-act="go-hidden-settings"]').strip() == "숨긴 종목 2개 · 설정에서 복구",
+              str(seg_labels()) + " / " + (page.inner_text('[data-act="go-hidden-settings"]') if page.locator('[data-act="go-hidden-settings"]').count() else "(none)"))
+        check("v1.0.3 두 종목 숨기기: hiddenCandidates=['069500','035420']", stored_state().get("hiddenCandidates") == ["069500", "035420"], str(stored_state().get("hiddenCandidates")))
+        check("v1.0.3 두 종목 숨기기: 칩 카운트 반영", chip_counts() == {"전체": after2["all"], "20일선 눌림목": after2["pullback_ma20"], "RSI 반등": after2["rsi_rebound"], "거래량 돌파": after2["vol_breakout"], "변동성 돌파": after2["vb_watch"], "30만 이하만": after2["fit300k"]}, str(chip_counts()))
+
+        # 필터 카운트 감소·숨긴 종목 제외 확인
+        for fid, label in [("pullback_ma20", "20일선 눌림목"), ("rsi_rebound", "RSI 반등"), ("fit300k", "30만 이하만")]:
+            page.click(f'[data-act="cand-filter"][data-filter="{fid}"]')
+            page.wait_for_timeout(130)
+            codes_f = page.evaluate("""() => Array.from(document.querySelectorAll('article.cand-card')).map(a => a.getAttribute('data-cand'))""")
+            pill_ok = True
+            if fid != "fit300k":
+                pill_ok = page.evaluate("""(label) => Array.from(document.querySelectorAll('article.cand-card')).every(a => Array.from(a.querySelectorAll('.sig-pill')).some(p => p.textContent.trim() === label))""", label)
+            check(f"v1.0.3 숨김 후 필터 {fid}: {after2[fid]}개 카드 · 숨긴 종목 제외", len(codes_f) == after2[fid] and "069500" not in codes_f and "035420" not in codes_f and pill_ok, f"{len(codes_f)} vs {after2[fid]} · {codes_f}")
+        page.click('[data-act="cand-filter"][data-filter="all"]')
+        page.wait_for_timeout(130)
+        check("v1.0.3 숨김 후 전체 필터 복귀: 13개", page.locator("article.cand-card").count() == 13)
+
+        # 내 목록은 유지(관찰 후보에서 숨겨도 내 목록 카드는 그대로)
+        page.click('[data-act="cand-seg"][data-seg="mine"]')
+        page.wait_for_timeout(130)
+        mine_txt = page.inner_text("#panel-candidates")
+        check("v1.0.3 숨겨도 내 목록 유지: 카드 5개 · KODEX 200 카드 남음",
+              page.locator("article.wl-card").count() == 5 and page.locator("article.wl-card").filter(has_text="KODEX 200").count() == 1, mine_txt[:160])
+        check("v1.0.3 숨겨도 세그먼트 '내 목록 5 / 관찰 후보 13'", seg_labels() == ["내 목록 5", "관찰 후보 13"], str(seg_labels()))
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
+        page.wait_for_selector("#candSection")
+        page.wait_for_timeout(150)
+
+        # 5) 안내 줄 탭 → 설정 탭 이동 + 숨긴 관찰 후보 목록(개별 다시 보기 · 전체 복구)
+        page.click('[data-act="go-hidden-settings"]')
+        page.wait_for_timeout(200)
+        check("v1.0.3 안내 줄 탭 → 설정 탭 이동", page.get_attribute('[data-act="tab"][data-tab="settings"]', "aria-selected") == "true")
+        hsec = page.inner_text("#hiddenSection")
+        rows = page.evaluate("""() => Array.from(document.querySelectorAll('#hiddenSection .hidden-row')).map(r => ({code: r.getAttribute('data-hidden-code'), t: r.innerText.replace(/\\s+/g, ' ').trim()}))""")
+        check("v1.0.3 설정 숨긴 관찰 후보: 2개 행 — 종목명(코드) 표시",
+              len(rows) == 2 and rows[0]["code"] == "069500" and rows[1]["code"] == "035420"
+              and "KODEX 200 (069500)" in rows[0]["t"] and "NAVER (035420)" in rows[1]["t"], str(rows))
+        check("v1.0.3 설정 숨긴 관찰 후보: 행마다 '다시 보기' + '전체 복구' 버튼",
+              page.locator('#hiddenSection [data-act="hidden-restore"]').count() == 2
+              and all(t.strip() == "다시 보기" for t in page.evaluate("""() => Array.from(document.querySelectorAll('#hiddenSection [data-act="hidden-restore"]')).map(b => b.textContent)"""))
+              and page.locator('#hiddenSection [data-act="hidden-restore-all"]').count() == 1
+              and page.inner_text('#hiddenSection [data-act="hidden-restore-all"]').strip() == "전체 복구", hsec[:240])
+        hb = page.evaluate("""() => Array.from(document.querySelectorAll('#hiddenSection button')).map(b => { const r = b.getBoundingClientRect(); return {t: b.textContent.trim(), h: Math.round(r.height * 10) / 10, w: Math.round(r.width * 10) / 10}; })""")
+        check("v1.0.3 설정 숨긴 관찰 후보: 버튼 터치 ≥44px", len(hb) == 3 and all(b["h"] >= 44 and b["w"] >= 44 for b in hb), str(hb))
+
+        # 6) 새로고침 후 숨김 유지(localStorage)
+        page.reload(wait_until="load")
+        page.wait_for_selector("#panel-summary .hero-num")
+        page.wait_for_function("() => { const el = document.querySelector('#panel-candidates .auto-line'); return el && el.textContent && !el.textContent.includes('불러오는 중'); }", timeout=10000)
+        check("v1.0.3 새로고침: hiddenCandidates 유지", stored_state().get("hiddenCandidates") == ["069500", "035420"], str(stored_state().get("hiddenCandidates")))
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(150)
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
+        page.wait_for_selector("#candSection")
+        page.wait_for_timeout(180)
+        check("v1.0.3 새로고침 후 관찰 후보: 13개 · 배지 '관찰 후보 13' · 안내 줄 유지",
+              page.locator("article.cand-card").count() == 13 and seg_labels() == ["내 목록 5", "관찰 후보 13"] and page.locator('[data-act="go-hidden-settings"]').count() == 1,
+              str(seg_labels()) + f" cards={page.locator('article.cand-card').count()}")
+
+        # 7) 설정 — 개별 '다시 보기' → 1종목 복구
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.wait_for_timeout(150)
+        page.locator('#hiddenSection [data-act="hidden-restore"][data-code="069500"]').click()
+        page.wait_for_timeout(180)
+        rest_txt = page.inner_text("#toast").replace("\n", " ")
+        check("v1.0.3 개별 복구: '다시 보기' → 069500 복구 · 행 1개(035420)",
+              stored_state().get("hiddenCandidates") == ["035420"] and page.locator("#hiddenSection .hidden-row").count() == 1
+              and page.locator('#hiddenSection .hidden-row[data-hidden-code="035420"]').count() == 1
+              and "069500" not in page.inner_text("#hiddenSection"), page.inner_text("#hiddenSection")[:200])
+        check("v1.0.3 개별 복구: 토스트 안내", "KODEX 200 다시 보이게 했어요" in rest_txt, rest_txt)
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(150)
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
+        page.wait_for_selector("#candSection")
+        page.wait_for_timeout(180)
+        check("v1.0.3 개별 복구 후 관찰 후보: 14개 · 069500 복귀 · 035420 숨김 유지",
+              page.locator("article.cand-card").count() == 14 and page.locator('article.cand-card[data-cand="069500"]').count() == 1
+              and page.locator('article.cand-card[data-cand="035420"]').count() == 0 and seg_labels() == ["내 목록 5", "관찰 후보 14"]
+              and page.inner_text('[data-act="go-hidden-settings"]').strip() == "숨긴 종목 1개 · 설정에서 복구",
+              str(seg_labels()) + f" cards={page.locator('article.cand-card').count()}")
+
+        # 8) 설정 — '전체 복구' → 모두 복구 · 0개 안내
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.wait_for_timeout(150)
+        page.click('#hiddenSection [data-act="hidden-restore-all"]')
+        page.wait_for_timeout(180)
+        all_txt = page.inner_text("#toast").replace("\n", " ")
+        set_end = page.inner_text("#hiddenSection")
+        check("v1.0.3 전체 복구: hiddenCandidates=[] · '숨긴 종목이 없어요' · 버튼 제거",
+              stored_state().get("hiddenCandidates") == [] and "숨긴 종목이 없어요" in set_end
+              and page.locator("#hiddenSection .hidden-row").count() == 0
+              and page.locator('#hiddenSection [data-act="hidden-restore"]').count() == 0
+              and page.locator('#hiddenSection [data-act="hidden-restore-all"]').count() == 0, set_end[:200])
+        check("v1.0.3 전체 복구: 토스트 안내", "1개를 모두 복구했어요" in all_txt, all_txt)
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(150)
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
+        page.wait_for_selector("#candSection")
+        page.wait_for_timeout(180)
+        check("v1.0.3 전체 복구 후 관찰 후보: 15개 · 배지 '관찰 후보 15' · 안내 줄 사라짐",
+              page.locator("article.cand-card").count() == 15 and seg_labels() == ["내 목록 5", "관찰 후보 15"] and page.locator('[data-act="go-hidden-settings"]').count() == 0
+              and chip_counts() == {"전체": base_counts["all"], "20일선 눌림목": base_counts["pullback_ma20"], "RSI 반등": base_counts["rsi_rebound"], "거래량 돌파": base_counts["vol_breakout"], "변동성 돌파": base_counts["vb_watch"], "30만 이하만": base_counts["fit300k"]},
+              str(seg_labels()) + f" cards={page.locator('article.cand-card').count()}")
+
+        # 9) 기존 연필(편집) 모달의 삭제는 그대로 유지
+        page.click('[data-act="cand-seg"][data-seg="mine"]')
+        page.wait_for_timeout(130)
+        page.locator('article.wl-card').filter(has_text="SK하이닉스").locator('[data-act="watch-edit"]').click()
+        page.wait_for_timeout(150)
+        modal_ok = page.locator("#wlDelete").count() == 1 and page.locator("#wlSave").count() == 1 and page.input_value("#wlName") == "SK하이닉스"
+        page.click("#wlDelete")
+        page.wait_for_timeout(150)
+        confirm_txt = page.inner_text("#sheetBody")
+        page.click("#confirmBtn")
+        page.wait_for_timeout(180)
+        check("v1.0.3 편집 모달 삭제 유지: 시트 → 확인 → 관심종목에서 제외(4개)",
+              modal_ok and "SK하이닉스" in confirm_txt and page.locator("article.wl-card").count() == 4
+              and "000660" not in [w.get("code") for w in stored_state().get("watchlist", [])]
+              and "관심종목에서 뺐어요" in page.inner_text("#toast"), confirm_txt[:160])
+
+        check("v1.0.3 삭제·숨기기·복구 흐름 콘솔·페이지 오류 0", len(errs_v103) == 0, str(errs_v103)[:260])
+        ctx.close()
 
         # ── 5) 실측 prices.json의 장중/종가 배지 (픽스처 해제) ──
         Handler.PRICES_FIXTURE_PATH = None
@@ -918,7 +1181,7 @@ def run():
             page.wait_for_selector("#panel-summary .hero-num")
             page.wait_for_function("() => document.querySelector('#panel-summary .hero-num') && document.querySelector('#panel-summary .hero-num').textContent.includes('1,002,303')", timeout=10000)
             page.wait_for_timeout(500)
-            out = shots_dir / f"preview-swing-paper-v102-{scheme}.png"
+            out = shots_dir / f"preview-swing-paper-v103-{scheme}.png"
             page.screenshot(path=str(out))
             # 데모 상태 요약 수치 확인(라이트에서만)
             if scheme == "light":
