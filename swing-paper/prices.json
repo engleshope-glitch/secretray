@@ -1,0 +1,56 @@
+{
+  "updatedAt": "2026-12-28T03:05:14Z",
+  "source": "naver-finance-siseJson",
+  "items": {
+    "069500": {
+      "name": "KODEX 200",
+      "type": "ETF",
+      "close": 81495,
+      "prevClose": 80785,
+      "change": 710,
+      "changePct": 0.88,
+      "tradeDate": "2026-12-24",
+      "stale": false
+    },
+    "229200": {
+      "name": "KODEX 코스닥150",
+      "type": "ETF",
+      "close": 11690,
+      "prevClose": 11755,
+      "change": -65,
+      "changePct": -0.55,
+      "tradeDate": "2026-12-24",
+      "stale": false
+    },
+    "360750": {
+      "name": "TIGER 미국S&P500",
+      "type": "ETF",
+      "close": 24500,
+      "prevClose": 24255,
+      "change": 245,
+      "changePct": 1.01,
+      "tradeDate": "2026-12-24",
+      "stale": false
+    },
+    "005930": {
+      "name": "삼성전자",
+      "type": "STOCK",
+      "close": 183900,
+      "prevClose": 182300,
+      "change": 1600,
+      "changePct": 0.88,
+      "tradeDate": "2026-12-24",
+      "stale": false
+    },
+    "000660": {
+      "name": "SK하이닉스",
+      "type": "STOCK",
+      "close": 1175000,
+      "prevClose": 1187000,
+      "change": -12000,
+      "changePct": -1.01,
+      "tradeDate": "2026-12-24",
+      "stale": false
+    }
+  }
+}

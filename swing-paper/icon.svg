@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="100만 원 단기 스윙 모의일지">
+  <rect width="512" height="512" rx="112" fill="#111214"/>
+  <g stroke-linecap="round">
+    <line x1="96" y1="352" x2="416" y2="352" stroke="#FF8787" stroke-width="10" stroke-dasharray="22 18" opacity=".85"/>
+    <line x1="96" y1="384" x2="416" y2="384" stroke="#74A8FF" stroke-width="10" stroke-dasharray="22 18" opacity=".85"/>
+    <polyline points="112,318 204,254 276,282 352,190 404,142" fill="none" stroke="#2DD4BF" stroke-width="26" stroke-linejoin="round"/>
+  </g>
+  <g fill="#2DD4BF">
+    <circle cx="112" cy="318" r="18"/>
+    <circle cx="204" cy="254" r="18"/>
+    <circle cx="276" cy="282" r="18"/>
+    <circle cx="352" cy="190" r="18"/>
+  </g>
+  <circle cx="404" cy="142" r="26" fill="#F1F3F5"/>
+  <circle cx="404" cy="142" r="11" fill="#111214"/>
+</svg>
