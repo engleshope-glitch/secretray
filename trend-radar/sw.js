@@ -1,8 +1,9 @@
-/* 트렌드 레이더 v1.0.0 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+/* 트렌드 레이더 v1.0.1 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+   · v1.0.1: 뒤로가기 2번 종료 가드 추가에 맞춰 캐시 이름을 올린다.
    · data.json을 새로 커밋하면 열 때마다 최신 목록을 먼저 받아 온다(네트워크 우선).
    · 오프라인이면 마지막으로 받아 둔 index.html·data.json을 캐시에서 꺼낸다.
    · install → 앱 껍데기 미리 받기 + skipWaiting, activate → 옛 캐시 삭제 + clients.claim. */
-const CACHE = 'trend-radar-v1.0.0';
+const CACHE = 'trend-radar-v1.0.1';
 const ASSETS = [
   './',
   './index.html',

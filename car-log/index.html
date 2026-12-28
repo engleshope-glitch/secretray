@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 /* ============================================================
+   🚗 차계부 v1.1.3 — 뒤로가기 2번 종료 가드(열린 시트 먼저 닫기 · 첫 뒤로가기 안내 토스트 · 2초 안 한 번 더 → 종료)
    🚗 차계부 v1.1.2 — 모바일 키보드가 열릴 때 시트가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    🚗 차계부 v1.1.1
    ============================================================ */
@@ -436,7 +437,7 @@ a{color:var(--brand);text-decoration:none}
 </head>
 <body>
 <header class="top" id="top">
-  <div class="brand">🚗 차계부<span class="ver">v1.1.2</span></div>
+  <div class="brand">🚗 차계부<span class="ver">v1.1.3</span></div>
   <div class="top-actions">
     <button type="button" class="sync-chip" id="syncChip" data-s="local" title="클라우드 동기화 상태">
       <span class="dot"></span><span id="syncText">로컬</span>
@@ -480,9 +481,9 @@ a{color:var(--brand);text-decoration:none}
 <script>
 "use strict";
 /* ============================================================
-   🚗 차계부 v1.1.2 — 공용 상수·유틸·데이터 모델
+   🚗 차계부 v1.1.3 — 공용 상수·유틸·데이터 모델
    ============================================================ */
-var APP = { name: '차계부', version: '1.1.2', domain: 'carLog' };
+var APP = { name: '차계부', version: '1.1.3', domain: 'carLog' };
 
 /* 일정수첩·가계부와 같은 Supabase 프로젝트의 public.secretary_state 한 줄을 함께 쓴다. */
 var SUPABASE = {
@@ -3125,6 +3126,63 @@ else init();
   document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
   document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
   apply();
+})();
+</script>
+<script>
+/* v1.1.3 · 뒤로가기 2번 종료 가드
+   - 열린 바텀시트(#backdrop)가 있으면 뒤로가기로 그 시트만 닫고 가드를 다시 세운다.
+   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
+   - 2초가 지나면 가드를 다시 세워 다음 뒤로가기도 첫 번째로 취급한다.
+   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+(function () {
+  'use strict';
+  var GUARD = { __dbExit: 1 };
+  var EXIT_MSG = '한 번 더 누르면 종료됩니다';
+  var ARMED_MS = 2000;
+  var armed = false, armTimer = null, toastTimer = null;
+
+  function hasGuard() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+  function pushGuard() {
+    if (armed || hasGuard()) return;
+    try { history.pushState(GUARD, '', location.href); } catch (e) { /* 무시 */ }
+  }
+  function closeTopOverlay() {
+    var bd = document.getElementById('backdrop');
+    if (!bd || !bd.classList.contains('show')) return false;
+    var x = document.getElementById('sheetX');
+    if (x) x.click();
+    return true;
+  }
+  function showExitToast() {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = EXIT_MSG;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ARMED_MS);
+  }
+  function armExit() {
+    if (armed) return;
+    armed = true;
+    showExitToast();
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+  }
+  window.addEventListener('popstate', function () {
+    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
+    if (closeTopOverlay()) {           /* 열린 시트가 있으면 시트만 닫고 가드 복구 */
+      pushGuard();
+      return;
+    }
+    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+  });
+  function onGesture() { pushGuard(); }
+  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
+  window.addEventListener('click', onGesture, { capture: true });
+  window.addEventListener('keydown', onGesture, { capture: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
+  else pushGuard();
 })();
 </script>
 </body>
