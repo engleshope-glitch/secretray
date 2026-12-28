@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 피클 업무현황판 위젯 — 어두운 홈 화면 전용 고대비 팔레트. -->
+<resources>
+    <color name="wb_bg">#0E1116</color>
+    <color name="wb_card">#161C24</color>
+    <color name="wb_text">#F3F6FA</color>
+    <color name="wb_sub">#A9B4C4</color>
+    <color name="wb_updated">#9AA7B8</color>
+    <color name="wb_offline">#FFB74D</color>
+    <color name="wb_in_progress">#4FC3F7</color>
+    <color name="wb_routine">#B388FF</color>
+    <color name="wb_routine_text">#C9B8FF</color>
+    <color name="wb_done">#66BB6A</color>
+    <color name="wb_accent">#2563EB</color>
+</resources>

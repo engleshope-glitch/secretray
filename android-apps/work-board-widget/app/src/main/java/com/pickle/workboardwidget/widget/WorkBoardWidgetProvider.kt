@@ -1,0 +1,248 @@
+package com.pickle.workboardwidget.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.util.Log
+import android.view.View
+import android.widget.RemoteViews
+import com.pickle.workboardwidget.AppLinks
+import com.pickle.workboardwidget.R
+import com.pickle.workboardwidget.data.WorkBoardLogic
+import com.pickle.workboardwidget.data.WorkBoardRepository
+import com.pickle.workboardwidget.data.WorkBoardState
+import com.pickle.workboardwidget.data.WorkBoardStore
+
+/**
+ * 홈 화면 **대형 다크 업무현황판 위젯** (v1.0.0).
+ *
+ *  - 레이아웃: 딥 다크 반투명 카드(#E611161D · 테두리 #33FFFFFF · 둥근 모서리 20dp)
+ *  - 헤더: `피클 업무 현황판` + `최근 갱신 HH:mm` + `(오프라인)` 배지 + `↻` 새로고침
+ *  - KPI: 전체 / 진행 중(시안) / 루틴(보라) / 완료(초록)
+ *  - 메인(크게): 진행 중 + [문제/개선/변경/특이점] 항목 최대 6줄 (13.5sp 제목 + 11sp 보조 줄)
+ *  - 하단(작게): 정기 루틴 한 줄 요약
+ *
+ * 자료는 [WorkBoardStore] 의 마지막 사본(Supabase `pickle_tasks` 원문)을 읽어 그린다.
+ *  - 위젯을 누르면 업무현황판 웹이 열린다.
+ *  - `↻` 는 ACTION_REFRESH 브로드캐스트 → 작업 스레드에서 [WorkBoardRepository.refresh] (앱 없이도 동작).
+ *  - updatePeriodMillis 30분 APPWIDGET_UPDATE → 캐시를 먼저 그리고 곧바로 새로 받아 다시 그린다.
+ *  - 네트워크 실패 시 마지막 캐시를 `(오프라인)` 배지와 함께 그대로 보여 준다.
+ */
+class WorkBoardWidgetProvider : AppWidgetProvider() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            ACTION_REFRESH -> {
+                startRefresh(context.applicationContext, showToast = true)
+                return
+            }
+
+            AppWidgetManager.ACTION_APPWIDGET_UPDATE -> {
+                // 캐시로 즉시 한 번 그리고, 이어서 서버에서 새로 받아 다시 그린다.
+                val app = context.applicationContext
+                updateAll(app)
+                startRefresh(app, showToast = false)
+                return
+            }
+        }
+        super.onReceive(context, intent)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        // 크기를 바꾸면 높이에 맞춰 큰 카드 줄 수(3~6줄)를 다시 계산해 그린다.
+        runCatching { appWidgetManager.updateAppWidget(appWidgetId, buildViews(context, appWidgetId)) }
+            .onFailure { Log.w(TAG, "위젯 크기 변경을 반영하지 못했어요(id=$appWidgetId)", it) }
+    }
+
+    private fun startRefresh(context: Context, showToast: Boolean) {
+        val pending = goAsync()
+        val app = context.applicationContext
+        Thread {
+            try {
+                WorkBoardRepository.refresh(app, showToast)
+            } catch (t: Throwable) {
+                Log.w(TAG, "위젯 새로고침에 실패했어요", t)
+            } finally {
+                pending.finish()
+            }
+        }.apply { name = "workboard-widget-refresh"; isDaemon = true }.start()
+    }
+
+    companion object {
+
+        private const val TAG = "WorkBoardWidget"
+
+        /** `↻` 새로고침 브로드캐스트 액션. */
+        const val ACTION_REFRESH = "com.pickle.workboardwidget.action.REFRESH"
+
+        private const val FALLBACK_WIDTH_DP = 250f
+        private const val FALLBACK_HEIGHT_DP = 380f
+
+        private const val REQ_OPEN_BASE = 1000
+        private const val REQ_REFRESH_BASE = 2000
+
+        private const val MAX_ROWS = 6
+
+        private val ROW_IDS = intArrayOf(
+            R.id.wb_row_1, R.id.wb_row_2, R.id.wb_row_3,
+            R.id.wb_row_4, R.id.wb_row_5, R.id.wb_row_6,
+        )
+        private val ROW_TAG_IDS = intArrayOf(
+            R.id.wb_row_tag_1, R.id.wb_row_tag_2, R.id.wb_row_tag_3,
+            R.id.wb_row_tag_4, R.id.wb_row_tag_5, R.id.wb_row_tag_6,
+        )
+        private val ROW_TITLE_IDS = intArrayOf(
+            R.id.wb_row_title_1, R.id.wb_row_title_2, R.id.wb_row_title_3,
+            R.id.wb_row_title_4, R.id.wb_row_title_5, R.id.wb_row_title_6,
+        )
+        private val ROW_SUB_IDS = intArrayOf(
+            R.id.wb_row_sub_1, R.id.wb_row_sub_2, R.id.wb_row_sub_3,
+            R.id.wb_row_sub_4, R.id.wb_row_sub_5, R.id.wb_row_sub_6,
+        )
+
+        private const val COLOR_TEXT = 0xFFF3F6FA.toInt()
+        private const val COLOR_SUB = 0xFFA9B4C4.toInt()
+
+        /** 홈 화면의 모든 업무현황판 위젯을 마지막 사본으로 다시 그린다. */
+        fun updateAll(context: Context) {
+            val app = context.applicationContext
+            val manager = AppWidgetManager.getInstance(app) ?: return
+            val ids = manager.getAppWidgetIds(
+                ComponentName(app, WorkBoardWidgetProvider::class.java),
+            )
+            if (ids == null || ids.isEmpty()) return
+            val state = WorkBoardStore(app).state()
+            for (id in ids) {
+                runCatching { manager.updateAppWidget(id, buildViews(app, id, state)) }
+                    .onFailure { Log.w(TAG, "업무현황판 위젯을 그리지 못했어요(id=$id)", it) }
+            }
+        }
+
+        /** 위젯 하나의 RemoteViews — 크기 옵션으로 줄 수를 정하고 사본을 채운다. */
+        fun buildViews(
+            context: Context,
+            appWidgetId: Int,
+            state: WorkBoardState = WorkBoardStore(context).state(),
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_workboard)
+            val (_, heightDp) = widgetSize(context, appWidgetId)
+
+            val openPi = openPendingIntent(context, appWidgetId)
+            val refreshPi = refreshPendingIntent(context, appWidgetId)
+            views.setOnClickPendingIntent(R.id.wb_root, openPi)
+            views.setOnClickPendingIntent(R.id.wb_header_title, openPi)
+            views.setOnClickPendingIntent(R.id.wb_updated, openPi)
+            views.setOnClickPendingIntent(R.id.wb_refresh, refreshPi)
+
+            // 헤더 — 최근 갱신 HH:mm + (오프라인) 배지
+            views.setTextViewText(
+                R.id.wb_updated,
+                context.getString(R.string.widget_updated, WorkBoardLogic.timeLabel(state.fetchedAtMs)),
+            )
+            views.setViewVisibility(R.id.wb_offline, if (state.offline) View.VISIBLE else View.GONE)
+
+            // KPI 스트립
+            val counts = WorkBoardLogic.counts(state.tasks)
+            views.setTextViewText(R.id.wb_kpi_total_num, counts.total.toString())
+            views.setTextViewText(R.id.wb_kpi_in_progress_num, counts.inProgress.toString())
+            views.setTextViewText(R.id.wb_kpi_routine_num, counts.routine.toString())
+            views.setTextViewText(R.id.wb_kpi_done_num, counts.done.toString())
+
+            // 상단 큰 카드 — 진행 중 + [문제/개선/변경/특이점] (높이에 따라 3~6줄)
+            val maxRows = WorkBoardLogic.maxRowsForHeight(heightDp).coerceAtMost(MAX_ROWS)
+            val rows = WorkBoardLogic.highlight(state.tasks, maxRows)
+            for (i in 0 until MAX_ROWS) {
+                if (i < rows.size) {
+                    val row = rows[i]
+                    views.setViewVisibility(ROW_IDS[i], View.VISIBLE)
+                    views.setTextViewText(ROW_TAG_IDS[i], row.chip)
+                    views.setTextColor(ROW_TAG_IDS[i], WorkBoardLogic.chipColor(row.chip))
+                    views.setTextViewText(ROW_TITLE_IDS[i], row.title)
+                    views.setTextColor(ROW_TITLE_IDS[i], COLOR_TEXT)
+                    views.setTextViewText(ROW_SUB_IDS[i], row.subLine)
+                    views.setTextColor(ROW_SUB_IDS[i], COLOR_SUB)
+                } else {
+                    views.setViewVisibility(ROW_IDS[i], View.GONE)
+                }
+            }
+            if (rows.isEmpty()) {
+                // 사본이 없거나(첫 설치) 표시할 항목이 없을 때의 안내 한 줄.
+                val tag = if (state.offline) {
+                    context.getString(R.string.widget_empty_tag_offline)
+                } else {
+                    context.getString(R.string.widget_empty_tag)
+                }
+                val title = when {
+                    !state.hasCache && !state.offline -> context.getString(R.string.widget_empty_loading)
+                    !state.hasCache -> context.getString(R.string.widget_empty_failed)
+                    else -> context.getString(R.string.widget_empty_none)
+                }
+                val hint = if (state.offline) {
+                    context.getString(R.string.widget_empty_hint_offline)
+                } else {
+                    context.getString(R.string.widget_empty_hint)
+                }
+                views.setViewVisibility(R.id.wb_row_1, View.VISIBLE)
+                views.setTextViewText(R.id.wb_row_tag_1, tag)
+                views.setTextColor(R.id.wb_row_tag_1, WorkBoardLogic.chipColor(tag))
+                views.setTextViewText(R.id.wb_row_title_1, title)
+                views.setTextColor(R.id.wb_row_title_1, COLOR_TEXT)
+                views.setTextViewText(R.id.wb_row_sub_1, hint)
+                views.setTextColor(R.id.wb_row_sub_1, COLOR_SUB)
+            }
+
+            // 하단 컴팩트 — 정기 루틴 한 줄
+            views.setTextViewText(R.id.wb_routine, WorkBoardLogic.routineSummary(state.tasks))
+
+            return views
+        }
+
+        private fun widgetSize(context: Context, appWidgetId: Int): Pair<Float, Float> {
+            val options = runCatching {
+                AppWidgetManager.getInstance(context)?.getAppWidgetOptions(appWidgetId)
+            }.getOrNull()
+            val minW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+            val maxW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) ?: 0
+            val minH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+            val maxH = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+            val width = (if (minW > 0) minW else maxW).toFloat().takeIf { it > 0f } ?: FALLBACK_WIDTH_DP
+            val height = (if (minH > 0) minH else maxH).toFloat().takeIf { it > 0f } ?: FALLBACK_HEIGHT_DP
+            return width to height
+        }
+
+        /** 위젯 어디를 눌러도 — 업무현황판 웹(PWA)을 기본 브라우저로 연다. */
+        private fun openPendingIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.WORK_BOARD_URL)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            return PendingIntent.getActivity(
+                context,
+                REQ_OPEN_BASE + appWidgetId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
+        /** `↻` — 이 리시버로 ACTION_REFRESH 브로드캐스트. */
+        private fun refreshPendingIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val intent = Intent(context, WorkBoardWidgetProvider::class.java).setAction(ACTION_REFRESH)
+            return PendingIntent.getBroadcast(
+                context,
+                REQ_REFRESH_BASE + appWidgetId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+    }
+}

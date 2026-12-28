@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">업무현황판 위젯</string>
+
+    <!-- 홈 화면 위젯 -->
+    <string name="widget_label">피클 업무현황판</string>
+    <string name="widget_description">진행 중 업무와 이슈·변경을 크게, 정기 루틴은 맨 아래 한 줄로 — 어두운 홈 화면에 맞춘 대형 위젯. 누르면 업무현황판 웹이 열리고 ↻로 바로 새로고침해요.</string>
+    <string name="widget_header_title">피클 업무 현황판</string>
+    <string name="widget_updated">최근 갱신 %1$s</string>
+    <string name="widget_updated_placeholder">최근 갱신 -</string>
+    <string name="widget_offline">(오프라인)</string>
+    <string name="widget_refresh">지금 새로고침</string>
+    <string name="widget_kpi_total">전체</string>
+    <string name="widget_kpi_in_progress">진행 중</string>
+    <string name="widget_kpi_routine">루틴</string>
+    <string name="widget_kpi_done">완료</string>
+    <string name="widget_routine_placeholder">루틴 0건</string>
+    <string name="widget_empty_loading">불러오는 중…</string>
+    <string name="widget_empty_failed">기록을 불러오지 못했어요</string>
+    <string name="widget_empty_none">표시할 업무가 없어요</string>
+    <string name="widget_empty_hint">↻ 를 눌러 새로고침</string>
+    <string name="widget_empty_hint_offline">↻ 로 다시 시도해 보세요</string>
+    <string name="widget_empty_tag">대기</string>
+    <string name="widget_empty_tag_offline">오프라인</string>
+
+    <!-- 앱 실행 화면 -->
+    <string name="main_title">피클 업무현황판 위젯</string>
+    <string name="main_subtitle">v1.0.0 · 홈 화면 대형 다크 업무현황 위젯</string>
+    <string name="main_guide">홈 화면에 위젯 추가: 홈 화면 빈 곳을 길게 누르기 → 위젯 → ‘피클 업무현황판’ 선택 → 크게 늘려 4×5로 놓기.\n• 위젯을 누르면 업무현황판 웹이 열려요.\n• 위젯 오른쪽 위 ↻로 바로 새로고침, 30분마다 자동 갱신해요.\n• 진행 중·이슈/변경은 크게, 정기 루틴은 맨 아래 한 줄로 보여 줘요.</string>
+    <string name="main_refresh">↻ 지금 위젯 새로고침</string>
+    <string name="main_refreshing">새로고침 중…</string>
+    <string name="main_open_web">업무현황판 웹 열기</string>
+    <string name="main_preview_title">현재 업무현황 미리보기</string>
+    <string name="main_last_refresh">최근 갱신 %1$s</string>
+    <string name="main_section_highlight">진행 중 · 이슈/변경 (상위 %1$d)</string>
+    <string name="main_section_routine">정기 루틴 (한 줄 요약)</string>
+    <string name="main_footer">이 앱은 읽기 전용이에요 — 업무 추가·수정은 업무현황판 웹에서 해요.</string>
+    <string name="error_no_browser">열 수 있는 브라우저가 없어요</string>
+</resources>
