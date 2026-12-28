@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.3.22</title>
+<title>쌀먹 대시보드 v1.3.23</title>
 <meta name="description" content="포인트·경품 수익과 부수입 파이프라인·운영 채널을 한 화면에 모으는 쌀먹 대시보드. 월간 목표 달성률 게이지, 파이프라인 이상 감지(외부 운영·신규 채널 구분), 일별 수익, 경품 발표 D-day, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.3.22 — 승인 대기 버튼 클릭(확인 완료/보류/되돌리기)으로 상태가 실제로 바뀌면 피클 공용 단톡방(pickle_chat_messages)에 자동 알림(항목·상태·담당·시각 · 설정에서 켜기/끄기, 기본 켜짐) · 설정 문구 '자동 적립 3개' → 활성 2개 기준으로 정정
+/* v1.3.23 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
+   v1.3.22 — 승인 대기 버튼 클릭(확인 완료/보류/되돌리기)으로 상태가 실제로 바뀌면 피클 공용 단톡방(pickle_chat_messages)에 자동 알림(항목·상태·담당·시각 · 설정에서 켜기/끄기, 기본 켜짐) · 설정 문구 '자동 적립 3개' → 활성 2개 기준으로 정정
    v1.3.21 — 중단된 설문 패널(설문·패널 관련 활성 카드/루틴) 제외: SIDE_CHANNELS surveys paused · 활성 채널 목록/홈 요약/차트 범례/주간 리포트/이상 감지에서 숨김 · 과거 수익(entries·earned·totalEarned)은 그대로 유지
    v1.3.20 — 계정 동기화: Supabase 이메일·비밀번호 로그인으로 수익·응모·루틴·목표·타일 배치·승인 확인을 여러 기기와 병합 동기화
    v1.3.19 — 상단 '승인 대기 N건' 확인 체크리스트(approvals.json · 이 기기 확인 상태만 토글 · 실제 발행/결제는 담당 피클)
@@ -920,7 +921,7 @@ html[data-theme="dark"] .legend i.yt{background:#f87171}
     <span class="brand-mark" aria-hidden="true">🌾</span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.3.22</span>
+      <span class="ver">v1.3.23</span>
     </div>
   </div>
   <button class="pipe-chip" id="pipe-chip" type="button" aria-expanded="false" aria-controls="pipe-alert" title="파이프라인 상태 상세 보기">
@@ -1487,7 +1488,7 @@ var SsalmeokSyncPure = (function(){
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.3.22';
+  const APP_VERSION = '1.3.23';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
@@ -2644,41 +2645,87 @@ var SsalmeokSyncPure = (function(){
   let overlayHistActive = false;
   let overlayHistSelfBack = false;
 
-  /* v1.3.14 · 뒤로가기 2번 종료 가드 — 첫 뒤로가기는 안내 토스트(2초), 그 안에 한 번 더 누르면 종료.
-     오버레이(모달·팝오버)가 열려 있으면 뒤로가기로 그것만 닫고, 메인 화면에서는 가드를 세워 둔다. */
-  const BACK_EXIT_GUARD = { __backExitGuard: 1 };
-  let backExitArmed = false;
-  let backExitTimer = null;
+  /* v1.3.23 · 뒤로가기 2번 종료 가드 (첫 사용자 터치 뒤 가드 설치)
+     - 페이지 로드 때는 history.pushState 를 하지 않는다(사용자 입력 없는 엔트리는 Chromium·삼성 인터넷이 건너뛴다).
+     - 첫 신뢰할 수 있는 사용자 입력(pointerdown·touchend·click·keydown, isTrusted)에서 { __dbExit: 1 } 가드를 쌓는다.
+     - 오버레이(모달·팝오버)가 열려 있으면 뒤로가기로 그것만 닫고 가드를 유지한다.
+     - 메인 화면 첫 뒤로가기 → 가드 재설치 + 안내 토스트(.db-exit) 2초 · 2초 안 두 번째 뒤로가기 → history.back() 으로 이탈. */
+  const BACK_EXIT_GUARD = { __dbExit: 1 };
+  let backExitOn = false, backExitTrusted = false, backExitArmed = false;
+  let backExitTimer = null, dbExitToastTimer = null;
 
   function hasBackExitGuard(){
-    try{ return !!(history.state && history.state.__backExitGuard); }catch(e){ return false; }
+    try{ return !!(history.state && history.state.__dbExit); }catch(e){ return false; }
+  }
+  function userActivated(){
+    try{ if(navigator.userActivation) return navigator.userActivation.hasBeenActive === true; }catch(e){}
+    return true;
   }
   function pushBackExitGuard(){
-    if(backExitArmed || hasBackExitGuard()) return;
-    try{ history.pushState(BACK_EXIT_GUARD, ''); }catch(e){}
+    if(backExitOn && backExitTrusted && hasBackExitGuard()) return;
+    try{
+      history.pushState(BACK_EXIT_GUARD, '', location.href);
+      backExitOn = true; backExitTrusted = true;
+    }catch(e){}
+  }
+  function onBackExitGesture(e){
+    if(!e || e.isTrusted === false) return;
+    if(overlayHistActive || backExitArmed) return;
+    if(backExitOn && backExitTrusted && hasBackExitGuard()) return;
+    if(!userActivated()) return;
+    pushBackExitGuard();
+  }
+  function dbExitToast(){
+    let style = document.getElementById('dbExitStyle');
+    if(!style){
+      style = document.createElement('style');
+      style.id = 'dbExitStyle';
+      style.textContent = '.db-exit{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,6px);z-index:2147483647;max-width:calc(100vw - 32px);padding:11px 20px;border-radius:999px;background:rgba(17,24,39,.88);color:#fff;font-size:13px;font-weight:600;line-height:1.4;text-align:center;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,transform .15s ease}.db-exit.show{opacity:1;visibility:visible;transform:translate(-50%,0)}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    let el = document.getElementById('dbExitToast');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'dbExitToast';
+      el.className = 'db-exit';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function showBackExitToast(){
+    const el = dbExitToast();
+    el.textContent = '한 번 더 누르면 종료됩니다';
+    el.classList.add('show');
+    clearTimeout(dbExitToastTimer);
+    dbExitToastTimer = setTimeout(() => { el.classList.remove('show'); }, 2000);
   }
   function armBackExit(){
     if(backExitArmed) return;
     backExitArmed = true;
-    toast('한 번 더 뒤로가기를 누르면 종료됩니다');
+    showBackExitToast();
     clearTimeout(backExitTimer);
-    backExitTimer = setTimeout(() => {
-      backExitArmed = false;
-      backExitTimer = null;
-      pushBackExitGuard();
-    }, 2000);
+    backExitTimer = setTimeout(() => { backExitArmed = false; backExitTimer = null; }, 2000);
   }
-  window.addEventListener('touchstart', () => { pushBackExitGuard(); }, { capture: true, passive: true });
-  window.addEventListener('mousedown', () => { pushBackExitGuard(); }, { capture: true, passive: true });
-  window.addEventListener('keydown', () => { pushBackExitGuard(); }, { capture: true });
+  function disarmBackExit(){
+    if(backExitTimer){ clearTimeout(backExitTimer); backExitTimer = null; }
+    backExitArmed = false;
+  }
+  window.addEventListener('pointerdown', onBackExitGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', onBackExitGesture, { capture: true, passive: true });
+  window.addEventListener('click', onBackExitGesture, { capture: true });
+  window.addEventListener('keydown', onBackExitGesture, { capture: true });
+  window.__dbExitGuard = () => ({ on: backExitOn, trusted: backExitTrusted, armed: backExitArmed });
 
   function overlayHistoryPush(name){
     if(overlayHistActive) return;
     try{
       /* 가드 엔트리가 없으면 먼저 세워 두고 그 위에 오버레이 엔트리를 쌓는다. */
-      if(!hasBackExitGuard() && !backExitArmed) history.pushState(BACK_EXIT_GUARD, '');
-      history.pushState({ ssalmeokOverlay: name || 'overlay' }, '');
+      if(!hasBackExitGuard() && !backExitArmed) pushBackExitGuard();
+      history.pushState({ ssalmeokOverlay: name || 'overlay' }, '', location.href);
       overlayHistActive = true;
+      backExitOn = false; backExitTrusted = false;
     }catch(e){}
   }
   function overlayHistoryBack(){
@@ -2693,21 +2740,36 @@ var SsalmeokSyncPure = (function(){
     if(pp && !pp.hidden) closePipePop({ fromPop: true });
   }
   window.addEventListener('popstate', e => {
-    if(overlayHistSelfBack){ overlayHistSelfBack = false; return; }
+    if(overlayHistSelfBack){
+      overlayHistSelfBack = false;
+      backExitOn = hasBackExitGuard(); backExitTrusted = backExitOn;
+      return;
+    }
     if(overlayHistActive){
       overlayHistActive = false;
+      backExitOn = false; backExitTrusted = false;
       closeOverlaysFromPop();
+      /* 오버레이를 닫고 돌아온 아래 엔트리가 가드면 그대로 두고, 아니면 가드를 다시 세운다 */
+      if(hasBackExitGuard()){ backExitOn = true; backExitTrusted = true; }
+      else if(!backExitArmed) pushBackExitGuard();
       return;
     }
     // 뒤로 갔다가 다시 앞으로(forward) 온 빈 오버레이 엔트리는 표시만 지운다.
     if(e.state && e.state.ssalmeokOverlay){
-      try{ history.replaceState(null, ''); }catch(err){}
+      backExitOn = false; backExitTrusted = false;
+      try{ history.replaceState(null, '', location.href); }catch(err){}
       return;
     }
-    // 오버레이를 닫고 가드 엔트리로 돌아온 경우는 그대로 둔다.
-    if(e.state && e.state.__backExitGuard) return;
-    // 메인 화면에서 뒤로가기 — 첫 번째는 안내만(가드를 세우지 않아 2초 안 두 번째에 종료), 2초 뒤 가드 복구
-    if(backExitArmed) return;
+    if(hasBackExitGuard()){ backExitOn = true; backExitTrusted = true; return; }
+    backExitOn = false; backExitTrusted = false;
+    if(backExitArmed){
+      /* 2초 안의 두 번째 뒤로가기 — 가드를 다시 쌓지 않고 페이지를 벗어난다 */
+      disarmBackExit();
+      try{ history.back(); }catch(err){}
+      return;
+    }
+    /* 메인 화면 첫 뒤로가기 — 가드를 다시 세우고 2초 동안 안내한다 */
+    pushBackExitGuard();
     armBackExit();
   });
 
@@ -5459,7 +5521,6 @@ var SsalmeokSyncPure = (function(){
   function init(){
     // 새로고침으로 남은 빈 오버레이 히스토리 표시를 정리한다.
     try{ if(history.state && history.state.ssalmeokOverlay) history.replaceState(null, ''); }catch(e){}
-    pushBackExitGuard();
     loadLocal();
     readApprovalsLocal();
     syncSession = syncReadSession();

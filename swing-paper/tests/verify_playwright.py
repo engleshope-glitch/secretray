@@ -12,7 +12,7 @@ v2.0.0 변경: KRX 실전 규칙 반영
      시세 신선도: 장중 시세가 20분 이상 오래되면 `장중 14:37 (N분 지연)` 표시.
   ③ KRX 공식 호가단위 — 개별주 7단계 / ETF 2단계. 지정가 ± 버튼 1호가씩, 입력·손절·목표 계산가 자동 정렬.
   ④ 20일 일봉 순수 SVG 차트(캔들 20 + MA5/MA20 + 거래량) + 시가·고가·저가·거래량 스트립 — 매수 탭·종목 상세 시트.
-  ⑤ APP_VERSION 2.0.1 · sw.js CACHE `swing-paper-v2.0.1`.
+  ⑤ APP_VERSION 2.0.2 · sw.js CACHE `swing-paper-v2.0.2`.
 
 검증 구성(시각은 페이지 Date를 고정해 결정적으로 재현):
   A) 장중 시뮬레이션(2026-12-28 월 10:30 KST 고정 · INTRADAY 픽스처 · 390×844 라이트):
@@ -458,7 +458,7 @@ def run_flow_open(browser, base, fixture, fixture_path, closed_fixture):
     page.on("request", lambda r: bursts.append(r.url) if "prices.json?t=" in r.url else None)
 
     open_app(page, base)
-    check("[open] APP_VERSION 2.0.1", page.evaluate("window.SwingCalc && window.SwingCalc.APP_VERSION") == "2.0.1")
+    check("[open] APP_VERSION 2.0.2", page.evaluate("window.SwingCalc && window.SwingCalc.APP_VERSION") == "2.0.2")
     check("[open] 헤더 이름 '실전모의투자' · 부제 'SK증권 02 · KRX 실전 규칙 · 모의투자'",
           page.inner_text(".brand h1").strip() == "실전모의투자"
           and page.inner_text(".brand p").strip() == "SK증권 02 · KRX 실전 규칙 · 모의투자",
@@ -745,8 +745,8 @@ def run_flow_open(browser, base, fixture, fixture_path, closed_fixture):
     # ── 설정: v2.0.0 · KRX 장 운영 카드 · 연습 테스트 모드 토글(기본 OFF) · 안내 ──
     go_tab(page, "settings")
     stxt = page.inner_text("#panel-settings")
-    check("[open] 설정: v2.0.1 · KRX 장 운영 · 호가단위 카드 · 정규장 09:00~15:30 · 지금 상태 '● 장중'",
-          "v2.0.1" in stxt and "KRX 장 운영 · 호가단위" in stxt and "평일 09:00 ~ 15:30 KST" in stxt
+    check("[open] 설정: v2.0.2 · KRX 장 운영 · 호가단위 카드 · 정규장 09:00~15:30 · 지금 상태 '● 장중'",
+          "v2.0.2" in stxt and "KRX 장 운영 · 호가단위" in stxt and "평일 09:00 ~ 15:30 KST" in stxt
           and "● 장중 · 정규장 운영 중" in stxt and "개별주 7단계 · ETF 2단계" in stxt,
           page.inner_text("#marketRuleCard")[:300])
     check("[open] 설정: '장 시간 무시 (연습 테스트 모드)' 토글 기본 OFF (aria-checked=false)",
