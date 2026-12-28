@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""100만 원 단기 스윙 모의일지 v1.0.1 — Playwright Chromium 검증 스크립트
+"""100만 원 단기 스윙 모의일지 v1.0.2 — Playwright Chromium 검증 스크립트
+
+v1.0.2 변경: 워치리스트 탭을 `매수`(빠른 매수 + 손절·목표 계산기)와 `후보`(내 목록 / 관찰 후보 세그먼트)로 분리, 하단 탭 5개(요약·매수·후보·일지·설정).
 
 서빙: 이 저장소 루트를 로컬 HTTP(127.0.0.1)로 열어 `/swing-paper/index.html`을 검사한다.
   · 핵심 흐름은 12/24 종가 기반 결정적 CLOSE 픽스처(prices.json을 12/24 종가·CLOSE로 되돌린 것)로 확인하고,
     마지막에 저장소의 실측 prices.json(장중 INTRADAY 또는 종가 CLOSE)으로 `장중`/`종가` 배지를 확인한다.
 검사 항목:
-  1) 360×800 · 390×844 · 1280×800 × 라이트/다크: 가로 넘침 0, 콘솔/페이지 오류 0, 터치 타겟 ≥44px, 탭바 1줄
-  2) 핵심 흐름: 자동 종가(prices.json) 표시·수동 현재가 우선·타점 계산기·[2583] 복사·모의 매수/매도·복기 메모·
-     손절/익절 원탭 체결·안전장치 배너·테마 전환·백업 내보내기/불러오기·오프라인 폴백
-  3) 관찰 후보 · SNS 전략 기준(v1.0.1): 15종목 카드·전략 태그·이유·30만 이하/초과·필터 칩·접이식 범례·관찰 추가·계산기 적용
+  1) 360×800 · 390×844 · 1280×800 × 라이트/다크: 가로 넘침 0, 콘솔/페이지 오류 0, 터치 타겟 ≥44px, 탭바 5개 1줄
+  2) 핵심 흐름: 하단 탭 5개 · 요약 · 매수 탭(종목 선택 16개·현재가 배지·빈 매수가 자동 적용·최대 수량·메모·모의 매수 등록·[2583] 복사·손절/목표 계산) ·
+     후보 탭(내 목록/관찰 후보 세그먼트·수동 현재가·내 목록→매수하기·관찰 후보→매수하기 자동 채움·직전 선택 종목 기억) ·
+     매매일지(손절/익절 원탭 체결·복기 메모) · 설정 · 테마 · 백업 내보내기/불러오기 · 안전장치 배너 · 오프라인 폴백
+  3) 관찰 후보 · SNS 전략 기준: 15종목 카드·전략 태그·이유·30만 이하/초과·필터 칩 6개·접이식 범례·관찰 추가·등록됨
   4) 실측 prices.json: priceType(장중/종가) 배지·asOf 시각·상태 문구
   5) 미리보기 스크린샷: 390×844 라이트/다크 메인(요약) 화면 → --shots 경로
 사용:
@@ -25,11 +28,8 @@ import socketserver
 import sys
 import tempfile
 import threading
-import time
-import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-os_env_ok = True
 try:
     from playwright.sync_api import sync_playwright
 except Exception as e:  # pragma: no cover
@@ -40,6 +40,9 @@ KST = timezone(timedelta(hours=9))
 HERE = pathlib.Path(__file__).resolve().parent
 APP_DIR = HERE.parent
 REPO_ROOT = APP_DIR.parent
+
+TAB_ORDER = ["summary", "buy", "candidates", "journal", "settings"]
+TAB_LABELS = ["요약", "매수", "후보", "일지", "설정"]
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -223,15 +226,14 @@ TRUNC_JS = """
 TABS_JS = """
 () => Array.from(document.querySelectorAll('.tab')).map(b => {
   const r = b.getBoundingClientRect();
-  return {t: b.textContent.trim(), top: Math.round(r.top*10)/10, h: Math.round(r.height*10)/10, w: Math.round(r.width*10)/10};
+  return {t: b.textContent.trim(), tab: b.getAttribute('data-tab'), top: Math.round(r.top*10)/10, h: Math.round(r.height*10)/10, w: Math.round(r.width*10)/10};
 })
 """
 
 
 def new_context(browser, width, height, scheme, timezone_id="Asia/Seoul", dsf=1):
-    ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme,
+    return browser.new_context(viewport={"width": width, "height": height}, color_scheme=scheme,
                               locale="ko-KR", timezone_id=timezone_id, device_scale_factor=dsf)
-    return ctx
 
 
 def attach_errors(page, bucket):
@@ -242,8 +244,12 @@ def attach_errors(page, bucket):
 def open_app(page, base):
     page.goto(base + "/swing-paper/index.html", wait_until="load")
     page.wait_for_selector("#panel-summary .hero-num", timeout=15000)
-    # prices.json 로딩이 끝나 자동 종가 줄이 나타날 때까지 기다린다
-    page.wait_for_function("() => { const el = document.querySelector('#panel-watchlist .auto-line'); return el && el.textContent && !el.textContent.includes('불러오는 중'); }", timeout=10000)
+    # prices.json 로딩이 끝나 후보 탭 상태줄이 바뀔 때까지 기다린다
+    page.wait_for_function("() => { const el = document.querySelector('#panel-candidates .auto-line'); return el && el.textContent && !el.textContent.includes('불러오는 중'); }", timeout=10000)
+
+
+def selected_option_text(page, sel):
+    return page.evaluate("(id) => { const s = document.getElementById(id); return s && s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : ''; }", sel)
 
 
 def run():
@@ -271,7 +277,7 @@ def run():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        # ── 1) 뷰포트 × 테마: 렌더·넘침·터치 타겟·콘솔 오류 ──
+        # ── 1) 뷰포트 × 테마: 렌더·넘침·터치 타겟·콘솔 오류·탭바 5개 ──
         for (w, h) in [(360, 800), (390, 844), (1280, 800)]:
             for scheme in ["light", "dark"]:
                 ctx = new_context(browser, w, h, scheme)
@@ -282,8 +288,8 @@ def run():
                 tag = f"{w}x{h} {scheme}"
                 check(f"[{tag}] 시스템 테마 기본값 반영", page.evaluate("document.documentElement.dataset.theme") == scheme,
                       page.evaluate("document.documentElement.dataset.theme"))
-                # 네 탭 모두 넘침 0 + 터치 44px + 콘솔 오류 0
-                for tab in ["summary", "watchlist", "journal", "settings"]:
+                # 다섯 탭 모두 넘침 0 + 터치 44px + 잘림 0 + 콘솔 오류 0
+                for tab in TAB_ORDER:
                     page.click(f'[data-act="tab"][data-tab="{tab}"]')
                     page.wait_for_timeout(120)
                     ov = page.evaluate(OVERFLOW_JS)
@@ -293,7 +299,10 @@ def run():
                     trunc = page.evaluate(TRUNC_JS)
                     check(f"[{tag}] {tab} 글자 잘림(…) 0", len(trunc) == 0, str(trunc)[:240])
                 tabs = page.evaluate(TABS_JS)
-                check(f"[{tag}] 탭바 4개 1줄", len(tabs) == 4 and len({t["top"] for t in tabs}) == 1 and all(abs(t["h"] - 56) < 0.6 for t in tabs), str(tabs))
+                check(f"[{tag}] 탭바 5개 1줄 (요약·매수·후보·일지·설정)",
+                      len(tabs) == 5 and [t["tab"] for t in tabs] == TAB_ORDER and [t["t"] for t in tabs] == TAB_LABELS
+                      and len({t["top"] for t in tabs}) == 1 and all(abs(t["h"] - 56) < 0.6 for t in tabs)
+                      and all(t["w"] >= 43.5 for t in tabs), str(tabs))
                 check(f"[{tag}] 콘솔·페이지 오류 0", len(errs) == 0, str(errs)[:240])
                 ctx.close()
 
@@ -311,26 +320,34 @@ def run():
         check("초기 요약: 검증 D+1", "D+1" in page.inner_text("#panel-summary"), page.inner_text("#panel-summary")[:120])
         check("초기 요약: 승률/손익비 –", page.inner_text("#panel-summary").count("–") >= 2)
 
-        # 자동 종가 표시
-        page.click('[data-act="tab"][data-tab="watchlist"]')
+        # ── 2a) 매수 탭: 종목 선택·현재가·빠른 매수 입력 폼·계산기 ──
+        page.click('[data-act="tab"][data-tab="buy"]')
         page.wait_for_timeout(150)
-        wl_text = page.inner_text("#panel-watchlist")
-        check("워치리스트: 자동 종가 기준 배지", "종가 기준 12/24 15:30" in wl_text, wl_text[:200])
-        check("워치리스트: KODEX 200 종가 81,495원 +0.88%", "81,495원" in wl_text and "+0.88%" in wl_text, wl_text[:300])
-        check("워치리스트: SK하이닉스 종가 1,175,000원 -1.01%", "1,175,000원" in wl_text and "-1.01%" in wl_text)
-        check("워치리스트: 기본 5종목", page.locator("article.wl-card").count() == 5, str(page.locator("article.wl-card").count()))
-        # 가격 입력 전 계산기가 자동 종가로 채워졌는지 (KODEX 200 81,495 × 3주)
-        check("계산기 기본값: 자동 종가 81,495 · 수량 3주", page.input_value("#calcPrice") == "81495" and page.input_value("#calcQty") == "3",
-              page.input_value("#calcPrice") + "/" + page.input_value("#calcQty"))
+        check("매수 탭: 기본 선택 KODEX 200 · ETF", "KODEX 200" in selected_option_text(page, "buyStock") and "ETF" in selected_option_text(page, "buyStock"), selected_option_text(page, "buyStock"))
+        opt_count = page.evaluate("() => document.getElementById('buyStock').options.length")
+        opt_texts = page.evaluate("() => Array.from(document.getElementById('buyStock').options).map(o => o.textContent)")
+        check("매수 탭: 종목 선택지 = 내 목록 5 + 관찰 후보 10 + 직접 입력 1 (16개)", opt_count == 16 and any("관찰 후보" in t for t in opt_texts) and any("직접 입력" in t for t in opt_texts), f"{opt_count} · {opt_texts[:3]}")
+        check("매수 탭: 매수가·수량 자동 프리필(81,495 × 3주)", page.input_value("#buyPrice") == "81495" and page.input_value("#buyQty") == "3",
+              page.input_value("#buyPrice") + "/" + page.input_value("#buyQty"))
+        check("매수 탭: 매수가 placeholder '비우면 … 자동'", "비우면 81,495원 자동" in page.get_attribute("#buyPrice", "placeholder"), page.get_attribute("#buyPrice", "placeholder"))
+        quote = page.inner_text("#buyQuote")
+        check("매수 탭 현재가: 종가 배지·81,495원·+0.88%·종가 기준 12/24 15:30", all(x in quote for x in ["종가", "81,495원", "+0.88%", "종가 기준 12/24 15:30"]), quote[:260])
+        check("매수 탭 안내: ETF 거래세 0%·수수료 0.01%·1회 예산 300,000원·보유 현금 1,000,000원",
+              all(x in quote for x in ["ETF · 매도 거래세 0%", "수수료 0.01%", "1회 예산 300,000원", "보유 현금 1,000,000원"]), quote[:320])
+        check("매수 탭: 1회 예산 300,000원 표시(카드 상단)", "1회 예산 300,000원" in page.inner_text("#buyCard .card-head"), page.inner_text("#buyCard .card-head"))
+        pv = page.inner_text("#buyPreview")
+        check("빠른 매수 미리보기: 244,485원 + 수수료 24원 = 총 244,509원", all(x in pv for x in ["244,485원", "24원", "244,509원"]), pv[:220])
+        check("빠른 매수 미리보기: 손절 79,050 · 목표 85,570 / 87,200원", "손절 79,050원 · 목표 85,570 / 87,200원" in pv, pv[:260])
+        check("매수 탭: 최대 수량 버튼 · 예산 힌트", page.locator('[data-act="buy-max"]').count() == 1 and "1회 예산 300,000원 기준 최대 3주" in page.inner_text("#buyBudgetHint"), page.inner_text("#buyBudgetHint"))
+        check("매수 탭: 메모 한 줄 입력칸", page.locator("#buyMemo").count() == 1 and page.input_value("#buyMemo") == "")
+
         calc_text = page.inner_text("#calcDynamic")
-        check("계산기: 손절 79,050 · 익절 85,570/87,200", all(x in calc_text for x in ["79,050원", "85,570원", "87,200원"]), calc_text[:260])
+        check("계산기: 손절 79,050 · 목표 85,570/87,200", all(x in calc_text for x in ["79,050원", "85,570원", "87,200원"]), calc_text[:260])
         check("계산기: ETF 왕복 비용 거래세 0", "거래세 0원" in calc_text, calc_text[:260])
         check("계산기: [2583] 복사 문구(+5%)", "KODEX 200 · 손절 79,050원 / 익절 85,570원" in calc_text, calc_text[:320])
-        # +7% 전환 → 문구 변경
         page.click('[data-act="calc-tp"][data-pct="7"]')
         page.wait_for_timeout(80)
         check("계산기: +7% 전환 시 복사 문구", "KODEX 200 · 손절 79,050원 / 익절 87,200원" in page.inner_text("#calcDynamic"))
-        # 복사 버튼 → 클립보드
         page.click('[data-act="calc-copy"]')
         page.wait_for_timeout(250)
         try:
@@ -344,256 +361,113 @@ def run():
         page.click('[data-act="calc-type"][data-type="STOCK"]')
         page.wait_for_timeout(100)
         calc_stock = page.inner_text("#calcDynamic")
-        # 81,495 × 3 = 244,485 → 매도 거래세 0.20% = 489원 (반올림)
         check("계산기: 개별주 전환 시 거래세 489원", "거래세 489원" in calc_stock, calc_stock[:260])
+        check("매수 탭: 개별주 전환 시 안내 문구 갱신", "개별주 · 매도 거래세 0.20%" in page.inner_text("#buyQuote"), page.inner_text("#buyQuote")[:220])
         page.click('[data-act="calc-type"][data-type="ETF"]')
         page.wait_for_timeout(80)
+
+        # 매수가 비우면 현재가/종가 자동 적용
+        page.fill("#buyPrice", "")
+        page.wait_for_timeout(120)
+        pv_auto = page.inner_text("#buyPreview")
+        check("매수가 비움 → 자동 종가 81,495원 적용 안내", "현재가 81,495원을 자동 적용했어요" in pv_auto and "244,509원" in pv_auto, pv_auto[:260])
+        check("매수가 비움 → 계산기·수량 유지(79,050 / 3주)", "79,050원" in page.inner_text("#calcDynamic") and page.input_value("#buyQty") == "3")
+        # 다른 매수가 입력 → 수량 자동 재계산
+        page.fill("#buyPrice", "80000")
+        page.wait_for_timeout(120)
+        pv_80 = page.inner_text("#buyPreview")
+        check("매수가 80,000 입력 → 매수금액 240,000·총 240,024원", "240,000원" in pv_80 and "240,024원" in pv_80, pv_80[:220])
+        page.fill("#buyPrice", "")
+        page.wait_for_timeout(120)
+        check("매수가 다시 비움 → 자동 종가 복귀(244,509원)", "244,509원" in page.inner_text("#buyPreview") and "자동 적용" in page.inner_text("#buyPreview"))
+
+        # 최대 수량 자동 채우기 버튼
+        page.fill("#buyQty", "1")
+        page.wait_for_timeout(100)
+        page.click('[data-act="buy-max"]')
+        page.wait_for_timeout(120)
+        check("최대 수량 버튼 → 30만 이하 최대 3주", page.input_value("#buyQty") == "3" and "최대 3주" in page.inner_text("#toast"), page.input_value("#buyQty") + " / " + page.inner_text("#toast"))
+
+        # 1회 예산 초과 경고(비차단): 4주 → 325,980원 > 300,000
+        page.fill("#buyQty", "4")
+        page.wait_for_timeout(100)
+        pv_over = page.inner_text("#buyPreview")
+        check("빠른 매수: 30만 원 초과 경고 배지(등록 가능)", "1회 예산 300,000원 초과" in pv_over and page.is_enabled('[data-act="buy-submit"]'), pv_over[:240])
+        page.fill("#buyQty", "3")
+        page.wait_for_timeout(100)
+
+        # 메모 한 줄 + 모의 매수 등록(탭 안에서 즉시)
+        page.fill("#buyMemo", "20일선 지지 확인 후 진입")
+        page.wait_for_timeout(80)
+        page.click('[data-act="buy-submit"]')
+        page.wait_for_timeout(220)
+        check("모의 매수 등록: 시트 없이 탭에서 즉시 등록 · 토스트", page.locator("#sheetBackdrop.on").count() == 0 and "모의 매수 등록 · 244,485원" in page.inner_text("#toast"), page.inner_text("#toast"))
+        st_after_buy = page.evaluate("() => JSON.parse(localStorage.getItem('swing-paper-v1'))")
+        pos0 = (st_after_buy.get("positions") or [{}])[0]
+        check("모의 매수 등록: localStorage 포지션(069500·81,495×3·수수료 24·메모)",
+              len(st_after_buy.get("positions", [])) == 1 and pos0.get("code") == "069500" and pos0.get("name") == "KODEX 200"
+              and pos0.get("entryPrice") == 81495 and pos0.get("qty") == 3 and pos0.get("entryFee") == 24
+              and pos0.get("entryAmount") == 244485 and pos0.get("memo") == "20일선 지지 확인 후 진입", str(pos0)[:240])
+        check("모의 매수 등록 후 메모 초기화", page.input_value("#buyMemo") == "")
+        page.click('[data-act="tab"][data-tab="summary"]')
+        page.wait_for_timeout(150)
+        stxt0 = page.inner_text("#panel-summary")
+        check("요약 반영: 현재 자산 999,976원 · 보유 원금 244,509원 · 평가손익 0원",
+              "999,976" in page.inner_text("#panel-summary .hero-num") and "244,509원" in stxt0 and "0원" in stxt0, stxt0[:360])
+        check("요약 반영: 3분할 1분할 244,485 / 300,000원", "244,485 / 300,000원" in stxt0, stxt0[:360])
+
+        # ── 2b) 후보 탭 — 세그먼트(내 목록 / 관찰 후보) ──
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(150)
+        seg_state = page.evaluate("""() => Array.from(document.querySelectorAll('[data-act="cand-seg"]')).map(b => ({seg: b.getAttribute('data-seg'), t: b.textContent.trim(), on: b.getAttribute('aria-pressed')}))""")
+        check("후보 탭: 세그먼트 2개(내 목록 5 / 관찰 후보 15) · 기본 내 목록",
+              len(seg_state) == 2 and seg_state[0]["t"] == "내 목록 5" and seg_state[1]["t"] == "관찰 후보 15"
+              and seg_state[0]["on"] == "true" and seg_state[1]["on"] == "false", str(seg_state))
+        wl_text = page.inner_text("#panel-candidates")
+        check("후보 탭: 자동 종가 상태줄(평일 장중 15분 · 마감 16:05 자동 갱신)", "평일 장중 15분 · 마감 16:05 자동 갱신" in wl_text and "종가 기준 12/24 15:30" in wl_text, wl_text[:220])
+        check("내 목록: 기본 5종목 카드", page.locator("article.wl-card").count() == 5, str(page.locator("article.wl-card").count()))
+        k200_card = page.locator("article.wl-card").filter(has_text="KODEX 200").first.inner_text()
+        check("내 목록: KODEX 200 종가 81,495원 +0.88% · 보유 3주", "81,495원" in k200_card and "+0.88%" in k200_card and "보유 3주" in k200_card and "종가 기준 12/24 15:30" in k200_card, k200_card[:260])
+        sk_card = page.locator("article.wl-card").filter(has_text="SK하이닉스").first.inner_text()
+        check("내 목록: SK하이닉스 종가 1,175,000원 -1.01%", "1,175,000원" in sk_card and "-1.01%" in sk_card, sk_card[:200])
+        check("후보 탭: 계산기 카드 제거(매수 탭으로 이동)", page.locator("#panel-candidates #calcCard").count() == 0)
+        check("내 목록 카드: 매수하기 버튼 5개 · 타점 계산 버튼 제거",
+              page.locator('#panel-candidates [data-act="watch-buy"]').count() == 5 and page.locator('#panel-candidates [data-act="watch-calc"]').count() == 0)
+        buy_txts = page.evaluate("""() => Array.from(document.querySelectorAll('#panel-candidates [data-act="watch-buy"]')).map(b => b.textContent.trim())""")
+        check("내 목록 카드: 버튼 라벨 '매수하기'", all(t == "매수하기" for t in buy_txts), str(buy_txts))
 
         # 수동 현재가 입력 → 수동 우선, 비우면 자동 종가 복귀
         page.fill("#wp-w1", "80000")
         page.wait_for_timeout(120)
         lv = page.inner_text("#wlv-w1")
-        check("워치리스트: 수동 현재가 입력 시 수동 기준 계산", "기준 ·" not in lv and "종가" not in lv and "장중" not in lv and "손절 77,600" in lv, lv)
-        check("워치리스트: 수동 값 저장", "80000" in page.input_value("#wp-w1"))
+        check("내 목록: 수동 현재가 입력 시 수동 기준 계산", "기준 ·" not in lv and "종가" not in lv and "장중" not in lv and "손절 77,600" in lv, lv)
+        check("내 목록: 수동 값 저장", "80000" in page.input_value("#wp-w1"))
         page.fill("#wp-w1", "")
         page.wait_for_timeout(120)
         lv2 = page.inner_text("#wlv-w1")
-        check("워치리스트: 수동 비우면 종가 기준 복귀", "종가 81,495 기준" in lv2, lv2)
-        check("워치리스트: 계산기는 수동 입력과 별개", page.input_value("#calcPrice") == "81495")
+        check("내 목록: 수동 비우면 종가 기준 복귀", "종가 81,495 기준" in lv2, lv2)
 
-        # 모의 매수 시트: 자동 종가 기본 참조
-        page.locator("article.wl-card").filter(has_text="KODEX 200").locator('[data-act="watch-buy"]').click()
-        page.wait_for_selector("#buyPrice")
-        check("매수 시트: 자동 종가 81,495 프리필 · 3주", page.input_value("#buyPrice") == "81495" and page.input_value("#buyQty") == "3",
-              page.input_value("#buyPrice") + "/" + page.input_value("#buyQty"))
-        buy_txt = page.inner_text(".sheet-body")
-        check("매수 시트: 종가 안내 문구", "종가 81,495원" in buy_txt and "종가 기준 12/24 15:30" in buy_txt, buy_txt[:260])
-        check("매수 시트: 총 필요금액 244,509원", "244,509원" in page.inner_text("#buyPreview"), page.inner_text("#buyPreview")[:200])
-        # 예산 초과 경고(비차단): 4주로 올리면 325,980원 > 300,000
-        page.fill("#buyQty", "4")
-        page.wait_for_timeout(100)
-        pv = page.inner_text("#buyPreview")
-        check("매수 시트: 30만 원 초과 경고 배지", "1회 예산 300,000원 초과" in pv and page.is_enabled("#buySubmit"), pv[:200])
-        page.fill("#buyQty", "3")
-        page.wait_for_timeout(100)
-        page.click("#buySubmit")
-        page.wait_for_timeout(200)
-        check("매수 등록 → 시트 닫힘", page.locator("#sheetBackdrop.on").count() == 0)
-
-        # 매매일지: 보유 포지션에 자동 종가 기준 평가
-        page.click('[data-act="tab"][data-tab="journal"]')
-        page.wait_for_timeout(150)
-        jtxt = page.inner_text("#panel-journal")
-        check("매매일지: 보유 포지션 1 · 종가 기준", "보유 포지션" in jtxt and "종가 기준" in jtxt and "81,495원" in jtxt, jtxt[:320])
-        check("매매일지: 포지션 현재가 입력 = 자동 종가 81495", page.input_value("[data-cur-id]") == "81495", page.input_value("[data-cur-id]"))
-        check("매매일지: 평가손익 0원", "0원 (0.0%)" in jtxt, jtxt[:320])
-
-        # 수동 현재가 → 평가손익 갱신 + 종가 적용 버튼
-        cur_input = page.locator("[data-cur-id]").first
-        cur_input.fill("83000")
-        cur_input.press("Enter")
-        page.wait_for_timeout(150)
-        # change 이벤트 강제(모바일 blur와 동일)
-        cur_input.dispatch_event("change")
-        page.wait_for_timeout(180)
-        jtxt2 = page.inner_text("#panel-journal")
-        check("매매일지: 현재가 수동 83,000 → 평가손익 +4,515원", "83000" in page.input_value("[data-cur-id]") and "+4,515원" in jtxt2, jtxt2[:320])
-        check("매매일지: 수동 입력 후 참고 종가 + 종가 적용 버튼", "참고 종가" in jtxt2 and page.locator('[data-act="pos-apply-close"]').count() == 1)
-        page.click('[data-act="pos-apply-close"]')
-        page.wait_for_timeout(180)
-        check("매매일지: 종가 적용 → 다시 종가 기준(평가손익 0원)", "종가 기준" in page.inner_text("#panel-journal") and page.locator('[data-act="pos-apply-close"]').count() == 0)
-
-        # +5% 익절 원탭 체결 → 매도 시트 프리필·순수익·복기 메모
-        page.click('[data-act="sell-open"][data-mode="tp5"]')
-        page.wait_for_selector("#sellPrice")
-        check("매도 시트: +5% 익절가 85,570 프리필", page.input_value("#sellPrice") == "85570", page.input_value("#sellPrice"))
-        spv = page.inner_text("#sellPreview")
-        # 85,570×3=256,710; 수수료 26; 거래세 0; 원금 244,509 → +12,175
-        check("매도 시트: 실현 순수익 +12,175원 (+5.0%)", "+12,175원" in spv and "+5.0%" in spv, spv[:300])
-        page.fill("#sellMemo", "5% 익절 규칙대로 마감")
-        page.click("#sellSubmit")
-        page.wait_for_timeout(200)
-
-        # 요약: 실현 순수익·비용·승률
-        page.click('[data-act="tab"][data-tab="summary"]')
-        page.wait_for_timeout(150)
-        stxt = page.inner_text("#panel-summary")
-        check("요약: 누적 실현 순수익 +12,175원", "+12,175원" in stxt, stxt[:360])
-        check("요약: 총 수수료·세금 50원 (매수 24 + 매도 26)", "50원" in stxt, stxt[:360])
-        check("요약: 승률 100% · 거래 1회", "100%" in stxt and "1회" in stxt, stxt[:360])
-        check("요약: 현재 자산 1,012,175원", "1,012,175" in stxt, page.inner_text("#panel-summary .hero-num"))
-        check("요약: 3분할 게이지 — 1분할 0 / 300,000원", "0 / 300,000원" in stxt, stxt[:360])
-
-        page.click('[data-act="tab"][data-tab="journal"]')
-        page.wait_for_timeout(150)
-        jtxt3 = page.inner_text("#panel-journal")
-        check("매매일지: 거래 기록 +12,175원 + 복기 메모", "+12,175원" in jtxt3 and "5% 익절 규칙대로 마감" in jtxt3, jtxt3[:360])
-
-        # 복기 메모 수정 시트
-        page.click('[data-act="trade-open"]')
-        page.wait_for_selector("#tradeMemo")
-        check("복기 시트: 메모 프리필", "5% 익절 규칙대로 마감" in page.input_value("#tradeMemo"))
-        page.fill("#tradeMemo", "익절 규칙 준수 — 다음에도 +5%에서 정리")
-        page.click("#tradeSave")
-        page.wait_for_timeout(180)
-        check("복기 메모 저장 반영", "익절 규칙 준수" in page.inner_text("#panel-journal"))
-
-        # 설정: 수수료 프리셋 0.0044% 전환 + 커스텀 입력
-        page.click('[data-act="tab"][data-tab="settings"]')
-        page.wait_for_timeout(150)
-        page.click('[data-act="set-fee"][data-mode="prime"]')
-        page.wait_for_timeout(150)
-        sset = page.inner_text("#panel-settings")
-        check("설정: 평생우대 0.0044% 적용 표시", "현재 적용: 0.0044%" in sset, sset[:300])
-        page.fill("#setCustomFee", "0.015")
-        page.locator("#setCustomFee").dispatch_event("change")
-        page.wait_for_timeout(180)
-        check("설정: 직접 입력 0.015% 적용", "현재 적용: 0.015%" in page.inner_text("#panel-settings"))
-        page.click('[data-act="set-fee"][data-mode="basic"]')
-        page.wait_for_timeout(120)
-
-        # 테마 토글 + 저장
-        theme_before = page.evaluate("document.documentElement.dataset.theme")
-        page.click("#themeBtn")
-        page.wait_for_timeout(120)
-        theme_after = page.evaluate("document.documentElement.dataset.theme")
-        check("테마 토글: 라이트→다크 전환", theme_before == "light" and theme_after == "dark", f"{theme_before}->{theme_after}")
-        page.reload(wait_until="load")
-        page.wait_for_selector("#panel-summary .hero-num")
-        check("테마: 새로고침 후 다크 유지", page.evaluate("document.documentElement.dataset.theme") == "dark")
-        # 시스템 테마로 복귀
-        page.click('[data-act="tab"][data-tab="settings"]')
-        page.click('[data-act="set-theme"][data-theme="system"]')
-        page.wait_for_timeout(100)
-        check("테마: 시스템 복귀(라이트)", page.evaluate("document.documentElement.dataset.theme") == "light")
-
-        # 안전장치 배너: 한도를 현재 실현손익 이하로 임시 조정해 확인 (실현 +12,175원 → 한도 12,000원)
-        page.fill("#setCircuit", "12000")
-        page.locator("#setCircuit").dispatch_event("change")
-        page.wait_for_timeout(180)
-        check("안전장치: 실현 손익이 한도 이하 → 배너 없음 (+12,175 > -12,000)", page.locator("#banner.on").count() == 0)
-        page.fill("#setCircuit", "50000")
-        page.locator("#setCircuit").dispatch_event("change")
-        page.wait_for_timeout(120)
-        page.click('[data-act="set-circuit-5pct"]')
-        page.wait_for_timeout(120)
-        check("설정: 자본금 5% 버튼 → 50,000원", page.input_value("#setCircuit") == "50000")
-
-        # 백업 내보내기
-        with page.expect_download(timeout=10000) as dl_info:
-            page.click('[data-act="export"]')
-        dl = dl_info.value
-        bpath = extra_dir / "backup.json"
-        dl.save_as(str(bpath))
-        bdata = json.loads(bpath.read_text(encoding="utf-8"))
-        check("백업 내보내기: 파일명·형식", dl.suggested_filename.startswith("swing-paper-backup-") and bdata.get("app") == "swing-paper" and bdata.get("data", {}).get("trades", [None])[0].get("netPnl") == 12175)
-        # 초기화 후 불러오기
-        page.click('[data-act="reset"]')
-        page.wait_for_timeout(100)
-        page.click("#confirmBtn")
-        page.wait_for_timeout(180)
-        check("초기화: 거래 0 · 자산 1,000,000원", page.locator("#banner.on").count() == 0 and "1,000,000" in page.inner_text("#panel-summary .hero-num"))
-        page.click('[data-act="tab"][data-tab="settings"]')
-        page.set_input_files("#importFile", str(bpath))
-        page.wait_for_timeout(250)
-        page.click("#confirmBtn")
-        page.wait_for_timeout(250)
-        check("백업 불러오기: 거래·실현 손익 복원", "1,012,175" in page.inner_text("#panel-summary .hero-num") or page.locator("#toast.on").count() == 1)
-        page.click('[data-act="tab"][data-tab="summary"]')
-        page.wait_for_timeout(120)
-        check("백업 불러오기 후 요약 복원", "+12,175원" in page.inner_text("#panel-summary") and "1,012,175" in page.inner_text("#panel-summary .hero-num"), page.inner_text("#panel-summary")[:240])
-
-        # 잘못된 백업 파일 → 오류 안내(알림창 금지)
-        badf = extra_dir / "bad.json"
-        badf.write_text("{not json", encoding="utf-8")
-        page.click('[data-act="tab"][data-tab="settings"]')
-        page.set_input_files("#importFile", str(badf))
+        # 내 목록 → 매수하기: 매수 탭으로 이동 + 종목·현재가 자동 채움
+        page.locator("article.wl-card").filter(has_text="KODEX 코스닥150").locator('[data-act="watch-buy"]').click()
         page.wait_for_timeout(220)
-        check("잘못된 백업: 오류 문구 표시", "읽지 못했어요" in page.inner_text("#toast") or "읽지 못했어요" in page.inner_text("#panel-settings"), page.inner_text("#toast"))
+        check("내 목록 매수하기 → 매수 탭 이동", page.get_attribute('[data-act="tab"][data-tab="buy"]', "aria-selected") == "true")
+        kosdaq_fx = prices["items"]["229200"]
+        check("내 목록 매수하기 → 종목·현재가·수량 자동 채움(11,690 × 25)",
+              "KODEX 코스닥150" in selected_option_text(page, "buyStock")
+              and page.input_value("#buyPrice") == str(kosdaq_fx["close"])
+              and page.input_value("#buyQty") == str(int(300000 // kosdaq_fx["close"])),
+              selected_option_text(page, "buyStock") + " / " + page.input_value("#buyPrice") + " / " + page.input_value("#buyQty"))
+        check("내 목록 매수하기 → 현재가 배지 11,690원·종가 기준", "11,690원" in page.inner_text("#buyQuote") and "종가 기준 12/24 15:30" in page.inner_text("#buyQuote"), page.inner_text("#buyQuote")[:200])
+        check("직전 선택 종목 기억(swing-paper-ui-v1 lastStock)", page.evaluate("() => JSON.parse(localStorage.getItem('swing-paper-ui-v1') || '{}').lastStock") == "w2",
+              page.evaluate("() => localStorage.getItem('swing-paper-ui-v1')"))
+        check("후보 → 매수 이동 토스트", "매수 탭에서 열었어요" in page.inner_text("#toast"), page.inner_text("#toast"))
 
-        check("핵심 흐름 콘솔·페이지 오류 0", len(errs) == 0, str(errs)[:260])
-
-        # 추가 검증용 스크린샷
-        page.screenshot(path=str(extra_dir / "summary-light.png"))
-        page.click('[data-act="tab"][data-tab="watchlist"]')
-        page.wait_for_timeout(150)
-        page.screenshot(path=str(extra_dir / "watchlist-light.png"), full_page=True)
-        page.click('[data-act="tab"][data-tab="journal"]')
-        page.wait_for_timeout(150)
-        page.screenshot(path=str(extra_dir / "journal-light.png"), full_page=True)
-        ctx.close()
-
-        # ── 3) 안전장치 배너 + 오프라인 종가 폴백 ──
-        ctx = new_context(browser, 390, 844, "light")
-        page = ctx.new_page()
-        errs2 = []
-        attach_errors(page, errs2)
-        st = demo_state(prices)
-        st["trades"] = [{
-            "id": "tl", "code": "069500", "name": "KODEX 200", "type": "STOCK",
-            "entryPrice": 10000, "exitPrice": 9700, "qty": 30,
-            "entryAmount": 300000, "entryFee": 30, "sellAmount": 291000, "sellFee": 29, "sellTax": 582,
-            "netPnl": -9641, "returnPct": -3.21,
-            "openedAt": "2026-12-26T01:00:00.000Z", "openedDate": "2026-12-26",
-            "closedAt": "2026-12-27T02:00:00.000Z", "closedDate": "2026-12-27", "memo": ""
-        }]
-        st["positions"] = []
-        st["settings"]["circuitLimit"] = 9000
-        ctx.add_init_script("localStorage.setItem('swing-paper-v1', %s);" % json.dumps(json.dumps(st, ensure_ascii=False)))
-        open_app(page, base)
-        check("안전장치: 실현 -9,641원 ≤ -9,000원 → 매매 중단 배너", page.locator("#banner.on").count() == 1 and "매매 중단 · 2주 복기" in page.inner_text("#banner"), page.inner_text("#banner")[:200])
-        # 한도 20,000원으로 늘리면 배너 해제
-        page.click('[data-act="tab"][data-tab="settings"]')
-        page.fill("#setCircuit", "20000")
-        page.locator("#setCircuit").dispatch_event("change")
-        page.wait_for_timeout(200)
-        check("안전장치: 한도 20,000원으로 변경 → 배너 해제", page.locator("#banner.on").count() == 0)
-        check("배너 테스트 콘솔 오류 0", len(errs2) == 0, str(errs2)[:200])
-        ctx.close()
-
-        # 오프라인/누락 폴백: prices.json 요청 차단 → 첫 방문(캐시 없음)이면 안내, 캐시 있으면 캐시 사용
-        ctx = new_context(browser, 390, 844, "light")
-        page = ctx.new_page()
-        errs3 = []
-        attach_errors(page, errs3)
-        page.route("**/prices.json", lambda route: route.abort())
-        open_app(page, base)
-        wtxt = page.inner_text("#panel-watchlist")
-        check("오프라인 첫 방문: 종가 없음 안내(수동 입력 가능)", "불러올 수 없어요" in wtxt and page.locator("#wp-w1").is_enabled(), wtxt[:200])
-        page.click('[data-act="tab"][data-tab="watchlist"]')
+        # ── 2c) 관찰 후보 세그먼트 (v1.0.1 기능 유지) ──
+        page.click('[data-act="tab"][data-tab="candidates"]')
         page.wait_for_timeout(120)
-        page.fill("#wp-w1", "81000")
-        page.wait_for_timeout(120)
-        check("오프라인: 수동 가격 입력으로 계산 동작", "손절 78,570" in page.inner_text("#wlv-w1"), page.inner_text("#wlv-w1"))
-        # 콘솔 오류는 네트워크 차단에 따른 fetch 실패뿐인지 확인(앱 자체 pageerror 0)
-        check("오프라인: 페이지 오류 0", not any(e.startswith("pageerror:") for e in errs3), str(errs3)[:200])
-        ctx.close()
-
-        # 오프라인 캐시: 방금 전 캐시를 심고 prices.json 차단 → 캐시 종가 표시
-        ctx = new_context(browser, 390, 844, "light")
-        ctx.add_init_script("localStorage.setItem('swing-paper-prices-v1', %s);" % json.dumps(json.dumps({
-            "updatedAt": prices["updatedAt"], "source": prices["source"], "items": prices["items"]
-        }, ensure_ascii=False)))
-        page = ctx.new_page()
-        page.route("**/prices.json", lambda route: route.abort())
-        page.goto(base + "/swing-paper/index.html", wait_until="load")
-        page.wait_for_selector("#panel-summary .hero-num")
-        page.wait_for_timeout(300)
-        page.click('[data-act="tab"][data-tab="watchlist"]')
-        wtxt2 = page.inner_text("#panel-watchlist")
-        check("오프라인 캐시: 저장된 종가 표시", "81,495원" in wtxt2 and "종가 기준 12/24 15:30" in wtxt2, wtxt2[:200])
-        ctx.close()
-
-        # ── 4) 관찰 후보 · SNS 전략 기준 (v1.0.1) ──
-        ctx = new_context(browser, 390, 844, "light")
-        page = ctx.new_page()
-        errs_c = []
-        attach_errors(page, errs_c)
-        open_app(page, base)
-        page.click('[data-act="tab"][data-tab="watchlist"]')
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
         page.wait_for_selector("#candSection")
         page.wait_for_timeout(200)
-
         f_items = prices["items"]
         exp_counts = {"all": 0, "pullback_ma20": 0, "rsi_rebound": 0, "vol_breakout": 0, "vb_watch": 0, "fit300k": 0}
         for code, it in f_items.items():
@@ -630,7 +504,9 @@ def run():
             check(f"관찰 후보: 이유 문구 {s['id']}", s["reason"] in first_txt, s["reason"])
         check("관찰 후보: 등록된 종목은 등록됨(비활성)", page.locator('article.cand-card[data-cand="069500"] button[disabled]').count() == 1 and "등록됨" in first_txt, first_txt[-60:])
         check("관찰 후보: 미등록 종목은 관찰 추가 버튼", page.locator('article.cand-card[data-cand="035420"] [data-act="cand-add"]').count() == 1)
-        check("관찰 후보: 미등록 종목은 계산기 적용 버튼", page.locator('article.cand-card[data-cand="035420"] [data-act="cand-calc"]').count() == 1)
+        check("관찰 후보: 모든 카드에 매수하기 버튼(15개)", page.locator('article.cand-card [data-act="cand-buy"]').count() == 15, str(page.locator('article.cand-card [data-act="cand-buy"]').count()))
+        cbuy_txts = page.evaluate("""() => Array.from(document.querySelectorAll('article.cand-card [data-act="cand-buy"]')).map(b => b.textContent.trim())""")
+        check("관찰 후보: 카드 버튼 라벨 '매수하기' · 기존 계산기 적용 제거", all(t == "매수하기" for t in cbuy_txts) and page.locator('[data-act="cand-calc"]').count() == 0, str(cbuy_txts[:3]))
 
         sk_txt = page.locator('article.cand-card[data-cand="000660"]').inner_text()
         check("관찰 후보: SK하이닉스 30만 초과 (분할 불가)·매칭 없음", "30만 초과 (분할 불가)" in sk_txt and "지금은 매칭된 SNS 전략이 없어요" in sk_txt, sk_txt[:220])
@@ -675,38 +551,283 @@ def run():
         # '관찰 추가' — 미등록 NAVER (035420) → 관심종목 6개 + 등록됨 전환
         page.locator('article.cand-card[data-cand="035420"] [data-act="cand-add"]').click()
         page.wait_for_timeout(200)
-        wl_count = page.locator("article.wl-card").count()
         toast_txt = page.inner_text("#toast")
         st_after_add = page.evaluate("() => JSON.parse(localStorage.getItem('swing-paper-v1'))")
-        check("관찰 추가: 관심종목 6개로 증가", wl_count == 6, str(wl_count))
         check("관찰 추가: 토스트 안내", "NAVER 관심종목에 추가했어요" in toast_txt, toast_txt)
         check("관찰 추가: localStorage watchlist에 035420", any(w.get("code") == "035420" for w in st_after_add.get("watchlist", [])), str([w.get("code") for w in st_after_add.get("watchlist", [])]))
         nav_card = page.locator('article.cand-card[data-cand="035420"]').inner_text()
         check("관찰 추가: 카드 버튼 '등록됨' 전환", page.locator('article.cand-card[data-cand="035420"] [data-act="cand-add"]').count() == 0 and "등록됨" in nav_card, nav_card[-60:])
-        wl_text_new = page.inner_text("#panel-watchlist")
-        check("관찰 추가: 관심종목 카드에 NAVER 종가 표시", "NAVER" in wl_text_new and f"{f_items['035420']['close']:,}원" in wl_text_new, wl_text_new[:260])
+        seg_labels = page.evaluate("""() => Array.from(document.querySelectorAll('[data-act="cand-seg"]')).map(b => b.textContent.trim())""")
+        check("관찰 추가: 세그먼트 카운트 갱신(내 목록 6 / 관찰 후보 15)", seg_labels == ["내 목록 6", "관찰 후보 15"], str(seg_labels))
+        page.click('[data-act="cand-seg"][data-seg="mine"]')
+        page.wait_for_timeout(150)
+        wl_text_new = page.inner_text("#panel-candidates")
+        nav_wl = page.locator("article.wl-card").filter(has_text="NAVER").first.inner_text()
+        check("관찰 추가: 내 목록 6종목 + NAVER 카드에 종가 표시", page.locator("article.wl-card").count() == 6 and "NAVER" in nav_wl and f"{f_items['035420']['close']:,}원" in nav_wl, nav_wl[:220])
+        check("내 목록: NAVER 카드에 매수하기 버튼", page.locator("article.wl-card").filter(has_text="NAVER").locator('[data-act="watch-buy"]').count() == 1)
 
-        # '계산기 적용' — 관심종목에 없는 미등록 후보 TIGER 미국나스닥100 (133690)
+        # 관찰 후보 → 매수하기: 미등록 후보 TIGER 미국나스닥100 (133690) → 매수 탭 자동 채움
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
+        page.wait_for_timeout(150)
         cand_133 = f_items["133690"]
-        page.click('[data-act="cand-filter"][data-filter="all"]')
-        page.wait_for_timeout(120)
-        page.locator('article.cand-card[data-cand="133690"] [data-act="cand-calc"]').click()
+        page.locator('article.cand-card[data-cand="133690"] [data-act="cand-buy"]').click()
         page.wait_for_timeout(250)
-        calc_price = page.input_value("#calcPrice")
-        calc_qty = page.input_value("#calcQty")
-        stock_sel = page.evaluate("() => { const s = document.getElementById('calcStock'); return s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : ''; }")
+        calc_price = page.input_value("#buyPrice")
+        calc_qty = page.input_value("#buyQty")
+        stock_sel = selected_option_text(page, "buyStock")
         calc_txt = page.inner_text("#calcDynamic")
         exp_qty = int(300000 // cand_133["close"])
-        check("계산기 적용: 133690 후보 가격·수량 프리필", calc_price == str(cand_133["close"]) and calc_qty == str(exp_qty), calc_price + "/" + calc_qty + f" (exp {cand_133['close']}/{exp_qty})")
-        check("계산기 적용: 종목 선택 '관찰 후보' 표시", "TIGER 미국나스닥100" in stock_sel and "관찰 후보" in stock_sel, stock_sel)
-        check("계산기 적용: ETF 거래세 0%", "거래세 0원" in calc_txt and "ETF" in calc_txt or "ETF · 세금 0%" in page.inner_text("#calcCard"), calc_txt[:220])
+        check("관찰 후보 매수하기 → 매수 탭 이동", page.get_attribute('[data-act="tab"][data-tab="buy"]', "aria-selected") == "true")
+        check("관찰 후보 매수하기 → 가격·수량 프리필", calc_price == str(cand_133["close"]) and calc_qty == str(exp_qty), calc_price + "/" + calc_qty + f" (exp {cand_133['close']}/{exp_qty})")
+        check("관찰 후보 매수하기 → 종목 선택 '관찰 후보' 표시", "TIGER 미국나스닥100" in stock_sel and "관찰 후보" in stock_sel, stock_sel)
+        check("관찰 후보 매수하기 → ETF 거래세 0% 계산 반영", ("거래세 0원" in calc_txt) and ("ETF · 매도 거래세 0%" in page.inner_text("#buyQuote")), calc_txt[:220])
         exp_stop = int(cand_133["close"] * 0.97 + 0.5)
         exp_tp5 = int(cand_133["close"] * 1.05 + 0.5)
-        check("계산기 적용: 손절 -3%·익절 +5% 계산 반영", f"{exp_stop:,}원" in calc_txt and f"{exp_tp5:,}원" in calc_txt, calc_txt[:260])
-        check("관찰 후보 흐름 콘솔·페이지 오류 0", len(errs_c) == 0, str(errs_c)[:240])
+        check("관찰 후보 매수하기 → 손절 -3%·목표 +5% 계산 반영", f"{exp_stop:,}원" in calc_txt and f"{exp_tp5:,}원" in calc_txt, calc_txt[:260])
+        check("관찰 후보 매수하기 → 직전 선택 종목 저장", page.evaluate("() => JSON.parse(localStorage.getItem('swing-paper-ui-v1') || '{}').lastStock") == "__cand:133690",
+              page.evaluate("() => localStorage.getItem('swing-paper-ui-v1')"))
+
+        # 새로고침 후에도 직전 선택한 종목 기억
+        page.reload(wait_until="load")
+        page.wait_for_selector("#panel-summary .hero-num")
+        page.wait_for_timeout(300)
+        page.click('[data-act="tab"][data-tab="buy"]')
+        page.wait_for_timeout(200)
+        sel_after_reload = selected_option_text(page, "buyStock")
+        check("직전 선택 종목 기억: 새로고침 후 매수 탭에 TIGER 미국나스닥100 유지", "TIGER 미국나스닥100" in sel_after_reload, sel_after_reload)
+        check("직전 선택 종목 기억: 새로고침 후에도 매수가 자동 프리필", page.input_value("#buyPrice") == str(cand_133["close"]) and page.input_value("#buyQty") == str(exp_qty),
+              page.input_value("#buyPrice") + "/" + page.input_value("#buyQty"))
+
+        # ── 2d) 매매일지: 보유 포지션(매수 탭 등록분) 평가·손절/익절 체결 ──
+        page.click('[data-act="tab"][data-tab="journal"]')
+        page.wait_for_timeout(150)
+        jtxt = page.inner_text("#panel-journal")
+        check("매매일지: 보유 포지션 1 · 종가 기준", "보유 포지션" in jtxt and "종가 기준" in jtxt and "81,495원" in jtxt, jtxt[:320])
+        check("매매일지: 포지션 현재가 입력 = 자동 종가 81495", page.input_value("[data-cur-id]") == "81495", page.input_value("[data-cur-id]"))
+        check("매매일지: 평가손익 0원", "0원 (0.0%)" in jtxt, jtxt[:320])
+        check("매매일지: 매수 메모 표시 없음(복기 전) · 보유 1건", page.locator("article.pos-card").count() == 1)
+
+        cur_input = page.locator("[data-cur-id]").first
+        cur_input.fill("83000")
+        cur_input.press("Enter")
+        page.wait_for_timeout(150)
+        cur_input.dispatch_event("change")
+        page.wait_for_timeout(180)
+        jtxt2 = page.inner_text("#panel-journal")
+        check("매매일지: 현재가 수동 83,000 → 평가손익 +4,515원", "83000" in page.input_value("[data-cur-id]") and "+4,515원" in jtxt2, jtxt2[:320])
+        check("매매일지: 수동 입력 후 참고 종가 + 종가 적용 버튼", "참고 종가" in jtxt2 and page.locator('[data-act="pos-apply-close"]').count() == 1)
+        page.click('[data-act="pos-apply-close"]')
+        page.wait_for_timeout(180)
+        check("매매일지: 종가 적용 → 다시 종가 기준(평가손익 0원)", "종가 기준" in page.inner_text("#panel-journal") and page.locator('[data-act="pos-apply-close"]').count() == 0)
+
+        # +5% 익절 원탭 체결 → 매도 시트 프리필·순수익·복기 메모
+        page.click('[data-act="sell-open"][data-mode="tp5"]')
+        page.wait_for_selector("#sellPrice")
+        check("매도 시트: +5% 익절가 85,570 프리필", page.input_value("#sellPrice") == "85570", page.input_value("#sellPrice"))
+        spv = page.inner_text("#sellPreview")
+        # 85,570×3=256,710; 수수료 26; 거래세 0; 원금 244,509 → +12,175
+        check("매도 시트: 실현 순수익 +12,175원 (+5.0%)", "+12,175원" in spv and "+5.0%" in spv, spv[:300])
+        page.fill("#sellMemo", "5% 익절 규칙대로 마감")
+        page.click("#sellSubmit")
+        page.wait_for_timeout(200)
+
+        # 요약: 실현 순수익·비용·승률
+        page.click('[data-act="tab"][data-tab="summary"]')
+        page.wait_for_timeout(150)
+        stxt = page.inner_text("#panel-summary")
+        check("요약: 누적 실현 순수익 +12,175원", "+12,175원" in stxt, stxt[:360])
+        check("요약: 총 수수료·세금 50원 (매수 24 + 매도 26)", "50원" in stxt, stxt[:360])
+        check("요약: 승률 100% · 거래 1회", "100%" in stxt and "1회" in stxt, stxt[:360])
+        check("요약: 현재 자산 1,012,175원", "1,012,175" in stxt, page.inner_text("#panel-summary .hero-num"))
+        check("요약: 3분할 게이지 — 1분할 0 / 300,000원", "0 / 300,000원" in stxt, stxt[:360])
+
+        page.click('[data-act="tab"][data-tab="journal"]')
+        page.wait_for_timeout(150)
+        jtxt3 = page.inner_text("#panel-journal")
+        check("매매일지: 거래 기록 +12,175원 + 복기 메모", "+12,175원" in jtxt3 and "5% 익절 규칙대로 마감" in jtxt3, jtxt3[:360])
+
+        # 복기 메모 수정 시트
+        page.click('[data-act="trade-open"]')
+        page.wait_for_selector("#tradeMemo")
+        check("복기 시트: 메모 프리필", "5% 익절 규칙대로 마감" in page.input_value("#tradeMemo"))
+        page.fill("#tradeMemo", "익절 규칙 준수 — 다음에도 +5%에서 정리")
+        page.click("#tradeSave")
+        page.wait_for_timeout(180)
+        check("복기 메모 저장 반영", "익절 규칙 준수" in page.inner_text("#panel-journal"))
+
+        # 매매일지 빈 상태 버튼 → 매수 탭
+        # 설정: 수수료 프리셋 0.0044% 전환 + 커스텀 입력
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.wait_for_timeout(150)
+        page.click('[data-act="set-fee"][data-mode="prime"]')
+        page.wait_for_timeout(150)
+        sset = page.inner_text("#panel-settings")
+        check("설정: 평생우대 0.0044% 적용 표시", "현재 적용: 0.0044%" in sset, sset[:300])
+        page.fill("#setCustomFee", "0.015")
+        page.locator("#setCustomFee").dispatch_event("change")
+        page.wait_for_timeout(180)
+        check("설정: 직접 입력 0.015% 적용", "현재 적용: 0.015%" in page.inner_text("#panel-settings"))
+        page.click('[data-act="set-fee"][data-mode="basic"]')
+        page.wait_for_timeout(120)
+
+        # 테마 토글 + 저장
+        theme_before = page.evaluate("document.documentElement.dataset.theme")
+        page.click("#themeBtn")
+        page.wait_for_timeout(120)
+        theme_after = page.evaluate("document.documentElement.dataset.theme")
+        check("테마 토글: 라이트→다크 전환", theme_before == "light" and theme_after == "dark", f"{theme_before}->{theme_after}")
+        page.reload(wait_until="load")
+        page.wait_for_selector("#panel-summary .hero-num")
+        check("테마: 새로고침 후 다크 유지", page.evaluate("document.documentElement.dataset.theme") == "dark")
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.click('[data-act="set-theme"][data-theme="system"]')
+        page.wait_for_timeout(100)
+        check("테마: 시스템 복귀(라이트)", page.evaluate("document.documentElement.dataset.theme") == "light")
+
+        # 안전장치 배너 조건 (실현 +12,175원 → 한도 12,000원)
+        page.fill("#setCircuit", "12000")
+        page.locator("#setCircuit").dispatch_event("change")
+        page.wait_for_timeout(180)
+        check("안전장치: 실현 손익이 한도 이하 → 배너 없음 (+12,175 > -12,000)", page.locator("#banner.on").count() == 0)
+        page.fill("#setCircuit", "50000")
+        page.locator("#setCircuit").dispatch_event("change")
+        page.wait_for_timeout(120)
+        page.click('[data-act="set-circuit-5pct"]')
+        page.wait_for_timeout(120)
+        check("설정: 자본금 5% 버튼 → 50,000원", page.input_value("#setCircuit") == "50000")
+
+        # 백업 내보내기
+        with page.expect_download(timeout=10000) as dl_info:
+            page.click('[data-act="export"]')
+        dl = dl_info.value
+        bpath = extra_dir / "backup.json"
+        dl.save_as(str(bpath))
+        bdata = json.loads(bpath.read_text(encoding="utf-8"))
+        check("백업 내보내기: 파일명·형식", dl.suggested_filename.startswith("swing-paper-backup-") and bdata.get("app") == "swing-paper" and bdata.get("data", {}).get("trades", [None])[0].get("netPnl") == 12175)
+        # 초기화 후 불러오기
+        page.click('[data-act="reset"]')
+        page.wait_for_timeout(100)
+        page.click("#confirmBtn")
+        page.wait_for_timeout(180)
+        check("초기화: 거래 0 · 자산 1,000,000원", page.locator("#banner.on").count() == 0 and "1,000,000" in page.inner_text("#panel-summary .hero-num"))
+        check("초기화 후 후보 탭: 내 목록 5 · 기본 세그먼트", page.locator('[data-act="cand-seg"][data-seg="mine"]').get_attribute("aria-pressed") == "true")
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.set_input_files("#importFile", str(bpath))
+        page.wait_for_timeout(250)
+        page.click("#confirmBtn")
+        page.wait_for_timeout(250)
+        check("백업 불러오기: 거래·실현 손익 복원", "1,012,175" in page.inner_text("#panel-summary .hero-num") or page.locator("#toast.on").count() == 1)
+        page.click('[data-act="tab"][data-tab="summary"]')
+        page.wait_for_timeout(120)
+        check("백업 불러오기 후 요약 복원", "+12,175원" in page.inner_text("#panel-summary") and "1,012,175" in page.inner_text("#panel-summary .hero-num"), page.inner_text("#panel-summary")[:240])
+
+        # 잘못된 백업 파일 → 오류 안내(알림창 금지)
+        badf = extra_dir / "bad.json"
+        badf.write_text("{not json", encoding="utf-8")
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.set_input_files("#importFile", str(badf))
+        page.wait_for_timeout(220)
+        check("잘못된 백업: 오류 문구 표시", "읽지 못했어요" in page.inner_text("#toast") or "읽지 못했어요" in page.inner_text("#panel-settings"), page.inner_text("#toast"))
+
+        # 매매일지 빈 상태의 '매수 탭으로 가기' 버튼 (거래 0 상태로 새 컨텍스트에서 확인은 아래 3-a와 동일 경로)
+        check("핵심 흐름 콘솔·페이지 오류 0", len(errs) == 0, str(errs)[:260])
+
+        # 추가 검증용 스크린샷
+        page.click('[data-act="tab"][data-tab="summary"]')
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(extra_dir / "summary-light.png"))
+        page.click('[data-act="tab"][data-tab="buy"]')
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(extra_dir / "buy-light.png"), full_page=True)
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(extra_dir / "candidates-mine-light.png"), full_page=True)
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
+        page.wait_for_timeout(200)
+        page.screenshot(path=str(extra_dir / "candidates-list-light.png"), full_page=True)
+        page.click('[data-act="tab"][data-tab="journal"]')
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(extra_dir / "journal-light.png"), full_page=True)
         ctx.close()
 
-        # 관찰 후보 + 범례 펼침: 360/390/1280 × 라이트/다크 넘침·터치·잘림·오류
+        # ── 3) 안전장치 배너 + 오프라인 종가 폴백 + 빈 일지 → 매수 탭 ──
+        ctx = new_context(browser, 390, 844, "light")
+        page = ctx.new_page()
+        errs2 = []
+        attach_errors(page, errs2)
+        st = demo_state(prices)
+        st["trades"] = [{
+            "id": "tl", "code": "069500", "name": "KODEX 200", "type": "STOCK",
+            "entryPrice": 10000, "exitPrice": 9700, "qty": 30,
+            "entryAmount": 300000, "entryFee": 30, "sellAmount": 291000, "sellFee": 29, "sellTax": 582,
+            "netPnl": -9641, "returnPct": -3.21,
+            "openedAt": "2026-12-26T01:00:00.000Z", "openedDate": "2026-12-26",
+            "closedAt": "2026-12-27T02:00:00.000Z", "closedDate": "2026-12-27", "memo": ""
+        }]
+        st["positions"] = []
+        st["settings"]["circuitLimit"] = 9000
+        ctx.add_init_script("localStorage.setItem('swing-paper-v1', %s);" % json.dumps(json.dumps(st, ensure_ascii=False)))
+        open_app(page, base)
+        check("안전장치: 실현 -9,641원 ≤ -9,000원 → 매매 중단 배너", page.locator("#banner.on").count() == 1 and "매매 중단 · 2주 복기" in page.inner_text("#banner"), page.inner_text("#banner")[:200])
+        # 한도 20,000원으로 늘리면 배너 해제
+        page.click('[data-act="tab"][data-tab="settings"]')
+        page.fill("#setCircuit", "20000")
+        page.locator("#setCircuit").dispatch_event("change")
+        page.wait_for_timeout(200)
+        check("안전장치: 한도 20,000원으로 변경 → 배너 해제", page.locator("#banner.on").count() == 0)
+        # 빈 일지 → '매수 탭으로 가기'
+        page.click('[data-act="tab"][data-tab="journal"]')
+        page.wait_for_timeout(150)
+        jempty = page.inner_text("#panel-journal")
+        check("빈 일지 안내: 매수 탭에서 모의 매수", "매수 탭에서 종목을 골라" in jempty and page.locator('[data-act="go-buy"]').count() == 1, jempty[:200])
+        page.click('[data-act="go-buy"]')
+        page.wait_for_timeout(150)
+        check("빈 일지 버튼 → 매수 탭 이동", page.get_attribute('[data-act="tab"][data-tab="buy"]', "aria-selected") == "true")
+        check("배너 테스트 콘솔 오류 0", len(errs2) == 0, str(errs2)[:200])
+        ctx.close()
+
+        # 오프라인/누락 폴백: prices.json 요청 차단 → 첫 방문(캐시 없음)이면 안내, 캐시 있으면 캐시 사용
+        ctx = new_context(browser, 390, 844, "light")
+        page = ctx.new_page()
+        errs3 = []
+        attach_errors(page, errs3)
+        page.route("**/prices.json", lambda route: route.abort())
+        open_app(page, base)
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(120)
+        wtxt = page.inner_text("#panel-candidates")
+        check("오프라인 첫 방문: 종가 없음 안내(수동 입력 가능)", "불러올 수 없어요" in wtxt and page.locator("#wp-w1").is_enabled(), wtxt[:200])
+        page.fill("#wp-w1", "81000")
+        page.wait_for_timeout(120)
+        check("오프라인: 수동 가격 입력으로 계산 동작", "손절 78,570" in page.inner_text("#wlv-w1"), page.inner_text("#wlv-w1"))
+        # 오프라인 매수 탭: 시세 없음 안내 + 직접 입력 가능
+        page.click('[data-act="tab"][data-tab="buy"]')
+        page.wait_for_timeout(150)
+        check("오프라인 매수 탭: 시세 없음 안내", "시세가 없어요 — 매수가를 직접 입력해 주세요" in page.inner_text("#buyQuote") and page.locator('[data-act="buy-submit"]').is_disabled(), page.inner_text("#buyQuote")[:200])
+        page.fill("#buyPrice", "81000")
+        page.fill("#buyQty", "3")
+        page.wait_for_timeout(120)
+        check("오프라인 매수 탭: 직접 입력으로 등록 가능(243,024원)", page.is_enabled('[data-act="buy-submit"]') and "243,024원" in page.inner_text("#buyPreview"), page.inner_text("#buyPreview")[:200])
+        # 콘솔 오류는 네트워크 차단에 따른 fetch 실패뿐인지 확인(앱 자체 pageerror 0)
+        check("오프라인: 페이지 오류 0", not any(e.startswith("pageerror:") for e in errs3), str(errs3)[:200])
+        ctx.close()
+
+        # 오프라인 캐시: 방금 전 캐시를 심고 prices.json 차단 → 캐시 종가 표시
+        ctx = new_context(browser, 390, 844, "light")
+        ctx.add_init_script("localStorage.setItem('swing-paper-prices-v1', %s);" % json.dumps(json.dumps({
+            "updatedAt": prices["updatedAt"], "source": prices["source"], "items": prices["items"]
+        }, ensure_ascii=False)))
+        page = ctx.new_page()
+        page.route("**/prices.json", lambda route: route.abort())
+        page.goto(base + "/swing-paper/index.html", wait_until="load")
+        page.wait_for_selector("#panel-summary .hero-num")
+        page.wait_for_timeout(300)
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        wtxt2 = page.inner_text("#panel-candidates")
+        check("오프라인 캐시: 저장된 종가 표시", "81,495원" in wtxt2 and "종가 기준 12/24 15:30" in wtxt2, wtxt2[:200])
+        ctx.close()
+
+        # ── 4) 후보 세그먼트 + 범례 펼침: 360/390/1280 × 라이트/다크 넘침·터치·잘림·오류 ──
         for (w, h) in [(360, 800), (390, 844), (1280, 800)]:
             for scheme in ["light", "dark"]:
                 ctx2 = new_context(browser, w, h, scheme)
@@ -714,14 +835,23 @@ def run():
                 e2 = []
                 attach_errors(pg, e2)
                 open_app(pg, base)
-                pg.click('[data-act="tab"][data-tab="watchlist"]')
+                pg.click('[data-act="tab"][data-tab="candidates"]')
+                pg.wait_for_timeout(120)
+                # 내 목록 화면
+                ov0 = pg.evaluate(OVERFLOW_JS)
+                bad0 = pg.evaluate(TOUCH_JS)
+                tr0 = pg.evaluate(TRUNC_JS)
+                tag = f"{w}x{h} {scheme}"
+                check(f"[{tag}] 후보·내 목록 가로 넘침 0", ov0["sw"] <= ov0["iw"] and ov0["bsw"] <= ov0["iw"] and not ov0["overflow"], str(ov0)[:240])
+                check(f"[{tag}] 후보·내 목록 터치 ≥44px·글자 잘림 0", len(bad0) == 0 and len(tr0) == 0, str(bad0)[:140] + str(tr0)[:140])
+                # 관찰 후보 화면 + 범례 펼침
+                pg.click('[data-act="cand-seg"][data-seg="candidates"]')
                 pg.wait_for_selector("#candSection")
                 pg.locator("details.strat-legend summary").click()
                 pg.wait_for_timeout(120)
                 ov = pg.evaluate(OVERFLOW_JS)
                 bad = pg.evaluate(TOUCH_JS)
                 trunc = pg.evaluate(TRUNC_JS)
-                tag = f"{w}x{h} {scheme}"
                 check(f"[{tag}] 관찰 후보+범례 가로 넘침 0", ov["sw"] <= ov["iw"] and ov["bsw"] <= ov["iw"] and not ov["overflow"], str(ov)[:240])
                 check(f"[{tag}] 관찰 후보+범례 터치 ≥44px·글자 잘림 0", len(bad) == 0 and len(trunc) == 0, str(bad)[:140] + str(trunc)[:140])
                 check(f"[{tag}] 관찰 후보+범례 콘솔·페이지 오류 0", len(e2) == 0, str(e2)[:200])
@@ -735,12 +865,20 @@ def run():
         errs_r = []
         attach_errors(page, errs_r)
         open_app(page, base)
-        page.click('[data-act="tab"][data-tab="watchlist"]')
+        # 매수 탭 실측 배지
+        page.click('[data-act="tab"][data-tab="buy"]')
+        page.wait_for_timeout(200)
+        buy_quote = page.inner_text("#buyQuote")
+        k200_real = real_prices["items"]["069500"]
+        check("실측 매수 탭: KODEX 200 가격·등락률 반영", f"{k200_real['close']:,}원" in buy_quote and f"{k200_real['changePct']:+.2f}%" in buy_quote, buy_quote[:200])
+        # 후보 탭 실측 배지
+        page.click('[data-act="tab"][data-tab="candidates"]')
+        page.wait_for_timeout(200)
+        auto_txt = page.inner_text("#panel-candidates .auto-line")
+        k200_card = page.locator('article.wl-card').filter(has_text="KODEX 200").first.inner_text()
+        page.click('[data-act="cand-seg"][data-seg="candidates"]')
         page.wait_for_selector("#candSection")
         page.wait_for_timeout(200)
-        auto_txt = page.inner_text("#panel-watchlist .auto-line")
-        k200_real = real_prices["items"]["069500"]
-        k200_card = page.locator('article.wl-card').filter(has_text="KODEX 200").first.inner_text()
         k200_cand = page.locator('article.cand-card[data-cand="069500"]').inner_text()
         check("실측 시세: 상태줄 '평일 장중 15분 · 마감 16:05 자동 갱신'", "평일 장중 15분 · 마감 16:05 자동 갱신" in auto_txt, auto_txt)
         if real_type == "INTRADAY":
@@ -750,11 +888,11 @@ def run():
                 kst_label = f"{dt.month:02d}/{dt.day:02d} {dt.hour:02d}:{dt.minute:02d}"
             except Exception:
                 kst_label = ""
-            check("실측 시세: 장중 배지(상태줄·워치리스트·후보)", auto_txt.splitlines()[0] == "장중" and "장중" in k200_card and "장중" in k200_cand, auto_txt + " | " + k200_card[:100])
-            check("실측 시세: 장중 기준 시각(asOf KST)", bool(kst_label) and f"장중 {kst_label} 기준" in auto_txt and f"장중 {kst_label} 기준" in k200_card and f"장중 {kst_label} 기준" in k200_cand, f"{kst_label} / {auto_txt} / {k200_card[:120]}")
-            check("실측 시세: 워치리스트 종가 기준 배지 없음", "종가 기준" not in auto_txt and "종가 기준" not in k200_card, auto_txt + " | " + k200_card[:120])
+            check("실측 시세: 장중 배지(상태줄·매수 탭·내 목록·후보)", auto_txt.splitlines()[0] == "장중" and "장중" in buy_quote and "장중" in k200_card and "장중" in k200_cand, auto_txt + " | " + buy_quote[:100])
+            check("실측 시세: 장중 기준 시각(asOf KST)", bool(kst_label) and f"장중 {kst_label} 기준" in auto_txt and f"장중 {kst_label} 기준" in buy_quote and f"장중 {kst_label} 기준" in k200_card and f"장중 {kst_label} 기준" in k200_cand, f"{kst_label} / {auto_txt} / {buy_quote[:120]}")
+            check("실측 시세: 종가 기준 배지 없음", "종가 기준" not in auto_txt and "종가 기준" not in buy_quote and "종가 기준" not in k200_card, auto_txt + " | " + buy_quote[:120])
         else:
-            check("실측 시세: 종가 배지(상태줄·워치리스트·후보)", auto_txt.splitlines()[0] == "종가" and "종가 기준" in auto_txt and "종가 기준" in k200_card and "종가 기준" in k200_cand, auto_txt + " | " + k200_card[:120])
+            check("실측 시세: 종가 배지(상태줄·매수 탭·내 목록·후보)", auto_txt.splitlines()[0] == "종가" and "종가 기준" in auto_txt and "종가 기준" in buy_quote and "종가 기준" in k200_card and "종가 기준" in k200_cand, auto_txt + " | " + buy_quote[:120])
         check("실측 시세: KODEX 200 가격·등락률 반영", f"{k200_real['close']:,}원" in k200_card and f"{k200_real['changePct']:+.2f}%" in k200_card, k200_card[:200])
         missing_price = []
         for code, it in real_prices["items"].items():
@@ -780,7 +918,7 @@ def run():
             page.wait_for_selector("#panel-summary .hero-num")
             page.wait_for_function("() => document.querySelector('#panel-summary .hero-num') && document.querySelector('#panel-summary .hero-num').textContent.includes('1,002,303')", timeout=10000)
             page.wait_for_timeout(500)
-            out = shots_dir / f"preview-swing-paper-v101-{scheme}.png"
+            out = shots_dir / f"preview-swing-paper-v102-{scheme}.png"
             page.screenshot(path=str(out))
             # 데모 상태 요약 수치 확인(라이트에서만)
             if scheme == "light":
@@ -793,9 +931,15 @@ def run():
                 # 3분할 게이지 291,250 / 300,000
                 check("데모 요약: 3분할 게이지 291,250 / 300,000원", "291,250 / 300,000원" in s, s[:360])
                 # 다른 탭도 데모 스크린샷
-                page.click('[data-act="tab"][data-tab="watchlist"]')
+                page.click('[data-act="tab"][data-tab="buy"]')
                 page.wait_for_timeout(250)
-                page.screenshot(path=str(extra_dir / "demo-watchlist-light.png"), full_page=True)
+                page.screenshot(path=str(extra_dir / "demo-buy-light.png"), full_page=True)
+                page.click('[data-act="tab"][data-tab="candidates"]')
+                page.wait_for_timeout(250)
+                page.screenshot(path=str(extra_dir / "demo-candidates-mine-light.png"), full_page=True)
+                page.click('[data-act="cand-seg"][data-seg="candidates"]')
+                page.wait_for_timeout(250)
+                page.screenshot(path=str(extra_dir / "demo-candidates-list-light.png"), full_page=True)
                 page.click('[data-act="tab"][data-tab="journal"]')
                 page.wait_for_timeout(250)
                 page.screenshot(path=str(extra_dir / "demo-journal-light.png"), full_page=True)
