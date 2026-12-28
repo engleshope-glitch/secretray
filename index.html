@@ -131,7 +131,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./pickle-chat/fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.46 — 할 일 메모 입력/미리보기 · 할 일 정렬(최근순 ↔ 마감순) · 순서 칩 터치 타깃 44px(메모 본문 2,000자 상향은 Android 동기화 전까지 보류)
+/* v1.47 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
+   v1.46 — 할 일 메모 입력/미리보기 · 할 일 정렬(최근순 ↔ 마감순) · 순서 칩 터치 타깃 44px(메모 본문 2,000자 상향은 Android 동기화 전까지 보류)
    v1.45 — 모바일 키보드가 열릴 때 시트(일정·할 일·메모 입력)가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    v1.44 — Pretendard Variable 자가호스팅(pickle-chat 폰트 자산 공용 연결) · 월간 달력 글자 상향(.cal-chip 11px·공휴일/주차/오늘 최소 10px) · 잘린 칩 우측 페이드 · 390px 헤더 정리(동기화 pill 점 표시) · 토스트 위치 다듬기.
    v1.43 — 일정 분류 색에 밝은 24색(48색)과 직접 고르기(#RRGGBB 컬러 피커·HEX 입력)를 더한다.
@@ -1579,7 +1580,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
   <section class="view" data-view="settings">
     <div class="page-head">
       <h1>설정</h1>
-      <span class="page-sub">v1.46</span>
+      <span class="page-sub">v1.47</span>
     </div>
     <div class="stack">
       <section class="card" id="syncCard">
@@ -1648,7 +1649,7 @@ html[data-theme="dark"] .row.is-flash{animation:rowflash-d 2.2s ease}
         <div class="card-h"><h2>이 앱</h2></div>
         <p class="card-note">파일 하나(<code>index.html</code>)로 도는 웹앱입니다. 폰 홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 위의 클라우드 동기화를 켜면 폰·태블릿이 같은 내용을 봅니다. 구글 캘린더를 연결하면 일정이 양쪽으로 맞춰집니다.</p>
         <div class="kv"><span class="k">데이터 버전</span><span class="v">v1</span></div>
-        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.46</span></div>
+        <div class="kv"><span class="k">앱 버전</span><span class="v num">v1.47</span></div>
       </section>
     </div>
   </section>
@@ -1693,7 +1694,7 @@ var SECRETARY_COLOR_LABELS = {
 var SECRETARY = {
   APP_ID: 'jinhyun-secretary',
   VERSION: 1,
-  APP_VERSION: 'v1.46',
+  APP_VERSION: 'v1.47',
   STORAGE_KEY: 'jinhyun.secretary.v1',
   /* v1.30: 분류 색 24색 — DesktopCalendar v1.0.21·일정관리·할일관리·메모관리와 **같은 ID**.
      앞 여섯 색(blue·green·rose·violet·amber·teal)은 v1.29 까지 쓰던 ID·순서 그대로라
@@ -14891,47 +14892,96 @@ if (typeof window !== 'undefined') window.SecretaryCore = SecretaryCore;
     );
   }
 
-  /* =============================== 뒤로가기 2번 종료 (v1.42) ===============================
-     - 열린 시트(#modalRoot)나 반복·알림 창(#todoExtraLayer)이 있으면 뒤로가기로 그것만 닫고 가드를 다시 세운다.
-     - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
-     - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
-  var BACK_EXIT_GUARD = { __backExitGuard: 1 };
-  var backExitArmed = false, backExitTimer = null;
-  function hasBackExitGuard(){ try { return !!(history.state && history.state.__backExitGuard); } catch (e) { return false; } }
-  function pushBackExitGuard(){
-    if (backExitArmed || hasBackExitGuard()) return;
-    try { history.pushState(BACK_EXIT_GUARD, ''); } catch (e) { /* 무시 */ }
-  }
-  function backExitOverlayOpen(){
-    var root = byId('modalRoot');
-    return !!(root && root.children.length);
-  }
-  function closeBackExitOverlay(){
-    if (todoExtraOpen) { closeTodoExtra(); return; }
-    closeSheet();
-  }
-  function armBackExit(){
-    if (backExitArmed) return;
-    backExitArmed = true;
-    toast('한 번 더 뒤로가기를 누르면 종료됩니다');
-    if (backExitTimer) clearTimeout(backExitTimer);
-    backExitTimer = setTimeout(function(){ backExitArmed = false; backExitTimer = null; pushBackExitGuard(); }, 2000);
-  }
-  window.addEventListener('popstate', function(){
-    if (backExitArmed) return;          /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
-    if (backExitOverlayOpen()) {        /* 열린 시트·반복·알림 창이 있으면 그것만 닫고 가드 복구 */
-      closeBackExitOverlay();
-      pushBackExitGuard();
-      return;
+  /* v1.47 · 뒤로가기 2번 종료 가드 (첫 사용자 터치 뒤 가드 설치)
+     - 페이지 로드 때는 history.pushState 를 하지 않는다(사용자 입력 없는 엔트리는 Chromium·삼성 인터넷이 건너뛴다).
+     - 첫 신뢰할 수 있는 사용자 입력(pointerdown·touchend·click·keydown, isTrusted)에서 { __dbExit: 1 } 가드를 쌓는다.
+     - 열린 시트(#modalRoot)·반복·알림 창(#todoExtraLayer)이 있으면 뒤로가기로 그것만 닫고 가드를 다시 세운다.
+     - 메인 화면 첫 뒤로가기 → 가드 재설치 + 안내 토스트(.db-exit) 2초 · 2초 안 두 번째 뒤로가기 → history.back() 으로 이탈. */
+    var GUARD = { __dbExit: 1 };
+    var EXIT_MSG = '한 번 더 누르면 종료됩니다';
+    var ARMED_MS = 2000;
+    var on = false, trusted = false, armed = false;
+    var armTimer = null, toastTimer = null;
+  
+    function isNative() { return false; }
+    function hasGuardState() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+    function userActivated() {
+      try { if (navigator.userActivation) return navigator.userActivation.hasBeenActive === true; } catch (e) { /* 무시 */ }
+      return true;
     }
-    armBackExit();                      /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
-  });
-  function onBackExitGesture(){ pushBackExitGuard(); }
-  window.addEventListener('touchstart', onBackExitGesture, { capture: true, passive: true });
-  window.addEventListener('mousedown', onBackExitGesture, { capture: true, passive: true });
-  window.addEventListener('click', onBackExitGesture, { capture: true });
-  window.addEventListener('keydown', onBackExitGesture, { capture: true });
-  pushBackExitGuard();
+    function pushGuard() {
+      if (isNative()) return;
+      if (on && trusted && hasGuardState()) return;
+      try {
+        history.pushState(GUARD, '', location.href);
+        on = true; trusted = true;
+      } catch (e) { /* 무시 */ }
+    }
+    function onTrustedGesture(e) {
+      if (!e || e.isTrusted === false) return;       /* 스크립트가 만든 가짜 입력은 무시 */
+      if (isNative() || armed) return;
+      if (on && trusted && hasGuardState()) return;   /* 이미 신뢰할 수 있는 가드가 있으면 중복 push 금지 */
+      if (!userActivated()) return;                   /* 활성화가 잡힌 다음 입력에서 세운다 */
+      pushGuard();
+    }
+    function closeTopOverlay() {
+      if (todoExtraOpen) { closeTodoExtra(); return true; }
+      var root = byId('modalRoot');
+      if (root && root.children.length) { closeSheet(); return true; }
+      return false;
+    }
+    function dbToastEl() {
+      var style = document.getElementById('dbExitStyle');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'dbExitStyle';
+        style.textContent = '.db-exit{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,6px);z-index:2147483647;max-width:calc(100vw - 32px);padding:11px 20px;border-radius:999px;background:rgba(17,24,39,.88);color:#fff;font-size:13px;font-weight:600;line-height:1.4;text-align:center;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,transform .15s ease}.db-exit.show{opacity:1;visibility:visible;transform:translate(-50%,0)}';
+        (document.head || document.documentElement).appendChild(style);
+      }
+      var el = document.getElementById('dbExitToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'dbExitToast';
+        el.className = 'db-exit';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        (document.body || document.documentElement).appendChild(el);
+      }
+      return el;
+    }
+    function showExitToast() {
+      var el = dbToastEl();
+      el.textContent = EXIT_MSG;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, ARMED_MS);
+    }
+    function armExit() {
+      if (armed) return;
+      armed = true;
+      showExitToast();
+      clearTimeout(armTimer);
+      armTimer = setTimeout(function () { armed = false; armTimer = null; }, ARMED_MS);
+    }
+    window.addEventListener('popstate', function () {
+      if (isNative()) return;
+      on = false; trusted = false;
+      if (hasGuardState()) { on = true; trusted = true; return; }   /* 가드 엔트리로 돌아온 경우 */
+      if (closeTopOverlay()) { pushGuard(); return; }               /* 열린 모달·시트 한 겹 닫고 가드 재설치 */
+      if (armed) {                                                  /* 2초 안의 두 번째 뒤로가기 → 재-push 없이 이탈 */
+        if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+        armed = false;
+        try { history.back(); } catch (e) { /* 무시 */ }
+        return;
+      }
+      pushGuard();                                                  /* 첫 뒤로가기 → 가드 재설치 + 안내 토스트 */
+      armExit();
+    });
+    window.addEventListener('pointerdown', onTrustedGesture, { capture: true, passive: true });
+    window.addEventListener('touchend', onTrustedGesture, { capture: true, passive: true });
+    window.addEventListener('click', onTrustedGesture, { capture: true });
+    window.addEventListener('keydown', onTrustedGesture, { capture: true });
+    window.__dbExitGuard = function () { return { on: on, trusted: trusted, armed: armed }; };
 
   init();
 })();

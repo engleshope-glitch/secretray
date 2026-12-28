@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '2.0.1');
+  assert.equal(C.APP_VERSION, '2.0.2');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -672,7 +672,7 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.1'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("'./prices.json?t=' + Date.now()") && html.includes("fetch(url, { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아오고 새로고침 시 캐시 버스트');
@@ -922,7 +922,7 @@ test('관찰 후보 목록·필터 — 신호 매칭·30만 이하 필터·정�
 });
 
 test('숨긴 후보(hiddenCandidates) — 상태 기본값·정규화(중복·잘못된 값 제거)·기존 데이터 100% 호환·백업 보존', () => {
-  assert.equal(C.APP_VERSION, '2.0.1');
+  assert.equal(C.APP_VERSION, '2.0.2');
   const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
   assert.deepEqual(J(st.hiddenCandidates), []);
 
@@ -1008,15 +1008,15 @@ test('관찰 후보 숨기기 — candidateList/candidateFilterCounts에서 제�
 
 test('v1.0.3 구조 스모크(하위 호환) — 내 목록 바로 삭제+되돌리기 · 관찰 후보 숨기기+설정 복구 · 버전·캐시·토큰', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.1'"), 'sw.js 캐시 v2.0.1');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"), 'sw.js 캐시 v2.0.2');
   assert.ok(!sw.includes('swing-paper-v1.0.4'), '옛 캐시 이름 제거');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
   assert.equal(man.start_url, './');
   assert.ok(man.description.includes('숨기기'), 'manifest 설명에 숨기기·복구 반영');
 
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("var APP_VERSION = '2.0.1'"), 'APP_VERSION 2.0.1');
-  assert.ok(html.includes('순수 계산 모듈 v2.0.1'), '헤더 주석 버전');
+  assert.ok(html.includes("var APP_VERSION = '2.0.2'"), 'APP_VERSION 2.0.2');
+  assert.ok(html.includes('순수 계산 모듈 v2.0.2'), '헤더 주석 버전');
 
   // 내 목록 카드 바로 삭제 (aria-label 명확·터치 44px btn) + 되돌리기 토스트
   assert.ok(html.includes('data-act="watch-delete"'), '내 목록 카드 바로 삭제 버튼');
@@ -1270,9 +1270,9 @@ test('v1.0.4 빈 계좌 관찰 시세 TOP 3(topObserved) — 기본 KODEX 200·�
 test('v1.0.4 구조 스모크 — 자산 히어로·보유 종목 카드·빈 계좌 CTA/TOP3·새로고침·시세 안내·매수 탭 등락 스트립', () => {
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.1'"), 'sw.js 캐시 v2.0.1');
-  assert.ok(html.includes("var APP_VERSION = '2.0.1'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.0.1'));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"), 'sw.js 캐시 v2.0.2');
+  assert.ok(html.includes("var APP_VERSION = '2.0.2'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.0.2'));
 
   // 1) 상단 자산 히어로 카드
   for (const token of [
@@ -1751,10 +1751,10 @@ test('v1.1.0 구조 스모크 — 시장가 고정·지정가 토글·매도 시
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.1'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"));
   assert.ok(!sw.includes('swing-paper-v1.0.4'));
-  assert.ok(html.includes("var APP_VERSION = '2.0.1'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.0.1'));
+  assert.ok(html.includes("var APP_VERSION = '2.0.2'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.0.2'));
   assert.ok(man.description.includes('시장가'), 'manifest 설명에 시장가 체결 반영');
 
   // 1) 매수 탭: 시장가 고정 표시 + 시장가/지정가 토글 + 지정가 입력
@@ -2176,10 +2176,10 @@ test('v2.0.0 구조 스모크 — 실전모의투자 이름 · KRX 게이트 UI 
   assert.equal(man.id, './');
   assert.equal(man.start_url, './');
   assert.equal(man.scope, './');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.1'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"));
   assert.ok(!sw.includes('swing-paper-v1.1.0'));
-  assert.ok(html.includes("var APP_VERSION = '2.0.1'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.0.1'));
+  assert.ok(html.includes("var APP_VERSION = '2.0.2'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.0.2'));
   assert.ok(!html.includes('100만 원 단기 스윙 모의일지') && !html.includes('<h1>100만 원 단기 스윙</h1>'));
   // URL 경로·localStorage 키 100% 유지
   assert.ok(html.includes("var STORAGE_KEY = 'swing-paper-v1';"));

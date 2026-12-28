@@ -902,16 +902,17 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script id="swing-calc">
-/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.0.1
+/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.0.2
    DOM·저장소와 분리되어 있어 Node 단위 테스트가 index.html의 이 블록을 그대로 실행해 검증한다.
    단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다.
+   v2.0.2: 뒤로가기 2번 종료 가드 — 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit).
    v2.0.1: 뒤로가기 2번 종료 가드(열린 시트 먼저 닫기 · 첫 뒤로가기 안내 토스트 · 2초 안 한 번 더 → 종료).
    v2.0.0 추가: KRX 정규장 시간 게이트(평일 09:00~15:30 KST · 2026 휴장일), KRX 공식 호가단위,
    익일 시초가 예약 주문, 20일 일봉 SVG 차트(MA5/MA20 · 시가/고가/저가/거래량), 시세 지연 표시. */
 (function (root) {
   'use strict';
 
-  var APP_VERSION = '2.0.1';
+  var APP_VERSION = '2.0.2';
   var STORAGE_KEY = 'swing-paper-v1';
 
   var CAND_FILTERS = [
@@ -5077,22 +5078,44 @@
 })();
 </script>
 <script>
-/* v2.0.1 · 뒤로가기 2번 종료 가드
-   - 열린 바텀시트(#sheetBackdrop)가 있으면 뒤로가기로 그 시트만 닫고 가드를 다시 세운다.
-   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
-   - 2초가 지나면 가드를 다시 세워 다음 뒤로가기도 첫 번째로 취급한다.
-   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+/* v2.0.2 · 뒤로가기 2번 종료 가드 (첫 사용자 터치 뒤 가드 설치)
+   - 페이지 로드 때는 history.pushState 를 하지 않는다. 사용자 입력 없는 히스토리 엔트리는 Chromium·삼성 인터넷이
+     '건너뛸 수 있는 엔트리'로 처리해 뒤로가기 한 번에 웹앱이 바로 종료되기 때문이다.
+   - 첫 신뢰할 수 있는 사용자 입력(pointerdown·touchend·click·keydown, isTrusted)에서 가드 { __dbExit: 1 } 를
+     현재 URL·해시 그대로 쌓고 on=true, trusted=true 로 표시한다. 이미 on && trusted 면 중복으로 쌓지 않는다.
+   - 열린 모달·시트가 있으면 뒤로가기로 그것만 한 겹 닫고 가드를 다시 세운다(안내 토스트 없음).
+   - 메인 화면 첫 뒤로가기 → 가드를 다시 세우고 '한 번 더 누르면 종료됩니다' 토스트(.db-exit)를 2초 노출.
+   - 2초 안의 두 번째 뒤로가기 → 가드를 다시 쌓지 않고 history.back() 으로 이탈.
+   - 2초가 지나면 다시 첫 번째 뒤로가기로 취급한다.
+   - 앱 WebView(네이티브 브리지)에서는 네이티브가 뒤로가기를 맡으므로 가드를 두지 않는다. */
 (function () {
   'use strict';
   var GUARD = { __dbExit: 1 };
   var EXIT_MSG = '한 번 더 누르면 종료됩니다';
   var ARMED_MS = 2000;
-  var armed = false, armTimer = null, toastTimer = null;
+  var on = false, trusted = false, armed = false;
+  var armTimer = null, toastTimer = null;
 
-  function hasGuard() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+  function isNative() { return false; }
+  function hasGuardState() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+  function userActivated() {
+    try { if (navigator.userActivation) return navigator.userActivation.hasBeenActive === true; } catch (e) { /* 무시 */ }
+    return true;
+  }
   function pushGuard() {
-    if (armed || hasGuard()) return;
-    try { history.pushState(GUARD, '', location.href); } catch (e) { /* 무시 */ }
+    if (isNative()) return;
+    if (on && trusted && hasGuardState()) return;
+    try {
+      history.pushState(GUARD, '', location.href);
+      on = true; trusted = true;
+    } catch (e) { /* 무시 */ }
+  }
+  function onTrustedGesture(e) {
+    if (!e || e.isTrusted === false) return;       /* 스크립트가 만든 가짜 입력은 무시 */
+    if (isNative() || armed) return;
+    if (on && trusted && hasGuardState()) return;   /* 이미 신뢰할 수 있는 가드가 있으면 중복 push 금지 */
+    if (!userActivated()) return;                   /* 활성화가 잡힌 다음 입력에서 세운다 */
+    pushGuard();
   }
   function closeTopOverlay() {
     var sb = document.getElementById('sheetBackdrop');
@@ -5101,37 +5124,58 @@
     if (btn) btn.click();
     return true;
   }
+  function dbToastEl() {
+    var style = document.getElementById('dbExitStyle');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'dbExitStyle';
+      style.textContent = '.db-exit{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,6px);z-index:2147483647;max-width:calc(100vw - 32px);padding:11px 20px;border-radius:999px;background:rgba(17,24,39,.88);color:#fff;font-size:13px;font-weight:600;line-height:1.4;text-align:center;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,transform .15s ease}.db-exit.show{opacity:1;visibility:visible;transform:translate(-50%,0)}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    var el = document.getElementById('dbExitToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'dbExitToast';
+      el.className = 'db-exit';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
   function showExitToast() {
-    var t = document.getElementById('toast');
-    if (!t) return;
-    t.textContent = EXIT_MSG;
-    t.classList.remove('action');
-    t.classList.add('on');
+    var el = dbToastEl();
+    el.textContent = EXIT_MSG;
+    el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('on'); }, ARMED_MS);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, ARMED_MS);
   }
   function armExit() {
     if (armed) return;
     armed = true;
     showExitToast();
     clearTimeout(armTimer);
-    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; }, ARMED_MS);
   }
   window.addEventListener('popstate', function () {
-    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
-    if (closeTopOverlay()) {           /* 열린 시트가 있으면 시트만 닫고 가드 복구 */
-      pushGuard();
+    if (isNative()) return;
+    on = false; trusted = false;
+    if (hasGuardState()) { on = true; trusted = true; return; }   /* 가드 엔트리로 돌아온 경우 */
+    if (closeTopOverlay()) { pushGuard(); return; }               /* 열린 모달·시트 한 겹 닫고 가드 재설치 */
+    if (armed) {                                                  /* 2초 안의 두 번째 뒤로가기 → 재-push 없이 이탈 */
+      if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+      armed = false;
+      try { history.back(); } catch (e) { /* 무시 */ }
       return;
     }
-    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+    pushGuard();                                                  /* 첫 뒤로가기 → 가드 재설치 + 안내 토스트 */
+    armExit();
   });
-  function onGesture() { pushGuard(); }
-  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
-  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
-  window.addEventListener('click', onGesture, { capture: true });
-  window.addEventListener('keydown', onGesture, { capture: true });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
-  else pushGuard();
+  window.addEventListener('pointerdown', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('click', onTrustedGesture, { capture: true });
+  window.addEventListener('keydown', onTrustedGesture, { capture: true });
+  window.__dbExitGuard = function () { return { on: on, trusted: trusted, armed: armed }; };
 })();
 </script>
 </body>

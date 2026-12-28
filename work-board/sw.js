@@ -1,5 +1,5 @@
-/* 피클 업무 현황판 — v7.2 뒤로가기 2번 종료 가드 + v7.1 의견·첨삭(카드 인용·단톡방 전송) + v7 디자인 전면 개편(토큰·KPI·필터·카드) + 팀별 보기(메인·1~4번) + 모바일 콤팩트 카드 */
-const CACHE = 'pickle-work-board-v7.2';
+/* 피클 업무 현황판 — v7.3 뒤로가기 2번 종료 가드(첫 사용자 터치 뒤 설치) + v7.1 의견·첨삭(카드 인용·단톡방 전송) + v7 디자인 전면 개편(토큰·KPI·필터·카드) + 팀별 보기(메인·1~4번) + 모바일 콤팩트 카드 */
+const CACHE = 'pickle-work-board-v7.3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>원판 재고 · v1.0.15</title>
+<title>원판 재고 · v1.0.16</title>
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -206,7 +206,8 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpolygon points='13.5,25.5 52.25,25.5 52.25,28 13.5,28' fill='%23fff' opacity='0.392'/%3E%3Cpolygon points='18.5,13 57.25,13 52.25,25.5 13.5,25.5' fill='%23fff' opacity='0.784'/%3E%3Cpolygon points='10.125,37 48.875,37 48.875,39.5 10.125,39.5' fill='%23fff' opacity='0.447'/%3E%3Cpolygon points='15.125,24.5 53.875,24.5 48.875,37 10.125,37' fill='%23fff' opacity='0.894'/%3E%3Cpolygon points='6.75,48.5 45.5,48.5 45.5,51 6.75,51' fill='%23fff' opacity='0.5'/%3E%3Cpolygon points='11.75,36 50.5,36 45.5,48.5 6.75,48.5' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-/* v1.0.15 — 좁은 화면 헤더 정리: 부제 줄바꿈·제목 말줄임·아이콘 버튼 간격(부자재 재고 v1.0.3 헤더와 같은 기준) · 간격·정렬 일관성 점검
+/* v1.0.16 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
+   v1.0.15 — 좁은 화면 헤더 정리: 부제 줄바꿈·제목 말줄임·아이콘 버튼 간격(부자재 재고 v1.0.3 헤더와 같은 기준) · 간격·정렬 일관성 점검
    v1.0.14 — 필터 UI를 인라인 펼침에서 팝업(모바일 바텀시트) 형식으로 전환 · 판업체/색상/업체/현장 카테고리 탭 + 항목 검색(7개 이상) + 선택 요약 + 하단 고정 'N건 보기' 바 적용 · 필터 초기화 시 '마지막 1장' 누락 수정.
    v1.0.13 — 재단·출고 내역 삭제 기능 추가(재고 되돌리기 옵션 · 동기화 tombstone historyDeleted · history.updatedAt 병합 보정).
    v1.0.12 — 사용 내역·상세의 재단/출고 기록을 직접 수정할 수 있게 추가(재단 규격·자투리·메모, 출고 수량·메모 수정 및 현재 재고 반영 옵션, 동기화 병합 시 updatedAt 비교).
@@ -625,7 +626,7 @@ html[data-theme="dark"] .toast{background:#e8edf5;color:#111827}
       <div class="logo">▦</div>
       <div>
         <h1>원판 재고</h1>
-        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.15</span></p>
+        <p class="sub">복합판넬 원판 현황 · <span id="verLabel">v1.0.16</span></p>
       </div>
     </div>
     <div class="top-actions">
@@ -695,7 +696,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 (function () {
   'use strict';
 
-  var VERSION = '1.0.15';
+  var VERSION = '1.0.16';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
@@ -3875,70 +3876,109 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
 </script>
 <script>
-/* v1.0.10 · 뒤로가기 2번 종료 가드
-   - 열린 모달(#overlay)이 있으면 뒤로가기로 모달만 닫고 가드를 다시 세운다.
-   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
-   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+/* v1.0.16 · 뒤로가기 2번 종료 가드 (첫 사용자 터치 뒤 가드 설치)
+   - 페이지 로드 때는 history.pushState 를 하지 않는다. 사용자 입력 없는 히스토리 엔트리는 Chromium·삼성 인터넷이
+     '건너뛸 수 있는 엔트리'로 처리해 뒤로가기 한 번에 웹앱이 바로 종료되기 때문이다.
+   - 첫 신뢰할 수 있는 사용자 입력(pointerdown·touchend·click·keydown, isTrusted)에서 가드 { __dbExit: 1 } 를
+     현재 URL·해시 그대로 쌓고 on=true, trusted=true 로 표시한다. 이미 on && trusted 면 중복으로 쌓지 않는다.
+   - 열린 모달·시트가 있으면 뒤로가기로 그것만 한 겹 닫고 가드를 다시 세운다(안내 토스트 없음).
+   - 메인 화면 첫 뒤로가기 → 가드를 다시 세우고 '한 번 더 누르면 종료됩니다' 토스트(.db-exit)를 2초 노출.
+   - 2초 안의 두 번째 뒤로가기 → 가드를 다시 쌓지 않고 history.back() 으로 이탈.
+   - 2초가 지나면 다시 첫 번째 뒤로가기로 취급한다.
+   - 앱 WebView(네이티브 브리지)에서는 네이티브가 뒤로가기를 맡으므로 가드를 두지 않는다. */
 (function () {
   'use strict';
-  var GUARD = { __backExitGuard: 1 };
-  var EXIT_MSG = '한 번 더 뒤로가기를 누르면 종료됩니다';
+  var GUARD = { __dbExit: 1 };
+  var EXIT_MSG = '한 번 더 누르면 종료됩니다';
   var ARMED_MS = 2000;
-  var armed = false, armTimer = null;
+  var on = false, trusted = false, armed = false;
+  var armTimer = null, toastTimer = null;
 
-  function hasGuard() { try { return !!(history.state && history.state.__backExitGuard); } catch (e) { return false; } }
+  function isNative() { return !!window.PanelInventoryAndroid; }
+  function hasGuardState() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+  function userActivated() {
+    try { if (navigator.userActivation) return navigator.userActivation.hasBeenActive === true; } catch (e) { /* 무시 */ }
+    return true;
+  }
   function pushGuard() {
-    if (armed || hasGuard()) return;
-    try { history.pushState(GUARD, ''); } catch (e) { /* 무시 */ }
+    if (isNative()) return;
+    if (on && trusted && hasGuardState()) return;
+    try {
+      history.pushState(GUARD, '', location.href);
+      on = true; trusted = true;
+    } catch (e) { /* 무시 */ }
   }
-  function overlayOpen() {
+  function onTrustedGesture(e) {
+    if (!e || e.isTrusted === false) return;       /* 스크립트가 만든 가짜 입력은 무시 */
+    if (isNative() || armed) return;
+    if (on && trusted && hasGuardState()) return;   /* 이미 신뢰할 수 있는 가드가 있으면 중복 push 금지 */
+    if (!userActivated()) return;                   /* 활성화가 잡힌 다음 입력에서 세운다 */
+    pushGuard();
+  }
+  function closeTopOverlay() {
     var ov = document.getElementById('overlay');
-    return !!(ov && !ov.hidden);
-  }
-  function closeOverlay() {
-    if (!overlayOpen()) return false;
+    if (!ov || ov.hidden) return false;
     try {
       if (window.__PANEL && typeof window.__PANEL.closeModal === 'function') { window.__PANEL.closeModal(); return true; }
     } catch (e) { /* 무시 */ }
-    var ov = document.getElementById('overlay');
-    if (ov) ov.hidden = true;
+    ov.hidden = true;
     var m = document.getElementById('modal');
     if (m) m.innerHTML = '';
     document.body.style.overflow = '';
     return true;
   }
-  function showToast(msg) {
-    try {
-      if (window.__PANEL && typeof window.__PANEL.toast === 'function') { window.__PANEL.toast(msg); return; }
-    } catch (e) { /* 무시 */ }
-    var t = document.getElementById('toast');
-    if (!t) return;
-    t.textContent = msg;
-    t.hidden = false;
-    if (t.classList) t.classList.add('show');
+  function dbToastEl() {
+    var style = document.getElementById('dbExitStyle');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'dbExitStyle';
+      style.textContent = '.db-exit{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,6px);z-index:2147483647;max-width:calc(100vw - 32px);padding:11px 20px;border-radius:999px;background:rgba(17,24,39,.88);color:#fff;font-size:13px;font-weight:600;line-height:1.4;text-align:center;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,transform .15s ease}.db-exit.show{opacity:1;visibility:visible;transform:translate(-50%,0)}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    var el = document.getElementById('dbExitToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'dbExitToast';
+      el.className = 'db-exit';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function showExitToast() {
+    var el = dbToastEl();
+    el.textContent = EXIT_MSG;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, ARMED_MS);
   }
   function armExit() {
     if (armed) return;
     armed = true;
-    showToast(EXIT_MSG);
+    showExitToast();
     clearTimeout(armTimer);
-    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; }, ARMED_MS);
   }
   window.addEventListener('popstate', function () {
-    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
-    if (closeOverlay()) {              /* 열린 모달이 있으면 모달만 닫고 가드 복구 */
-      pushGuard();
+    if (isNative()) return;
+    on = false; trusted = false;
+    if (hasGuardState()) { on = true; trusted = true; return; }   /* 가드 엔트리로 돌아온 경우 */
+    if (closeTopOverlay()) { pushGuard(); return; }               /* 열린 모달·시트 한 겹 닫고 가드 재설치 */
+    if (armed) {                                                  /* 2초 안의 두 번째 뒤로가기 → 재-push 없이 이탈 */
+      if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+      armed = false;
+      try { history.back(); } catch (e) { /* 무시 */ }
       return;
     }
-    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+    pushGuard();                                                  /* 첫 뒤로가기 → 가드 재설치 + 안내 토스트 */
+    armExit();
   });
-  function onGesture() { pushGuard(); }
-  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
-  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
-  window.addEventListener('click', onGesture, { capture: true });
-  window.addEventListener('keydown', onGesture, { capture: true });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
-  else pushGuard();
+  window.addEventListener('pointerdown', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('click', onTrustedGesture, { capture: true });
+  window.addEventListener('keydown', onTrustedGesture, { capture: true });
+  window.__dbExitGuard = function () { return { on: on, trusted: trusted, armed: armed }; };
 })();
 </script>
 <script>

@@ -257,7 +257,8 @@
 <meta name="description" content="코일·판재 자재의 입·출고와 출고 전표·재고를 한 앱에서 기록하는 자재관리 웹앱">
 <title>자재관리</title>
 <style>
-/* v2.0.14 — 모바일 키보드가 열릴 때 시트(모달)가 키보드에 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
+/* v2.0.16 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
+   v2.0.14 — 모바일 키보드가 열릴 때 시트(모달)가 키보드에 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
    v2.0.13 — 뒤로가기 2번 종료: 첫 뒤로가기는 안내 토스트, 2초 안에 한 번 더 누르면 종료 · 열린 시트가 있으면 시트만 닫는다.
    v2.0.12 — 백업 권유 배너를 한 달(30일)에 한 번만 띄운다: 마지막 백업 후 30일 경과 + 데이터 변경 시에만 표시, 미루기 30일 뒤.
    v2.0.11 — 홈 화면에 추가 진입점(상단 배너 · 헤더 📲 · 설치 안내 시트) + 긴 품목명 잘림 수정(줄바꿈 허용).
@@ -1612,7 +1613,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
       </div>
       <div>
         <div class="t">자재관리</div>
-        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.15</div>
+        <div class="s">입출고 · 출고전표 · 재고 통합 v2.0.16</div>
       </div>
     </div>
     <div class="top-r">
@@ -2052,7 +2053,7 @@ table.agg td .sm{display:block;font-size:10px;color:var(--tx3);font-weight:600;m
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.14';
+const APP_VERSION = '2.0.16';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_FILTER = 'material-inventory:filters:v1';
@@ -7385,7 +7386,7 @@ else boot();
    ======================================================================== */
 
 const APP_ID = 'material-inventory';
-const APP_VERSION = '2.0.14';
+const APP_VERSION = '2.0.16';
 const SCHEMA_VERSION = 2;
 const LS_KEY = 'material-inventory:data:v1';
 const LS_UI = 'material-inventory:fo-ui:v1';
@@ -10814,68 +10815,106 @@ else boot();
 })();
 </script>
 <script>
-/* v2.0.13 · 뒤로가기 2번 종료 가드
-   - 열려 있는 시트(.sheetwrap)가 있으면 뒤로가기로 그 시트만 닫고 가드를 다시 세운다.
-   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
-   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+/* v2.0.16 · 뒤로가기 2번 종료 가드 (첫 사용자 터치 뒤 가드 설치)
+   - 페이지 로드 때는 history.pushState 를 하지 않는다. 사용자 입력 없는 히스토리 엔트리는 Chromium·삼성 인터넷이
+     '건너뛸 수 있는 엔트리'로 처리해 뒤로가기 한 번에 웹앱이 바로 종료되기 때문이다.
+   - 첫 신뢰할 수 있는 사용자 입력(pointerdown·touchend·click·keydown, isTrusted)에서 가드 { __dbExit: 1 } 를
+     현재 URL·해시 그대로 쌓고 on=true, trusted=true 로 표시한다. 이미 on && trusted 면 중복으로 쌓지 않는다.
+   - 열린 모달·시트가 있으면 뒤로가기로 그것만 한 겹 닫고 가드를 다시 세운다(안내 토스트 없음).
+   - 메인 화면 첫 뒤로가기 → 가드를 다시 세우고 '한 번 더 누르면 종료됩니다' 토스트(.db-exit)를 2초 노출.
+   - 2초 안의 두 번째 뒤로가기 → 가드를 다시 쌓지 않고 history.back() 으로 이탈.
+   - 2초가 지나면 다시 첫 번째 뒤로가기로 취급한다.
+   - 앱 WebView(네이티브 브리지)에서는 네이티브가 뒤로가기를 맡으므로 가드를 두지 않는다. */
 (function () {
   'use strict';
-  var GUARD = { __backExitGuard: 1 };
-  var EXIT_MSG = '한 번 더 뒤로가기를 누르면 종료됩니다';
+  var GUARD = { __dbExit: 1 };
+  var EXIT_MSG = '한 번 더 누르면 종료됩니다';
   var ARMED_MS = 2000;
-  var armed = false, armTimer = null;
+  var on = false, trusted = false, armed = false;
+  var armTimer = null, toastTimer = null;
 
-  function hasGuard() { try { return !!(history.state && history.state.__backExitGuard); } catch (e) { return false; } }
-  function pushGuard() {
-    if (armed || hasGuard()) return;
-    try { history.pushState(GUARD, ''); } catch (e) { /* 무시 */ }
-  }
-  function topSheet() {
-    var list = document.querySelectorAll('.sheetwrap');
-    for (var i = list.length - 1; i >= 0; i--) {
-      if (!list[i].classList.contains('head')) return list[i];
-    }
-    return null;
-  }
-  function closeTopSheet() {
-    var wrap = topSheet();
-    if (!wrap) return false;
-    var btn = wrap.querySelector('.sheet-x') || wrap.querySelector('[data-close]');
-    if (!btn) return false;
-    btn.click();
+  function isNative() { return false; }
+  function hasGuardState() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+  function userActivated() {
+    try { if (navigator.userActivation) return navigator.userActivation.hasBeenActive === true; } catch (e) { /* 무시 */ }
     return true;
   }
-  function showToast(msg) {
+  function pushGuard() {
+    if (isNative()) return;
+    if (on && trusted && hasGuardState()) return;
     try {
-      if (window.__MAT && typeof window.__MAT.toast === 'function') { window.__MAT.toast(msg); return; }
+      history.pushState(GUARD, '', location.href);
+      on = true; trusted = true;
     } catch (e) { /* 무시 */ }
-    var t = document.getElementById('toast');
-    if (!t) return;
-    t.textContent = msg; t.classList.add('on');
-    setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+  function onTrustedGesture(e) {
+    if (!e || e.isTrusted === false) return;       /* 스크립트가 만든 가짜 입력은 무시 */
+    if (isNative() || armed) return;
+    if (on && trusted && hasGuardState()) return;   /* 이미 신뢰할 수 있는 가드가 있으면 중복 push 금지 */
+    if (!userActivated()) return;                   /* 활성화가 잡힌 다음 입력에서 세운다 */
+    pushGuard();
+  }
+  function closeTopOverlay() {
+    var list = document.querySelectorAll('.sheetwrap');
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].classList.contains('head')) continue;
+      var btn = list[i].querySelector('.sheet-x') || list[i].querySelector('[data-close]');
+      if (btn) { btn.click(); return true; }
+    }
+    return false;
+  }
+  function dbToastEl() {
+    var style = document.getElementById('dbExitStyle');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'dbExitStyle';
+      style.textContent = '.db-exit{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,6px);z-index:2147483647;max-width:calc(100vw - 32px);padding:11px 20px;border-radius:999px;background:rgba(17,24,39,.88);color:#fff;font-size:13px;font-weight:600;line-height:1.4;text-align:center;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,transform .15s ease}.db-exit.show{opacity:1;visibility:visible;transform:translate(-50%,0)}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    var el = document.getElementById('dbExitToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'dbExitToast';
+      el.className = 'db-exit';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function showExitToast() {
+    var el = dbToastEl();
+    el.textContent = EXIT_MSG;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, ARMED_MS);
   }
   function armExit() {
     if (armed) return;
     armed = true;
-    showToast(EXIT_MSG);
+    showExitToast();
     clearTimeout(armTimer);
-    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; }, ARMED_MS);
   }
   window.addEventListener('popstate', function () {
-    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
-    if (closeTopSheet()) {             /* 열린 시트가 있으면 시트만 닫고 가드 복구 */
-      pushGuard();
+    if (isNative()) return;
+    on = false; trusted = false;
+    if (hasGuardState()) { on = true; trusted = true; return; }   /* 가드 엔트리로 돌아온 경우 */
+    if (closeTopOverlay()) { pushGuard(); return; }               /* 열린 모달·시트 한 겹 닫고 가드 재설치 */
+    if (armed) {                                                  /* 2초 안의 두 번째 뒤로가기 → 재-push 없이 이탈 */
+      if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+      armed = false;
+      try { history.back(); } catch (e) { /* 무시 */ }
       return;
     }
-    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+    pushGuard();                                                  /* 첫 뒤로가기 → 가드 재설치 + 안내 토스트 */
+    armExit();
   });
-  function onGesture() { pushGuard(); }
-  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
-  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
-  window.addEventListener('click', onGesture, { capture: true });
-  window.addEventListener('keydown', onGesture, { capture: true });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
-  else pushGuard();
+  window.addEventListener('pointerdown', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('touchend', onTrustedGesture, { capture: true, passive: true });
+  window.addEventListener('click', onTrustedGesture, { capture: true });
+  window.addEventListener('keydown', onTrustedGesture, { capture: true });
+  window.__dbExitGuard = function () { return { on: on, trusted: trusted, armed: armed }; };
 })();
 </script>
 <script>
