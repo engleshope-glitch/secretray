@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""100만 원 단기 스윙 모의일지 v1.0.3 — Playwright Chromium 검증 스크립트
+"""100만 원 단기 스윙 모의일지 v1.0.4 — Playwright Chromium 검증 스크립트
 
+v1.0.4 변경: 요약 탭을 증권앱형 자산 대시보드로 개편 — ① 상단 자산 히어로 카드(총 평가자산·총 평가손익(세금·수수료 반영 청산 추정)·투자원금(매입금액)/주문가능 예수금·시세 기준 배지 `장중 HH:MM`/`종가 MM/DD`·`새로고침` 버튼),
+② 보유 종목 카드(현재가·전일대비 등락·평가금액·평가손익(세금·수수료 반영 추정)·평균매수가×수량·손절↔현재가↔목표 미니 게이지·[2583] 자동주문·직접 매도),
+③ 빈 계좌 CTA(`매수 탭에서 첫 모의 매수하기`) + `오늘 관찰 시세 TOP 3`, ④ 3분할 한도는 얇은 보조 바로 유지, ⑤ 매수 탭 시세 스트립에 전일대비 등락 금액 추가.
 v1.0.3 변경: ① `내 목록` 카드 바로 삭제 + 토스트 `삭제됨 · 되돌리기`, ② `관찰 후보` 카드 `숨기기`(관심 없음) + 토스트 `숨김 처리됨 · 되돌리기`,
 ③ `설정` 탭 `숨긴 관찰 후보` 섹션(개별 `다시 보기` / `전체 복구`), 숨긴 종목은 후보 목록·필터 카운트·세그먼트 배지에서 즉시 제외.
 v1.0.2: 워치리스트 탭을 `매수`(빠른 매수 + 손절·목표 계산기)와 `후보`(내 목록 / 관찰 후보 세그먼트)로 분리, 하단 탭 5개(요약·매수·후보·일지·설정).
@@ -338,6 +341,45 @@ def run():
         check("초기 요약: 검증 D+1", "D+1" in page.inner_text("#panel-summary"), page.inner_text("#panel-summary")[:120])
         check("초기 요약: 승률/손익비 –", page.inner_text("#panel-summary").count("–") >= 2)
 
+        # ── v1.0.4: 빈 계좌 요약 히어로 · 3분할 보조 바 · CTA · TOP 3 · 새로고침 ──
+        hero_card = page.inner_text("#heroCard")
+        check("v1.0.4 히어로: 총 평가자산 1,000,000원 · 총 평가손익 0원 (0.00%)",
+              all(x in hero_card for x in ["총 평가자산", "총 평가손익", "0원", "(0.00%)"]), hero_card[:260])
+        check("v1.0.4 히어로: 세금·수수료 반영 실제 청산 추정 기준 · 투자원금(매입금액) 0원 · 주문가능 예수금 1,000,000원",
+              "세금·수수료 반영 실제 청산 추정 기준" in hero_card and "투자원금 (매입금액)" in hero_card
+              and "주문가능 예수금" in hero_card and "1,000,000원" in hero_card, hero_card[:320])
+        check("v1.0.4 히어로: 시세 기준 배지 '종가 12/24' · 새로고침 버튼",
+              page.inner_text("#marketStamp").strip() == "종가 12/24" and page.locator('[data-act="refresh-prices"]').count() == 1
+              and "새로고침" in page.inner_text("#refreshBtn"), page.inner_text("#marketStamp") + " / " + page.inner_text("#refreshBtn"))
+        check("v1.0.4 히어로: 무료 자동 갱신·모의투자 안내 문구",
+              "무료 자동 갱신(GitHub Actions, 장중 15분 주기 · 혼잡 시 지연 가능) · 모의투자" in hero_card, hero_card[-160:])
+        split_bar = page.inner_text(".split-bar")
+        check("v1.0.4 3분할 한도 얇은 보조 바: 30만 · 30만 · 현금 40만 · 1분할 0 / 300,000원",
+              "3분할 한도" in split_bar and "30만 · 30만 · 현금 40만" in split_bar and "1분할 0 / 300,000원" in split_bar
+              and page.locator(".gauge.thin").count() == 1, split_bar[:240])
+        empty_txt = page.inner_text("#holdEmpty")
+        check("v1.0.4 빈 계좌: 첫 모의 매수 CTA + 오늘 관찰 시세 TOP 3",
+              "매수 탭에서 첫 모의 매수하기" in empty_txt and "오늘 관찰 시세 TOP 3" in empty_txt
+              and page.locator(".top3-row").count() == 3, empty_txt[:300])
+        top_rows = page.evaluate("() => Array.from(document.querySelectorAll('.top3-row')).map(r => r.getAttribute('data-top-code'))")
+        check("v1.0.4 빈 계좌 TOP 3: KODEX 200 · 삼성전자 · SK하이닉스", top_rows == ["069500", "005930", "000660"], str(top_rows))
+        k200_fx = prices["items"]["069500"]
+        top0 = page.locator('.top3-row[data-top-code="069500"]').inner_text()
+        check("v1.0.4 TOP 3 첫 줄: KODEX 200 종가 81,495원 · 전일대비 +710원 (+0.88%)",
+              f"{k200_fx['close']:,}원" in top0 and f"{k200_fx['change']:+,}원" in top0 and f"{k200_fx['changePct']:+.2f}%" in top0, top0)
+        burst_urls = []
+        page.on("request", lambda r: burst_urls.append(r.url) if "prices.json?t=" in r.url else None)
+        page.click('[data-act="refresh-prices"]')
+        page.wait_for_timeout(600)
+        check("v1.0.4 새로고침: prices.json?t= 캐시 버스트 재조회 + 완료 토스트",
+              any("prices.json?t=" in u for u in burst_urls) and "시세 새로고침 완료" in page.inner_text("#toast"),
+              str(burst_urls) + " / " + page.inner_text("#toast"))
+        page.click('#holdEmpty [data-act="go-buy-empty"]')
+        page.wait_for_timeout(150)
+        check("v1.0.4 빈 계좌 CTA → 매수 탭 이동", page.get_attribute('[data-act="tab"][data-tab="buy"]', "aria-selected") == "true")
+        page.click('[data-act="tab"][data-tab="summary"]')
+        page.wait_for_timeout(150)
+
         # ── 2a) 매수 탭: 종목 선택·현재가·빠른 매수 입력 폼·계산기 ──
         page.click('[data-act="tab"][data-tab="buy"]')
         page.wait_for_timeout(150)
@@ -433,6 +475,21 @@ def run():
         check("요약 반영: 현재 자산 999,976원 · 보유 원금 244,509원 · 평가손익 0원",
               "999,976" in page.inner_text("#panel-summary .hero-num") and "244,509원" in stxt0 and "0원" in stxt0, stxt0[:360])
         check("요약 반영: 3분할 1분할 244,485 / 300,000원", "244,485 / 300,000원" in stxt0, stxt0[:360])
+        # ── v1.0.4: 모의 매수 직후 보유 종목 카드 (수익 0 · 매도 비용 반영 추정 -48원) ──
+        hcard = page.locator('article.hold-card[data-hold]').first.inner_text()
+        check("v1.0.4 보유 종목 카드: KODEX 200 · ETF · 069500 · 현재가 81,495원 · 전일대비 +710원 (+0.88%)",
+              all(x in hcard for x in ["KODEX 200", "ETF", "069500", "81,495원", "+710원 (+0.88%)"]), hcard[:240])
+        check("v1.0.4 보유 종목 카드: 평가금액 244,485원 · 평가손익 -48원 · -0.02% (세금·수수료 반영 추정)",
+              "평가금액" in hcard and "244,485원" in hcard and "평가손익 · 세금·수수료 반영 추정" in hcard
+              and "-48원" in hcard and "-0.02%" in hcard, hcard[:320])
+        check("v1.0.4 보유 종목 카드: 평균매수가 1주 81,495원 × 3주 · 미니 게이지 · [2583] 자동주문 · 직접 매도",
+              "내 평균매수가 1주 81,495원 × 3주" in hcard and page.locator('article.hold-card .pg-track').count() == 1
+              and "[2583] 자동주문" in hcard and "손절 -3% 79,050원" in hcard and "목표 +5% 85,570" in hcard
+              and page.locator('article.hold-card [data-act="sell-open"]').count() == 1, hcard[-260:])
+        hero_after = page.inner_text("#heroCard")
+        check("v1.0.4 히어로 반영: 총 평가손익 -48원 (-0.01%) · 투자원금 244,509원 · 주문가능 예수금 755,491원",
+              "-48원" in hero_after and "(-0.01%)" in hero_after and "244,509원" in hero_after
+              and "755,491원" in hero_after, hero_after[:300])
 
         # ── 2b) 후보 탭 — 세그먼트(내 목록 / 관찰 후보) ──
         page.click('[data-act="tab"][data-tab="candidates"]')
@@ -1167,6 +1224,120 @@ def run():
         check("실측 시세: 가로 넘침 0 · 콘솔 오류 0", ov_r["sw"] <= ov_r["iw"] and not ov_r["overflow"] and len(errs_r) == 0, str(ov_r)[:180] + str(errs_r)[:140])
         ctx.close()
 
+        # ── 5-b) v1.0.4: 가상 보유 2종목(수익 1 · 손실 1) — 360·390·1280 × 라이트/다크 ──
+        Handler.PRICES_FIXTURE_PATH = str(fixture_path)
+        kos = prices["items"]["229200"]["close"]   # 11,690
+        samc = prices["items"]["005930"]["close"]  # 183,900
+
+        def holdings_state(theme):
+            p1_entry, p1_qty = 11650, 25
+            p1_fee = round(p1_entry * p1_qty * 0.0001)   # 29
+            p2_entry, p2_qty = 186000, 1
+            p2_fee = round(p2_entry * p2_qty * 0.0001)   # 19
+            return {
+                "app": "swing-paper", "schema": 1,
+                "createdAt": "2026-12-20T00:00:00.000Z", "createdDate": "2026-12-20",
+                "updatedAt": "2026-12-28T05:00:00.000Z",
+                "settings": {"capital": 1000000, "feePct": 0.01, "feeMode": "basic", "circuitLimit": 50000, "theme": theme},
+                "watchlist": [
+                    {"id": "w1", "code": "069500", "name": "KODEX 200", "type": "ETF", "price": 0},
+                    {"id": "w2", "code": "229200", "name": "KODEX 코스닥150", "type": "ETF", "price": 0},
+                    {"id": "w3", "code": "360750", "name": "TIGER 미국S&P500", "type": "ETF", "price": 0},
+                    {"id": "w4", "code": "005930", "name": "삼성전자", "type": "STOCK", "price": 0},
+                    {"id": "w5", "code": "000660", "name": "SK하이닉스", "type": "STOCK", "price": 0},
+                ],
+                "hiddenCandidates": [],
+                "positions": [
+                    {"id": "p1", "code": "229200", "name": "KODEX 코스닥150", "type": "ETF", "entryPrice": p1_entry, "qty": p1_qty,
+                     "entryAmount": p1_entry * p1_qty, "entryFee": p1_fee, "currentPrice": p1_entry, "priceManual": False,
+                     "openedAt": "2026-12-24T00:40:00.000Z", "openedDate": "2026-12-24", "memo": ""},
+                    {"id": "p2", "code": "005930", "name": "삼성전자", "type": "STOCK", "entryPrice": p2_entry, "qty": p2_qty,
+                     "entryAmount": p2_entry * p2_qty, "entryFee": p2_fee, "currentPrice": p2_entry, "priceManual": False,
+                     "openedAt": "2026-12-24T01:10:00.000Z", "openedDate": "2026-12-24", "memo": ""},
+                ],
+                "trades": [],
+            }
+
+        p1_mv = kos * 25                                   # 292,250
+        p1_net = p1_mv - round(p1_mv * 0.0001) - (11650 * 25 + 29)          # 942 (+0.32%)
+        p2_mv = samc                                       # 183,900
+        p2_net = p2_mv - round(p2_mv * 0.0001) - round(p2_mv * 0.002) - (186000 + 19)  # -2,505 (-1.35%)
+        assets_exp = 1000000 - (11650 * 25 + 29) - (186000 + 19) + p1_mv + p2_mv     # 998,852
+        tot_pnl = p1_net + p2_net                          # -1,563
+        assert p1_net == 942 and p2_net == -2505 and assets_exp == 998852 and tot_pnl == -1563, (p1_net, p2_net, assets_exp, tot_pnl)
+
+        for (w, h) in [(360, 800), (390, 844), (1280, 800)]:
+            for scheme in ["light", "dark"]:
+                tag = f"v1.0.4 보유2 {w}x{h} {scheme}"
+                ctx = new_context(browser, w, h, scheme, dsf=2)
+                ctx.add_init_script("localStorage.setItem('swing-paper-v1', %s);" % json.dumps(json.dumps(holdings_state(scheme), ensure_ascii=False)))
+                page = ctx.new_page()
+                errs_h = []
+                attach_errors(page, errs_h)
+                open_app(page, base)
+                page.wait_for_timeout(200)
+                hc_txt = page.inner_text("#heroCard")
+                check(f"[{tag}] 히어로: 총 평가자산 {assets_exp:,}원 · 총 평가손익 {tot_pnl:,}원 (-0.16%) · 파랑(손실)",
+                      f"{assets_exp:,}원" in hc_txt and f"{tot_pnl:,}원" in hc_txt and "(-0.16%)" in hc_txt
+                      and "down" in page.get_attribute("#heroCard .hero-pnl", "class"), hc_txt[:260])
+                check(f"[{tag}] 히어로: 투자원금(매입금액) 477,298원 · 주문가능 예수금 522,702원 · 종가 12/24 배지",
+                      "477,298원" in hc_txt and "522,702원" in hc_txt and page.inner_text("#marketStamp").strip() == "종가 12/24", hc_txt[:260])
+                cards = page.locator("article.hold-card[data-hold]")
+                check(f"[{tag}] 보유 종목 카드 2개", cards.count() == 2, cards.count())
+                c1 = page.locator('article.hold-card[data-hold="p1"]').inner_text()
+                check(f"[{tag}] KODEX 코스닥150 카드: 11,690원 · 전일대비 -65원 (-0.55%) · 평가금액 292,250원 · 평가손익 +942원 (+0.32%)",
+                      all(x in c1 for x in ["KODEX 코스닥150", "ETF", "229200", "11,690원", "-65원 (-0.55%)", "292,250원", "+942원", "+0.32%", "내 평균매수가 1주 11,650원 × 25주"]), c1[:300])
+                c2 = page.locator('article.hold-card[data-hold="p2"]').inner_text()
+                check(f"[{tag}] 삼성전자 카드: 183,900원 · 전일대비 +1,600원 (+0.88%) · 평가금액 183,900원 · 평가손익 -2,505원 (-1.35%) · 개별주",
+                      all(x in c2 for x in ["삼성전자", "개별주", "005930", "183,900원", "+1,600원 (+0.88%)", "183,900원", "-2,505원", "-1.35%", "내 평균매수가 1주 186,000원 × 1주"]), c2[:300])
+                check(f"[{tag}] 미니 게이지: 손절/목표 라벨 · 마커 위치(p1 33.4% · p2 18.7%) · [2583] 자동주문 · 직접 매도 2개",
+                      all(x in c1 for x in ["손절 -3% 11,301원", "목표 +5% 12,233", "+7% 12,466원", "[2583] 자동주문"]) and page.locator('article.hold-card[data-hold="p1"] .pg-mark').get_attribute("style").replace(" ", "").endswith("left:33.4%")
+                      and page.locator('article.hold-card[data-hold="p2"] .pg-mark').get_attribute("style").replace(" ", "").endswith("left:18.7%")
+                      and "손절 -3% 180,420원" in c2 and "목표 +5% 195,300" in c2 and "199,020원" in c2
+                      and page.locator('article.hold-card [data-act="sell-open"]').count() == 2, c1[-260:])
+                # 손익 색상 — 한국 관례 빨강(수익)/파랑(손실) · 라이트/다크 토큰
+                col1 = page.evaluate("getComputedStyle(document.querySelector('article.hold-card[data-hold=\"p1\"] .he-right .stat-v')).color")
+                col2 = page.evaluate("getComputedStyle(document.querySelector('article.hold-card[data-hold=\"p2\"] .he-right .stat-v')).color")
+                exp1 = "rgb(201, 42, 42)" if scheme == "light" else "rgb(255, 135, 135)"
+                exp2 = "rgb(28, 92, 214)" if scheme == "light" else "rgb(116, 168, 255)"
+                check(f"[{tag}] 평가손익 색상: 수익 빨강 {exp1} · 손실 파랑 {exp2}", col1 == exp1 and col2 == exp2, f"{col1} / {col2}")
+                ov_h = page.evaluate(OVERFLOW_JS)
+                check(f"[{tag}] 요약 가로 넘침 0", ov_h["sw"] <= ov_h["iw"] and ov_h["bsw"] <= ov_h["iw"] and not ov_h["overflow"], str(ov_h)[:200])
+                bad_h = page.evaluate(TOUCH_JS)
+                check(f"[{tag}] 요약 터치 타겟 ≥44px", len(bad_h) == 0, str(bad_h)[:200])
+                if w == 390 and scheme == "light":
+                    page.locator('article.hold-card[data-hold="p1"] [data-act="sell-open"]').click()
+                    page.wait_for_timeout(200)
+                    sheet_txt = page.inner_text("#sheetBody")
+                    check("[v1.0.4 보유2 390x844 light] 직접 매도 → 매도 시트(코스닥150·현재가)", page.locator("#sheetBackdrop.on").count() == 1 and "KODEX 코스닥150" in sheet_txt and "매도가" in sheet_txt, sheet_txt[:160])
+                    page.click('[data-act="sheet-close"]')
+                    page.wait_for_timeout(120)
+                    page.screenshot(path=str(extra_dir / f"v104-holdings-{w}x{h}-{scheme}.png"))
+                if w == 390 and scheme == "dark":
+                    page.screenshot(path=str(extra_dir / f"v104-holdings-{w}x{h}-{scheme}.png"))
+                check(f"[{tag}] 콘솔·페이지 오류 0", len(errs_h) == 0, str(errs_h)[:200])
+                ctx.close()
+
+        # 빈 계좌 상태도 360·390·1280 × 라이트/다크 (넘침 0 · 터치 ≥44 · 콘솔 0 · TOP3/CTA)
+        for (w, h) in [(360, 800), (390, 844), (1280, 800)]:
+            for scheme in ["light", "dark"]:
+                tag = f"v1.0.4 빈계좌 {w}x{h} {scheme}"
+                ctx = new_context(browser, w, h, scheme, dsf=2)
+                page = ctx.new_page()
+                errs_e = []
+                attach_errors(page, errs_e)
+                open_app(page, base)
+                page.wait_for_timeout(200)
+                ov_e = page.evaluate(OVERFLOW_JS)
+                bad_e = page.evaluate(TOUCH_JS)
+                check(f"[{tag}] 히어로 1,000,000원 · 빈 계좌 CTA · TOP 3 3줄",
+                      "1,000,000원" in page.inner_text("#heroCard") and page.locator('#holdEmpty [data-act="go-buy-empty"]').count() == 1
+                      and page.locator(".top3-row").count() == 3, page.inner_text("#heroCard")[:120])
+                check(f"[{tag}] 가로 넘침 0 · 터치 ≥44px · 콘솔 오류 0",
+                      ov_e["sw"] <= ov_e["iw"] and ov_e["bsw"] <= ov_e["iw"] and not ov_e["overflow"] and len(bad_e) == 0 and len(errs_e) == 0,
+                      str(ov_e)[:120] + str(bad_e)[:120] + str(errs_e)[:120])
+                ctx.close()
+
         # ── 6) 미리보기 스크린샷 (390×844, 데모 상태) ──
         Handler.PRICES_FIXTURE_PATH = str(fixture_path)  # 미리보기는 12/24 종가 픽스처로
         st = demo_state(prices)
@@ -1181,7 +1352,7 @@ def run():
             page.wait_for_selector("#panel-summary .hero-num")
             page.wait_for_function("() => document.querySelector('#panel-summary .hero-num') && document.querySelector('#panel-summary .hero-num').textContent.includes('1,002,303')", timeout=10000)
             page.wait_for_timeout(500)
-            out = shots_dir / f"preview-swing-paper-v103-{scheme}.png"
+            out = shots_dir / f"preview-swing-paper-v104-{scheme}.png"
             page.screenshot(path=str(out))
             # 데모 상태 요약 수치 확인(라이트에서만)
             if scheme == "light":
