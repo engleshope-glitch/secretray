@@ -603,14 +603,20 @@ test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 �
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("fetch('./prices.json', { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아온다');
   assert.ok(html.includes("'swing-paper-prices-v1'"), '오프라인 대비 종가 캐시');
-  const wf = path.join(HERE, '..', '..', '.github', 'workflows', 'swing-paper-prices.yml');
-  assert.ok(fs.existsSync(wf), '.github/workflows/swing-paper-prices.yml 파일이 있어야 합니다');
-  const yml = fs.readFileSync(wf, 'utf8');
+  // 워크플로는 저장소에 .github/workflows/swing-paper-prices.yml로 설치한다.
+  // (작업 환경의 GitHub App 토큰에 workflows 권한이 없어 템플릿을 tools/에 함께 넣고, 설치본이 있으면 같은지 확인한다)
+  const tpl = path.join(HERE, '..', 'tools', 'github-workflow-swing-paper-prices.yml');
+  assert.ok(fs.existsSync(tpl), '워크플로 템플릿 swing-paper/tools/github-workflow-swing-paper-prices.yml이 있어야 합니다');
+  const yml = fs.readFileSync(tpl, 'utf8');
   assert.ok(yml.includes("cron: '5 7 * * 1-5'"), '평일 16:05 KST 스케줄');
   assert.ok(yml.includes('workflow_dispatch:'), '수동 실행 트리거');
   assert.ok(yml.includes('contents: write'), 'prices.json 커밋 권한');
   assert.ok(yml.includes('python3 swing-paper/tools/update_prices.py'));
   assert.ok(fs.existsSync(path.join(HERE, '..', 'tools', 'update_prices.py')));
+  const installed = path.join(HERE, '..', '..', '.github', 'workflows', 'swing-paper-prices.yml');
+  if (fs.existsSync(installed)) {
+    assert.equal(fs.readFileSync(installed, 'utf8').trim(), yml.trim(), '설치된 워크플로와 템플릿이 같아야 합니다');
+  }
 });
 
 
