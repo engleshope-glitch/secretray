@@ -3,6 +3,7 @@
  *   - 패키지: com.pickle.workboardwidget (다른 피클 앱과 공존 설치).
  *   - WebView·FCM·Google Drive·서드파티 라이브러리를 넣지 않습니다.
  *     위젯(4×4~4×5 대형 다크) + 앱 실행 화면 1장 + Supabase REST 읽기 전용(공개 publishable key)뿐.
+ *     v1.2.0: ListView+RemoteViewsService 무제한 스크롤 · 탭별 고유 색 · 테두리 ON/OFF.
  *   - 디버그 APK 는 AGP 디버그 키로 서명되어 바로 설치할 수 있습니다.
  */
 plugins {
@@ -18,8 +19,8 @@ android {
         applicationId = "com.pickle.workboardwidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2.0"
 
         vectorDrawables { useSupportLibrary = true }
     }

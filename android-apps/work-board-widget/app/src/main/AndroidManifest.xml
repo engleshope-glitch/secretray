@@ -27,6 +27,13 @@
             </intent-filter>
         </activity>
 
+        <!-- 위젯 스크롤 목록(RemoteViewsService) — 선택한 탭의 전체 항목을 제한 없이 ListView 로 스크롤한다.
+             위젯 호스트만 바인딩할 수 있도록 BIND_REMOTEVIEWS 권한을 요구한다. -->
+        <service
+            android:name=".widget.WorkBoardListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- 홈 화면 대형 다크 업무현황판 위젯.
              updatePeriodMillis(30분)는 workboard_widget_info.xml 에 있고,
              `↻` 는 ACTION_REFRESH 브로드캐스트로 받아 앱을 열지 않아도 새로고침한다. -->

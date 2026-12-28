@@ -16,7 +16,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import com.pickle.workboardwidget.data.FontScale
-import com.pickle.workboardwidget.data.RowMode
 import com.pickle.workboardwidget.data.SubLineMode
 import com.pickle.workboardwidget.data.WidgetSettings
 import com.pickle.workboardwidget.data.WidgetTab
@@ -31,17 +30,18 @@ import com.pickle.workboardwidget.data.WorkTask
 import com.pickle.workboardwidget.widget.WorkBoardWidgetProvider
 
 /**
- * 앱 실행 화면 겸 **위젯 설정 화면** (v1.1.1).
+ * 앱 실행 화면 겸 **위젯 설정 화면** (v1.2.0).
  *
- *  - 실시간 미리보기: 실제 위젯과 같은 규칙(한 줄 탭·숫자 카드·글자 크기·줄 수·배경 투명도·보조 줄 모드·토글)으로
+ *  - 실시간 미리보기: 실제 위젯과 같은 규칙(탭별 고유 색·테두리 ON/OFF·글자 크기·배경 투명도·보조 줄 모드·토글)으로
  *    즉시 다시 그린다. 미리보기의 탭·숫자 카드(진행·로그·루틴·완료)를 누르면 그 탭으로 미리 볼 수 있다.
- *  - 설정: 글자 크기(보통·크게·아주 크게·특대), 표시 항목 수(자동·3~6줄),
- *    배경 진하기 슬라이더(0% 완전 투명 ~ 100% 완전 불투명, 기본 90% — 옆에 % 실시간 표시),
- *    보조 줄(숨김·담당만·세부 내용), 상단 탭·숫자 카드·하단 루틴 한 줄 표시/숨김.
+ *  - 설정: 글자 크기(보통·크게·아주 크게·특대), 배경 진하기 슬라이더(0% 완전 투명 ~ 100% 완전 불투명, 기본 90%),
+ *    보조 줄(숨김·담당만·세부 내용), 테두리 표시(표시·숨김), 상단 탭·숫자 카드·하단 루틴 한 줄 표시/숨김.
+ *    목록은 위젯에서 전체 스크롤(기본)이라 옛 `표시 항목 수` 버튼 대신 한 줄 안내만 둔다.
  *  - 설정은 누르는 즉시 SharedPreferences("workboard-widget-v1") 에 저장되고 홈 화면의 모든 위젯에 적용된다.
  *    (배경 슬라이더는 끄는 동안 미리보기만 부드럽게 바뀌고, 손을 떼면 저장·위젯 반영.)
  *  - 위젯이 `android:configure` 로 이 화면을 열면(EXTRA_APPWIDGET_ID 있음) 확인 시 RESULT_OK 로 돌려준다.
  *  - 앱을 열면 곧바로 한 번 새로 받아 위젯과 미리보기를 맞춘다(읽기 전용).
+ *  - 목록 행 클릭 템플릿(`ACTION_OPEN_WEB`)으로 들어오면 업무현황판 웹만 열고 바로 닫는다.
  */
 class MainActivity : Activity() {
 
@@ -66,6 +66,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.action == ACTION_OPEN_WEB) {
+            openWebAndFinish()
+            return
+        }
         setContentView(R.layout.activity_main)
 
         store = WorkBoardStore(this)
@@ -115,6 +119,18 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (!refreshing) renderPreview()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_OPEN_WEB) openWebAndFinish()
+    }
+
+    /** 목록 행 클릭 템플릿(ACTION_OPEN_WEB)으로 들어오면 업무현황판 웹만 열고 바로 닫는다. */
+    private fun openWebAndFinish() {
+        runCatching { AppLinks.openWorkBoard(this) }
+            .onFailure { toast(getString(R.string.error_no_browser)) }
+        finish()
     }
 
     @Deprecated("Deprecated in Java")
@@ -204,15 +220,7 @@ class MainActivity : Activity() {
         }
 
         addSectionLabel(getString(R.string.settings_rows))
-        addChipRow(
-            options = RowMode.entries.map { it.label to (it == settings.rowMode) },
-            compact = true,
-        ) { index ->
-            val picked = RowMode.entries[index]
-            if (picked != settings.rowMode) {
-                applySettings(settings.copy(rowMode = picked), "표시 항목 수 → ${picked.label}")
-            }
-        }
+        addNote(getString(R.string.settings_rows_note))
 
         addSectionLabel(getString(R.string.settings_bg))
         addBackgroundSlider(settings.bgOpacityPct)
@@ -226,6 +234,20 @@ class MainActivity : Activity() {
                 applySettings(
                     settings.copy(subLineMode = picked),
                     "보조 줄 → ${picked.label}",
+                )
+            }
+        }
+
+        addSectionLabel(getString(R.string.settings_border))
+        addToggleRow(
+            labels = listOf(getString(R.string.settings_shown), getString(R.string.settings_hidden)),
+            selectedIndex = if (settings.showBorder) 0 else 1,
+        ) { index ->
+            val show = index == 0
+            if (show != settings.showBorder) {
+                applySettings(
+                    settings.copy(showBorder = show),
+                    "테두리 표시 → ${if (show) "표시" else "숨김"}",
                 )
             }
         }
@@ -309,6 +331,17 @@ class MainActivity : Activity() {
         row.addView(seek)
         row.addView(valueText)
         controlsContainer.addView(row)
+    }
+
+    private fun addNote(text: String) {
+        controlsContainer.addView(
+            TextView(this).apply {
+                this.text = text
+                setTextColor(getColor(R.color.wb_sub))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setPadding(0, dp(2), 0, dp(2))
+            },
+        )
     }
 
     private fun addSectionLabel(text: String) {
@@ -409,20 +442,20 @@ class MainActivity : Activity() {
         val fonts = settings.fontScale
         val tasks = previewTasks(state)
         val counts = WorkBoardLogic.counts(tasks)
-        val maxRows = WidgetVisuals.effectiveRows(settings, WidgetVisuals.REFERENCE_HEIGHT_DP)
         val titleLines = WidgetVisuals.titleMaxLines(settings)
+        val showBorder = settings.showBorder
 
         previewCaption.text = getString(
             R.string.main_preview_caption,
             selectedTab.label,
-            maxRows,
+            counts.forTab(selectedTab),
             fonts.label,
             fonts.scaleText,
             "${settings.bgOpacityPct}%",
             settings.subLineMode.label,
         )
 
-        previewContainer.background = previewBackground(settings.bgOpacityPct)
+        previewContainer.background = previewBackground(settings.bgOpacityPct, showBorder)
         previewContainer.removeAllViews()
 
         // 헤더 — `총 N건 · 갱신 HH:mm` (+ 오프라인)
@@ -430,11 +463,11 @@ class MainActivity : Activity() {
 
         // 한 줄 4칸 탭·숫자 카드 (미리보기에서도 눌러서 탭 전환)
         if (settings.showKpi) {
-            previewContainer.addView(buildPreviewTabStrip(counts, fonts))
+            previewContainer.addView(buildPreviewTabStrip(counts, fonts, showBorder))
         }
 
-        // 선택한 탭의 항목
-        val rows = WorkBoardLogic.rowsForTab(tasks, selectedTab, maxRows)
+        // 선택한 탭의 항목 — 위젯처럼 제한 없이 전체를 보여 준다(위젯은 이 목록을 스크롤한다).
+        val rows = WorkBoardLogic.allRowsForTab(tasks, selectedTab)
         val subMode = settings.subLineMode
         val rowsWrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -459,6 +492,7 @@ class MainActivity : Activity() {
                     fonts = fonts,
                     titleLines = titleLines,
                     subMode = subMode,
+                    showBorder = showBorder,
                 ),
             )
         } else {
@@ -472,6 +506,7 @@ class MainActivity : Activity() {
                         fonts = fonts,
                         titleLines = titleLines,
                         subMode = subMode,
+                        showBorder = showBorder,
                     ),
                 )
             }
@@ -488,7 +523,7 @@ class MainActivity : Activity() {
                     includeFontPadding = false
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
-                    setBackgroundResource(R.drawable.widget_wb_routine_bg)
+                    setBackgroundResource(WidgetVisuals.routineBackgroundRes(showBorder))
                     setPadding(dp(8), dp(4), dp(8), dp(4))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -499,12 +534,12 @@ class MainActivity : Activity() {
         }
     }
 
-    /** 미리보기 카드 배경 — 위젯과 같은 딥 다크 #0F141A + 1dp hairline #24FFFFFF, 알파만 0~100% 로. */
-    private fun previewBackground(pct: Int): GradientDrawable = GradientDrawable().apply {
+    /** 미리보기 카드 배경 — 위젯과 같은 딥 다크 #0F141A(+ 테두리 ON 이면 1dp hairline #24FFFFFF), 알파만 0~100% 로. */
+    private fun previewBackground(pct: Int, showBorder: Boolean): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(20).toFloat()
         setColor(Color.argb(WidgetSettings.bgAlphaByte(pct), 0x0F, 0x14, 0x1A))
-        setStroke(maxOf(1, dp(1)), 0x24FFFFFF)
+        if (showBorder) setStroke(maxOf(1, dp(1)), 0x24FFFFFF)
     }
 
     private fun buildPreviewHeader(
@@ -580,7 +615,7 @@ class MainActivity : Activity() {
     }
 
     /** 위젯과 똑같은 한 줄 4칸 탭·숫자 카드 — 누르면 [selectTab] 으로 미리보기 탭도 바뀐다. */
-    private fun buildPreviewTabStrip(counts: WorkCounts, fonts: FontScale): LinearLayout {
+    private fun buildPreviewTabStrip(counts: WorkCounts, fonts: FontScale, showBorder: Boolean): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             isBaselineAligned = false
@@ -594,7 +629,7 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setBackgroundResource(WidgetVisuals.tabCardBackgroundRes(tab, selected))
+                setBackgroundResource(WidgetVisuals.tabCardBackgroundRes(tab, selected, showBorder))
                 setPadding(0, dp(4), 0, dp(4))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (index > 0) marginStart = dp(4)
@@ -611,7 +646,7 @@ class MainActivity : Activity() {
                     maxLines = 1
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.kpiLabelSp)
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (selected) tab.accentColor else getColor(R.color.wb_sub))
+                    setTextColor(if (selected) tab.accentColor else tab.inactiveColor)
                 },
             )
             card.addView(
@@ -623,7 +658,7 @@ class MainActivity : Activity() {
                     fontFeatureSettings = "tnum"
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.kpiValueSp)
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (selected) tab.accentColor else getColor(R.color.wb_num_inactive))
+                    setTextColor(if (selected) tab.accentColor else tab.inactiveColor)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -643,6 +678,7 @@ class MainActivity : Activity() {
         fonts: FontScale,
         titleLines: Int,
         subMode: SubLineMode,
+        showBorder: Boolean,
     ): LinearLayout {
         val line = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -661,7 +697,7 @@ class MainActivity : Activity() {
                 maxLines = 1
                 minWidth = dp(48)
                 setPadding(dp(8), dp(3), dp(8), dp(3))
-                setBackgroundResource(R.drawable.widget_wb_tag_bg)
+                setBackgroundResource(WidgetVisuals.tagBackgroundRes(showBorder))
             },
         )
         val col = LinearLayout(this).apply {
@@ -712,6 +748,9 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        /** 목록 행 클릭 템플릿(Provider 의 setPendingIntentTemplate)으로 들어올 때의 액션 — 웹만 열고 종료. */
+        const val ACTION_OPEN_WEB = "com.pickle.workboardwidget.action.OPEN_WEB"
+
         /** 실제 데이터가 없을 때(첫 설치 직후) 미리보기에서만 쓰는 예시 항목. */
         private val SAMPLE_TASKS = listOf(
             WorkTask(9001L, "잇다 M3 — 스크롤 튜닝 반영 · 확인 대기", "in_progress", "2번피클", "잇다", "[개선] 12/28 alpha.9 반영.", 100, "2026-12-28T08:29:00+00:00"),

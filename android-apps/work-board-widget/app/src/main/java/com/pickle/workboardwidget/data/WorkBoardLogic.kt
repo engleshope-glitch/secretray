@@ -330,6 +330,13 @@ object WorkBoardLogic {
         }
     }
 
+    /**
+     * 선택한 탭의 **전체** 항목(v1.2.0) — 줄 수 제한 없는 ListView 스크롤용.
+     * [counts] 의 그 탭 숫자(forTab)와 같은 개수를 돌려준다.
+     */
+    fun allRowsForTab(tasks: List<WorkTask>, tab: WidgetTab): List<WidgetRow> =
+        rowsForTab(tasks, tab, Int.MAX_VALUE)
+
     /** 보조 줄 — `담당자 · [라벨] · 요약 첫 줄`. */
     fun subLineWithLabel(task: WorkTask, label: String): String {
         val owner = task.owner.ifBlank { "미지정" }

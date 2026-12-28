@@ -1,13 +1,14 @@
 package com.pickle.workboardwidget.data
 
 /**
- * 위젯 설정 모델(v1.1.1) — Android 프레임워크 없이 JVM 단위 테스트로 검증할 수 있는 순수 Kotlin.
+ * 위젯 설정 모델(v1.2.0) — Android 프레임워크 없이 JVM 단위 테스트로 검증할 수 있는 순수 Kotlin.
  *
  *  - 글자 크기 프리셋 4단계(보통 1.0x · 크게 1.25x[기본] · 아주 크게 1.45x · 특대 1.65x)
- *  - 표시 항목 수(자동 / 3·4·5·6줄)
+ *  - 목록은 `ListView` 로 제한 없이 스크롤 (옛 RowMode 는 하위 호환용으로만 남긴다)
  *  - 배경 진하기 — 슬라이더 0%(완전 투명) ~ 100%(완전 불투명), 기본 90%
+ *  - 외곽 테두리 표시 ON/OFF (기본 ON) — OFF 면 위젯 바깥 hairline·탭 카드·칩·루틴 줄 테두리를 모두 없앤다
  *  - 보조 줄 3단계(숨김 / 담당만 / 세부 내용[기본]) · 상단 탭·숫자 카드 / 하단 루틴 한 줄 토글
- *  - 위젯 내부 탭(진행 / 로그 / 루틴 / 완료)
+ *  - 위젯 내부 탭(진행 / 로그 / 루틴 / 완료) — 탭마다 고유 포인트 컬러
  */
 
 /** 글자 크기 프리셋 — 위젯의 모든 글자 크기(sp)를 한 곳에서 정한다. */
@@ -94,24 +95,42 @@ enum class SubLineMode(val key: String, val label: String) {
     }
 }
 
-/** 위젯 안에서 전환하는 4개 탭. */
+/**
+ * 위젯 안에서 전환하는 4개 탭 — v1.2.0 부터 탭마다 고유 포인트 컬러(다크 배경에서 AA 이상 가독성).
+ *  - 진행: 블루 `#60A5FA` · 로그: 앰버 `#FBBF24` · 루틴: 민트 `#34D399` · 완료: 퍼플 `#C084FC`
+ *  - [inactiveColor] 는 선택되지 않은 탭의 라벨·숫자에 쓰는 같은 색의 75% 알파 버전.
+ */
 enum class WidgetTab(val key: String, val label: String, val accentColor: Int) {
-    PROGRESS("progress", "진행", 0xFF4FC3F7.toInt()),
-    LOG("log", "로그", 0xFFFFB74D.toInt()),
-    ROUTINE("routine", "루틴", 0xFFB388FF.toInt()),
-    DONE("done", "완료", 0xFF66BB6A.toInt()),
+    PROGRESS("progress", "진행", 0xFF60A5FA.toInt()),
+    LOG("log", "로그", 0xFFFBBF24.toInt()),
+    ROUTINE("routine", "루틴", 0xFF34D399.toInt()),
+    DONE("done", "완료", 0xFFC084FC.toInt()),
     ;
+
+    /** 선택되지 않은 탭의 라벨·숫자색 — 탭 고유 색 75% 알파(0xBF)라 선택 안 해도 탭별 색이 구분된다. */
+    val inactiveColor: Int
+        get() = (accentColor and 0x00FFFFFF) or (INACTIVE_ALPHA shl 24)
+
+    /** 선택된 탭 배경 틴트(약 18% 알파, `#2E<RGB>`) — drawable 의 solid 색과 같은 값. */
+    val selectedTintColor: Int
+        get() = (accentColor and 0x00FFFFFF) or (SELECTED_TINT_ALPHA shl 24)
 
     companion object {
         val DEFAULT = PROGRESS
         val ALL: List<WidgetTab> = entries
+
+        /** 비활성 탭 라벨·숫자 알파(75%). */
+        const val INACTIVE_ALPHA = 0xBF
+
+        /** 선택된 탭 배경 틴트 알파(0x2E ≈ 18%). */
+        const val SELECTED_TINT_ALPHA = 0x2E
 
         fun fromKey(key: String?): WidgetTab =
             entries.firstOrNull { it.key == key } ?: DEFAULT
     }
 }
 
-/** 위젯 설정 한 벌 — 기본값은 `크게(1.25x)` · 자동 줄 수 · 배경 90% · 보조 줄 세부 내용 · 모두 표시. */
+/** 위젯 설정 한 벌 — 기본값은 `크게(1.25x)` · 전체 스크롤 · 배경 90% · 테두리 표시 · 보조 줄 세부 내용 · 모두 표시. */
 data class WidgetSettings(
     val fontScale: FontScale = FontScale.DEFAULT,
     val rowMode: RowMode = RowMode.DEFAULT,
@@ -120,6 +139,8 @@ data class WidgetSettings(
     val subLineMode: SubLineMode = SubLineMode.DEFAULT,
     val showKpi: Boolean = true,
     val showRoutine: Boolean = true,
+    /** 외곽 테두리(위젯 바깥 hairline·탭 카드·칩·루틴 줄) 표시 여부 — 기본 ON. */
+    val showBorder: Boolean = true,
 ) {
     /** 보조 줄을 한 줄이라도 쓰는지 — 숨김이 아니면 제목은 1줄(숨김이면 제목 2줄까지). */
     val showSubLine: Boolean
@@ -147,6 +168,9 @@ data class WidgetSettings(
         const val KEY_SHOW_SUB_LINE = "cfg_show_sub_line"
         const val KEY_SHOW_KPI = "cfg_show_kpi"
         const val KEY_SHOW_ROUTINE = "cfg_show_routine"
+
+        /** v1.2.0 부터 쓰는 외곽 테두리 표시 boolean 키(기본 true). */
+        const val KEY_SHOW_BORDER = "cfg_show_border"
         const val KEY_SELECTED_TAB = "cfg_selected_tab"
 
         const val MIN_BG_OPACITY_PCT = 0

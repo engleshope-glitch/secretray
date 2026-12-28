@@ -326,11 +326,13 @@ class WidgetSettingsTest {
             WidgetSettings.KEY_SHOW_SUB_LINE,
             WidgetSettings.KEY_SHOW_KPI,
             WidgetSettings.KEY_SHOW_ROUTINE,
+            WidgetSettings.KEY_SHOW_BORDER,
             WidgetSettings.KEY_SELECTED_TAB,
         )
         assertEquals(keys.size, keys.toSet().size)
         assertEquals("cfg_bg_opacity_pct", WidgetSettings.KEY_BG_OPACITY_PCT)
         assertEquals("cfg_sub_line_mode", WidgetSettings.KEY_SUB_LINE_MODE)
+        assertEquals("cfg_show_border", WidgetSettings.KEY_SHOW_BORDER)
         // 데이터 캐시 키와 겹치지 않는다
         assertNotEquals(WorkBoardStore.KEY_RAW, WidgetSettings.KEY_FONT_SCALE)
         assertNotEquals(WorkBoardStore.KEY_FETCHED, WidgetSettings.KEY_SELECTED_TAB)
@@ -349,11 +351,113 @@ class WidgetSettingsTest {
         assertEquals(WidgetTab.ROUTINE, WidgetTab.fromKey("routine"))
         assertEquals(WidgetTab.DONE, WidgetTab.fromKey("done"))
         assertEquals(4, WidgetTab.ALL.map { it.accentColor }.toSet().size)
-        // 한 줄 4칸 탭·숫자 카드의 포인트 컬러 — 시안 / 앰버 / 보라 / 초록
-        assertEquals(0xFF4FC3F7.toInt(), WidgetTab.PROGRESS.accentColor)
-        assertEquals(0xFFFFB74D.toInt(), WidgetTab.LOG.accentColor)
-        assertEquals(0xFFB388FF.toInt(), WidgetTab.ROUTINE.accentColor)
-        assertEquals(0xFF66BB6A.toInt(), WidgetTab.DONE.accentColor)
+        // 한 줄 4칸 탭·숫자 카드의 포인트 컬러 — 탭별 고유 색(블루 / 앰버 / 민트 / 퍼플), 다크 배경 AA 이상
+        assertEquals(0xFF60A5FA.toInt(), WidgetTab.PROGRESS.accentColor)
+        assertEquals(0xFFFBBF24.toInt(), WidgetTab.LOG.accentColor)
+        assertEquals(0xFF34D399.toInt(), WidgetTab.ROUTINE.accentColor)
+        assertEquals(0xFFC084FC.toInt(), WidgetTab.DONE.accentColor)
+    }
+
+    @Test
+    fun tabColorsStayDistinctWhenInactiveAndMatchSelectedTint() {
+        // 비활성 탭도 같은 RGB 의 75% 알파(0xBF)로 은은하게 자기 색을 드러낸다.
+        WidgetTab.ALL.forEach { tab ->
+            val inactive = tab.inactiveColor
+            assertEquals(0xBF, (inactive ushr 24) and 0xFF)
+            assertEquals(tab.accentColor and 0x00FFFFFF, inactive and 0x00FFFFFF)
+            // 선택 틴트는 0x2E 알파 + 같은 RGB
+            assertEquals(0x2E, (tab.selectedTintColor ushr 24) and 0xFF)
+            assertEquals(tab.accentColor and 0x00FFFFFF, tab.selectedTintColor and 0x00FFFFFF)
+        }
+        // 네 탭의 비활성 색·틴트도 서로 모두 다르다.
+        assertEquals(4, WidgetTab.ALL.map { it.inactiveColor }.toSet().size)
+        assertEquals(4, WidgetTab.ALL.map { it.selectedTintColor }.toSet().size)
+        // 대비: 비활성 블루(#60A5FA 75%)도 다크 배경 #0F141A 위에서 대형 굵은 글씨 AA(3:1) 이상.
+        fun luminance(argb: Int): Double {
+            fun ch(v: Int): Double {
+                val c = v / 255.0
+                return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+            }
+            val r = ch((argb shr 16) and 0xFF)
+            val g = ch((argb shr 8) and 0xFF)
+            val b = ch(argb and 0xFF)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        val bg = 0xFF0F141A.toInt()
+        val bgL = luminance(bg)
+        WidgetTab.ALL.forEach { tab ->
+            val l = luminance(tab.inactiveColor)
+            val contrast = (l + 0.05) / (bgL + 0.05)
+            assertTrue("tab=${tab.key} contrast=$contrast", contrast >= 3.0)
+        }
+        // 선택된 탭 포인트 컬러는 본문 크기(4.5:1)도 넘는다.
+        WidgetTab.ALL.forEach { tab ->
+            val l = luminance(tab.accentColor)
+            val contrast = (l + 0.05) / (bgL + 0.05)
+            assertTrue("tab=${tab.key} contrast=$contrast", contrast >= 4.5)
+        }
+    }
+
+    // ── 외곽 테두리 ON/OFF (v1.2.0) ────────────────────────────────
+
+    @Test
+    fun borderSettingDefaultsOnAndHasItsOwnPreferenceKey() {
+        assertTrue(WidgetSettings.DEFAULT.showBorder)
+        assertTrue(WidgetSettings(fontScale = FontScale.LARGE).showBorder)
+        assertEquals("cfg_show_border", WidgetSettings.KEY_SHOW_BORDER)
+    }
+
+    @Test
+    fun borderToggleSwitchesWidgetBackgroundResources() {
+        // 탭 카드 — 테두리 ON/OFF 마다 배경 drawable 이 달라진다(틴트 배경은 유지).
+        WidgetTab.ALL.forEach { tab ->
+            val selOn = WidgetVisuals.tabCardBackgroundRes(tab, selected = true, showBorder = true)
+            val selOff = WidgetVisuals.tabCardBackgroundRes(tab, selected = true, showBorder = false)
+            assertNotEquals(selOn, selOff)
+            // 탭별 선택 카드도 서로 다른 drawable
+            assertNotEquals(selOn, WidgetVisuals.tabCardBackgroundRes(tab, selected = false, showBorder = true))
+        }
+        assertEquals(4, WidgetTab.ALL.map { WidgetVisuals.tabCardBackgroundRes(it, true, true) }.toSet().size)
+        assertEquals(4, WidgetTab.ALL.map { WidgetVisuals.tabCardBackgroundRes(it, true, false) }.toSet().size)
+        val unselOn = WidgetVisuals.tabCardBackgroundRes(WidgetTab.PROGRESS, selected = false, showBorder = true)
+        val unselOff = WidgetVisuals.tabCardBackgroundRes(WidgetTab.LOG, selected = false, showBorder = false)
+        assertNotEquals(unselOn, unselOff)
+        // 기본 인자는 테두리 ON
+        assertEquals(unselOn, WidgetVisuals.tabCardBackgroundRes(WidgetTab.PROGRESS, selected = false))
+        // 칩·루틴 줄도 ON/OFF 로 배경이 달라진다.
+        assertNotEquals(WidgetVisuals.tagBackgroundRes(true), WidgetVisuals.tagBackgroundRes(false))
+        assertNotEquals(WidgetVisuals.routineBackgroundRes(true), WidgetVisuals.routineBackgroundRes(false))
+    }
+
+    // ── 무제한 스크롤 목록 (v1.2.0) ─────────────────────────────────
+
+    @Test
+    fun allRowsForTabReturnsEveryItemWithoutRowLimit() {
+        // 샘플은 고정 6줄 제한과 무관하게 탭 숫자만큼 전부 돌려준다.
+        WidgetTab.ALL.forEach { tab ->
+            val rows = WorkBoardLogic.allRowsForTab(tasks(), tab)
+            assertEquals(WorkBoardLogic.counts(tasks()).forTab(tab), rows.size)
+            assertEquals(WorkBoardLogic.rowsForTab(tasks(), tab, Int.MAX_VALUE), rows)
+        }
+        // 20건짜리 진행 목록 — 옛 6줄 제한을 넘어 전부 반환한다.
+        val many = (1..20).map { i ->
+            task(id = i.toLong(), title = "업무 $i", status = "in_progress", priority = i, updatedAt = "2026-12-28T08:00:00+00:00")
+        }
+        val rows = WorkBoardLogic.allRowsForTab(many, WidgetTab.PROGRESS)
+        assertEquals(20, rows.size)
+        assertEquals(listOf(20L, 19L, 18L), rows.take(3).map { it.task.id })
+        assertEquals(20, WorkBoardLogic.counts(many).forTab(WidgetTab.PROGRESS))
+        // 빈 탭은 빈 목록
+        assertTrue(WorkBoardLogic.allRowsForTab(emptyList(), WidgetTab.LOG).isEmpty())
+    }
+
+    @Test
+    fun rowModeSettingRemainsForBackwardCompatibility() {
+        // v1.2.0 UI 는 전체 스크롤이라 RowMode 버튼을 없앴지만, 저장값·마이그레이션은 그대로 읽힌다.
+        assertEquals(RowMode.AUTO, WidgetSettings.DEFAULT.rowMode)
+        assertEquals(RowMode.ROWS_5, RowMode.fromKey("5"))
+        assertEquals(5, WidgetVisuals.effectiveRows(WidgetSettings(rowMode = RowMode.ROWS_5), 380f))
+        assertEquals(5, WidgetVisuals.effectiveRows(WidgetSettings(), 380f))
     }
 
     @Test

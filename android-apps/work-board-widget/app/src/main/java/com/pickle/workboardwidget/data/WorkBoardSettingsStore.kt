@@ -37,6 +37,7 @@ class WorkBoardSettingsStore(context: Context) {
         ),
         showKpi = prefs.getBoolean(WidgetSettings.KEY_SHOW_KPI, true),
         showRoutine = prefs.getBoolean(WidgetSettings.KEY_SHOW_ROUTINE, true),
+        showBorder = prefs.getBoolean(WidgetSettings.KEY_SHOW_BORDER, true),
     )
 
     fun save(settings: WidgetSettings) {
@@ -50,6 +51,7 @@ class WorkBoardSettingsStore(context: Context) {
             .putBoolean(WidgetSettings.KEY_SHOW_SUB_LINE, settings.showSubLine)
             .putBoolean(WidgetSettings.KEY_SHOW_KPI, settings.showKpi)
             .putBoolean(WidgetSettings.KEY_SHOW_ROUTINE, settings.showRoutine)
+            .putBoolean(WidgetSettings.KEY_SHOW_BORDER, settings.showBorder)
             .apply()
     }
 
