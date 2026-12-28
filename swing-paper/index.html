@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="SK증권 02 스마트금융센터 100만 원 단기 스윙용 모의투자·타점 일지 — 빠른 모의 매수 탭, 손절·익절 계산, 수수료·거래세 자동 차감, 3분할 게이지, [2583] 설정값 복사, SNS 전략(20일선 눌림목·RSI 반등·거래량 돌파·변동성 돌파) 관찰 후보 · 총 평가자산·보유 종목 평가손익·손절/목표 게이지.">
+<meta name="description" content="SK증권 02 스마트금융센터 100만 원 단기 스윙용 모의투자·타점 일지 — 실제 시장 시세(장중·종가) 기준 시장가 체결, 지정가 예약 주문, 장중 시세 자동 손절(-3%)/익절(+5%) 체결 알림, 수수료·거래세 자동 차감, [2583] 설정값 복사, SNS 전략(20일선 눌림목·RSI 반등·거래량 돌파·변동성 돌파) 관찰 후보 · 총 평가자산·보유 종목 평가손익·손절/목표 게이지.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="스윙 모의일지">
@@ -524,7 +524,7 @@
   .pos-card .card-head { align-items: flex-start; }
   .card.trade { display: block; width: 100%; text-align: left; color: var(--text); }
   .trade-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
-  .trade-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .trade-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
   .trade-name .name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .trade-pnl { flex: 0 0 auto; font-size: 17px; font-weight: 800; line-height: 1.25; text-align: right; white-space: nowrap; }
   .trade-pnl .pct { display: block; font-size: 13px; font-weight: 600; }
@@ -667,6 +667,80 @@
     white-space: nowrap;
   }
 
+  /* ── v1.1.0: 시장가 고정 표시 · 지정가 예약 · 자동 체결 알림 ── */
+  .locked-price {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    min-width: 0;
+  }
+  .locked-price .lock-ic { flex: 0 0 auto; display: inline-flex; color: var(--muted); }
+  .locked-price .lock-ic svg { width: 18px; height: 18px; display: block; }
+  .locked-price b { font-size: 19px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+  .locked-price .badge { margin-left: auto; }
+  .order-seg button { font-size: 12px; padding: 0 4px; }
+  .fill-stamp { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .fill-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border-radius: var(--radius);
+    border-left: 4px solid var(--accent);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .fb-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
+  .fb-title { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+  .fb-title .count { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .fb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .fb-item { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .fb-msg { min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+  .fb-more { margin: 0; font-size: 12px; color: var(--muted); }
+  .reason-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .reason-tag.stop, .reason-tag.cancel { background: var(--down-soft); color: var(--down); }
+  .reason-tag.take { background: var(--up-soft); color: var(--up); }
+  .reason-tag.fill { background: var(--accent-soft); color: var(--accent); }
+  .reason-tag.manual { background: var(--card-2); color: var(--muted); }
+  .pending-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pending-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--card-2);
+    min-width: 0;
+  }
+  .pending-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pending-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+  .pending-title b { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .pending-line, .pending-gap { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .pending-line b { color: var(--text); font-weight: 700; }
+  .pending-row .btn { flex: 0 0 auto; }
+  .pending-card .hint { margin-top: 12px; }
+  .trade-quote { display: block; margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .hold-auto.trigger-line { font-size: 11px; }
+
   @media (min-width: 760px) {
     .app { padding-top: 24px; padding-bottom: calc(var(--tab-h) + 40px + env(safe-area-inset-bottom)); }
     .card { padding: 20px; }
@@ -741,13 +815,13 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script id="swing-calc">
-/* 100만 원 단기 스윙 모의투자·타점 일지 — 순수 계산 모듈 v1.0.4
+/* 100만 원 단기 스윙 모의투자·타점 일지 — 순수 계산 모듈 v1.1.0
    DOM·저장소와 분리되어 있어 Node 단위 테스트가 index.html의 이 블록을 그대로 실행해 검증한다.
    단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다. */
 (function (root) {
   'use strict';
 
-  var APP_VERSION = '1.0.4';
+  var APP_VERSION = '1.1.0';
   var STORAGE_KEY = 'swing-paper-v1';
 
   var CAND_FILTERS = [
@@ -763,6 +837,7 @@
   var RULES = {
     stopLossPct: 3,
     takeProfitPcts: [5, 7],
+    autoTakeProfitPct: 5,
     feePresets: { basic: 0.01, prime: 0.0044 },
     taxPct: { STOCK: 0.20, ETF: 0 },
     splitPct: 30,
@@ -1096,6 +1171,257 @@
       return { type: 'CLOSE', badge: '종가', time: md, label: '종가 ' + md, stale: anyStale };
     }
     return { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: anyStale };
+  }
+
+  /* v1.1.0: 개별 종목 시세 기준 문구 — 장중 HH:MM / 종가 MM/DD */
+  function quoteStampLabel(item) {
+    if (!item) return '시세 없음';
+    if (item.priceType === 'INTRADAY') {
+      var s = fmtKstDateTime(item.asOf);
+      var hm = s.length >= 11 ? s.slice(6) : '';
+      return hm ? ('장중 ' + hm) : '장중';
+    }
+    if (validDateStr(item.tradeDate)) {
+      var p = item.tradeDate.split('-');
+      return '종가 ' + p[1] + '/' + p[2];
+    }
+    return '종가';
+  }
+  function quoteSnapshot(item) {
+    if (!item || !(num(item.close, 0) > 0)) return null;
+    return {
+      price: roundWon(item.close),
+      priceType: item.priceType === 'INTRADAY' ? 'INTRADAY' : 'CLOSE',
+      asOf: item.asOf || null,
+      tradeDate: validDateStr(item.tradeDate) ? item.tradeDate : null,
+      label: quoteStampLabel(item)
+    };
+  }
+
+  /* v1.1.0: 시장가 체결(매수/매도) 전 예산·예수금 검증 — 1회 예산(30만 원)과 주문가능 예수금을 넘으면 차단 */
+  function pendingReserve(pendingOrders, feePct) {
+    if (!Array.isArray(pendingOrders)) return 0;
+    var total = 0;
+    for (var i = 0; i < pendingOrders.length; i++) {
+      var o = pendingOrders[i];
+      if (!o) continue;
+      var lp = roundWon(o.limitPrice);
+      var q = Math.round(num(o.qty, 0));
+      if (!(lp > 0) || !(q > 0)) continue;
+      total += buyCalc(lp, q, feePct).total;
+    }
+    return total;
+  }
+  function checkBuyOrder(state, todayDateStr, prices, price, qty, reservedOverride) {
+    var st = state || {};
+    var settings = st.settings || {};
+    var px = roundWon(price);
+    var q = Math.round(num(qty, 0));
+    if (!(px > 0)) return { ok: false, code: 'no_price', error: '시세가 없어 체결할 수 없어요.' };
+    if (!(q > 0)) return { ok: false, code: 'no_qty', error: '수량을 1주 이상 입력해 주세요.' };
+    var feePct = num(settings.feePct, 0);
+    var buy = buyCalc(px, q, feePct);
+    var budget = perTradeBudget(settings.capital);
+    var summary = computeSummary(st, todayDateStr, prices);
+    var reserved = (typeof reservedOverride === 'number' && isFinite(reservedOverride))
+      ? Math.max(0, reservedOverride)
+      : pendingReserve(st.pendingOrders, feePct);
+    var available = summary.cash - reserved;
+    var out = {
+      ok: true, code: '', error: '',
+      price: px, qty: q, buy: buy, budget: budget,
+      cash: summary.cash, reserved: reserved, availableCash: available
+    };
+    if (buy.amount > budget) {
+      out.ok = false; out.code = 'over_budget';
+      out.error = '1회 예산 ' + fmtWon(budget) + '원을 넘어 체결할 수 없어요 (+' + fmtWon(buy.amount - budget) + '원). 수량을 줄여 주세요.';
+    } else if (buy.total > available) {
+      out.ok = false; out.code = 'insufficient_cash';
+      out.error = '주문가능 예수금이 ' + fmtWon(buy.total - available) + '원 부족해요' + (reserved > 0 ? ' (예약 주문 ' + fmtWon(reserved) + '원 제외)' : '') + '. 수량을 줄여 주세요.';
+    }
+    return out;
+  }
+
+  /* v1.1.0: 거래 사유 — 수동매도 / 자동손절 / 자동익절 */
+  var TRADE_REASONS = { manual: '수동매도', auto_stop: '자동손절', auto_take: '자동익절' };
+  function tradeReasonLabel(reason) {
+    return TRADE_REASONS[reason] || TRADE_REASONS.manual;
+  }
+  /* v1.1.0: 시장가 청산 거래 기록 생성 — 수수료·거래세 자동 차감 */
+  function buildSellTrade(position, quoteItem, feePct, opts) {
+    opts = opts || {};
+    var p = position || {};
+    var q = (quoteItem && typeof quoteItem === 'object') ? quoteItem.close : quoteItem;
+    var exitPrice = roundWon(q);
+    var qty = Math.round(num(p.qty, 0));
+    var entryPrice = roundWon(p.entryPrice);
+    if (!(entryPrice > 0) || !(exitPrice > 0) || !(qty > 0)) return null;
+    var type = p.type === 'ETF' ? 'ETF' : 'STOCK';
+    var c = netTradeCalc(entryPrice, exitPrice, qty, type, feePct, p.entryFee);
+    var now = (typeof opts.now === 'string' && opts.now) ? opts.now : new Date().toISOString();
+    var reason = (opts.reason === 'auto_stop' || opts.reason === 'auto_take') ? opts.reason : 'manual';
+    var item = (quoteItem && typeof quoteItem === 'object') ? quoteItem : null;
+    var fillQuoteLabel = opts.fillQuoteLabel !== undefined
+      ? String(opts.fillQuoteLabel || '')
+      : (item ? quoteStampLabel(item) : '');
+    return {
+      id: opts.id ? String(opts.id) : '',
+      code: String(p.code == null ? '' : p.code),
+      name: String(p.name == null ? '' : p.name) || '종목',
+      type: type,
+      entryPrice: entryPrice,
+      exitPrice: exitPrice,
+      qty: qty,
+      entryAmount: entryPrice * qty,
+      entryFee: Math.max(0, Math.round(num(p.entryFee, 0))),
+      sellAmount: c.sell.amount,
+      sellFee: c.sell.fee,
+      sellTax: c.sell.tax,
+      costBasis: c.costBasis,
+      netPnl: c.netPnl,
+      returnPct: c.returnPct,
+      openedAt: (typeof p.openedAt === 'string' && p.openedAt) ? p.openedAt : now,
+      openedDate: validDateStr(p.openedDate) ? p.openedDate : localDateStr(now),
+      closedAt: now,
+      closedDate: validDateStr(opts.today) ? opts.today : localDateStr(now),
+      reason: reason,
+      fillQuoteLabel: fillQuoteLabel,
+      filledAt: now,
+      memo: String(opts.memo == null ? '' : opts.memo).slice(0, 1000)
+    };
+  }
+  /* v1.1.0: 장중/종가 시세로 자동 손절·익절 판정 — 손절가(-3%) 이하 또는 1차 목표(+5%) 이상 */
+  function autoTriggerFor(position, quoteItem) {
+    var p = position || {};
+    var entry = roundWon(p.entryPrice);
+    var qty = Math.round(num(p.qty, 0));
+    var cur = (quoteItem && typeof quoteItem === 'object') ? roundWon(quoteItem.close) : roundWon(quoteItem);
+    if (!(entry > 0) || !(qty > 0) || !(cur > 0)) return null;
+    var stopP = stopLossPrice(entry);
+    var tpP = targetPrice(entry, RULES.autoTakeProfitPct);
+    if (cur <= stopP) {
+      return { kind: 'auto_stop', label: tradeReasonLabel('auto_stop'), price: cur, level: stopP, levelLabel: '손절 -' + RULES.stopLossPct + '%' };
+    }
+    if (cur >= tpP) {
+      return { kind: 'auto_take', label: tradeReasonLabel('auto_take'), price: cur, level: tpP, levelLabel: '목표 +' + RULES.autoTakeProfitPct + '%' };
+    }
+    return null;
+  }
+  /* v1.1.0: 지정가 예약 매수 체결 + 보유 종목 자동 손절/익절 처리 (순수 함수 — 입력 상태를 바꾸지 않고 새 상태를 돌려준다) */
+  function processAutoOrders(state, prices, nowIso, todayDateStr) {
+    var now = (typeof nowIso === 'string' && nowIso) ? nowIso : new Date().toISOString();
+    var today = validDateStr(todayDateStr) ? todayDateStr : localDateStr(now);
+    var s = normalizeState(state, { now: now, today: today });
+    if (!s) return { state: state, events: [], changed: false };
+    var events = [];
+    var seq = 0;
+    function nextId(prefix) {
+      seq++;
+      return prefix + String(now).replace(/[^0-9]/g, '').slice(0, 14) + '-' + seq;
+    }
+    function quoteFor(code) {
+      if (!code || !prices || !prices.items) return null;
+      var it = prices.items[code];
+      return (it && num(it.close, 0) > 0) ? it : null;
+    }
+
+    /* 1) 지정가 예약 매수 — 현재가 ≤ 지정가면 현재가로 체결, 예산/예수금을 넘으면 취소 */
+    if (s.pendingOrders.length) {
+      var keepPending = [];
+      for (var i = 0; i < s.pendingOrders.length; i++) {
+        var o = s.pendingOrders[i];
+        var q = quoteFor(o.code);
+        if (!q) { keepPending.push(o); continue; }
+        var cur = roundWon(q.close);
+        if (cur > o.limitPrice) { keepPending.push(o); continue; }
+        var reservedOthers = pendingReserve(keepPending.concat(s.pendingOrders.slice(i + 1)), s.settings.feePct);
+        var chk = checkBuyOrder(s, today, prices, cur, o.qty, reservedOthers);
+        if (!chk.ok) {
+          var cancelMsg;
+          if (chk.code === 'over_budget') {
+            cancelMsg = o.name + ' 지정가 주문 취소 — 1회 예산 ' + fmtWon(chk.budget) + '원 초과 (+' + fmtWon(chk.buy.amount - chk.budget) + '원)';
+          } else if (chk.code === 'insufficient_cash') {
+            cancelMsg = o.name + ' 지정가 주문 취소 — 주문가능 예수금 ' + fmtWon(Math.max(0, chk.buy.total - chk.availableCash)) + '원 부족';
+          } else {
+            cancelMsg = o.name + ' 지정가 주문 취소 — ' + chk.error;
+          }
+          events.push({
+            id: nextId('e'), kind: 'limit_cancel', label: '지정가 취소',
+            code: o.code, name: o.name, price: cur, qty: o.qty, limitPrice: o.limitPrice,
+            netPnl: null, returnPct: null, at: now, seen: false,
+            fillQuoteLabel: quoteStampLabel(q), tradeId: '', message: cancelMsg
+          });
+          continue;
+        }
+        var fillLabel = quoteStampLabel(q);
+        s.positions.push({
+          id: nextId('p'),
+          code: o.code,
+          name: o.name,
+          type: o.type,
+          entryPrice: cur,
+          qty: o.qty,
+          entryAmount: chk.buy.amount,
+          entryFee: chk.buy.fee,
+          currentPrice: cur,
+          priceManual: false,
+          openedAt: now,
+          openedDate: today,
+          memo: o.memo || '',
+          fillAt: now,
+          fillQuoteLabel: fillLabel,
+          fillKind: 'limit'
+        });
+        events.push({
+          id: nextId('e'), kind: 'limit_fill', label: '지정가 체결',
+          code: o.code, name: o.name, price: cur, qty: o.qty, limitPrice: o.limitPrice,
+          netPnl: null, returnPct: null, at: now, seen: false,
+          fillQuoteLabel: fillLabel, tradeId: '',
+          message: o.name + ' 지정가 ' + fmtWon(o.limitPrice) + '원 이하 도달 → 현재가 ' + fmtWon(cur) + '원에 체결 (' + fillLabel + ')'
+        });
+      }
+      s.pendingOrders = keepPending;
+    }
+
+    /* 2) 보유 종목 — 현재가가 손절(-3%) 이하 / 목표(+5%) 이상이면 시장가 자동 청산 */
+    if (s.positions.length) {
+      var keepPositions = [];
+      for (var j = 0; j < s.positions.length; j++) {
+        var p = s.positions[j];
+        var pq = quoteFor(p.code);
+        var trig = autoTriggerFor(p, pq);
+        if (!trig) { keepPositions.push(p); continue; }
+        var qlabel = quoteStampLabel(pq);
+        var tradeMemo = (trig.kind === 'auto_stop'
+          ? '자동 손절 — 현재가 ' + fmtWon(trig.price) + '원 ≤ 손절가 ' + fmtWon(trig.level) + '원 (-' + RULES.stopLossPct + '%)'
+          : '자동 익절 — 현재가 ' + fmtWon(trig.price) + '원 ≥ 목표가 ' + fmtWon(trig.level) + '원 (+' + RULES.autoTakeProfitPct + '%)')
+          + ' · ' + qlabel;
+        var trade = buildSellTrade(p, pq, s.settings.feePct, {
+          reason: trig.kind,
+          now: now,
+          today: today,
+          id: nextId('t'),
+          fillQuoteLabel: qlabel,
+          memo: tradeMemo
+        });
+        if (!trade) { keepPositions.push(p); continue; }
+        s.trades.unshift(trade);
+        events.push({
+          id: nextId('e'), kind: trig.kind,
+          label: trig.kind === 'auto_stop' ? '자동 손절 체결' : '자동 익절 체결',
+          code: p.code, name: p.name, price: trig.price, qty: trade.qty,
+          netPnl: trade.netPnl, returnPct: trade.returnPct, at: now, seen: false,
+          fillQuoteLabel: qlabel, tradeId: trade.id,
+          message: p.name + ' ' + fmtWon(trig.price) + '원 (' + qlabel + ') · ' + trig.levelLabel + ' 도달 → ' + tradeReasonLabel(trig.kind) + ' 순수익 ' + fmtSigned(trade.netPnl) + '원'
+        });
+      }
+      s.positions = keepPositions;
+    }
+
+    if (!events.length) return { state: state, events: [], changed: false };
+    s.autoEvents = events.slice().reverse().concat(s.autoEvents || []).slice(0, 50);
+    s.updatedAt = now;
+    return { state: s, events: events, changed: true };
   }
 
   /* v1.0.4: 보유 종목 손절(-3%) ↔ 현재가 ↔ 목표(+5~7%) 미니 게이지 */
@@ -1534,6 +1860,8 @@
         return { id: w.id, code: w.code, name: w.name, type: w.type, price: 0 };
       }),
       hiddenCandidates: [],
+      pendingOrders: [],
+      autoEvents: [],
       positions: [],
       trades: []
     };
@@ -1607,7 +1935,10 @@
           priceManual: !!p.priceManual,
           openedAt: openedAt,
           openedDate: validDateStr(p.openedDate) ? p.openedDate : today,
-          memo: String(p.memo == null ? '' : p.memo).slice(0, 500)
+          memo: String(p.memo == null ? '' : p.memo).slice(0, 500),
+          fillAt: (typeof p.fillAt === 'string' && p.fillAt) ? p.fillAt : '',
+          fillQuoteLabel: String(p.fillQuoteLabel == null ? '' : p.fillQuoteLabel).slice(0, 60),
+          fillKind: (p.fillKind === 'limit' || p.fillKind === 'market') ? p.fillKind : ''
         });
       });
 
@@ -1648,9 +1979,69 @@
           openedDate: validDateStr(t.openedDate) ? t.openedDate : today,
           closedAt: closedAt,
           closedDate: validDateStr(t.closedDate) ? t.closedDate : today,
+          reason: (t.reason === 'auto_stop' || t.reason === 'auto_take') ? t.reason : 'manual',
+          fillQuoteLabel: String(t.fillQuoteLabel == null ? '' : t.fillQuoteLabel).slice(0, 60),
+          filledAt: (typeof t.filledAt === 'string' && t.filledAt) ? t.filledAt : closedAt,
           memo: String(t.memo == null ? '' : t.memo).slice(0, 1000)
         });
       });
+
+      /* v1.1.0: 지정가 예약 주문 (없으면 []) */
+      var pendingOrders = [];
+      if (Array.isArray(raw.pendingOrders)) {
+        raw.pendingOrders.forEach(function (o, i) {
+          if (!o || typeof o !== 'object') return;
+          var limitPrice = Math.round(Number(o.limitPrice));
+          var qty = Math.round(Number(o.qty));
+          if (!(limitPrice > 0) || !(qty > 0)) return;
+          var otype = o.type === 'ETF' ? 'ETF' : 'STOCK';
+          pendingOrders.push({
+            id: o.id ? String(o.id).slice(0, 40) : ('o-' + (i + 1)),
+            code: String(o.code == null ? '' : o.code).trim().replace(/[^0-9A-Za-z]/g, '').slice(0, 12),
+            name: String(o.name == null ? '' : o.name).trim().slice(0, 40) || '종목',
+            type: otype,
+            limitPrice: limitPrice,
+            qty: qty,
+            createdAt: (typeof o.createdAt === 'string' && o.createdAt) ? o.createdAt : now,
+            createdDate: validDateStr(o.createdDate) ? o.createdDate : today,
+            memo: String(o.memo == null ? '' : o.memo).slice(0, 500)
+          });
+        });
+        if (pendingOrders.length > 100) pendingOrders = pendingOrders.slice(0, 100);
+      }
+
+      /* v1.1.0: 자동 체결/취소 알림 기록 (없으면 []) */
+      var autoEvents = [];
+      var autoKinds = ['auto_stop', 'auto_take', 'limit_fill', 'limit_cancel'];
+      if (Array.isArray(raw.autoEvents)) {
+        raw.autoEvents.forEach(function (ev, i) {
+          if (!ev || typeof ev !== 'object') return;
+          if (autoKinds.indexOf(ev.kind) < 0) return;
+          var evPrice = Math.round(Number(ev.price));
+          if (!(evPrice > 0)) return;
+          var evQty = Math.max(0, Math.round(Number(ev.qty) || 0));
+          var evNet = num(ev.netPnl, NaN);
+          var evRet = num(ev.returnPct, NaN);
+          autoEvents.push({
+            id: ev.id ? String(ev.id).slice(0, 48) : ('e-' + (i + 1)),
+            kind: ev.kind,
+            label: String(ev.label == null ? '' : ev.label).trim().slice(0, 30),
+            code: String(ev.code == null ? '' : ev.code).trim().replace(/[^0-9A-Za-z]/g, '').slice(0, 12),
+            name: String(ev.name == null ? '' : ev.name).trim().slice(0, 40) || '종목',
+            price: evPrice,
+            qty: evQty,
+            limitPrice: Math.max(0, Math.round(Number(ev.limitPrice) || 0)),
+            netPnl: isFinite(evNet) ? Math.round(evNet) : null,
+            returnPct: isFinite(evRet) ? evRet : null,
+            at: (typeof ev.at === 'string' && ev.at) ? ev.at : now,
+            seen: !!ev.seen,
+            fillQuoteLabel: String(ev.fillQuoteLabel == null ? '' : ev.fillQuoteLabel).slice(0, 60),
+            tradeId: ev.tradeId ? String(ev.tradeId).slice(0, 48) : '',
+            message: String(ev.message == null ? '' : ev.message).slice(0, 300)
+          });
+        });
+        if (autoEvents.length > 50) autoEvents = autoEvents.slice(0, 50);
+      }
 
       return {
         app: 'swing-paper',
@@ -1667,6 +2058,8 @@
         },
         watchlist: watchlist,
         hiddenCandidates: hiddenCandidates,
+        pendingOrders: pendingOrders,
+        autoEvents: autoEvents,
         positions: positions,
         trades: trades
       };
@@ -1737,6 +2130,15 @@
     fmtKstDateTime: fmtKstDateTime,
     priceTypeLabel: priceTypeLabel,
     marketStamp: marketStamp,
+    quoteStampLabel: quoteStampLabel,
+    quoteSnapshot: quoteSnapshot,
+    pendingReserve: pendingReserve,
+    checkBuyOrder: checkBuyOrder,
+    TRADE_REASONS: TRADE_REASONS,
+    tradeReasonLabel: tradeReasonLabel,
+    buildSellTrade: buildSellTrade,
+    autoTriggerFor: autoTriggerFor,
+    processAutoOrders: processAutoOrders,
     positionGauge: positionGauge,
     holdingStats: holdingStats,
     accountOverview: accountOverview,
@@ -1766,7 +2168,7 @@
   'use strict';
   var C = window.SwingCalc;
   var KEY = C.STORAGE_KEY;
-  var ui = { tab: 'summary', calc: null, importMsg: null, candFilter: 'all', candSeg: 'mine', buyMemo: '', restorePending: false };
+  var ui = { tab: 'summary', calc: null, importMsg: null, candFilter: 'all', candSeg: 'mine', buyMemo: '', restorePending: false, orderMode: 'market', limitPrice: '', busy: false };
   var state = loadState();
   var market = loadMarketCache();
   var priceLoaded = false;
@@ -1782,6 +2184,7 @@
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-4h-4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>'
   };
 
@@ -1854,17 +2257,11 @@
     render();
   }
   var priceFetching = false;
-  function fetchMarketPrices(opts) {
-    opts = opts || {};
-    if (typeof fetch !== 'function') { priceLoaded = true; renderIfIdle(); return; }
-    priceFetching = true;
-    var url = opts.burst ? ('./prices.json?t=' + Date.now()) : './prices.json';
-    function clearBusy() {
-      priceFetching = false;
-      var rb = $('refreshBtn');
-      if (rb) rb.classList.remove('busy');
-    }
-    fetch(url, { cache: 'no-store' })
+  /* v1.1.0: prices.json을 받아 정규화·캐시 저장만 하는 저수준 함수 — 성공하면 true */
+  function fetchPricesJson(cacheBust) {
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    var url = cacheBust ? ('./prices.json?t=' + Date.now()) : './prices.json';
+    return fetch(url, { cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -1874,23 +2271,51 @@
         if (!norm) throw new Error('bad prices.json');
         market = norm;
         try { localStorage.setItem('swing-paper-prices-v1', JSON.stringify(norm)); } catch (e) {}
-        priceLoaded = true;
-        clearBusy();
+        return true;
+      })
+      .catch(function () { return false; });
+  }
+  /* v1.1.0: 지정가 예약 체결·자동 손절/익절 처리 후 상태 저장 */
+  function runAutoOrders(opts) {
+    opts = opts || {};
+    if (!market) return [];
+    var res = C.processAutoOrders(state, market, new Date().toISOString(), todayStr());
+    if (!res.changed) return [];
+    state = res.state;
+    persist();
+    if (!opts.silent) {
+      var e0 = res.events[0];
+      var msg = res.events.length > 1 ? (e0.label + ' 외 ' + (res.events.length - 1) + '건 체결') : (e0.label + ' · ' + e0.name);
+      toast(msg);
+    }
+    if (!isSheetOpen()) renderIfIdle();
+    return res.events;
+  }
+  function fetchMarketPrices(opts) {
+    opts = opts || {};
+    if (typeof fetch !== 'function') { priceLoaded = true; renderIfIdle(); return; }
+    priceFetching = true;
+    fetchPricesJson(!!opts.burst).then(function (ok) {
+      priceFetching = false;
+      var rb = $('refreshBtn');
+      if (rb) rb.classList.remove('busy');
+      priceLoaded = true;
+      var evs = [];
+      if (ok) {
+        evs = runAutoOrders({ silent: false });
         if (ui.restorePending && uiPrefs.lastStock) {
           ui.restorePending = false;
           restoreCalcCode(uiPrefs.lastStock);
-        } else if (ui.calc && ui.calc.code !== '__custom' && !digitsToInt(ui.calc.price)) {
+        } else if (ui.calc && ui.calc.code !== '__custom') {
           refillCalcFromCurrent();
         }
-        if (opts.manual) toast('시세 새로고침 완료 · ' + C.marketStamp(market).label);
-        renderIfIdle();
-      })
-      .catch(function () {
-        priceLoaded = true;
-        clearBusy();
-        if (opts.manual) toast('시세를 새로 불러오지 못했어요');
-        renderIfIdle();
-      });
+      }
+      if (opts.manual && !evs.length) {
+        if (ok) toast('시세 새로고침 완료 · ' + C.marketStamp(market).label);
+        else toast('시세를 새로 불러오지 못했어요');
+      }
+      if (!isSheetOpen()) renderIfIdle();
+    });
   }
   function refreshMarketPrices() {
     if (priceFetching) { toast('시세를 불러오는 중이에요'); return; }
@@ -1901,17 +2326,20 @@
   }
 
   function blankCalc() {
-    return { code: '__custom', name: '', type: 'ETF', price: '', qty: '', qtyTouched: false, tpPct: 5 };
+    return { code: '__custom', name: '', type: 'ETF', qty: '', qtyTouched: false, tpPct: 5 };
+  }
+  function calcMarketPriceFor(code) {
+    var it = (code && market && market.items) ? market.items[code] : null;
+    return (it && it.close > 0) ? it.close : 0;
   }
   function setCalcFromWatch(w) {
     var prevTp = ui.calc && ui.calc.tpPct === 7 ? 7 : 5;
-    var ref = C.referencePrice(w, market);
-    var q = ref.price > 0 ? C.suggestQty(ref.price, C.perTradeBudget(state.settings.capital)) : 0;
+    var p = calcMarketPriceFor(w.code);
+    var q = p > 0 ? C.suggestQty(p, C.perTradeBudget(state.settings.capital)) : 0;
     ui.calc = {
       code: w.id,
       name: w.name,
       type: w.type,
-      price: ref.price > 0 ? String(ref.price) : '',
       qty: q > 0 ? String(q) : '',
       qtyTouched: false,
       tpPct: prevTp
@@ -1930,18 +2358,25 @@
       ui.calc.tpPct = prevTp;
       return;
     }
-    var price = Number(it.close) > 0 ? Math.round(Number(it.close)) : 0;
+    var price = calcMarketPriceFor(cc) || (Number(it && it.close) > 0 ? Math.round(Number(it.close)) : 0);
     var q = price > 0 ? C.suggestQty(price, C.perTradeBudget(state.settings.capital)) : 0;
     ui.calc = {
       code: '__cand:' + cc,
       name: it.name,
       type: it.type === 'ETF' ? 'ETF' : 'STOCK',
-      price: price > 0 ? String(price) : '',
       qty: q > 0 ? String(q) : '',
       qtyTouched: false,
       tpPct: prevTp
     };
     saveUiPrefs();
+  }
+  function firstAvailableStock() {
+    if (state.watchlist.length) { setCalcFromWatch(state.watchlist[0]); return true; }
+    if (market && market.items) {
+      var codes = Object.keys(market.items);
+      if (codes.length) { setCalcFromCandidate(market.items[codes[0]], codes[0]); return true; }
+    }
+    return false;
   }
   function ensureCalc() {
     if (!ui.calc) {
@@ -1951,18 +2386,19 @@
         if (!restored && uiPrefs.lastStock.indexOf('__cand:') === 0 && !market) ui.restorePending = true;
       }
       if (!restored) {
-        if (state.watchlist.length) setCalcFromWatch(state.watchlist[0]);
-        else ui.calc = blankCalc();
+        if (!firstAvailableStock()) ui.calc = blankCalc();
       }
       return;
     }
     var calc = ui.calc;
-    if (calc.code === '__custom') return;
+    if (calc.code === '__custom') {
+      if (!firstAvailableStock()) ui.calc = blankCalc();
+      return;
+    }
     if (calc.code && calc.code.indexOf('__cand:') === 0) {
       var candCode = calc.code.slice(7);
-      if (market && market.items && market.items[candCode]) return; // 관찰 후보에서 불러온 계산기 유지
-      if (state.watchlist.length) setCalcFromWatch(state.watchlist[0]);
-      else ui.calc = blankCalc();
+      if (market && market.items && market.items[candCode]) return; // 관찰 후보에서 불러온 종목 유지
+      if (!firstAvailableStock()) ui.calc = blankCalc();
       return;
     }
     var found = null;
@@ -1970,8 +2406,7 @@
       if (state.watchlist[i].id === calc.code) { found = state.watchlist[i]; break; }
     }
     if (!found) {
-      if (state.watchlist.length) setCalcFromWatch(state.watchlist[0]);
-      else ui.calc = blankCalc();
+      if (!firstAvailableStock()) ui.calc = blankCalc();
     }
   }
 
@@ -2051,7 +2486,7 @@
     }).join('');
     var topHtml = top.length
       ? '<h3 class="top3-title">오늘 관찰 시세 TOP 3</h3><ul class="top3-list">' + rows + '</ul>'
-      : '<p class="hint mt-0">' + (priceLoaded ? '시세를 불러오지 못했어요 — 매수 탭에서 직접 입력해도 돼요' : '시세를 불러오는 중…') + '</p>';
+      : '<p class="hint mt-0">' + (priceLoaded ? '시세를 불러오지 못했어요 — 잠시 후 새로고침을 눌러 주세요' : '시세를 불러오는 중…') + '</p>';
     return '<div class="card empty-hold" id="holdEmpty">' +
       '<div class="empty">' + ICON.empty +
         '<p>아직 보유 중인 모의 종목이 없어요. 3분할 1회 예산으로 첫 모의 매수를 해 보세요.</p>' +
@@ -2090,6 +2525,7 @@
         '<div class="he-right"><span class="stat-k">평가손익 · 세금·수수료 반영 추정</span><b class="stat-v num ' + pnlCls + '">' + C.fmtSigned(h.netPnl) + '원<span class="he-pct">' + C.fmtPct(h.netReturnPct, 2) + '</span></b></div>' +
       '</div>' +
       '<p class="hold-meta">내 평균매수가 1주 ' + C.fmtWon(h.entryPrice) + '원 × ' + h.qty + '주 · 원금 ' + C.fmtWon(h.costBasis) + '원</p>' +
+      fillStampHtml(p) +
       '<div class="pg" role="img" aria-label="' + esc(aria) + '">' +
         '<div class="pg-track">' +
           '<i class="pg-zone loss" style="width:' + g.entryPct.toFixed(1) + '%"></i>' +
@@ -2104,10 +2540,67 @@
         '</div>' +
       '</div>' +
       '<p class="hold-auto"><span class="auto-tag">[2583] 자동주문</span> · 손절 <b>' + C.fmtWon(h.stopPrice) + '원</b> / 익절 <b>' + C.fmtWon(h.tp5Price) + ' · ' + C.fmtWon(h.tp7Price) + '원</b></p>' +
+      '<p class="hold-auto trigger-line"><span class="auto-tag">시세 자동 체결</span> · 현재가가 손절가 이하 → 자동손절 / 목표 +5% 이상 → 자동익절</p>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn ghost" data-act="sell-open" data-id="' + esc(p.id) + '" data-mode="manual">직접 매도</button>' +
       '</div>' +
     '</article>';
+  }
+  /* v1.1.0: 체결 시점 시세 스냅샷 한 줄 */
+  function fillStampHtml(p) {
+    if (!p) return '';
+    var bits = [];
+    if (p.fillQuoteLabel) bits.push('시세 ' + esc(p.fillQuoteLabel));
+    if (p.fillKind === 'limit') bits.push('지정가 체결');
+    else if (p.fillKind === 'market') bits.push('시장가 체결');
+    if (p.fillAt) bits.push(esc(fmtTime(p.fillAt)) + ' 체결');
+    if (!bits.length) return '';
+    return '<p class="fill-stamp">' + bits.join(' · ') + '</p>';
+  }
+  /* v1.1.0: 자동 체결 알림 배너 (확인 전 autoEvents) */
+  function autoBannerHtml() {
+    var evs = (state.autoEvents || []).filter(function (e) { return !e.seen; });
+    if (!evs.length) return '';
+    var items = evs.slice(0, 4).map(function (e) {
+      var cls = e.kind === 'auto_stop' ? 'stop' : (e.kind === 'auto_take' ? 'take' : (e.kind === 'limit_cancel' ? 'cancel' : 'fill'));
+      return '<li class="fb-item"><span class="reason-tag ' + cls + '">' + esc(e.label || '체결 알림') + '</span>' +
+        '<span class="fb-msg">' + esc(e.message || (e.name + ' ' + C.fmtWon(e.price) + '원 × ' + e.qty + '주')) + '</span></li>';
+    }).join('');
+    var more = evs.length > 4 ? '<p class="fb-more">그 밖에 ' + (evs.length - 4) + '건 더 있어요</p>' : '';
+    return '<section class="fill-banner" id="fillAlertBanner" role="status" aria-live="polite">' +
+      '<div class="fb-head"><h2 class="fb-title">자동 체결 알림 <span class="count">' + evs.length + '건</span></h2>' +
+        '<span class="badge ' + (evs[0].kind === 'auto_stop' ? 'down' : (evs[0].kind === 'auto_take' ? 'up' : 'etf')) + '">시세 기준 자동 체결</span></div>' +
+      '<ul class="fb-list">' + items + '</ul>' + more +
+      '<button type="button" class="btn ghost sm wide mt-8" data-act="auto-dismiss">확인 · 알림 닫기</button>' +
+    '</section>';
+  }
+  /* v1.1.0: 지정가 예약 주문 카드 */
+  function pendingCardHtml() {
+    var list = state.pendingOrders || [];
+    if (!list.length) return '';
+    var feePct = state.settings.feePct;
+    var rows = list.map(function (o) {
+      var it = priceItem(o.code);
+      var cur = (it && it.close > 0) ? it.close : 0;
+      var gapTxt;
+      if (cur > 0 && cur <= o.limitPrice) gapTxt = '현재가 ' + C.fmtWon(cur) + '원 · 도달 — 다음 시세 확인 때 체결';
+      else if (cur > 0) gapTxt = '현재가 ' + C.fmtWon(cur) + '원 · ' + ((o.limitPrice - cur) / cur * 100).toFixed(1) + '% 더 내려오면 체결';
+      else gapTxt = '시세를 기다리는 중';
+      var need = C.buyCalc(o.limitPrice, o.qty, feePct).total;
+      return '<li class="pending-row" data-pending="' + esc(o.id) + '">' +
+        '<div class="pending-main">' +
+          '<div class="pending-title"><b>' + esc(o.name) + '</b><span class="badge ' + (o.type === 'ETF' ? 'etf' : 'stock') + '">' + (o.type === 'ETF' ? 'ETF' : '개별주') + '</span></div>' +
+          '<p class="pending-line">지정가 <b class="num">' + C.fmtWon(o.limitPrice) + '원</b> × ' + o.qty + '주 · 예약 <b class="num">' + C.fmtWon(need) + '원</b></p>' +
+          '<p class="pending-gap">' + esc(gapTxt) + '</p>' +
+        '</div>' +
+        '<button type="button" class="btn ghost sm" data-act="pending-cancel" data-id="' + esc(o.id) + '" aria-label="' + esc(o.name) + ' 지정가 주문 취소">취소</button>' +
+      '</li>';
+    }).join('');
+    return '<section class="card pending-card" id="pendingCard">' +
+      '<div class="card-head"><h2 class="card-title">지정가 예약 주문 <span class="count">' + list.length + '</span></h2><span class="card-sub">현재가 ≤ 지정가면 자동 체결</span></div>' +
+      '<ul class="pending-list">' + rows + '</ul>' +
+      '<p class="hint">지정가 주문은 prices.json이 새로 갱신될 때 현재가가 지정가 이하이면 현재가로 체결돼요. 체결 전까지 예약 금액은 주문가능 예수금에서 빠져요.</p>' +
+    '</section>';
   }
   function renderSummary() {
     var sum = C.computeSummary(state, todayStr(), market);
@@ -2140,6 +2633,7 @@
     var winTxt = sum.winRate == null ? '–' : sum.winRate.toFixed(0) + '%';
     var payTxt = sum.payoffRatio == null ? '–' : sum.payoffRatio.toFixed(2);
     $('panel-summary').innerHTML =
+      autoBannerHtml() +
       '<section class="card hero-card" id="heroCard">' +
         '<div class="hero-top">' +
           '<div class="hero-head"><span class="hero-k">총 평가자산</span></div>' +
@@ -2171,6 +2665,7 @@
         '</div>' +
         warnHtml +
       '</section>' +
+      pendingCardHtml() +
       '<section class="hold-section" aria-label="보유 종목">' +
         '<div class="list-head"><h2 class="sec-title">보유 종목 <span class="count">' + state.positions.length + '</span></h2><span class="card-sub">평가손익 · 세금·수수료 반영 추정</span></div>' +
         holdsHtml +
@@ -2197,25 +2692,24 @@
       '</section>';
   }
 
-  /* ── 매수 탭 (빠른 매수 + 손절·목표 계산기) ── */
-  function calcAutoPrice() {
+  /* ── 매수 탭 (시장가·지정가 주문 + 손절·목표 계산기) ── */
+  function calcQuote() {
     var calc = ui.calc;
-    if (!calc || calc.code === '__custom') return 0;
-    if (calc.code && calc.code.indexOf('__cand:') === 0) {
-      var it = priceItem(calc.code.slice(7));
-      return it && it.close > 0 ? it.close : 0;
-    }
-    var w = watchById(calc.code);
-    if (!w) return 0;
-    return C.referencePrice(w, market).price;
+    if (!calc) return { price: 0, item: null };
+    var info = calcStockInfo();
+    var it = info.code ? priceItem(info.code) : null;
+    if (it && it.close > 0) return { price: it.close, item: it };
+    return { price: 0, item: null };
   }
-  function calcEffectivePrice() {
-    return C.effectiveBuyPrice(ui.calc ? ui.calc.price : '', calcAutoPrice()).price;
+  function orderPrice() {
+    var mode = ui.orderMode === 'limit' ? 'limit' : 'market';
+    if (mode === 'limit') return digitsToInt(ui.limitPrice);
+    return calcQuote().price;
   }
   function calcStockInfo() {
     var calc = ui.calc;
     if (!calc) return { code: '', name: '', type: 'ETF' };
-    if (calc.code === '__custom') return { code: '', name: calc.name || '직접 입력', type: calc.type };
+    if (calc.code === '__custom') return { code: '', name: calc.name || '종목', type: calc.type };
     if (calc.code && calc.code.indexOf('__cand:') === 0) {
       var code = calc.code.slice(7);
       var it = priceItem(code);
@@ -2242,37 +2736,35 @@
   }
   function refillCalcFromCurrent() {
     var calc = ui.calc;
-    if (!calc) return;
-    if (calc.code && calc.code.indexOf('__cand:') === 0) {
-      var it = priceItem(calc.code.slice(7));
-      if (it && it.close > 0) setCalcFromCandidate(it, calc.code.slice(7));
-      return;
+    if (!calc || calc.code === '__custom') return;
+    var q = calcQuote();
+    if (!(q.price > 0)) return;
+    if (!calc.qtyTouched) {
+      var sug = C.suggestQty(q.price, C.perTradeBudget(state.settings.capital));
+      calc.qty = sug > 0 ? String(sug) : '';
     }
-    var w = watchById(calc.code);
-    if (!w) return;
-    var ref = C.referencePrice(w, market);
-    if (ref.price > 0) setCalcFromWatch(w);
   }
   function currentScenario() {
-    var p = calcEffectivePrice();
+    var q0 = calcQuote();
+    var p = q0.price;
     var q = digitsToInt(ui.calc.qty);
     if (!(p > 0) || !(q > 0)) return null;
     return C.calcScenario(p, q, ui.calc.type, state.settings.feePct);
   }
   function calcBudgetHintText() {
     var budget = C.perTradeBudget(state.settings.capital);
-    var p = calcEffectivePrice();
-    return p > 0
-      ? '1회 예산 ' + C.fmtWon(budget) + '원 기준 최대 ' + C.suggestQty(p, budget) + '주'
-      : '1회 예산 ' + C.fmtWon(budget) + '원';
+    var p = calcQuote().price;
+    if (!(p > 0)) return '1회 예산 ' + C.fmtWon(budget) + '원';
+    return '1회 예산 ' + C.fmtWon(budget) + '원 기준 최대 ' + C.suggestQty(p, budget) + '주';
   }
   function calcDynamicHtml() {
     var calc = ui.calc;
+    var quote = calcQuote();
     var sc = currentScenario();
     if (!sc) {
-      var msg = calcEffectivePrice() > 0
+      var msg = quote.price > 0
         ? '수량을 입력하면 손절·익절·손익분기·비용을 계산해요.'
-        : '종목을 고르거나 매수가·수량을 입력하면 손절·익절·손익분기·비용을 바로 계산해요.';
+        : '이 종목의 시세가 없어 손절·익절 계산을 할 수 없어요.';
       return '<div class="empty-inline"><p>' + msg + '</p></div>' +
         '<p class="hint">' + (calc.type === 'ETF' ? 'ETF · 매도 거래세 0%' : '개별주 · 매도 거래세 0.20%') + ' · 수수료율 ' + C.feePctLabel(state.settings.feePct) + '</p>';
     }
@@ -2289,7 +2781,7 @@
         '<div class="calc-tile"><span class="ct-k">손익분기(BEP)</span><b class="ct-v">' + C.fmtWon(sc.bep) + '원</b><span class="ct-s">이 가격부터 이익</span></div>' +
       '</div>' +
       '<p class="cost-line">예상 왕복 비용 <b>' + C.fmtWon(rt.total) + '원</b> · 수수료 ' + C.fmtWon(rt.feeTotal) + '원 + 거래세 ' + C.fmtWon(rt.tax) + '원 (투입 대비 ' + rt.pctOfAmount.toFixed(2) + '%)</p>' +
-      '<p class="cost-line">매수 ' + C.fmtWon(sc.buy.amount) + '원 + 수수료 ' + C.fmtWon(sc.buy.fee) + '원 = <b>' + C.fmtWon(sc.buy.total) + '원</b> 필요</p>' +
+      '<p class="cost-line">매수 ' + C.fmtWon(sc.buy.amount) + '원 + 수수료 ' + C.fmtWon(sc.buy.fee) + '원 = <b>' + C.fmtWon(sc.buy.total) + '원</b> 필요 · 현재가 ' + C.fmtWon(quote.price) + '원 (' + esc(C.quoteStampLabel(quote.item)) + ') 기준</p>' +
       '<div class="copy-box">' +
         '<div class="copy-top"><span class="field-label">[2583] 주식자동주문 복사값</span>' +
           '<div class="seg seg-sm" role="group" aria-label="목표 익절 기준">' +
@@ -2304,39 +2796,69 @@
   }
   function buyContext() {
     var calc = ui.calc;
-    var p = calcEffectivePrice();
+    var quote = calcQuote();
+    var mode = ui.orderMode === 'limit' ? 'limit' : 'market';
     var q = digitsToInt(calc.qty);
-    var cash = C.computeSummary(state, todayStr(), market).cash;
-    var buy = (p > 0 && q > 0) ? C.buyCalc(p, q, state.settings.feePct) : null;
+    var px = mode === 'limit' ? digitsToInt(ui.limitPrice) : quote.price;
+    var check = C.checkBuyOrder(state, todayStr(), market, px, q);
     var err = '';
-    if (buy && buy.total > cash) err = '현금이 ' + C.fmtWon(buy.total - cash) + '원 부족해요. 수량을 줄여 주세요.';
-    return { p: p, q: q, cash: cash, buy: buy, err: err, can: !!(buy && !err) };
+    if (q > 0) {
+      if (check.code === 'no_price') err = mode === 'limit' ? '지정가를 입력해 주세요.' : '이 종목의 시세가 없어 시장가로 매수할 수 없어요.';
+      else if (check.code === 'over_budget' || check.code === 'insufficient_cash') err = check.error;
+    } else if (mode === 'limit' && px > 0) {
+      err = '';
+    }
+    return { mode: mode, quote: quote, p: px, q: q, check: check, err: err, can: !!check.ok, buy: check.buy || null };
   }
   function buyPreviewHtml() {
     var calc = ui.calc;
     var ctx = buyContext();
-    if (!ctx.buy) {
-      var msg = ctx.p > 0
-        ? '수량을 입력하면 매수금액·수수료·필요금액을 계산해요.'
-        : '종목을 고르거나 매수가를 입력하면 매수금액·수수료·필요금액을 계산해요.';
-      return '<p class="pv-empty">' + msg + '</p>';
+    var quote = ctx.quote;
+    if (ctx.mode === 'limit') {
+      if (!(ctx.p > 0)) return '<p class="pv-empty">지정가를 입력하면 예약 금액과 도달 조건을 계산해요.</p>';
+      if (!(ctx.q > 0)) return '<p class="pv-empty">수량을 입력하면 예약 금액을 계산해요.</p>';
+    } else {
+      if (!(quote.price > 0)) return '<p class="pv-empty">이 종목의 시세가 없어 시장가로 매수할 수 없어요.</p>';
+      if (!(ctx.q > 0)) return '<p class="pv-empty">수량을 입력하면 현재가 기준 매수금액·수수료·필요금액을 계산해요.</p>';
     }
-    var html =
-      '<div class="pv-row"><span>매수금액</span><b>' + C.fmtWon(ctx.buy.amount) + '원</b></div>' +
-      '<div class="pv-row"><span>매수 수수료 (' + C.feePctLabel(state.settings.feePct) + ')</span><b>' + C.fmtWon(ctx.buy.fee) + '원</b></div>' +
-      '<div class="pv-row big"><span>총 필요금액</span><b>' + C.fmtWon(ctx.buy.total) + '원</b></div>';
-    if (!(digitsToInt(calc.price) > 0)) {
-      html += '<p class="pv-note">매수가가 비어 있어 현재가 ' + C.fmtWon(ctx.p) + '원을 자동 적용했어요.</p>';
+    var buy = ctx.buy;
+    if (!buy) return '';
+    var html = '';
+    if (ctx.mode === 'market') {
+      html += '<div class="pv-row"><span>주문 방식</span><b>시장가 · 즉시 체결</b></div>' +
+        '<div class="pv-row"><span>현재가 (' + esc(C.quoteStampLabel(quote.item)) + ')</span><b>' + C.fmtWon(quote.price) + '원</b></div>';
+    } else {
+      html += '<div class="pv-row"><span>주문 방식</span><b>지정가 · 도달 시 체결</b></div>' +
+        '<div class="pv-row"><span>지정가</span><b>' + C.fmtWon(ctx.p) + '원</b></div>' +
+        (quote.price > 0 ? '<div class="pv-row"><span>현재가 (' + esc(C.quoteStampLabel(quote.item)) + ')</span><b>' + C.fmtWon(quote.price) + '원</b></div>' : '');
     }
-    var warn = C.budgetLimitWarning(ctx.buy.amount, state.settings.capital);
-    if (warn.over) {
-      html += '<p class="warn-line">1회 예산 ' + C.fmtWon(warn.budget) + '원 초과 (+' + C.fmtWon(warn.overAmount) + '원) — 그래도 등록할 수 있어요</p>';
+    html += '<div class="pv-row"><span>매수금액</span><b>' + C.fmtWon(buy.amount) + '원</b></div>' +
+      '<div class="pv-row"><span>매수 수수료 (' + C.feePctLabel(state.settings.feePct) + ')</span><b>' + C.fmtWon(buy.fee) + '원</b></div>' +
+      '<div class="pv-row big"><span>' + (ctx.mode === 'limit' ? '예약 필요금액' : '총 필요금액') + '</span><b>' + C.fmtWon(buy.total) + '원</b></div>';
+    if (ctx.mode === 'limit' && quote.price > 0) {
+      if (ctx.p >= quote.price) {
+        html += '<p class="pv-note">지정가가 현재가 이상이에요 — 다음 시세 확인 때 현재가 ' + C.fmtWon(quote.price) + '원에 체결돼요.</p>';
+      } else {
+        var gap = (quote.price - ctx.p) / quote.price * 100;
+        html += '<p class="pv-note">현재가보다 ' + gap.toFixed(1) + '% 낮아요. 현재가가 ' + C.fmtWon(ctx.p) + '원 이하가 되면 시세 갱신 때 자동 체결돼요.</p>';
+      }
+    }
+    if (ctx.mode === 'market') {
+      html += '<p class="pv-note">체결 버튼을 누르면 최신 시세(prices.json)를 다시 확인한 뒤 그 현재가로 체결돼요.</p>';
     }
     var sc = C.calcScenario(ctx.p, ctx.q, calc.type, state.settings.feePct);
     if (sc) {
-      html += '<p class="pv-note">손절 ' + C.fmtWon(sc.stop.price) + '원 · 목표 ' + C.fmtWon(sc.targets[0].price) + ' / ' + C.fmtWon(sc.targets[1].price) + '원</p>';
+      html += '<p class="pv-note">손절 ' + C.fmtWon(sc.stop.price) + '원 · 목표 ' + C.fmtWon(sc.targets[0].price) + ' / ' + C.fmtWon(sc.targets[1].price) + '원' + (ctx.mode === 'limit' ? ' (지정가 기준)' : '') + '</p>';
     }
     return html;
+  }
+  function setBuyButton() {
+    var btn = $('buySubmit');
+    if (!btn) return;
+    if (ui.busy) { btn.disabled = true; btn.textContent = '시세 확인 중…'; return; }
+    var ctx = buyContext();
+    btn.disabled = !ctx.can;
+    btn.textContent = ctx.mode === 'limit' ? '지정가 예약 주문' : '시장가 모의 매수 등록';
   }
   function refreshBuy() {
     var dyn = $('calcDynamic');
@@ -2348,8 +2870,7 @@
     var ctx = buyContext();
     var errEl = $('buyErr');
     if (errEl) { errEl.hidden = !ctx.err; errEl.textContent = ctx.err; }
-    var btn = $('buySubmit');
-    if (btn) btn.disabled = !ctx.can;
+    setBuyButton();
   }
   function refreshCalc() { refreshBuy(); }
   function buyStockOptionsHtml(calc) {
@@ -2366,18 +2887,15 @@
         opts += '<option value="' + esc(val) + '"' + (calc.code === val ? ' selected' : '') + '>' + esc(it.name) + ' · ' + (it.type === 'ETF' ? 'ETF' : '개별주') + ' (관찰 후보)</option>';
       });
     }
-    opts += '<option value="__custom"' + (calc.code === '__custom' ? ' selected' : '') + '>직접 입력 (종목명 없음)</option>';
+    if (!opts) opts = '<option value="" disabled selected>종목을 불러오는 중…</option>';
     return opts;
   }
   function buyQuoteHtml() {
     var calc = ui.calc;
     var info = calcStockInfo();
     var mi = priceItem(info.code);
-    var isCand = calc.code && calc.code.indexOf('__cand:') === 0;
-    var w = (calc.code !== '__custom' && !isCand) ? watchById(calc.code) : null;
-    var ref = w ? C.referencePrice(w, market) : (mi ? { price: mi.close, source: 'close', close: mi } : null);
     var parts = [];
-    if (mi) {
+    if (mi && mi.close > 0) {
       var cCls = mi.changePct > 0 ? 'up' : (mi.changePct < 0 ? 'down' : '');
       var ptTxt = mi.priceType === 'INTRADAY' ? '장중' : '종가';
       parts.push('<div class="quote-strip">' +
@@ -2388,26 +2906,46 @@
         '</div>' +
         '<span class="ctime">' + C.closeTimeLabel(mi) + '</span>' +
       '</div>');
-      if (ref && ref.source === 'manual' && ref.price !== mi.close) {
-        parts.push('<p class="hint mt-0">워치리스트 수동 현재가 <b class="num">' + C.fmtWon(ref.price) + '원</b> 기준</p>');
-      }
-    } else if (calc.code === '__custom') {
-      parts.push('<p class="hint mt-0">직접 입력 모드 — 매수가와 수량을 직접 넣어 주세요.</p>');
     } else {
-      parts.push('<p class="hint mt-0">' + (priceLoaded ? '시세가 없어요 — 매수가를 직접 입력해 주세요.' : '시세를 불러오는 중…') + '</p>');
+      parts.push('<p class="hint mt-0">' + (priceLoaded ? '이 종목의 시세가 없어요 — 시세가 있는 종목만 시장가로 매수할 수 있어요.' : '시세를 불러오는 중…') + '</p>');
     }
     var sum = C.computeSummary(state, todayStr(), market);
+    var reserved = C.pendingReserve(state.pendingOrders, state.settings.feePct);
     parts.push('<p class="cost-line mt-0">' + (calc.type === 'ETF' ? 'ETF · 매도 거래세 0%' : '개별주 · 매도 거래세 0.20%') +
       ' · 수수료 ' + C.feePctLabel(state.settings.feePct) + ' (매수·매도 각각) · <b>1회 예산 ' + C.fmtWon(C.perTradeBudget(state.settings.capital)) +
-      '원</b> · 보유 현금 <b>' + C.fmtWon(sum.cash) + '원</b></p>');
+      '원</b> · 보유 현금 <b>' + C.fmtWon(sum.cash) + '원</b>' +
+      (reserved > 0 ? ' · 예약 <b>' + C.fmtWon(reserved) + '원</b> (주문가능 ' + C.fmtWon(Math.max(0, sum.cash - reserved)) + '원)' : '') + '</p>');
     return parts.join('');
   }
   function renderBuy() {
     ensureCalc();
     var calc = ui.calc;
-    var autoPrice = calcAutoPrice();
+    var quote = calcQuote();
+    var mode = ui.orderMode === 'limit' ? 'limit' : 'market';
     var budget = C.perTradeBudget(state.settings.capital);
     var ctx = buyContext();
+    var stampLabel = quote.item ? C.quoteStampLabel(quote.item) : '시세 없음';
+    var priceBlock;
+    if (mode === 'market') {
+      priceBlock =
+        '<div class="field">' +
+          '<span class="field-label">매수 가격 · 시장가 고정</span>' +
+          '<div class="locked-price" id="buyPrice" data-locked="true" aria-label="' + (quote.price > 0 ? '시장가 고정 ' + C.fmtWon(quote.price) + '원 · ' + esc(stampLabel) : '시세 없음') + '">' +
+            '<span class="lock-ic">' + ICON.lock + '</span>' +
+            (quote.price > 0
+              ? '<b class="num">' + C.fmtWon(quote.price) + '원</b><span class="badge ' + (quote.item.stale ? 'stock' : 'etf') + '">시장가 체결 · ' + esc(stampLabel) + '</span>'
+              : '<b class="num muted">시세 없음</b><span class="badge stock">시세 불러오는 중</span>') +
+          '</div>' +
+          '<p class="hint mt-0">매수 가격은 최신 prices.json 현재가로 고정돼요. 체결 버튼을 누르면 최신 시세를 다시 확인한 뒤 그 가격으로 체결돼요.</p>' +
+        '</div>';
+    } else {
+      priceBlock =
+        '<div class="field">' +
+          '<label for="buyLimitPrice">지정가 (원) — 현재가가 이 가격 이하가 되면 자동 체결</label>' +
+          '<input id="buyLimitPrice" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="' + (quote.price > 0 ? '현재가 ' + C.fmtWon(quote.price) + '원보다 낮게' : '예: 80000') + '" value="' + esc(ui.limitPrice) + '">' +
+          '<p class="hint mt-0">' + (quote.price > 0 ? '현재가 ' + C.fmtWon(quote.price) + '원 (' + esc(stampLabel) + ') · ' : '') + '주문을 걸어 두면 prices.json이 갱신될 때 현재가 ≤ 지정가이면 현재가로 자동 체결돼요.</p>' +
+        '</div>';
+    }
     $('panel-buy').innerHTML =
       '<section class="card" id="buyCard">' +
         '<div class="card-head"><h2 class="card-title">빠른 매수</h2><span class="card-sub">1회 예산 ' + C.fmtWon(budget) + '원</span></div>' +
@@ -2417,10 +2955,15 @@
             '<select id="buyStock" class="input">' + buyStockOptionsHtml(calc) + '</select>' +
           '</div>' +
           '<div class="buy-quote" id="buyQuote">' + buyQuoteHtml() + '</div>' +
-          '<div class="calc-inputs">' +
-            '<div class="field"><label for="buyPrice">매수가 (원)</label><input id="buyPrice" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="' + (autoPrice > 0 ? '비우면 ' + C.fmtWon(autoPrice) + '원 자동' : '예: 38000') + '" value="' + esc(calc.price) + '"></div>' +
-            '<div class="field"><label for="buyQty">수량 (주)</label><input id="buyQty" class="input" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="수량" value="' + esc(calc.qty) + '"></div>' +
+          '<div class="field">' +
+            '<span class="field-label">주문 방식</span>' +
+            '<div class="seg order-seg" role="group" aria-label="주문 방식">' +
+              '<button type="button" data-act="order-mode" data-mode="market" aria-pressed="' + (mode === 'market') + '">시장가 · 즉시 체결</button>' +
+              '<button type="button" data-act="order-mode" data-mode="limit" aria-pressed="' + (mode === 'limit') + '">지정가 · 도달 시 체결</button>' +
+            '</div>' +
           '</div>' +
+          priceBlock +
+          '<div class="field"><label for="buyQty">수량 (주)</label><input id="buyQty" class="input" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="수량" value="' + esc(calc.qty) + '"></div>' +
           '<div class="budget-row">' +
             '<p class="hint mt-0" id="buyBudgetHint">' + calcBudgetHintText() + '</p>' +
             '<button type="button" class="btn ghost sm" data-act="buy-max">최대 수량</button>' +
@@ -2431,7 +2974,8 @@
           '</div>' +
           '<div id="buyPreview" class="sheet-preview">' + buyPreviewHtml() + '</div>' +
           '<p class="form-error" id="buyErr"' + (ctx.err ? '' : ' hidden') + '>' + esc(ctx.err) + '</p>' +
-          '<button type="button" class="btn primary wide" id="buySubmit" data-act="buy-submit"' + (ctx.can ? '' : ' disabled') + '>모의 매수 등록</button>' +
+          '<button type="button" class="btn primary wide" id="buySubmit" data-act="buy-submit"' + (ctx.can && !ui.busy ? '' : ' disabled') + '>' + (mode === 'limit' ? '지정가 예약 주문' : '시장가 모의 매수 등록') + '</button>' +
+          '<p class="hint mt-0">시세 기준 체결: 무료 GitHub Actions prices.json (장중 약 15분 주기 · 혼잡 시 지연 가능)의 현재가로 체결돼요. 실제 증권사 주문은 아니에요.</p>' +
         '</div>' +
       '</section>' +
       '<section class="card" id="calcCard">' +
@@ -2448,41 +2992,91 @@
   }
   function submitBuy() {
     var calc = ui.calc;
-    if (!calc) return;
+    if (!calc || ui.busy) return;
     var ctx = buyContext();
-    if (!ctx.can) return;
+    if (!ctx.can) { if (ctx.err) toast(ctx.err); return; }
     var info = calcStockInfo();
     var memo = String(ui.buyMemo || '').trim().slice(0, 500);
-    var nowIso = new Date().toISOString();
-    state.positions.push({
-      id: uid('p'),
-      code: info.code,
-      name: info.name || '직접 입력',
-      type: calc.type,
-      entryPrice: ctx.p,
-      qty: ctx.q,
-      entryAmount: ctx.buy.amount,
-      entryFee: ctx.buy.fee,
-      currentPrice: ctx.p,
-      priceManual: false,
-      openedAt: nowIso,
-      openedDate: todayStr(),
-      memo: memo
+    if (ctx.mode === 'limit') {
+      var nowIso = new Date().toISOString();
+      state.pendingOrders.push({
+        id: uid('o'),
+        code: info.code,
+        name: info.name || '종목',
+        type: calc.type,
+        limitPrice: ctx.p,
+        qty: ctx.q,
+        createdAt: nowIso,
+        createdDate: todayStr(),
+        memo: memo
+      });
+      ui.buyMemo = '';
+      ui.limitPrice = '';
+      persist();
+      var evs = runAutoOrders({ silent: true });
+      render();
+      if (evs.length) toast(evs[0].label + ' · ' + info.name + ' ' + C.fmtWon(ctx.p) + '원');
+      else toast('지정가 예약 주문 · ' + info.name + ' ' + C.fmtWon(ctx.p) + '원 × ' + ctx.q + '주');
+      return;
+    }
+    /* 시장가: 체결 직전 최신 prices.json 재확인 */
+    ui.busy = true;
+    setBuyButton();
+    fetchPricesJson(true).then(function (ok) {
+      ui.busy = false;
+      if (!ok) {
+        toast('최신 시세를 확인하지 못해 체결하지 않았어요. 잠시 후 다시 시도해 주세요');
+        refreshBuy();
+        return;
+      }
+      var mi = info.code ? priceItem(info.code) : null;
+      if (!mi || !(mi.close > 0)) {
+        toast('이 종목의 시세가 없어 체결할 수 없어요');
+        refreshBuy();
+        return;
+      }
+      var q = digitsToInt(ui.calc.qty);
+      var chk = C.checkBuyOrder(state, todayStr(), market, mi.close, q);
+      if (!chk.ok) {
+        toast(chk.error || '체결할 수 없어요');
+        render();
+        return;
+      }
+      var filledIso = new Date().toISOString();
+      var fillLabel = C.quoteStampLabel(mi);
+      state.positions.push({
+        id: uid('p'),
+        code: info.code,
+        name: info.name || '종목',
+        type: ui.calc.type,
+        entryPrice: chk.price,
+        qty: chk.qty,
+        entryAmount: chk.buy.amount,
+        entryFee: chk.buy.fee,
+        currentPrice: chk.price,
+        priceManual: false,
+        openedAt: filledIso,
+        openedDate: todayStr(),
+        memo: memo,
+        fillAt: filledIso,
+        fillQuoteLabel: fillLabel,
+        fillKind: 'market'
+      });
+      ui.buyMemo = '';
+      persist();
+      render();
+      toast('시장가 매수 체결 · ' + info.name + ' ' + C.fmtWon(chk.price) + '원 × ' + chk.qty + '주 (' + fillLabel + ')');
     });
-    ui.buyMemo = '';
-    persist();
-    render();
-    toast('모의 매수 등록 · ' + C.fmtWon(ctx.buy.amount) + '원');
   }
   function watchLevelsHtml(w) {
-    var ref = C.referencePrice(w, market);
-    if (!(ref.price > 0)) return '<span class="muted">가격을 입력하면 손절·익절·BEP가 바로 보여요.</span>';
-    var q = C.suggestQty(ref.price, C.perTradeBudget(state.settings.capital));
-    var sc = C.calcScenario(ref.price, q, w.type, state.settings.feePct);
+    var mi = priceItem(w.code);
+    if (!mi || !(mi.close > 0)) return '<span class="muted">시세가 없어 손절·익절 계산을 할 수 없어요.</span>';
+    var refPrice = mi.close;
+    var q = C.suggestQty(refPrice, C.perTradeBudget(state.settings.capital));
+    var sc = C.calcScenario(refPrice, q, w.type, state.settings.feePct);
     if (!sc) return '';
-    var refTag = (ref.close && ref.close.priceType === 'INTRADAY') ? '장중 시세' : '종가';
-    var prefix = ref.source === 'close' ? refTag + ' ' + C.fmtWon(ref.price) + ' 기준 · ' : '';
-    return prefix + '손절 ' + C.fmtWon(sc.stop.price) + ' · 익절 ' + C.fmtWon(sc.targets[0].price) + ' / ' + C.fmtWon(sc.targets[1].price) + ' · BEP ' + C.fmtWon(sc.bep);
+    var refTag = (mi.priceType === 'INTRADAY') ? '장중 시세' : '종가';
+    return refTag + ' ' + C.fmtWon(refPrice) + ' 기준 · 손절 ' + C.fmtWon(sc.stop.price) + ' · 익절 ' + C.fmtWon(sc.targets[0].price) + ' / ' + C.fmtWon(sc.targets[1].price) + ' · BEP ' + C.fmtWon(sc.bep);
   }
 
   /* ── 후보 탭 (내 목록 + 관찰 후보 · SNS 전략 기준) ── */
@@ -2625,7 +3219,7 @@
         (anyStale ? ' · 일부 갱신 지연' : '') + '</span><span class="ctime">· 평일 장중 15분 · 마감 16:05 자동 갱신</span></p>';
     }
     if (!priceLoaded) return '<p class="auto-line"><span class="badge stock">시세</span><span>불러오는 중…</span></p>';
-    return '<p class="auto-line"><span class="badge stock">시세</span><span>불러올 수 없어요 — 현재가를 직접 입력해도 돼요</span></p>';
+    return '<p class="auto-line"><span class="badge stock">시세</span><span>불러올 수 없어요 — 잠시 후 새로고침을 눌러 주세요</span></p>';
   }
   function watchCardHtml(w, held) {
     var bits = [];
@@ -2651,11 +3245,7 @@
       '</div>' +
       '<p class="wl-sub">' + bits.join(' · ') + '</p>' +
       closeRow +
-      '<div class="unit-field">' +
-        '<label class="unit-label" for="wp-' + esc(w.id) + '">현재가</label>' +
-        '<input id="wp-' + esc(w.id) + '" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" data-price-id="' + esc(w.id) + '" value="' + (w.price > 0 ? w.price : '') + '" placeholder="' + (mi ? '비우면 자동 시세' : '가격 입력') + '">' +
-        '<span class="unit">원</span>' +
-      '</div>' +
+      (mi && mi.close > 0 ? '' : '<p class="hint mt-0">시세가 없어요 — prices.json에 있는 종목코드만 시세가 표시돼요.</p>') +
       '<p class="wl-levels" id="wlv-' + esc(w.id) + '">' + watchLevelsHtml(w) + '</p>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn primary" data-act="watch-buy" data-id="' + esc(w.id) + '">매수하기</button>' +
@@ -2689,9 +3279,10 @@
 
   /* ── 매매일지 ── */
   function positionCardHtml(p, capital, feePct) {
+    var mi = priceItem(p.code);
+    var hasQuote = !!(mi && mi.close > 0);
     var pr = C.positionPrice(p, market);
     var cur = pr.price;
-    var mi = priceItem(p.code);
     var unreal = (cur - p.entryPrice) * p.qty;
     var unrealPct = p.entryAmount > 0 ? unreal / p.entryAmount * 100 : 0;
     var liq = C.netTradeCalc(p.entryPrice, cur, p.qty, p.type, feePct, p.entryFee);
@@ -2706,34 +3297,25 @@
     var warn = C.budgetLimitWarning(p.entryAmount, capital);
     var pnlCls = unreal > 0 ? 'up' : (unreal < 0 ? 'down' : '');
     var liqCls = liq.netPnl > 0 ? 'up' : (liq.netPnl < 0 ? 'down' : '');
-    var closeRow = '';
-    if (mi) {
-      var mCls = mi.changePct > 0 ? 'up' : (mi.changePct < 0 ? 'down' : '');
-      closeRow = '<div class="close-row">' +
-        '<span class="badge ' + (pr.source === 'close' ? 'etf' : 'stock') + '">' + (pr.source === 'close' ? ((mi && mi.priceType === 'INTRADAY') ? '장중 시세 기준' : '종가 기준') : '참고 종가') + '</span>' +
-        '<b class="num">' + C.fmtWon(mi.close) + '원</b>' +
-        '<span class="num ' + mCls + '">' + C.fmtPct(mi.changePct, 2) + '</span>' +
-        '<span class="ctime">' + C.closeTimeLabel(mi) + '</span>' +
-        (p.priceManual ? '<button type="button" class="btn sm ghost" data-act="pos-apply-close" data-id="' + esc(p.id) + '">' + ((mi && mi.priceType === 'INTRADAY') ? '현재가 적용' : '종가 적용') + '</button>' : '') +
-      '</div>';
-    }
+    var mCls = hasQuote ? (mi.changePct > 0 ? 'up' : (mi.changePct < 0 ? 'down' : '')) : '';
+    var quoteBox = hasQuote
+      ? '<div class="locked-price" id="posQuote-' + esc(p.id) + '" data-locked="true"><span class="lock-ic">' + ICON.lock + '</span>' +
+          '<b class="num">' + C.fmtWon(mi.close) + '원</b>' +
+          '<span class="badge ' + (mi.stale ? 'stock' : 'etf') + '">시장가 시세 · ' + esc(C.quoteStampLabel(mi)) + '</span></div>' +
+        '<div class="close-row"><span class="num ' + mCls + '">' + C.fmtSigned(mi.change) + '원 (' + C.fmtPct(mi.changePct, 2) + ')</span><span class="ctime">' + C.closeTimeLabel(mi) + '</span></div>'
+      : '<div class="locked-price"><span class="lock-ic">' + ICON.lock + '</span><b class="num muted">시세 없음</b><span class="badge stock">저장 가격 기준</span></div>' +
+        '<p class="hint mt-0">이 종목의 시세가 없어 시장가로 매도할 수 없어요.</p>';
     return '<article class="card pos-card" data-pos="' + esc(p.id) + '">' +
       '<div class="card-head">' +
         '<div class="pos-title"><h3>' + esc(p.name) + '</h3><span class="badge ' + (p.type === 'ETF' ? 'etf' : 'stock') + '">' + (p.type === 'ETF' ? 'ETF' : '개별주') + '</span>' + (p.code ? '<span class="code">' + esc(p.code) + '</span>' : '') + '</div>' +
         pill +
       '</div>' +
       '<p class="pos-meta">매수 ' + C.fmtWon(p.entryPrice) + '원 × ' + p.qty + '주 · ' + fmtTime(p.openedAt) + ' · 원금 ' + C.fmtWon(p.entryAmount + p.entryFee) + '원</p>' +
-      '<div class="unit-field">' +
-        '<label class="unit-label" for="cur-' + esc(p.id) + '">현재가</label>' +
-        '<input id="cur-' + esc(p.id) + '" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" data-cur-id="' + esc(p.id) + '" value="' + cur + '">' +
-        '<span class="unit">원</span>' +
-      '</div>' +
-      closeRow +
+      fillStampHtml(p) +
+      quoteBox +
       '<p class="pos-eval">평가손익 <b class="num ' + pnlCls + '">' + C.fmtSigned(unreal) + '원 (' + C.fmtPct(unrealPct) + ')</b><span class="sub">지금 팔면 순수익 <b class="num ' + liqCls + '">' + C.fmtSigned(liq.netPnl) + '원</b></span></p>' +
       '<div class="btn-row">' +
-        '<button type="button" class="btn soft-down" data-act="sell-open" data-id="' + esc(p.id) + '" data-mode="stop">-3% 손절</button>' +
-        '<button type="button" class="btn soft-up" data-act="sell-open" data-id="' + esc(p.id) + '" data-mode="tp5">+5% 익절</button>' +
-        '<button type="button" class="btn ghost" data-act="sell-open" data-id="' + esc(p.id) + '" data-mode="manual">직접 매도</button>' +
+        '<button type="button" class="btn primary" data-act="sell-open" data-id="' + esc(p.id) + '" data-mode="manual"' + (hasQuote ? '' : ' disabled') + '>시장가 매도</button>' +
       '</div>' +
       (warn.over ? '<p class="warn-line">1회 예산 ' + C.fmtWon(warn.budget) + '원 초과 (+' + C.fmtWon(warn.overAmount) + '원) — 3분할 룰을 넘었어요</p>' : '') +
     '</article>';
@@ -2742,12 +3324,15 @@
     var cls = t.netPnl > 0 ? 'up' : (t.netPnl < 0 ? 'down' : 'muted');
     var cost = t.entryFee + t.sellFee + t.sellTax;
     var feeTotal = t.entryFee + t.sellFee;
+    var reason = (t.reason === 'auto_stop' || t.reason === 'auto_take') ? t.reason : 'manual';
+    var reasonCls = reason === 'auto_stop' ? 'stop' : (reason === 'auto_take' ? 'take' : 'manual');
     return '<button type="button" class="card trade" data-act="trade-open" data-id="' + esc(t.id) + '">' +
       '<span class="trade-top">' +
-        '<span class="trade-name"><span class="name">' + esc(t.name) + '</span><span class="badge ' + (t.type === 'ETF' ? 'etf' : 'stock') + '">' + (t.type === 'ETF' ? 'ETF' : '개별주') + '</span></span>' +
+        '<span class="trade-name"><span class="name">' + esc(t.name) + '</span><span class="badge ' + (t.type === 'ETF' ? 'etf' : 'stock') + '">' + (t.type === 'ETF' ? 'ETF' : '개별주') + '</span><span class="reason-tag ' + reasonCls + '">' + esc(C.tradeReasonLabel(reason)) + '</span></span>' +
         '<span class="trade-pnl num ' + cls + '">' + C.fmtSigned(t.netPnl) + '원<span class="pct">' + C.fmtPct(t.returnPct) + '</span></span>' +
       '</span>' +
-      '<span class="trade-meta">' + C.fmtWon(t.entryPrice) + '원 → ' + C.fmtWon(t.exitPrice) + '원 · ' + t.qty + '주 · ' + fmtTime(t.openedAt) + ' → ' + fmtTime(t.closedAt) + '</span>' +
+      '<span class="trade-meta">' + C.fmtWon(t.entryPrice) + '원 → ' + C.fmtWon(t.exitPrice) + '원 (시장가) · ' + t.qty + '주 · ' + fmtTime(t.openedAt) + ' → ' + fmtTime(t.closedAt) + '</span>' +
+      (t.fillQuoteLabel ? '<span class="trade-quote">체결 시세 기준 · ' + esc(t.fillQuoteLabel) + '</span>' : '') +
       '<span class="trade-cost">비용 ' + C.fmtWon(cost) + '원 (수수료 ' + C.fmtWon(feeTotal) + ' · 거래세 ' + C.fmtWon(t.sellTax) + ')</span>' +
       (t.memo ? '<span class="memo">' + esc(t.memo) + '</span>' : '') +
       '<span class="trade-more">복기 메모 보기 · 수정</span>' +
@@ -2764,7 +3349,7 @@
         '</div>';
     var tradesHtml = state.trades.length
       ? state.trades.map(tradeCardHtml).join('')
-      : '<div class="card empty"><p>아직 매도 완료된 거래 기록이 없어요. 포지션을 손절·익절로 닫으면 비용 차감 후 순수익이 여기에 쌓여요.</p></div>';
+      : '<div class="card empty"><p>아직 매도 완료된 거래 기록이 없어요. 자동 손절·익절이나 시장가 매도로 닫으면 비용 차감 후 순수익이 여기에 쌓여요.</p></div>';
     $('panel-journal').innerHTML =
       '<div class="list-head"><h2 class="sec-title">보유 포지션 <span class="count">' + state.positions.length + '</span></h2></div>' +
       '<div class="stack">' + posHtml + '</div>' +
@@ -2835,6 +3420,8 @@
         '<div class="card-head"><h2 class="card-title">손절·익절·안전장치</h2></div>' +
         '<div class="set-row"><span class="set-label">손절 기준</span><b class="num down">-3%</b></div>' +
         '<div class="set-row"><span class="set-label">익절 기준</span><b class="num up">+5% / +7%</b></div>' +
+        '<div class="set-row"><span class="set-label">자동 손절 체결</span><b class="num down">현재가 ≤ 손절가 (-3%)</b></div>' +
+        '<div class="set-row"><span class="set-label">자동 익절 체결</span><b class="num up">현재가 ≥ 1차 목표 (+5%)</b></div>' +
         '<div class="set-row"><span class="set-label">1회 예산</span><b class="num">' + C.fmtWon(budget) + '원</b></div>' +
         '<hr class="divider">' +
         '<div class="field">' +
@@ -2869,7 +3456,9 @@
         '<p class="hint">관찰 후보는 과거 지표 기반 규칙 필터예요. 투자 권유가 아니며, 실제 매매 전 공시·거래량·손절 기준을 꼭 확인하세요.</p>' +
         '<p class="hint">수수료율은 SK증권 02 스마트금융센터 온라인 기준(기본 0.01% / 평생우대 0.0044%) 가정치이고, 거래세율은 2026-01-02 결제분 기준이에요. 실제 비용은 증권사 정책에 따라 달라질 수 있어요.</p>' +
         '<p class="hint">SK증권은 개인용 공개 주문 API가 없어요. 실제 매수는 주파수3에서 직접 하고, [2583] 주식자동주문으로 손절·익절을 예약하는 반자동 방식을 권장해요.</p>' +
-        '<p class="hint">관심종목 시세는 평일 장중 15분(09:00~15:35 KST)과 마감 16:05(KST)에 GitHub Actions가 네이버 금융 시세로 자동 갱신해요(prices.json). 장중에는 현재가(장중)를, MA·RSI·거래량 지표는 직전 완료 거래일 종가까지로 계산해요. 현재가를 직접 입력하면 그 가격을 우선해요.</p>' +
+        '<p class="hint">관심종목 시세는 평일 장중 15분(09:00~15:35 KST)과 마감 16:05(KST)에 GitHub Actions가 네이버 금융 시세로 자동 갱신해요(prices.json). MA·RSI·거래량 지표는 직전 완료 거래일 종가까지로 계산해요.</p>' +
+        '<p class="hint">매수·매도는 가격 직접 입력 없이 prices.json의 현재가(장중 또는 종가)로만 체결돼요. 시장가 매수·매도는 체결 버튼을 누를 때 최신 prices.json을 다시 확인한 뒤 그 현재가로 체결하고, 지정가 매수는 현재가가 지정가 이하가 되면 시세 갱신 때 현재가로 자동 체결돼요.</p>' +
+        '<p class="hint">보유 종목은 prices.json이 새로 갱신되거나 앱을 열 때 현재가가 손절가(-3%) 이하이면 자동손절, 1차 목표(+5%) 이상이면 자동익절로 전량 시장가 청산되고 상단 알림과 일지에 기록돼요. 무료 시세는 장중 약 15분 주기(혼잡 시 지연 가능)라 실제 체결가와 차이가 날 수 있고, 급락·급등 때는 손절가·목표가와 다른 가격에 체결될 수 있어요.</p>' +
       '</section>';
   }
 
@@ -2938,13 +3527,6 @@
             '<button type="button" id="wlTypeStock" aria-pressed="' + (type === 'STOCK') + '">개별주 · 세금 0.20%</button>' +
           '</div>' +
         '</div>' +
-        '<div class="field">' +
-          '<label for="wlPrice">최근 가격 (선택)</label>' +
-          '<div class="unit-field">' +
-            '<input id="wlPrice" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="가격" value="' + (editing && w.price > 0 ? w.price : '') + '">' +
-            '<span class="unit">원</span>' +
-          '</div>' +
-        '</div>' +
         '<p class="form-error" id="wlErr" hidden></p>' +
       '</div>';
     var footer = editing
@@ -2961,14 +3543,9 @@
       $('wlTypeEtf').setAttribute('aria-pressed', 'false');
       $('wlTypeStock').setAttribute('aria-pressed', 'true');
     });
-    $('wlPrice').addEventListener('input', function (e) {
-      var v = digits(e.target.value);
-      if (v !== e.target.value) e.target.value = v;
-    });
     $('wlSave').addEventListener('click', function () {
       var name = $('wlName').value.trim();
       var code = $('wlCode').value.trim().replace(/[^0-9A-Za-z]/g, '').slice(0, 12);
-      var price = digitsToInt($('wlPrice').value);
       if (!name) {
         var err = $('wlErr');
         err.hidden = false;
@@ -2980,10 +3557,9 @@
         w.name = name;
         w.code = code;
         w.type = type;
-        w.price = price;
         if (ui.calc && ui.calc.code === w.id) setCalcFromWatch(w);
       } else {
-        state.watchlist.push({ id: uid('w'), code: code, name: name, type: type, price: price });
+        state.watchlist.push({ id: uid('w'), code: code, name: name, type: type, price: 0 });
       }
       persist();
       closeSheet();
@@ -3013,100 +3589,125 @@
     var stopP = C.stopLossPrice(p.entryPrice);
     var tp5 = C.targetPrice(p.entryPrice, 5);
     var tp7 = C.targetPrice(p.entryPrice, 7);
-    var initPrice = mode === 'stop' ? stopP : (mode === 'tp5' ? tp5 : (mode === 'tp7' ? tp7 : (p.currentPrice > 0 ? p.currentPrice : p.entryPrice)));
+    var mi = priceItem(p.code);
+    var hasQuote = !!(mi && mi.close > 0);
+    var stampLabel = hasQuote ? C.quoteStampLabel(mi) : '시세 없음';
+    var quoteBlock;
+    if (hasQuote) {
+      var chCls = mi.changePct > 0 ? 'up' : (mi.changePct < 0 ? 'down' : '');
+      quoteBlock =
+        '<div class="field">' +
+          '<span class="field-label">매도 가격 · 시장가 고정</span>' +
+          '<div class="locked-price" id="sellPrice" data-locked="true" aria-label="시장가 고정 ' + C.fmtWon(mi.close) + '원 · ' + esc(stampLabel) + '">' +
+            '<span class="lock-ic">' + ICON.lock + '</span>' +
+            '<b class="num">' + C.fmtWon(mi.close) + '원</b>' +
+            '<span class="badge ' + (mi.stale ? 'stock' : 'etf') + '">시장가 체결 · ' + esc(stampLabel) + '</span>' +
+          '</div>' +
+          '<p class="hint mt-0"><span class="' + chCls + '">전일대비 ' + C.fmtSigned(mi.change) + '원 (' + C.fmtPct(mi.changePct, 2) + ')</span> · ' + esc(C.closeTimeLabel(mi)) + (mi.stale ? ' · 갱신 지연' : '') + '</p>' +
+        '</div>';
+    } else {
+      quoteBlock =
+        '<div class="field">' +
+          '<span class="field-label">매도 가격 · 시장가 고정</span>' +
+          '<div class="locked-price" id="sellPrice" data-locked="true"><span class="lock-ic">' + ICON.lock + '</span><b class="num muted">시세 없음</b><span class="badge stock">시세 대기</span></div>' +
+          '<p class="hint mt-0">이 종목의 시세가 없어 시장가로 매도할 수 없어요. 종목코드가 있는 종목만 시세로 체결할 수 있어요.</p>' +
+        '</div>';
+    }
     var body =
       '<p class="sheet-sub"><b>' + esc(p.name) + '</b><span class="badge ' + (p.type === 'ETF' ? 'etf' : 'stock') + '">' + (p.type === 'ETF' ? 'ETF' : '개별주') + '</span>' + (p.code ? '<span>' + esc(p.code) + '</span>' : '') + '</p>' +
       '<p class="sell-info">매수 ' + C.fmtWon(p.entryPrice) + '원 × ' + p.qty + '주 · 원금 ' + C.fmtWon(p.entryAmount + p.entryFee) + '원 · ' + fmtTime(p.openedAt) + '</p>' +
-      '<div class="field">' +
-        '<label for="sellPrice">매도가 (원)</label>' +
-        '<input id="sellPrice" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" value="' + initPrice + '">' +
-      '</div>' +
-      '<div class="chiprow" role="group" aria-label="빠른 가격 선택">' +
-        '<button type="button" class="chip" data-sell-price="' + stopP + '">-3% 손절 ' + C.fmtWon(stopP) + '</button>' +
-        '<button type="button" class="chip" data-sell-price="' + tp5 + '">+5% 익절 ' + C.fmtWon(tp5) + '</button>' +
-        '<button type="button" class="chip" data-sell-price="' + tp7 + '">+7% 익절 ' + C.fmtWon(tp7) + '</button>' +
-        '<button type="button" class="chip" data-sell-price="' + p.currentPrice + '">현재가 ' + C.fmtWon(p.currentPrice) + '</button>' +
-      '</div>' +
+      quoteBlock +
+      '<p class="cost-line mt-0">참고 · 손절 -3% <b>' + C.fmtWon(stopP) + '원</b> / 목표 +5% <b>' + C.fmtWon(tp5) + '</b> · +7% <b>' + C.fmtWon(tp7) + '원</b> — 현재가가 도달하면 자동 체결돼요.</p>' +
       '<div id="sellPreview" class="sheet-preview"></div>' +
       '<div class="field">' +
         '<label for="sellMemo">복기 메모 (선택)</label>' +
         '<textarea id="sellMemo" class="input" rows="3" maxlength="1000" placeholder="왜 이 가격에 팔았나요? 배운 점 한 줄"></textarea>' +
       '</div>' +
-      '<p class="form-error" id="sellErr" hidden></p>';
-    var footer = '<button type="button" class="btn ghost" data-act="sheet-close">취소</button><button type="button" class="btn primary" id="sellSubmit">매도 체결</button>';
-    openSheet({ title: mode === 'stop' ? '손절 매도' : (mode === 'tp5' ? '익절 매도' : '모의 매도'), body: body, footer: footer });
-    var priceEl = $('sellPrice'), submitEl = $('sellSubmit');
-    function update() {
-      var sp = digitsToInt(priceEl.value);
-      var pv = $('sellPreview');
-      var can = sp > 0;
-      if (!can) {
-        pv.innerHTML = '<p class="pv-empty">매도가를 입력해 주세요.</p>';
-      } else {
-        var c = C.netTradeCalc(p.entryPrice, sp, p.qty, p.type, state.settings.feePct, p.entryFee);
-        var cls = c.netPnl > 0 ? 'up' : (c.netPnl < 0 ? 'down' : '');
-        pv.innerHTML =
-          '<div class="pv-row"><span>매도금액</span><b>' + C.fmtWon(c.sell.amount) + '원</b></div>' +
-          '<div class="pv-row"><span>매도 수수료</span><b>' + C.fmtWon(c.sell.fee) + '원</b></div>' +
-          '<div class="pv-row"><span>거래세 (' + (p.type === 'ETF' ? 'ETF 0%' : '개별주 0.20%') + ')</span><b>' + C.fmtWon(c.sell.tax) + '원</b></div>' +
-          '<div class="pv-row big"><span>실현 순수익</span><b class="num ' + cls + '">' + C.fmtSigned(c.netPnl) + '원 (' + C.fmtPct(c.returnPct) + ')</b></div>';
+      '<p class="form-error" id="sellErr" hidden></p>' +
+      '<p class="hint">체결 버튼을 누르면 최신 prices.json 시세를 다시 확인한 뒤 현재가로 체결돼요. 무료 시세는 장중 약 15분 주기(혼잡 시 지연)로 갱신돼요.</p>';
+    var footer = '<button type="button" class="btn ghost" data-act="sheet-close">취소</button><button type="button" class="btn primary" id="sellSubmit"' + (hasQuote ? '' : ' disabled') + '>매도 체결</button>';
+    openSheet({ title: '시장가 매도', body: body, footer: footer });
+    var submitEl = $('sellSubmit');
+    var pv = $('sellPreview');
+    var errEl = $('sellErr');
+    function renderPreview(quoteItem) {
+      if (!quoteItem || !(quoteItem.close > 0)) {
+        pv.innerHTML = '<p class="pv-empty">이 종목의 시세가 없어 시장가로 매도할 수 없어요.</p>';
+        submitEl.disabled = true;
+        return;
       }
-      submitEl.disabled = !can;
+      var c = C.netTradeCalc(p.entryPrice, quoteItem.close, p.qty, p.type, state.settings.feePct, p.entryFee);
+      var cls = c.netPnl > 0 ? 'up' : (c.netPnl < 0 ? 'down' : '');
+      pv.innerHTML =
+        '<div class="pv-row"><span>매도금액 (현재가 × ' + p.qty + '주)</span><b>' + C.fmtWon(c.sell.amount) + '원</b></div>' +
+        '<div class="pv-row"><span>매도 수수료</span><b>' + C.fmtWon(c.sell.fee) + '원</b></div>' +
+        '<div class="pv-row"><span>거래세 (' + (p.type === 'ETF' ? 'ETF 0%' : '개별주 0.20%') + ')</span><b>' + C.fmtWon(c.sell.tax) + '원</b></div>' +
+        '<div class="pv-row big"><span>실현 순수익 (예상)</span><b class="num ' + cls + '">' + C.fmtSigned(c.netPnl) + '원 (' + C.fmtPct(c.returnPct) + ')</b></div>';
+      submitEl.disabled = false;
     }
-    priceEl.addEventListener('input', function () {
-      var v = digits(priceEl.value);
-      if (v !== priceEl.value) priceEl.value = v;
-      update();
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-sell-price]'), function (btn) {
-      btn.addEventListener('click', function () {
-        priceEl.value = btn.getAttribute('data-sell-price');
-        update();
-      });
-    });
+    renderPreview(hasQuote ? mi : null);
     submitEl.addEventListener('click', function () {
-      var sp = digitsToInt(priceEl.value);
-      if (!(sp > 0)) return;
-      var c = C.netTradeCalc(p.entryPrice, sp, p.qty, p.type, state.settings.feePct, p.entryFee);
-      var nowIso = new Date().toISOString();
-      var memo = String($('sellMemo').value || '').trim().slice(0, 1000);
-      state.trades.unshift({
-        id: uid('t'),
-        code: p.code,
-        name: p.name,
-        type: p.type,
-        entryPrice: p.entryPrice,
-        exitPrice: sp,
-        qty: p.qty,
-        entryAmount: p.entryAmount,
-        entryFee: p.entryFee,
-        sellAmount: c.sell.amount,
-        sellFee: c.sell.fee,
-        sellTax: c.sell.tax,
-        costBasis: c.costBasis,
-        netPnl: c.netPnl,
-        returnPct: c.returnPct,
-        openedAt: p.openedAt,
-        openedDate: p.openedDate,
-        closedAt: nowIso,
-        closedDate: todayStr(),
-        memo: memo
+      if (submitEl.disabled) return;
+      submitEl.disabled = true;
+      submitEl.textContent = '시세 확인 중…';
+      if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+      fetchPricesJson(true).then(function (ok) {
+        if (!ok) {
+          submitEl.disabled = false;
+          submitEl.textContent = '매도 체결';
+          if (errEl) { errEl.hidden = false; errEl.textContent = '최신 시세를 확인하지 못해 체결하지 않았어요. 잠시 후 다시 시도해 주세요.'; }
+          return;
+        }
+        var live = null;
+        for (var i = 0; i < state.positions.length; i++) if (state.positions[i].id === p.id) live = state.positions[i];
+        if (!live) {
+          closeSheet();
+          render();
+          toast('이미 자동 체결된 종목이에요');
+          return;
+        }
+        var q = priceItem(live.code);
+        if (!q || !(q.close > 0)) {
+          submitEl.disabled = false;
+          submitEl.textContent = '매도 체결';
+          if (errEl) { errEl.hidden = false; errEl.textContent = '이 종목의 시세가 없어 시장가로 매도할 수 없어요.'; }
+          return;
+        }
+        var memoEl = $('sellMemo');
+        var memo = String(memoEl ? memoEl.value : '').trim().slice(0, 1000);
+        var trade = C.buildSellTrade(live, q, state.settings.feePct, {
+          reason: 'manual',
+          now: new Date().toISOString(),
+          today: todayStr(),
+          id: uid('t'),
+          memo: memo,
+          fillQuoteLabel: C.quoteStampLabel(q)
+        });
+        if (!trade) {
+          submitEl.disabled = false;
+          submitEl.textContent = '매도 체결';
+          if (errEl) { errEl.hidden = false; errEl.textContent = '매도 계산을 할 수 없어요.'; }
+          return;
+        }
+        state.trades.unshift(trade);
+        state.positions = state.positions.filter(function (x) { return x.id !== live.id; });
+        persist();
+        closeSheet();
+        render();
+        toast('시장가 매도 체결 · 순수익 ' + C.fmtSigned(trade.netPnl) + '원 (' + C.quoteStampLabel(q) + ')');
       });
-      state.positions = state.positions.filter(function (x) { return x.id !== p.id; });
-      persist();
-      closeSheet();
-      render();
-      toast('매도 기록 · 순수익 ' + C.fmtSigned(c.netPnl) + '원');
     });
-    update();
   }
 
   function openTradeSheet(t) {
     var cls = t.netPnl > 0 ? 'up' : (t.netPnl < 0 ? 'down' : '');
+    var reason = (t.reason === 'auto_stop' || t.reason === 'auto_take') ? t.reason : 'manual';
     var body =
-      '<p class="sheet-sub"><b>' + esc(t.name) + '</b><span class="badge ' + (t.type === 'ETF' ? 'etf' : 'stock') + '">' + (t.type === 'ETF' ? 'ETF' : '개별주') + '</span>' + (t.code ? '<span>' + esc(t.code) + '</span>' : '') + '</p>' +
+      '<p class="sheet-sub"><b>' + esc(t.name) + '</b><span class="badge ' + (t.type === 'ETF' ? 'etf' : 'stock') + '">' + (t.type === 'ETF' ? 'ETF' : '개별주') + '</span>' + (t.code ? '<span>' + esc(t.code) + '</span>' : '') + '<span class="reason-tag ' + (reason === 'auto_stop' ? 'stop' : (reason === 'auto_take' ? 'take' : 'manual')) + '">' + esc(C.tradeReasonLabel(reason)) + '</span></p>' +
       '<div class="sheet-preview">' +
-        '<div class="pv-row"><span>매수 → 매도</span><b>' + C.fmtWon(t.entryPrice) + '원 → ' + C.fmtWon(t.exitPrice) + '원 · ' + t.qty + '주</b></div>' +
+        '<div class="pv-row"><span>매수 → 매도(시장가)</span><b>' + C.fmtWon(t.entryPrice) + '원 → ' + C.fmtWon(t.exitPrice) + '원 · ' + t.qty + '주</b></div>' +
+        '<div class="pv-row"><span>매도 사유</span><b>' + esc(C.tradeReasonLabel(reason)) + '</b></div>' +
+        (t.fillQuoteLabel ? '<div class="pv-row"><span>체결 시세 기준</span><b>' + esc(t.fillQuoteLabel) + '</b></div>' : '') +
         '<div class="pv-row"><span>기간</span><b>' + fmtTime(t.openedAt) + ' → ' + fmtTime(t.closedAt) + '</b></div>' +
         '<div class="pv-row"><span>수수료</span><b>' + C.fmtWon(t.entryFee + t.sellFee) + '원</b></div>' +
         '<div class="pv-row"><span>거래세</span><b>' + C.fmtWon(t.sellTax) + '원</b></div>' +
@@ -3208,9 +3809,13 @@
           ui.importMsg = null;
           ui.buyMemo = '';
           ui.restorePending = false;
+          ui.orderMode = 'market';
+          ui.limitPrice = '';
+          ui.busy = false;
           persist();
           ui.tab = 'summary';
           render();
+          runAutoOrders({ silent: true });
           toast('백업을 불러왔어요');
         }
       });
@@ -3232,17 +3837,6 @@
     render();
     window.scrollTo(0, 0);
   }
-  function onWatchPriceInput(id, digitsVal, inputEl) {
-    if (inputEl && inputEl.value !== digitsVal) inputEl.value = digitsVal;
-    var w = null;
-    for (var i = 0; i < state.watchlist.length; i++) if (state.watchlist[i].id === id) w = state.watchlist[i];
-    if (!w) return;
-    w.price = digitsToInt(digitsVal);
-    persist();
-    var lv = $('wlv-' + id);
-    if (lv) lv.innerHTML = watchLevelsHtml(w);
-  }
-
   document.addEventListener('click', function (e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el) return;
@@ -3275,9 +3869,46 @@
       return;
     }
     if (act === 'calc-copy') { handleCalcCopy(); return; }
+    if (act === 'order-mode') {
+      var om = el.getAttribute('data-mode') === 'limit' ? 'limit' : 'market';
+      if (ui.orderMode !== om) {
+        ui.orderMode = om;
+        if (om === 'market') ui.limitPrice = '';
+        renderBuy();
+      }
+      return;
+    }
+    if (act === 'auto-dismiss') {
+      var unread = 0;
+      (state.autoEvents || []).forEach(function (ev) { if (!ev.seen) { ev.seen = true; unread++; } });
+      persist();
+      render();
+      if (unread) toast('체결 알림을 닫았어요');
+      return;
+    }
+    if (act === 'pending-cancel') {
+      var oid = el.getAttribute('data-id');
+      var oIdx = -1, oo = null;
+      for (var oi = 0; oi < state.pendingOrders.length; oi++) {
+        if (state.pendingOrders[oi].id === oid) { oIdx = oi; oo = state.pendingOrders[oi]; break; }
+      }
+      if (oIdx < 0 || !oo) return;
+      state.pendingOrders.splice(oIdx, 1);
+      persist();
+      render();
+      toast(oo.name + ' 지정가 주문을 취소했어요', function () {
+        if (state.pendingOrders.some(function (x) { return x.id === oid; })) return;
+        state.pendingOrders.splice(Math.min(oIdx, state.pendingOrders.length), 0, oo);
+        persist();
+        render();
+        toast(oo.name + ' 지정가 주문을 되돌렸어요');
+      });
+      return;
+    }
     if (act === 'buy-max') {
-      var ep = calcEffectivePrice();
-      if (!(ep > 0)) { toast('종목이나 매수가를 먼저 확인해 주세요'); return; }
+      var ep = orderPrice();
+      if (!(ep > 0)) ep = calcQuote().price;
+      if (!(ep > 0)) { toast('종목의 시세를 먼저 확인해 주세요'); return; }
       var maxQ = C.suggestQty(ep, C.perTradeBudget(state.settings.capital));
       ui.calc.qty = String(maxQ);
       ui.calc.qtyTouched = true;
@@ -3292,6 +3923,7 @@
       var wb = watchById(el.getAttribute('data-id'));
       if (!wb) return;
       ui.restorePending = false;
+      ui.limitPrice = '';
       setCalcFromWatch(wb);
       switchTab('buy');
       toast(wb.name + ' · 매수 탭에서 열었어요');
@@ -3359,6 +3991,7 @@
       var ccIt = priceItem(ccCode);
       if (!ccIt) return;
       ui.restorePending = false;
+      ui.limitPrice = '';
       setCalcFromCandidate(ccIt, ccCode);
       switchTab('buy');
       toast(ccIt.name + ' · 매수 탭에서 열었어요');
@@ -3373,9 +4006,8 @@
         var newWatch = { id: uid('w'), code: caCode, name: caIt.name, type: caIt.type, price: 0 };
         state.watchlist.push(newWatch);
         if (ui.calc && ui.calc.code === '__cand:' + caCode) {
-          var keepPrice = ui.calc.price, keepQty = ui.calc.qty, keepTouched = ui.calc.qtyTouched, keepTp = ui.calc.tpPct, keepType = ui.calc.type;
+          var keepQty = ui.calc.qty, keepTouched = ui.calc.qtyTouched, keepTp = ui.calc.tpPct, keepType = ui.calc.type;
           setCalcFromWatch(newWatch);
-          ui.calc.price = keepPrice;
           ui.calc.qty = keepQty;
           ui.calc.qtyTouched = keepTouched;
           ui.calc.tpPct = keepTp;
@@ -3440,22 +4072,6 @@
       if (pos) openSellSheet(pos, el.getAttribute('data-mode') || 'manual');
       return;
     }
-    if (act === 'pos-apply-close') {
-      var apId = el.getAttribute('data-id');
-      var ap = null;
-      for (var mi2 = 0; mi2 < state.positions.length; mi2++) if (state.positions[mi2].id === apId) ap = state.positions[mi2];
-      if (ap) {
-        var auto = priceItem(ap.code);
-        if (auto) {
-          ap.currentPrice = auto.close;
-          ap.priceManual = false;
-          persist();
-          render();
-          toast((auto.priceType === 'INTRADAY' ? '현재가 ' : '종가 ') + C.fmtWon(auto.close) + '원을 적용했어요');
-        }
-      }
-      return;
-    }
     if (act === 'trade-open') {
       var tradeId = el.getAttribute('data-id');
       var tr = null;
@@ -3505,6 +4121,9 @@
           ui.buyMemo = '';
           ui.candSeg = 'mine';
           ui.restorePending = false;
+          ui.orderMode = 'market';
+          ui.limitPrice = '';
+          ui.busy = false;
           persist();
           ui.tab = 'summary';
           render();
@@ -3518,16 +4137,18 @@
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (!t) return;
-    if (t.id === 'buyPrice') {
-      var v = digits(t.value);
-      if (v !== t.value) t.value = v;
-      ui.calc.price = v;
+    if (t.id === 'buyLimitPrice') {
+      var lv = digits(t.value);
+      if (lv !== t.value) t.value = lv;
+      ui.limitPrice = lv;
       if (!ui.calc.qtyTouched) {
-        var ep = calcEffectivePrice();
-        var q = ep > 0 ? String(C.suggestQty(ep, C.perTradeBudget(state.settings.capital))) : '';
-        ui.calc.qty = q;
-        var qEl = $('buyQty');
-        if (qEl && qEl.value !== q) qEl.value = q;
+        var lp = digitsToInt(lv);
+        if (lp > 0) {
+          var lq = String(C.suggestQty(lp, C.perTradeBudget(state.settings.capital)));
+          ui.calc.qty = lq;
+          var qElL = $('buyQty');
+          if (qElL && qElL.value !== lq) qElL.value = lq;
+        }
       }
       refreshBuy();
       return;
@@ -3544,19 +4165,11 @@
       ui.buyMemo = String(t.value || '').slice(0, 200);
       return;
     }
-    if (t.getAttribute && t.getAttribute('data-price-id')) {
-      onWatchPriceInput(t.getAttribute('data-price-id'), digits(t.value), t);
-    }
   });
 
   document.addEventListener('change', function (e) {
     var t = e.target;
-    if (!t || !t.id) {
-      if (t && t.getAttribute && t.getAttribute('data-price-id')) {
-        onWatchPriceInput(t.getAttribute('data-price-id'), digits(t.value), t);
-      }
-      return;
-    }
+    if (!t || !t.id) return;
     if (t.id === 'buyStock') {
       var val = t.value;
       if (val === '__custom') {
@@ -3571,6 +4184,7 @@
         if (w) setCalcFromWatch(w);
       }
       ui.restorePending = false;
+      ui.limitPrice = '';
       render();
       return;
     }
@@ -3616,23 +4230,6 @@
       toast('누적 손실 한도를 ' + C.fmtWon(lim) + '원으로 바꿨어요');
       return;
     }
-    if (t.getAttribute && t.getAttribute('data-cur-id')) {
-      var pid = t.getAttribute('data-cur-id');
-      var p = null;
-      for (var j = 0; j < state.positions.length; j++) if (state.positions[j].id === pid) p = state.positions[j];
-      if (!p) return;
-      var cp = digitsToInt(t.value);
-      if (cp > 0) {
-        p.currentPrice = cp;
-        p.priceManual = true;
-        persist();
-      }
-      render();
-      return;
-    }
-    if (t.getAttribute && t.getAttribute('data-price-id')) {
-      onWatchPriceInput(t.getAttribute('data-price-id'), digits(t.value), t);
-    }
   });
 
   document.addEventListener('keydown', function (e) {
@@ -3665,6 +4262,7 @@
     if (!localStorage.getItem(KEY)) persist();
   } catch (e) {}
   render();
+  if (market) runAutoOrders({ silent: false });
   fetchMarketPrices();
   if (window.location.hash) {
     var h = window.location.hash.slice(1);
