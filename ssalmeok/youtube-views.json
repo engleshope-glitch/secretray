@@ -3,8 +3,8 @@
  "kind": "youtube-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-28 07:55",
- "date": "2026-12-28",
+ "updatedAt": "2026-12-29 07:30",
+ "date": "2026-12-29",
  "channels": [
   {
    "key": "misic_lofi",
@@ -12,15 +12,15 @@
    "handle": "@misiclofi-u8e",
    "channelId": "UCWruqrW_SV5v_0NdKufPHcA",
    "url": "https://www.youtube.com/channel/UCWruqrW_SV5v_0NdKufPHcA",
-   "views": 203,
-   "videos": 7,
+   "views": 217,
+   "videos": 8,
    "subscribers": null,
-   "counted": 7,
+   "counted": 8,
    "missing": [],
-   "delta_views": 18,
+   "delta_views": 14,
    "first_record": false,
-   "prev_date": "2026-12-27",
-   "prev_views": 185,
+   "prev_date": "2026-12-28",
+   "prev_views": 203,
    "delta_subscribers": null
   },
   {
@@ -34,10 +34,10 @@
    "subscribers": null,
    "counted": 5,
    "missing": [],
-   "delta_views": 1,
+   "delta_views": 0,
    "first_record": false,
-   "prev_date": "2026-12-27",
-   "prev_views": 9,
+   "prev_date": "2026-12-28",
+   "prev_views": 10,
    "delta_subscribers": null
   },
   {
@@ -46,22 +46,22 @@
    "handle": "@calmmoment-y4g",
    "channelId": "UCn4TmIuvgdy7iubRwVfo98Q",
    "url": "https://www.youtube.com/channel/UCn4TmIuvgdy7iubRwVfo98Q",
-   "views": 10721,
-   "videos": 16,
-   "subscribers": 8,
-   "counted": 16,
+   "views": 11579,
+   "videos": 18,
+   "subscribers": 9,
+   "counted": 18,
    "missing": [],
-   "delta_views": 1367,
+   "delta_views": 858,
    "first_record": false,
-   "prev_date": "2026-12-27",
-   "prev_views": 9354,
-   "delta_subscribers": 0
+   "prev_date": "2026-12-28",
+   "prev_views": 10721,
+   "delta_subscribers": 1
   }
  ],
  "totals": {
-  "views": 10934,
-  "videos": 28,
-  "subscribers": 8
+  "views": 11806,
+  "videos": 31,
+  "subscribers": 9
  },
  "history": {
   "2026-12-17": {
@@ -277,6 +277,28 @@
    },
    "totalViews": 10934,
    "totalSubscribers": 8
+  },
+  "2026-12-29": {
+   "updatedAt": "2026-12-29 07:30",
+   "channels": {
+    "misic_lofi": {
+     "views": 217,
+     "videos": 8,
+     "subscribers": null
+    },
+    "deep_rain_sleep": {
+     "views": 10,
+     "videos": 5,
+     "subscribers": null
+    },
+    "calm_moment": {
+     "views": 11579,
+     "videos": 18,
+     "subscribers": 9
+    }
+   },
+   "totalViews": 11806,
+   "totalSubscribers": 9
   }
  }
 }

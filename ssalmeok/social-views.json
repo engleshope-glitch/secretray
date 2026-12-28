@@ -3,20 +3,20 @@
  "kind": "social-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-28 07:31",
- "date": "2026-12-28",
+ "updatedAt": "2026-12-29 07:30",
+ "date": "2026-12-29",
  "platforms": [
   {
    "key": "naver_clip",
    "name": "네이버 클립",
    "handle": "@parwen11",
    "url": "https://clip.naver.com/@parwen11",
-   "views": 53,
-   "posts": 13,
-   "delta_views": 9,
+   "views": 61,
+   "posts": 14,
+   "delta_views": 8,
    "first_record": false,
-   "prev_date": "2026-12-27",
-   "prev_views": 44
+   "prev_date": "2026-12-28",
+   "prev_views": 53
   },
   {
    "key": "instagram",
@@ -34,12 +34,11 @@
    "name": "틱톡",
    "handle": "@danjam_lab",
    "url": "https://www.tiktok.com/@danjam_lab",
-   "views": 718,
-   "posts": 12,
-   "delta_views": 39,
-   "first_record": false,
-   "prev_date": "2026-12-27",
-   "prev_views": 679
+   "error": "HTTPError: HTTP Error 429: Too Many Requests",
+   "views": null,
+   "posts": null,
+   "delta_views": null,
+   "first_record": false
   },
   {
    "key": "pinterest",
@@ -54,9 +53,9 @@
   }
  ],
  "totals": {
-  "views": 771,
-  "posts": 25,
-  "platforms_counted": 2,
+  "views": 61,
+  "posts": 14,
+  "platforms_counted": 1,
   "platforms_total": 4
  },
  "history": {
@@ -257,6 +256,28 @@
     }
    },
    "totalViews": 771
+  },
+  "2026-12-29": {
+   "updatedAt": "2026-12-29 07:30",
+   "platforms": {
+    "naver_clip": {
+     "views": 61,
+     "posts": 14
+    },
+    "instagram": {
+     "views": null,
+     "posts": null
+    },
+    "tiktok": {
+     "views": null,
+     "posts": null
+    },
+    "pinterest": {
+     "views": null,
+     "posts": null
+    }
+   },
+   "totalViews": 61
   }
  },
  "tiktokVideos": {
