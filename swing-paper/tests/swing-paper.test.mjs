@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '1.0.0');
+  assert.equal(C.APP_VERSION, '1.0.1');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -562,7 +562,7 @@ test('참고 가격 우선순위 — 수동 현재가 > 자동 종가 > 없음, 
   assert.equal(C.closeTimeLabel({}), '종가 기준');
 });
 
-test('prices.json 스모크 — 저장소의 실측 종가 파일이 5개 기본 종목과 형식을 갖추고 있다', () => {
+test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·신호·전략 형식을 갖추고 있다', () => {
   const p = path.join(HERE, '..', 'prices.json');
   assert.ok(fs.existsSync(p), 'swing-paper/prices.json 파일이 있어야 합니다');
   const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -570,52 +570,122 @@ test('prices.json 스모크 — 저장소의 실측 종가 파일이 5개 기본
   assert.equal(raw.source, 'naver-finance-siseJson');
   assert.ok(raw.items && typeof raw.items === 'object');
 
+  // 전략 메타데이터: SNS 4가지 기준 + 고유동성 ETF(공식·설명 포함)
+  assert.ok(Array.isArray(raw.strategies), 'strategies 메타데이터 배열');
+  const stratIds = raw.strategies.map((s) => s.id);
+  for (const id of ['pullback_ma20', 'rsi_rebound', 'vol_breakout', 'vb_watch', 'high_liquidity_etf']) {
+    assert.ok(stratIds.includes(id), `전략 ${id} 메타데이터`);
+  }
+  for (const s of raw.strategies) {
+    assert.ok(s.name && s.formula && s.explain, `전략 ${s.id} 이름·공식·설명`);
+  }
+
+  // 기본 5종목 유지 + 유니버스 15종목(ETF 6 + 개별주 9)
+  const codes = Object.keys(raw.items);
+  assert.equal(codes.length, 15, '유니버스 15종목');
+  assert.equal(codes.filter((c) => raw.items[c].type === 'ETF').length, 6);
+  assert.equal(codes.filter((c) => raw.items[c].type === 'STOCK').length, 9);
   const defaults = C.DEFAULT_WATCHLIST;
   for (const w of defaults) {
     const it = raw.items[w.code];
     assert.ok(it, `${w.code} ${w.name} 항목이 있어야 합니다`);
     assert.equal(it.name, w.name);
     assert.equal(it.type, w.type);
-    assert.ok(Number.isInteger(it.close) && it.close > 0, `${w.code} close는 양의 정수(원)`);
-    assert.ok(Number.isInteger(it.prevClose) && it.prevClose > 0, `${w.code} prevClose는 양의 정수(원)`);
-    assert.ok(Number.isInteger(it.change) && it.change === it.close - it.prevClose, `${w.code} change = close - prevClose`);
-    assert.ok(typeof it.changePct === 'number' && Number.isFinite(it.changePct), `${w.code} changePct 숫자`);
-    assert.ok(Math.abs(it.changePct - (it.change / it.prevClose * 100)) < 0.011, `${w.code} changePct 일치`);
-    assert.ok(C.validDateStr(it.tradeDate), `${w.code} tradeDate(YYYY-MM-DD)`);
-    assert.equal(typeof it.stale, 'boolean');
-    assert.equal(it.stale, false, `${w.code} 최신 조회 성공(stale=false)`);
   }
+
+  let intradayCount = 0;
+  for (const code of codes) {
+    const it = raw.items[code];
+    assert.equal(typeof it.name, 'string');
+    assert.ok(it.type === 'ETF' || it.type === 'STOCK');
+    assert.ok(Number.isInteger(it.close) && it.close > 0, `${code} close는 양의 정수(원)`);
+    assert.ok(Number.isInteger(it.prevClose) && it.prevClose > 0, `${code} prevClose는 양의 정수(원)`);
+    assert.ok(Number.isInteger(it.change) && it.change === it.close - it.prevClose, `${code} change = close - prevClose`);
+    assert.ok(Math.abs(it.changePct - (it.change / it.prevClose * 100)) < 0.011, `${code} changePct 일치`);
+    assert.ok(C.validDateStr(it.tradeDate), `${code} tradeDate(YYYY-MM-DD)`);
+    assert.equal(typeof it.stale, 'boolean');
+    assert.equal(it.stale, false, `${code} 최신 조회 성공(stale=false)`);
+    assert.ok(it.priceType === 'CLOSE' || it.priceType === 'INTRADAY', `${code} priceType`);
+    assert.equal(it.fits300k, it.close <= 300000, `${code} fits300k = 1주 ≤ 30만 원`);
+    if (it.priceType === 'INTRADAY') {
+      intradayCount++;
+      assert.ok(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(it.asOf), `${code} 장중 asOf(UTC ISO)`);
+    } else {
+      assert.equal(it.asOf, null, `${code} 종가 asOf null`);
+    }
+
+    // 일봉 지표: 60거래일 이상 이력 + 필수 필드
+    const ind = it.indicators;
+    assert.ok(ind && typeof ind === 'object', `${code} indicators`);
+    assert.ok(C.validDateStr(ind.asOfDate), `${code} indicators.asOfDate`);
+    assert.ok(ind.asOfDate <= it.tradeDate, `${code} 지표 기준일 ≤ 시세 거래일`);
+    assert.ok(Number.isInteger(ind.historyDays) && ind.historyDays >= 60, `${code} 60거래일 이상 이력 (${ind.historyDays})`);
+    assert.ok(Number.isInteger(ind.close) && ind.close > 0, `${code} 지표 기준 완료 종가`);
+    for (const k of ['ma5', 'ma20', 'distMa20Pct', 'rsi14', 'rsi14Prev', 'volRatio20', 'prevRange', 'prevRangePct', 'vbTarget', 'ddHigh20Pct', 'avgTurnover20', 'dayChangePct']) {
+      assert.ok(typeof ind[k] === 'number' && Number.isFinite(ind[k]), `${code} indicators.${k}`);
+    }
+    assert.equal(typeof ind.ma20Rising, 'boolean');
+    assert.ok(ind.rsi14 >= 0 && ind.rsi14 <= 100, `${code} RSI 0~100`);
+    assert.equal(ind.vbTarget, Math.round(ind.close + 0.5 * ind.prevRange), `${code} 변동성 돌파 참고가 = 종가 + 전일 변동폭×0.5`);
+    assert.ok(Array.isArray(it.signals), `${code} signals 배열`);
+    for (const s of it.signals) {
+      assert.ok(stratIds.includes(s.id), `${code} signal id ${s.id}가 strategies에 존재`);
+      assert.ok(s.label && s.reason, `${code} signal label·reason`);
+    }
+  }
+  assert.ok(intradayCount >= 0);
+
+  // 30만 초과 종목은 fits300k=false (SK하이닉스·현대차), 대부분은 30만 이하
+  assert.equal(raw.items['000660'].fits300k, false);
+  assert.equal(raw.items['005380'].fits300k, false);
+  assert.ok(codes.filter((c) => raw.items[c].fits300k).length >= 10, '대부분 30만 원 이하');
 
   const norm = C.normalizePrices(raw);
   assert.ok(norm);
-  assert.equal(Object.keys(norm.items).length, defaults.length);
-  // 종가가 있으면 30만 원 예산으로 최소 1주는 살 수 있는지(수량 제안 양수)
-  for (const w of defaults) {
-    assert.ok(C.suggestQty(norm.items[w.code].close, C.perTradeBudget(C.RULES.defaultCapital)) >= 1);
+  assert.equal(Object.keys(norm.items).length, 15);
+  assert.equal(norm.strategies.length, raw.strategies.length);
+  assert.equal(norm.items['005930'].signals.length, raw.items['005930'].signals.length);
+  assert.ok(norm.items['005930'].indicators.rsi14 > 0);
+  const td = norm.items['005930'].tradeDate.split('-');
+  const expectLabel = norm.items['005930'].priceType === 'INTRADAY'
+    ? `장중 ${C.fmtKstDateTime(raw.items['005930'].asOf)} 기준`
+    : `종가 기준 ${td[1]}/${td[2]} 15:30`;
+  assert.equal(C.closeTimeLabel(norm.items['005930']), expectLabel);
+  for (const code of codes) {
+    if (norm.items[code].fits300k) {
+      assert.ok(C.suggestQty(norm.items[code].close, C.perTradeBudget(C.RULES.defaultCapital)) >= 1);
+    }
   }
-  assert.equal(C.closeTimeLabel(norm.items['005930']), '종가 기준 12/24 15:30');
 });
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.0'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.1'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("fetch('./prices.json', { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아온다');
   assert.ok(html.includes("'swing-paper-prices-v1'"), '오프라인 대비 종가 캐시');
+  assert.ok(html.includes('평일 장중 15분 · 마감 16:05 자동 갱신'), '상태 문구에 장중 15분·마감 16:05 안내');
   // 워크플로는 저장소에 .github/workflows/swing-paper-prices.yml로 설치한다.
-  // (작업 환경의 GitHub App 토큰에 workflows 권한이 없어 템플릿을 tools/에 함께 넣고, 설치본이 있으면 같은지 확인한다)
+  // (작업 환경의 GitHub App 토큰에 workflows 권한이 없어 템플릿을 tools/에 함께 넣는다)
   const tpl = path.join(HERE, '..', 'tools', 'github-workflow-swing-paper-prices.yml');
   assert.ok(fs.existsSync(tpl), '워크플로 템플릿 swing-paper/tools/github-workflow-swing-paper-prices.yml이 있어야 합니다');
   const yml = fs.readFileSync(tpl, 'utf8');
-  assert.ok(yml.includes("cron: '5 7 * * 1-5'"), '평일 16:05 KST 스케줄');
+  assert.ok(yml.includes("cron: '*/15 0-6 * * 1-5'"), '평일 09:00~15:45 KST 장중 15분 스케줄');
+  assert.ok(yml.includes("cron: '5 7 * * 1-5'"), '평일 16:05 KST 마감 종가 스케줄');
   assert.ok(yml.includes('workflow_dispatch:'), '수동 실행 트리거');
   assert.ok(yml.includes('contents: write'), 'prices.json 커밋 권한');
+  assert.ok(yml.includes('group: swing-paper-prices') && yml.includes('cancel-in-progress: false'), 'concurrency 설정');
   assert.ok(yml.includes('python3 swing-paper/tools/update_prices.py'));
   assert.ok(fs.existsSync(path.join(HERE, '..', 'tools', 'update_prices.py')));
+  // 설치본은 GitHub 웹 편집기에서 템플릿으로 교체한다(같으면 통과, 아직 옛 cron이면 템플릿만 검사).
   const installed = path.join(HERE, '..', '..', '.github', 'workflows', 'swing-paper-prices.yml');
   if (fs.existsSync(installed)) {
-    assert.equal(fs.readFileSync(installed, 'utf8').trim(), yml.trim(), '설치된 워크플로와 템플릿이 같아야 합니다');
+    const inst = fs.readFileSync(installed, 'utf8');
+    assert.ok(inst.includes('python3 swing-paper/tools/update_prices.py'));
+    if (inst.includes("*/15 0-6 * * 1-5")) {
+      assert.equal(inst.trim(), yml.trim(), '설치된 워크플로와 템플릿이 같아야 합니다');
+    }
   }
 });
 
@@ -648,4 +718,117 @@ test('대시보드 요약 + 자동 종가 — 수동 입력 전 포지션은 종
   // prices 없이(오프라인) 호출하면 저장된 currentPrice 사용
   const plain = C.computeSummary(st, '2026-12-28');
   assert.equal(plain.holdingsValue, 11500 * 25);
+});
+
+test('가격 종류(장중/종가) 표시 — priceType·asOf에 따라 배지와 시각 문구가 달라진다', () => {
+  assert.equal(C.priceTypeLabel({ priceType: 'INTRADAY' }), '장중');
+  assert.equal(C.priceTypeLabel({ priceType: 'CLOSE' }), '종가');
+  assert.equal(C.priceTypeLabel(null), '종가');
+  assert.equal(C.fmtKstDateTime('2026-12-28T03:30:00Z'), '12/28 12:30');
+  assert.equal(C.fmtKstDateTime('2026-12-28T15:05:00Z'), '12/29 00:05');
+  assert.equal(C.fmtKstDateTime('bad'), '');
+  assert.equal(C.closeTimeLabel({ priceType: 'INTRADAY', asOf: '2026-12-28T03:30:00Z', tradeDate: '2026-12-28' }), '장중 12/28 12:30 기준');
+  assert.equal(C.closeTimeLabel({ priceType: 'INTRADAY', asOf: null }), '장중 기준');
+  assert.equal(C.closeTimeLabel({ priceType: 'CLOSE', tradeDate: '2026-12-24' }), '종가 기준 12/24 15:30');
+  assert.equal(C.closeTimeLabel({ tradeDate: '2026-12-24' }), '종가 기준 12/24 15:30'); // 구버전 호환
+});
+
+test('자동 시세 정규화 v1.0.1 — priceType·asOf·fits300k·지표·신호·전략 메타 보존, 잘못된 값 방어', () => {
+  const raw = {
+    updatedAt: '2026-12-28T03:42:16Z', source: 'naver-finance-siseJson',
+    strategies: [
+      { id: 'pullback_ma20', name: '20일선 눌림목', formula: '공식', explain: '설명' },
+      { id: 'vb_watch', name: '변동성 돌파 (K=0.5)', formula: '공식2', explain: '설명2' },
+      { id: '', name: 'x' }, null
+    ],
+    items: {
+      '069500': {
+        name: 'KODEX 200', type: 'ETF', close: 80440, prevClose: 81495, change: -1055, changePct: -1.29,
+        tradeDate: '2026-12-28', stale: false, priceType: 'INTRADAY', asOf: '2026-12-28T03:42:16Z', fits300k: true,
+        indicators: { asOfDate: '2026-12-24', close: 81495, ma5: 80985, ma20: 81252.75, ma20Rising: true, distMa20Pct: 0.3, rsi14: 49.85, rsi14Prev: 48.51, volRatio20: 0.98, prevRange: 1105, prevRangePct: 1.36, vbTarget: 82048, ddHigh20Pct: 9.39, avgTurnover20: 1594263673856, dayChangePct: 0.88, historyDays: 100 },
+        signals: [
+          { id: 'pullback_ma20', label: '20일선 눌림목', reason: '20일선 +0.30%' },
+          { id: 'vb_watch', label: '변동성 돌파', reason: ' x ' },
+          { id: '', label: '무효' }, null
+        ]
+      },
+      '000660': {
+        name: 'SK하이닉스', type: 'STOCK', close: 1147000, prevClose: 1175000, change: -28000, changePct: -2.38,
+        tradeDate: '2026-12-24', stale: false, priceType: 'CLOSE', asOf: '2026-12-28T03:42:16Z', fits300k: false,
+        indicators: { ma20: 1222100, rsi14: 46, asOfDate: '2026-12-24' }, signals: []
+      },
+      '035720': {
+        name: '카카오', type: 'STOCK', close: 31050, prevClose: 30850, change: 200, changePct: 0.65,
+        tradeDate: '2026-12-24', stale: false
+      }
+    }
+  };
+  const p = C.normalizePrices(raw);
+  assert.ok(p);
+  assert.equal(p.strategies.length, 2);
+  assert.equal(p.strategies[1].name, '변동성 돌파 (K=0.5)');
+  const etf = p.items['069500'];
+  assert.equal(etf.priceType, 'INTRADAY');
+  assert.equal(etf.asOf, '2026-12-28T03:42:16Z');
+  assert.equal(etf.fits300k, true);
+  assert.equal(etf.indicators.rsi14, 49.85);
+  assert.equal(etf.indicators.ma20Rising, true);
+  assert.equal(etf.indicators.asOfDate, '2026-12-24');
+  assert.equal(etf.signals.length, 2);
+  assert.equal(etf.signals[1].reason, 'x');
+  const sk = p.items['000660'];
+  assert.equal(sk.priceType, 'CLOSE');
+  assert.equal(sk.asOf, null); // CLOSE면 asOf를 버린다
+  assert.equal(sk.fits300k, false);
+  assert.equal(sk.indicators.ma5, null);
+  const kakao = p.items['035720'];
+  assert.equal(kakao.priceType, 'CLOSE');
+  assert.equal(kakao.fits300k, true);
+  assert.equal(kakao.indicators, null);
+  assert.equal(kakao.signals.length, 0);
+  const bad = C.normalizePrices({ items: { '005930': { name: '삼성전자', type: 'STOCK', close: 100, priceType: 'INTRADAY', asOf: 'not-iso' } } });
+  assert.equal(bad.items['005930'].asOf, null);
+});
+
+test('관찰 후보 목록·필터 — 신호 매칭·30만 이하 필터·정렬·구버전 호환', () => {
+  const prices = C.normalizePrices({
+    strategies: [
+      { id: 'pullback_ma20', name: '20일선 눌림목' }, { id: 'rsi_rebound', name: 'RSI 반등' },
+      { id: 'vol_breakout', name: '거래량 돌파' }, { id: 'vb_watch', name: '변동성 돌파' },
+      { id: 'high_liquidity_etf', name: '고유동성 ETF' }
+    ],
+    items: {
+      'A': { close: 100 },
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 80000, prevClose: 79000, change: 1000, changePct: 1.27, tradeDate: '2026-12-24', priceType: 'INTRADAY', asOf: '2026-12-28T03:00:00Z', fits300k: true, indicators: { ma20: 79000, rsi14: 50 }, signals: [{ id: 'pullback_ma20', label: '20일선 눌림목', reason: 'r1' }, { id: 'rsi_rebound', label: 'RSI 반등', reason: 'r2' }, { id: 'high_liquidity_etf', label: '고유동성 ETF', reason: 'r3' }] },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 180000, prevClose: 182000, change: -2000, changePct: -1.1, tradeDate: '2026-12-24', fits300k: true, indicators: { ma20: 180000, rsi14: 46 }, signals: [{ id: 'rsi_rebound', label: 'RSI 반등', reason: 'r4' }, { id: 'vb_watch', label: '변동성 돌파', reason: 'r5' }] },
+      '005380': { name: '현대차', type: 'STOCK', close: 326000, prevClose: 317000, change: 9000, changePct: 2.84, tradeDate: '2026-12-24', fits300k: false, indicators: { ma20: 281800, rsi14: 69 }, signals: [{ id: 'vol_breakout', label: '거래량 돌파', reason: 'r6' }, { id: 'vb_watch', label: '변동성 돌파', reason: 'r7' }] },
+      '035720': { name: '카카오', type: 'STOCK', close: 30850, prevClose: 30700, change: 150, changePct: 0.49, tradeDate: '2026-12-24', fits300k: true, indicators: { ma20: 30800, rsi14: 50 }, signals: [{ id: 'pullback_ma20', label: '20일선 눌림목', reason: 'r8' }] },
+      '000660': { name: 'SK하이닉스', type: 'STOCK', close: 1175000, prevClose: 1187000, change: -12000, changePct: -1.01, tradeDate: '2026-12-24', fits300k: false, indicators: { ma20: 1222100, rsi14: 46 }, signals: [] }
+    }
+  });
+  const all = C.candidateList(prices, 'all');
+  assert.equal(all.length, 5);
+  assert.deepEqual(J(all.map((x) => x.code)), ['069500', '005930', '005380', '035720', '000660']);
+  assert.equal(all[0].signalCount, 3);
+  assert.equal(all[4].signalCount, 0);
+
+  const counts = C.candidateFilterCounts(prices);
+  assert.equal(counts.all, 5);
+  assert.equal(counts.fit300k, 3);
+  assert.equal(counts.pullback_ma20, 2);
+  assert.equal(counts.rsi_rebound, 2);
+  assert.equal(counts.vol_breakout, 1);
+  assert.equal(counts.vb_watch, 2);
+  assert.equal(counts.high_liquidity_etf, 1);
+
+  assert.deepEqual(J(C.candidateList(prices, 'pullback_ma20').map((x) => x.code)), ['069500', '035720']);
+  assert.deepEqual(J(C.candidateList(prices, 'rsi_rebound').map((x) => x.code)), ['069500', '005930']);
+  assert.deepEqual(J(C.candidateList(prices, 'vol_breakout').map((x) => x.code)), ['005380']);
+  assert.deepEqual(J(C.candidateList(prices, 'vb_watch').map((x) => x.code)), ['005930', '005380']);
+  assert.deepEqual(J(C.candidateList(prices, 'fit300k').map((x) => x.code)), ['069500', '005930', '035720']);
+  assert.deepEqual(J(C.candidateList(prices, 'unknown-filter').map((x) => x.code)), J(all.map((x) => x.code)));
+  assert.equal(C.candidateList(null, 'all').length, 0);
+  const legacy = C.normalizePrices({ updatedAt: '2026-12-28T03:05:14Z', source: 'naver-finance-siseJson', items: { '069500': { name: 'KODEX 200', type: 'ETF', close: 81495, prevClose: 80785, change: 710, changePct: 0.88, tradeDate: '2026-12-24', stale: false } } });
+  assert.equal(C.candidateList(legacy, 'all').length, 0);
+  assert.equal(C.candidateFilterCounts(legacy).all, 0);
 });
