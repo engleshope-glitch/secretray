@@ -1,55 +1,641 @@
 {
-  "updatedAt": "2026-12-28T03:05:14Z",
+  "updatedAt": "2026-12-28T03:48:56Z",
   "source": "naver-finance-siseJson",
+  "strategies": [
+    {
+      "id": "pullback_ma20",
+      "name": "20일선 눌림목",
+      "formula": "20일선 상승 중 · 종가가 20일선 위(또는 -0.5% 이내) · 20일선 이격 -0.5~+5% · 최근 20일 고가 대비 1~12% 조정 · RSI(14) 40~65",
+      "explain": "상승 추세에서 가격이 20일 이동평균선 부근까지 눌렸다가 지지받는 자리를 매수 후보로 보는 SNS·유튜브 단기 스윙 단골 기준이에요."
+    },
+    {
+      "id": "rsi_rebound",
+      "name": "RSI(14) 과매도 반등",
+      "formula": "Wilder RSI(14) 50 이하 · 전일 RSI보다 상승 반전 · 직전 거래일 종가 상승 (RSI 30 이하면 과매도 표시)",
+      "explain": "최근 14거래일의 평균 상승폭과 하락폭 비율로 매수세가 과하게 꺾였는지 보는 지표예요. 50 아래에서 위로 돌아서면 반등 시작으로 봐요."
+    },
+    {
+      "id": "vol_breakout",
+      "name": "거래량 급증 돌파",
+      "formula": "거래량 ≥ 직전 20거래일 평균 × 1.5 · 직전 거래일 등락률 +1~+8% · 종가 ≥ 5일선 · 5일선 ≥ 20일선 · RSI(14) 45~75",
+      "explain": "평소보다 훨씬 많은 거래량과 함께 가격이 5일선·20일선 위로 올라서는 날을 '수급이 들어온 돌파 신호'로 보는 기준이에요."
+    },
+    {
+      "id": "vb_watch",
+      "name": "변동성 돌파 (K=0.5)",
+      "formula": "실전 규칙: 다음 날 시초가 + 전일 변동폭(고가-저가) × 0.5 이상 오르면 매수 → 다음 날 시초가에 매도. 관찰 조건: 전일 변동폭 ≥ 종가의 1.5% · 종가 > 5일선. 참고 돌파가 = 종가 + 전일 변동폭 × 0.5",
+      "explain": "래리 윌리엄스의 단타 자동매매 규칙이에요. 어제 많이 흔들린 종목이 오늘 그 폭의 절반 이상 위로 밀면 사서 다음 날 아침에 파는 방식이에요."
+    },
+    {
+      "id": "high_liquidity_etf",
+      "name": "고유동성 ETF",
+      "formula": "국내 상장 ETF · 20일 평균 거래대금 100억 원 이상 · 1주 30만 원 이하(직전 종가 기준)",
+      "explain": "거래세 0%인 국내 ETF 중 체결이 활발하고 30만 원 1회 예산 안에서 1주를 살 수 있는 기본 관찰 후보예요."
+    }
+  ],
   "items": {
     "069500": {
       "name": "KODEX 200",
       "type": "ETF",
-      "close": 81495,
-      "prevClose": 80785,
-      "change": 710,
-      "changePct": 0.88,
-      "tradeDate": "2026-12-24",
+      "close": 80570,
+      "prevClose": 81495,
+      "change": -925,
+      "changePct": -1.14,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 81495,
+        "ma5": 80985.0,
+        "ma20": 81252.75,
+        "ma20Rising": true,
+        "distMa20Pct": 0.3,
+        "rsi14": 49.85,
+        "rsi14Prev": 48.51,
+        "volRatio20": 0.98,
+        "prevRange": 1105,
+        "prevRangePct": 1.36,
+        "vbTarget": 82048,
+        "ddHigh20Pct": 9.39,
+        "avgTurnover20": 1594263673856,
+        "dayChangePct": 0.88,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "pullback_ma20",
+          "label": "20일선 눌림목",
+          "reason": "20일선 +0.30% · RSI 49.9 · 거래량 0.98x · 20일 고가 대비 -9.4%"
+        },
+        {
+          "id": "rsi_rebound",
+          "label": "RSI 반등",
+          "reason": "RSI 49.9 (전일 48.5 → 반등) · 직전 거래일 +0.88%"
+        },
+        {
+          "id": "high_liquidity_etf",
+          "label": "고유동성 ETF",
+          "reason": "ETF 거래세 0% · 20일 평균 거래대금 1.6조원 · 1주 81,495원"
+        }
+      ],
       "stale": false
     },
     "229200": {
       "name": "KODEX 코스닥150",
       "type": "ETF",
-      "close": 11690,
-      "prevClose": 11755,
-      "change": -65,
-      "changePct": -0.55,
-      "tradeDate": "2026-12-24",
+      "close": 11785,
+      "prevClose": 11690,
+      "change": 95,
+      "changePct": 0.81,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 11690,
+        "ma5": 11907.0,
+        "ma20": 11880.75,
+        "ma20Rising": true,
+        "distMa20Pct": -1.61,
+        "rsi14": 48.88,
+        "rsi14Prev": 49.65,
+        "volRatio20": 0.52,
+        "prevRange": 340,
+        "prevRangePct": 2.91,
+        "vbTarget": 11860,
+        "ddHigh20Pct": 7.26,
+        "avgTurnover20": 568406660876,
+        "dayChangePct": -0.55,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "high_liquidity_etf",
+          "label": "고유동성 ETF",
+          "reason": "ETF 거래세 0% · 20일 평균 거래대금 5,684억원 · 1주 11,690원"
+        }
+      ],
       "stale": false
     },
     "360750": {
       "name": "TIGER 미국S&P500",
       "type": "ETF",
-      "close": 24500,
-      "prevClose": 24255,
-      "change": 245,
-      "changePct": 1.01,
-      "tradeDate": "2026-12-24",
+      "close": 24595,
+      "prevClose": 24500,
+      "change": 95,
+      "changePct": 0.39,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 24500,
+        "ma5": 24235.0,
+        "ma20": 23871.0,
+        "ma20Rising": true,
+        "distMa20Pct": 2.63,
+        "rsi14": 57.22,
+        "rsi14Prev": 53.62,
+        "volRatio20": 0.68,
+        "prevRange": 95,
+        "prevRangePct": 0.39,
+        "vbTarget": 24548,
+        "ddHigh20Pct": 0.1,
+        "avgTurnover20": 596868350612,
+        "dayChangePct": 1.01,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "high_liquidity_etf",
+          "label": "고유동성 ETF",
+          "reason": "ETF 거래세 0% · 20일 평균 거래대금 5,969억원 · 1주 24,500원"
+        }
+      ],
       "stale": false
     },
     "005930": {
       "name": "삼성전자",
       "type": "STOCK",
-      "close": 183900,
-      "prevClose": 182300,
-      "change": 1600,
-      "changePct": 0.88,
-      "tradeDate": "2026-12-24",
+      "close": 181800,
+      "prevClose": 183900,
+      "change": -2100,
+      "changePct": -1.14,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 183900,
+        "ma5": 181560.0,
+        "ma20": 183990.0,
+        "ma20Rising": true,
+        "distMa20Pct": -0.05,
+        "rsi14": 47.84,
+        "rsi14Prev": 46.77,
+        "volRatio20": 0.7,
+        "prevRange": 3400,
+        "prevRangePct": 1.85,
+        "vbTarget": 185600,
+        "ddHigh20Pct": 12.64,
+        "avgTurnover20": 3202338984655,
+        "dayChangePct": 0.88,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "rsi_rebound",
+          "label": "RSI 반등",
+          "reason": "RSI 47.8 (전일 46.8 → 반등) · 직전 거래일 +0.88%"
+        },
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 1.85% · 참고 돌파가 185,600원 (종가+3,400×0.5) · 5일선 위"
+        }
+      ],
       "stale": false
     },
     "000660": {
       "name": "SK하이닉스",
       "type": "STOCK",
-      "close": 1175000,
-      "prevClose": 1187000,
-      "change": -12000,
-      "changePct": -1.01,
-      "tradeDate": "2026-12-24",
+      "close": 1151000,
+      "prevClose": 1175000,
+      "change": -24000,
+      "changePct": -2.04,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": false,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 1175000,
+        "ma5": 1200600.0,
+        "ma20": 1222100.0,
+        "ma20Rising": true,
+        "distMa20Pct": -3.85,
+        "rsi14": 45.97,
+        "rsi14Prev": 46.91,
+        "volRatio20": 0.53,
+        "prevRange": 37000,
+        "prevRangePct": 3.15,
+        "vbTarget": 1193500,
+        "ddHigh20Pct": 17.89,
+        "avgTurnover20": 4197656694350,
+        "dayChangePct": -1.01,
+        "historyDays": 100
+      },
+      "signals": [],
+      "stale": false
+    },
+    "091160": {
+      "name": "KODEX 반도체",
+      "type": "ETF",
+      "close": 87120,
+      "prevClose": 89085,
+      "change": -1965,
+      "changePct": -2.21,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 89085,
+        "ma5": 90739.0,
+        "ma20": 91004.75,
+        "ma20Rising": true,
+        "distMa20Pct": -2.11,
+        "rsi14": 46.18,
+        "rsi14Prev": 45.7,
+        "volRatio20": 0.76,
+        "prevRange": 2625,
+        "prevRangePct": 2.95,
+        "vbTarget": 90398,
+        "ddHigh20Pct": 13.87,
+        "avgTurnover20": 169917077540,
+        "dayChangePct": 0.43,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "rsi_rebound",
+          "label": "RSI 반등",
+          "reason": "RSI 46.2 (전일 45.7 → 반등) · 직전 거래일 +0.43%"
+        },
+        {
+          "id": "high_liquidity_etf",
+          "label": "고유동성 ETF",
+          "reason": "ETF 거래세 0% · 20일 평균 거래대금 1,699억원 · 1주 89,085원"
+        }
+      ],
+      "stale": false
+    },
+    "133690": {
+      "name": "TIGER 미국나스닥100",
+      "type": "ETF",
+      "close": 164730,
+      "prevClose": 164770,
+      "change": -40,
+      "changePct": -0.02,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 164770,
+        "ma5": 163464.0,
+        "ma20": 158323.25,
+        "ma20Rising": true,
+        "distMa20Pct": 4.07,
+        "rsi14": 57.91,
+        "rsi14Prev": 54.12,
+        "volRatio20": 0.52,
+        "prevRange": 908,
+        "prevRangePct": 0.55,
+        "vbTarget": 165224,
+        "ddHigh20Pct": 1.22,
+        "avgTurnover20": 473678369701,
+        "dayChangePct": 1.55,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "pullback_ma20",
+          "label": "20일선 눌림목",
+          "reason": "20일선 +4.07% · RSI 57.9 · 거래량 0.52x · 20일 고가 대비 -1.2%"
+        },
+        {
+          "id": "high_liquidity_etf",
+          "label": "고유동성 ETF",
+          "reason": "ETF 거래세 0% · 20일 평균 거래대금 4,737억원 · 1주 164,770원"
+        }
+      ],
+      "stale": false
+    },
+    "305720": {
+      "name": "KODEX 2차전지산업",
+      "type": "ETF",
+      "close": 12815,
+      "prevClose": 12625,
+      "change": 190,
+      "changePct": 1.5,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 12625,
+        "ma5": 12943.0,
+        "ma20": 12859.0,
+        "ma20Rising": true,
+        "distMa20Pct": -1.82,
+        "rsi14": 46.88,
+        "rsi14Prev": 49.12,
+        "volRatio20": 0.92,
+        "prevRange": 375,
+        "prevRangePct": 2.97,
+        "vbTarget": 12813,
+        "ddHigh20Pct": 7.07,
+        "avgTurnover20": 45082551663,
+        "dayChangePct": -1.48,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "high_liquidity_etf",
+          "label": "고유동성 ETF",
+          "reason": "ETF 거래세 0% · 20일 평균 거래대금 451억원 · 1주 12,625원"
+        }
+      ],
+      "stale": false
+    },
+    "035420": {
+      "name": "NAVER",
+      "type": "STOCK",
+      "close": 156400,
+      "prevClose": 158800,
+      "change": -2400,
+      "changePct": -1.51,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 158800,
+        "ma5": 155820.0,
+        "ma20": 159785.0,
+        "ma20Rising": false,
+        "distMa20Pct": -0.62,
+        "rsi14": 46.76,
+        "rsi14Prev": 45.02,
+        "volRatio20": 0.81,
+        "prevRange": 3700,
+        "prevRangePct": 2.33,
+        "vbTarget": 160650,
+        "ddHigh20Pct": 8.26,
+        "avgTurnover20": 109906368870,
+        "dayChangePct": 0.89,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "rsi_rebound",
+          "label": "RSI 반등",
+          "reason": "RSI 46.8 (전일 45.0 → 반등) · 직전 거래일 +0.89%"
+        },
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 2.33% · 참고 돌파가 160,650원 (종가+3,700×0.5) · 5일선 위"
+        }
+      ],
+      "stale": false
+    },
+    "035720": {
+      "name": "카카오",
+      "type": "STOCK",
+      "close": 31000,
+      "prevClose": 30850,
+      "change": 150,
+      "changePct": 0.49,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 30850,
+        "ma5": 30370.0,
+        "ma20": 30862.5,
+        "ma20Rising": true,
+        "distMa20Pct": -0.04,
+        "rsi14": 50.27,
+        "rsi14Prev": 49.36,
+        "volRatio20": 0.64,
+        "prevRange": 850,
+        "prevRangePct": 2.76,
+        "vbTarget": 31275,
+        "ddHigh20Pct": 4.49,
+        "avgTurnover20": 43660327080,
+        "dayChangePct": 0.49,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "pullback_ma20",
+          "label": "20일선 눌림목",
+          "reason": "20일선 -0.04% · RSI 50.3 · 거래량 0.64x · 20일 고가 대비 -4.5%"
+        },
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 2.76% · 참고 돌파가 31,275원 (종가+850×0.5) · 5일선 위"
+        }
+      ],
+      "stale": false
+    },
+    "005380": {
+      "name": "현대차",
+      "type": "STOCK",
+      "close": 314500,
+      "prevClose": 326000,
+      "change": -11500,
+      "changePct": -3.53,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": false,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 326000,
+        "ma5": 309900.0,
+        "ma20": 281800.0,
+        "ma20Rising": true,
+        "distMa20Pct": 15.68,
+        "rsi14": 69.27,
+        "rsi14Prev": 66.6,
+        "volRatio20": 1.95,
+        "prevRange": 22500,
+        "prevRangePct": 6.9,
+        "vbTarget": 337250,
+        "ddHigh20Pct": 3.55,
+        "avgTurnover20": 190417226800,
+        "dayChangePct": 2.84,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "vol_breakout",
+          "label": "거래량 돌파",
+          "reason": "거래량 1.95x (20일 평균 대비) · 직전 거래일 +2.84% · 5일선·20일선 위 · RSI 69.3"
+        },
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 6.90% · 참고 돌파가 337,250원 (종가+22,500×0.5) · 5일선 위"
+        }
+      ],
+      "stale": false
+    },
+    "068270": {
+      "name": "셀트리온",
+      "type": "STOCK",
+      "close": 223500,
+      "prevClose": 212000,
+      "change": 11500,
+      "changePct": 5.42,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 212000,
+        "ma5": 211800.0,
+        "ma20": 217375.0,
+        "ma20Rising": true,
+        "distMa20Pct": -2.47,
+        "rsi14": 48.58,
+        "rsi14Prev": 51.81,
+        "volRatio20": 0.54,
+        "prevRange": 5000,
+        "prevRangePct": 2.36,
+        "vbTarget": 214500,
+        "ddHigh20Pct": 6.81,
+        "avgTurnover20": 107253825275,
+        "dayChangePct": -1.4,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 2.36% · 참고 돌파가 214,500원 (종가+5,000×0.5) · 5일선 위"
+        }
+      ],
+      "stale": false
+    },
+    "105560": {
+      "name": "KB금융",
+      "type": "STOCK",
+      "close": 144000,
+      "prevClose": 143700,
+      "change": 300,
+      "changePct": 0.21,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 143700,
+        "ma5": 141000.0,
+        "ma20": 145380.0,
+        "ma20Rising": false,
+        "distMa20Pct": -1.16,
+        "rsi14": 45.72,
+        "rsi14Prev": 44.34,
+        "volRatio20": 0.28,
+        "prevRange": 1900,
+        "prevRangePct": 1.32,
+        "vbTarget": 144650,
+        "ddHigh20Pct": 8.76,
+        "avgTurnover20": 138985720975,
+        "dayChangePct": 0.56,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "rsi_rebound",
+          "label": "RSI 반등",
+          "reason": "RSI 45.7 (전일 44.3 → 반등) · 직전 거래일 +0.56%"
+        }
+      ],
+      "stale": false
+    },
+    "055550": {
+      "name": "신한지주",
+      "type": "STOCK",
+      "close": 86500,
+      "prevClose": 85900,
+      "change": 600,
+      "changePct": 0.7,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 85900,
+        "ma5": 84460.0,
+        "ma20": 86215.0,
+        "ma20Rising": false,
+        "distMa20Pct": -0.37,
+        "rsi14": 48.8,
+        "rsi14Prev": 48.8,
+        "volRatio20": 0.27,
+        "prevRange": 2000,
+        "prevRangePct": 2.33,
+        "vbTarget": 86900,
+        "ddHigh20Pct": 8.13,
+        "avgTurnover20": 92154094680,
+        "dayChangePct": 0.0,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 2.33% · 참고 돌파가 86,900원 (종가+2,000×0.5) · 5일선 위"
+        }
+      ],
+      "stale": false
+    },
+    "034020": {
+      "name": "두산에너빌리티",
+      "type": "STOCK",
+      "close": 53800,
+      "prevClose": 55000,
+      "change": -1200,
+      "changePct": -2.18,
+      "tradeDate": "2026-12-28",
+      "priceType": "INTRADAY",
+      "asOf": "2026-12-28T03:48:56Z",
+      "fits300k": true,
+      "indicators": {
+        "asOfDate": "2026-12-24",
+        "close": 55000,
+        "ma5": 53560.0,
+        "ma20": 50155.0,
+        "ma20Rising": true,
+        "distMa20Pct": 9.66,
+        "rsi14": 59.19,
+        "rsi14Prev": 64.77,
+        "volRatio20": 0.8,
+        "prevRange": 2500,
+        "prevRangePct": 4.55,
+        "vbTarget": 56250,
+        "ddHigh20Pct": 4.68,
+        "avgTurnover20": 131427846912,
+        "dayChangePct": -3.85,
+        "historyDays": 100
+      },
+      "signals": [
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 4.55% · 참고 돌파가 56,250원 (종가+2,500×0.5) · 5일선 위"
+        }
+      ],
       "stale": false
     }
   }
