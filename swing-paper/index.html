@@ -902,15 +902,16 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script id="swing-calc">
-/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.0.0
+/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.0.1
    DOM·저장소와 분리되어 있어 Node 단위 테스트가 index.html의 이 블록을 그대로 실행해 검증한다.
    단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다.
+   v2.0.1: 뒤로가기 2번 종료 가드(열린 시트 먼저 닫기 · 첫 뒤로가기 안내 토스트 · 2초 안 한 번 더 → 종료).
    v2.0.0 추가: KRX 정규장 시간 게이트(평일 09:00~15:30 KST · 2026 휴장일), KRX 공식 호가단위,
    익일 시초가 예약 주문, 20일 일봉 SVG 차트(MA5/MA20 · 시가/고가/저가/거래량), 시세 지연 표시. */
 (function (root) {
   'use strict';
 
-  var APP_VERSION = '2.0.0';
+  var APP_VERSION = '2.0.1';
   var STORAGE_KEY = 'swing-paper-v1';
 
   var CAND_FILTERS = [
@@ -5073,6 +5074,64 @@
       try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) {}
     });
   }
+})();
+</script>
+<script>
+/* v2.0.1 · 뒤로가기 2번 종료 가드
+   - 열린 바텀시트(#sheetBackdrop)가 있으면 뒤로가기로 그 시트만 닫고 가드를 다시 세운다.
+   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
+   - 2초가 지나면 가드를 다시 세워 다음 뒤로가기도 첫 번째로 취급한다.
+   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+(function () {
+  'use strict';
+  var GUARD = { __dbExit: 1 };
+  var EXIT_MSG = '한 번 더 누르면 종료됩니다';
+  var ARMED_MS = 2000;
+  var armed = false, armTimer = null, toastTimer = null;
+
+  function hasGuard() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+  function pushGuard() {
+    if (armed || hasGuard()) return;
+    try { history.pushState(GUARD, '', location.href); } catch (e) { /* 무시 */ }
+  }
+  function closeTopOverlay() {
+    var sb = document.getElementById('sheetBackdrop');
+    if (!sb || !sb.classList.contains('on')) return false;
+    var btn = sb.querySelector('.sheet-head [data-act="sheet-close"]');
+    if (btn) btn.click();
+    return true;
+  }
+  function showExitToast() {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = EXIT_MSG;
+    t.classList.remove('action');
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, ARMED_MS);
+  }
+  function armExit() {
+    if (armed) return;
+    armed = true;
+    showExitToast();
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+  }
+  window.addEventListener('popstate', function () {
+    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
+    if (closeTopOverlay()) {           /* 열린 시트가 있으면 시트만 닫고 가드 복구 */
+      pushGuard();
+      return;
+    }
+    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+  });
+  function onGesture() { pushGuard(); }
+  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
+  window.addEventListener('click', onGesture, { capture: true });
+  window.addEventListener('keydown', onGesture, { capture: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
+  else pushGuard();
 })();
 </script>
 </body>

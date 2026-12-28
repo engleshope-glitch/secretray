@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="app-version" content="v7.1" />
+  <meta name="app-version" content="v7.2" />
   <meta name="theme-color" content="#16a34a" />
   <title>피클 업무 현황판</title>
   <style>
     /* ─────────────────────────────────────────────
+       work-board v7.2 — 뒤로가기 2번 종료 가드(첫 뒤로가기 안내 토스트 · 2초 안 한 번 더 → 종료 · 열린 모달 먼저 닫기)
        work-board v7.1 — 토큰 기반 라이트/다크 (변수만 교체) + 의견·첨삭(카드 인용·단톡방 전송)
        간격 스케일 4·8·12·16·20·24·32 · 좌우 16(모바일)/20(PC)
        ───────────────────────────────────────────── */
@@ -1135,7 +1136,7 @@
       <div class="brand">
         <div class="brand-row">
           <h1 class="app-title">피클 업무 현황판</h1>
-          <span class="ver-chip">v7.1</span>
+          <span class="ver-chip">v7.2</span>
         </div>
         <div class="status-row">
           <span id="connBadge" class="conn-badge" data-state="wait">
@@ -1311,7 +1312,7 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
-    const APP_VERSION = 'v7.1';
+    const APP_VERSION = 'v7.2';
     const SUPABASE_URL = 'https://zzrgjdzybrjemkorrlmj.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm';
     const OWNERS = ['전체', '메인피클', '1번피클', '2번피클', '3번피클', '4번피클', '제미나이', '공통'];
@@ -2242,6 +2243,69 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
   document.addEventListener('focusin', function () { setTimeout(schedule, 250); });
   document.addEventListener('focusout', function () { setTimeout(schedule, 250); });
   apply();
+})();
+</script>
+<script>
+/* v7.2 · 뒤로가기 2번 종료 가드
+   - 열린 모달(#fbModalBg 의견·첨삭 · #modalBg 항목 추가/수정)이 있으면 뒤로가기로 그것만 닫고 가드를 다시 세운다.
+   - 메인 화면에서 첫 뒤로가기는 안내 토스트만 띄우고, 2초 안에 한 번 더 누르면 브라우저 기본 뒤로가기로 종료한다.
+   - 2초가 지나면 가드를 다시 세워 다음 뒤로가기도 첫 번째로 취급한다.
+   - Android Chrome 히스토리 조작 차단에 대비해 첫 사용자 터치·클릭·키 입력 때도 가드가 없으면 세운다. */
+(function () {
+  'use strict';
+  var GUARD = { __dbExit: 1 };
+  var EXIT_MSG = '한 번 더 누르면 종료됩니다';
+  var ARMED_MS = 2000;
+  var armed = false, armTimer = null, toastTimer = null;
+
+  function hasGuard() { try { return !!(history.state && history.state.__dbExit); } catch (e) { return false; } }
+  function pushGuard() {
+    if (armed || hasGuard()) return;
+    try { history.pushState(GUARD, '', location.href); } catch (e) { /* 무시 */ }
+  }
+  function closeTopOverlay() {
+    var fb = document.getElementById('fbModalBg');
+    if (fb && fb.classList.contains('open')) {
+      var fbc = document.getElementById('fbCancelBtn');
+      if (fbc) { fbc.click(); return true; }
+    }
+    var mb = document.getElementById('modalBg');
+    if (mb && mb.classList.contains('open')) {
+      var mc = document.getElementById('cancelBtn');
+      if (mc) { mc.click(); return true; }
+    }
+    return false;
+  }
+  function showExitToast() {
+    var t = document.getElementById('wbToast');
+    if (!t) return;
+    t.textContent = EXIT_MSG;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ARMED_MS);
+  }
+  function armExit() {
+    if (armed) return;
+    armed = true;
+    showExitToast();
+    clearTimeout(armTimer);
+    armTimer = setTimeout(function () { armed = false; armTimer = null; pushGuard(); }, ARMED_MS);
+  }
+  window.addEventListener('popstate', function () {
+    if (armed) return;                 /* 2초 안의 두 번째 뒤로가기 → 브라우저 기본 뒤로가기로 종료 */
+    if (closeTopOverlay()) {           /* 열린 모달이 있으면 그것만 닫고 가드 복구 */
+      pushGuard();
+      return;
+    }
+    armExit();                         /* 메인 화면 첫 뒤로가기 → 안내만, 가드는 세우지 않는다 */
+  });
+  function onGesture() { pushGuard(); }
+  window.addEventListener('touchstart', onGesture, { capture: true, passive: true });
+  window.addEventListener('mousedown', onGesture, { capture: true, passive: true });
+  window.addEventListener('click', onGesture, { capture: true });
+  window.addEventListener('keydown', onGesture, { capture: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pushGuard);
+  else pushGuard();
 })();
 </script>
 </body>
