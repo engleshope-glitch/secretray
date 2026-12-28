@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 이 앱은 어두운 홈 화면용 위젯 앱 — 화면도 항상 다크입니다. -->
+    <style name="Theme.WorkBoard" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/wb_bg</item>
+        <item name="android:colorPrimary">@color/wb_in_progress</item>
+        <item name="android:colorPrimaryDark">@color/wb_bg</item>
+        <item name="android:colorAccent">@color/wb_in_progress</item>
+        <item name="android:statusBarColor">@color/wb_bg</item>
+        <item name="android:navigationBarColor">@color/wb_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">@color/wb_text</item>
+        <item name="android:textColorHint">@color/wb_updated</item>
+    </style>
+</resources>

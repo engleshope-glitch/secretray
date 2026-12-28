@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 카드 배경(불투명) — 딥 다크 #0F141A, 둥근 모서리 20dp.
+     위젯에서는 ImageView(widget_bg_image)가 이 drawable 을 fitXY 로 그리고 `setImageAlpha(0~255)` 로
+     투명도를 바꾼다. 모양은 그대로라 0~100% 어느 값에서도 둥근 모서리가 유지된다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#0F141A" />
+    <corners android:radius="20dp" />
+</shape>

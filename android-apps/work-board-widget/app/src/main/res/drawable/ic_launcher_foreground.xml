@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 업무현황판 위젯 아이콘 전경 — 막대 3개(KPI)와 바닥선. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M31,56h11a2,2 0,0 1,2 2v18h-15v-18a2,2 0,0 1,2 -2z"
+        android:fillColor="#FF4FC3F7" />
+    <path
+        android:pathData="M49,43h11a2,2 0,0 1,2 2v31h-15v-31a2,2 0,0 1,2 -2z"
+        android:fillColor="#FFB388FF" />
+    <path
+        android:pathData="M67,30h11a2,2 0,0 1,2 2v44h-15v-44a2,2 0,0 1,2 -2z"
+        android:fillColor="#FF66BB6A" />
+    <path
+        android:pathData="M26,80h56v4h-56z"
+        android:fillColor="#FFE6EDF5" />
+</vector>

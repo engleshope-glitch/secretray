@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 위젯이 Supabase REST(pickle_tasks)에서 최신 업무현황을 읽어 오는 데만 씁니다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.WorkBoard"
+        android:usesCleartextTraffic="false">
+
+        <!-- 앱 실행 화면 — 실시간 미리보기 + 위젯 설정(글자 크기·줄 수·배경 투명도·보조 줄·탭 카드) + 새로고침/웹 열기. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.WorkBoard">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 위젯 스크롤 목록(RemoteViewsService) — 선택한 탭의 전체 항목을 제한 없이 ListView 로 스크롤한다.
+             위젯 호스트만 바인딩할 수 있도록 BIND_REMOTEVIEWS 권한을 요구한다. -->
+        <service
+            android:name=".widget.WorkBoardListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- 홈 화면 대형 다크 업무현황판 위젯.
+             updatePeriodMillis(30분)는 workboard_widget_info.xml 에 있고,
+             `↻` 는 ACTION_REFRESH 브로드캐스트로 받아 앱을 열지 않아도 새로고침한다. -->
+        <receiver
+            android:name=".widget.WorkBoardWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/workboard_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>

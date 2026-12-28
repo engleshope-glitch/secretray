@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">업무현황판 위젯</string>
+
+    <!-- 홈 화면 위젯 -->
+    <string name="widget_label">피클 업무현황판</string>
+    <string name="widget_description">진행·로그·루틴·완료 탭별 색 숫자 카드를 눌러 탭을 넘기고, 목록은 제한 없이 위아래로 스크롤하는 대형 업무현황 위젯. ⚙에서 글자 크기·배경 투명도·테두리를 바꾸고, 누르면 업무현황판 웹이 열리며 ↻로 바로 새로고침해요.</string>
+    <string name="widget_header_title">피클 업무 현황판</string>
+    <string name="widget_header_summary">총 %1$d건 · 갱신 %2$s</string>
+    <string name="widget_updated">최근 갱신 %1$s</string>
+    <string name="widget_updated_placeholder">최근 갱신 -</string>
+    <string name="widget_offline">(오프라인)</string>
+    <string name="widget_refresh">지금 새로고침</string>
+    <string name="widget_settings">위젯 설정</string>
+    <string name="widget_tab_progress">진행</string>
+    <string name="widget_tab_log">로그</string>
+    <string name="widget_tab_routine">루틴</string>
+    <string name="widget_tab_done">완료</string>
+    <string name="widget_routine_placeholder">루틴 0건</string>
+    <string name="widget_empty_loading">불러오는 중…</string>
+    <string name="widget_empty_failed">기록을 불러오지 못했어요</string>
+    <string name="widget_empty_hint">↻ 를 눌러 새로고침</string>
+    <string name="widget_empty_hint_offline">↻ 로 다시 시도해 보세요</string>
+    <string name="widget_empty_progress">진행 중인 업무가 없어요</string>
+    <string name="widget_empty_log">최근 이슈·변경 기록이 없어요</string>
+    <string name="widget_empty_routine">정기 루틴이 없어요</string>
+    <string name="widget_empty_done">완료된 업무가 없어요</string>
+    <string name="widget_empty_tab_hint">다른 탭을 눌러 보세요</string>
+    <string name="widget_empty_combined">%1$s\n%2$s</string>
+
+    <!-- 앱 실행 화면 / 설정 -->
+    <string name="main_title">피클 업무현황판 위젯</string>
+    <string name="main_subtitle">v1.2.0 · 탭별 색·테두리 토글·전체 스크롤 홈 화면 업무현황 위젯</string>
+    <string name="main_guide">홈 화면에 위젯 추가: 홈 화면 빈 곳을 길게 누르기 → 위젯 → ‘피클 업무현황판’ 선택 → 크게 늘려 4×5로 놓기.\n• 위쪽의 진행·로그·루틴·완료 숫자 카드를 누르면 바로 그 목록으로 바뀌어요 — 탭마다 고유 색이에요.\n• 목록은 개수 제한 없이 위아래로 스크롤해서 전체 항목을 볼 수 있어요.\n• 위젯 오른쪽 위 ⚙를 누르면 이 설정 화면이 열리고, ↻는 지금 새로고침이에요.\n• ⚙에서 테두리 표시를 끄면 외곽선 없는 깔끔한 위젯이 돼요.\n• 위젯을 누르면 업무현황판 웹이 열리고, 30분마다 자동 갱신해요.\n• 설정은 누르는 즉시 홈 화면 위젯에 반영돼요.</string>
+    <string name="main_open_web">업무현황판 웹 열기</string>
+    <string name="main_apply_refresh">적용하고 위젯 새로고침</string>
+    <string name="main_apply_refreshing">새로고침 중…</string>
+    <string name="main_preview_title">실시간 미리보기</string>
+    <string name="main_preview_caption">탭 %1$s · 전체 %2$d건 스크롤 · 글자 %3$s(%4$s) · 배경 %5$s · 보조 %6$s</string>
+    <string name="main_last_refresh">최근 갱신 %1$s</string>
+    <string name="main_applied_default">위젯 설정은 누르는 즉시 홈 화면 위젯에 적용돼요.</string>
+    <string name="main_applied">✓ %1$s · 위젯에 바로 적용했어요</string>
+    <string name="main_footer">이 앱은 읽기 전용이에요 — 업무 추가·수정은 업무현황판 웹에서 해요.</string>
+    <string name="error_no_browser">열 수 있는 브라우저가 없어요</string>
+
+    <!-- 설정 항목 -->
+    <string name="settings_font">글자 크기</string>
+    <string name="settings_rows">목록 표시</string>
+    <string name="settings_rows_note">전체 스크롤 (기본) — 목록을 위아래로 밀어 모든 항목을 볼 수 있어요</string>
+    <string name="settings_border">테두리 표시</string>
+    <string name="settings_bg">배경 진하기</string>
+    <string name="settings_bg_slider_desc">배경 불투명도</string>
+    <string name="settings_bg_value">%1$d%%</string>
+    <string name="num_int">%1$d</string>
+    <string name="settings_sub">보조 줄</string>
+    <string name="settings_kpi">상단 탭·숫자 카드 표시</string>
+    <string name="settings_routine">하단 루틴 한 줄</string>
+    <string name="settings_shown">표시</string>
+    <string name="settings_hidden">숨김</string>
+</resources>
