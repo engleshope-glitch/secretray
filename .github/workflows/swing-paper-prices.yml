@@ -3,11 +3,9 @@ name: swing-paper 시세 갱신
 on:
   schedule:
     # 평일 09:00~15:45 KST (00:00~06:45 UTC) 15분마다 — 장중 준실시간 시세(INTRADAY)
-cron: '*/15 0-6 * * 1-5'
-
+    - cron: '*/15 0-6 * * 1-5'
     # 평일 16:05 KST (07:05 UTC) — KRX 장 마감(15:30) 뒤 확정 종가(CLOSE)
-cron: '5 7 * * 1-5'
-
+    - cron: '5 7 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -22,22 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-name: 저장소 받기
-
+      - name: 저장소 받기
         uses: actions/checkout@v4
 
-name: 파이썬 설정
-
+      - name: 파이썬 설정
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-name: KRX 시세·관찰 후보 갱신 (swing-paper/prices.json)
-
+      - name: KRX 시세·관찰 후보 갱신 (swing-paper/prices.json)
         run: python3 swing-paper/tools/update_prices.py
 
-name: 바뀐 경우에만 커밋·푸시
-
+      - name: 바뀐 경우에만 커밋·푸시
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -50,4 +44,3 @@ name: 바뀐 경우에만 커밋·푸시
           git commit -m "chore(swing-paper): 시세 갱신 $(date -u +%Y-%m-%d\ %H:%MUTC)"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
-```
