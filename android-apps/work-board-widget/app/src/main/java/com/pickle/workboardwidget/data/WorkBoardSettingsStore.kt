@@ -1,0 +1,40 @@
+package com.pickle.workboardwidget.data
+
+import android.content.Context
+
+/**
+ * 위젯 설정·선택 탭 저장소 — `SharedPreferences("workboard-widget-v1")`.
+ * 설정 화면(MainActivity)이 저장하고, 위젯 Provider 가 그릴 때마다 읽는다.
+ */
+class WorkBoardSettingsStore(context: Context) {
+
+    private val prefs = context.applicationContext
+        .getSharedPreferences(WidgetSettings.PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun load(): WidgetSettings = WidgetSettings(
+        fontScale = FontScale.fromKey(prefs.getString(WidgetSettings.KEY_FONT_SCALE, null)),
+        rowMode = RowMode.fromKey(prefs.getString(WidgetSettings.KEY_ROW_MODE, null)),
+        background = BackgroundDepth.fromKey(prefs.getString(WidgetSettings.KEY_BACKGROUND, null)),
+        showSubLine = prefs.getBoolean(WidgetSettings.KEY_SHOW_SUB_LINE, true),
+        showKpi = prefs.getBoolean(WidgetSettings.KEY_SHOW_KPI, true),
+        showRoutine = prefs.getBoolean(WidgetSettings.KEY_SHOW_ROUTINE, true),
+    )
+
+    fun save(settings: WidgetSettings) {
+        prefs.edit()
+            .putString(WidgetSettings.KEY_FONT_SCALE, settings.fontScale.key)
+            .putString(WidgetSettings.KEY_ROW_MODE, settings.rowMode.key)
+            .putString(WidgetSettings.KEY_BACKGROUND, settings.background.key)
+            .putBoolean(WidgetSettings.KEY_SHOW_SUB_LINE, settings.showSubLine)
+            .putBoolean(WidgetSettings.KEY_SHOW_KPI, settings.showKpi)
+            .putBoolean(WidgetSettings.KEY_SHOW_ROUTINE, settings.showRoutine)
+            .apply()
+    }
+
+    fun loadTab(): WidgetTab =
+        WidgetTab.fromKey(prefs.getString(WidgetSettings.KEY_SELECTED_TAB, null))
+
+    fun saveTab(tab: WidgetTab) {
+        prefs.edit().putString(WidgetSettings.KEY_SELECTED_TAB, tab.key).apply()
+    }
+}

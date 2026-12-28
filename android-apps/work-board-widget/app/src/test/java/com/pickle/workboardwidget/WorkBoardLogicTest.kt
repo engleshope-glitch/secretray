@@ -1,5 +1,6 @@
 package com.pickle.workboardwidget
 
+import com.pickle.workboardwidget.data.FontScale
 import com.pickle.workboardwidget.data.WorkBoardApi
 import com.pickle.workboardwidget.data.WorkBoardLogic
 import com.pickle.workboardwidget.data.WorkTask
@@ -162,14 +163,22 @@ class WorkBoardLogicTest {
 
     @Test
     fun rowCountFollowsWidgetHeight() {
-        assertEquals(6, WorkBoardLogic.maxRowsForHeight(380f)) // 4×5
-        assertEquals(6, WorkBoardLogic.maxRowsForHeight(360f))
-        assertEquals(5, WorkBoardLogic.maxRowsForHeight(320f)) // 4×4
-        assertEquals(5, WorkBoardLogic.maxRowsForHeight(310f))
-        assertEquals(4, WorkBoardLogic.maxRowsForHeight(280f))
-        assertEquals(4, WorkBoardLogic.maxRowsForHeight(265f))
+        // 보통(1.0x) 기준 — v1.1.0 탭 바가 생겨 높이 기준이 조금 높아졌다.
+        assertEquals(5, WorkBoardLogic.maxRowsForHeight(380f)) // 4×5
+        assertEquals(4, WorkBoardLogic.maxRowsForHeight(360f))
+        assertEquals(3, WorkBoardLogic.maxRowsForHeight(340f))
+        assertEquals(3, WorkBoardLogic.maxRowsForHeight(310f)) // 4×4
         assertEquals(3, WorkBoardLogic.maxRowsForHeight(250f)) // 최소 크기
         assertEquals(3, WorkBoardLogic.maxRowsForHeight(180f))
+        assertEquals(6, WorkBoardLogic.maxRowsForHeight(600f))
+
+        // 기본 글자 크기 크게(1.25x) — 4×5(≈380dp) 4줄, 4×4(≈310dp) 3줄
+        assertEquals(4, WorkBoardLogic.maxRowsForHeight(380f, FontScale.LARGE))
+        assertEquals(3, WorkBoardLogic.maxRowsForHeight(310f, FontScale.LARGE))
+        assertEquals(5, WorkBoardLogic.maxRowsForHeight(460f, FontScale.LARGE))
+        // 아주 크게·특대 — 4×5(≈380dp) 3줄
+        assertEquals(3, WorkBoardLogic.maxRowsForHeight(380f, FontScale.XLARGE))
+        assertEquals(3, WorkBoardLogic.maxRowsForHeight(380f, FontScale.HUGE))
     }
 
     @Test

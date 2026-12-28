@@ -9,29 +9,35 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.pickle.workboardwidget.AppLinks
+import com.pickle.workboardwidget.MainActivity
 import com.pickle.workboardwidget.R
+import com.pickle.workboardwidget.data.FontScale
+import com.pickle.workboardwidget.data.WidgetSettings
+import com.pickle.workboardwidget.data.WidgetTab
+import com.pickle.workboardwidget.data.WidgetVisuals
 import com.pickle.workboardwidget.data.WorkBoardLogic
 import com.pickle.workboardwidget.data.WorkBoardRepository
+import com.pickle.workboardwidget.data.WorkBoardSettingsStore
 import com.pickle.workboardwidget.data.WorkBoardState
 import com.pickle.workboardwidget.data.WorkBoardStore
 
 /**
- * 홈 화면 **대형 다크 업무현황판 위젯** (v1.0.0).
+ * 홈 화면 **대형 다크 업무현황판 위젯** (v1.1.0 — 글자 크게 기본 · 설정 화면 · 탭 전환).
  *
- *  - 레이아웃: 딥 다크 반투명 카드(#E611161D · 테두리 #33FFFFFF · 둥근 모서리 20dp)
- *  - 헤더: `피클 업무 현황판` + `최근 갱신 HH:mm` + `(오프라인)` 배지 + `↻` 새로고침
- *  - KPI: 전체 / 진행 중(시안) / 루틴(보라) / 완료(초록)
- *  - 메인(크게): 진행 중 + [문제/개선/변경/특이점] 항목 최대 6줄 (13.5sp 제목 + 11sp 보조 줄)
- *  - 하단(작게): 정기 루틴 한 줄 요약
+ *  - 레이아웃: 딥 다크 반투명 카드(기본 90% #E611161D · 테두리 #33FFFFFF · 둥근 모서리 20dp)
+ *  - 헤더: `피클 업무 현황판` + `최근 갱신 HH:mm` + `(오프라인)` + `⚙` 설정 + `↻` 새로고침
+ *  - KPI: 전체 / 진행 중(시안) / 루틴(보라) / 완료(초록) — 설정으로 숨김 가능
+ *  - 탭 바: 진행(기본) · 로그 · 루틴 · 완료 — ACTION_SET_TAB 으로 캐시에서 즉시 다시 그린다
+ *  - 메인(크게): 선택한 탭의 항목 최대 6줄 (기본 18sp 제목 + 14.5sp 보조 줄 + 왼쪽 태그 칩)
+ *  - 하단: 정기 루틴 한 줄 요약 — 설정으로 숨김 가능
  *
- * 자료는 [WorkBoardStore] 의 마지막 사본(Supabase `pickle_tasks` 원문)을 읽어 그린다.
- *  - 위젯을 누르면 업무현황판 웹이 열린다.
- *  - `↻` 는 ACTION_REFRESH 브로드캐스트 → 작업 스레드에서 [WorkBoardRepository.refresh] (앱 없이도 동작).
- *  - updatePeriodMillis 30분 APPWIDGET_UPDATE → 캐시를 먼저 그리고 곧바로 새로 받아 다시 그린다.
- *  - 네트워크 실패 시 마지막 캐시를 `(오프라인)` 배지와 함께 그대로 보여 준다.
+ * 글자 크기(4단계)·표시 줄 수(자동/3~6줄)·배경 진하기(95/90/72/45%)·보조 줄·KPI·루틴 토글은
+ * SharedPreferences("workboard-widget-v1") 에 저장되고, 설정 화면(MainActivity)에서 바꾸면
+ * 모든 위젯 인스턴스에 즉시 반영된다.
  */
 class WorkBoardWidgetProvider : AppWidgetProvider() {
 
@@ -39,6 +45,16 @@ class WorkBoardWidgetProvider : AppWidgetProvider() {
         when (intent.action) {
             ACTION_REFRESH -> {
                 startRefresh(context.applicationContext, showToast = true)
+                return
+            }
+
+            ACTION_SET_TAB -> {
+                // 탭 전환 — 네트워크 대기 없이 캐시된 JSON 으로 즉시 다시 그린다.
+                val app = context.applicationContext
+                val tab = WidgetTab.fromKey(intent.getStringExtra(EXTRA_TAB))
+                WorkBoardSettingsStore(app).saveTab(tab)
+                val widgetId = intent.getIntExtra(EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                updateOneOrAll(app, widgetId)
                 return
             }
 
@@ -60,7 +76,7 @@ class WorkBoardWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle,
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
-        // 크기를 바꾸면 높이에 맞춰 큰 카드 줄 수(3~6줄)를 다시 계산해 그린다.
+        // 크기를 바꾸면 높이·글자 크기에 맞춰 표시 줄 수(자동 3~6줄)를 다시 계산해 그린다.
         runCatching { appWidgetManager.updateAppWidget(appWidgetId, buildViews(context, appWidgetId)) }
             .onFailure { Log.w(TAG, "위젯 크기 변경을 반영하지 못했어요(id=$appWidgetId)", it) }
     }
@@ -86,11 +102,22 @@ class WorkBoardWidgetProvider : AppWidgetProvider() {
         /** `↻` 새로고침 브로드캐스트 액션. */
         const val ACTION_REFRESH = "com.pickle.workboardwidget.action.REFRESH"
 
+        /** 위젯 탭 전환 브로드캐스트 액션. */
+        const val ACTION_SET_TAB = "com.pickle.workboardwidget.action.SET_TAB"
+
+        /** 탭 전환 인텐트에 실리는 탭 key (`WidgetTab.key`). */
+        const val EXTRA_TAB = "tab"
+
+        /** 탭 전환 인텐트에 실리는 위젯 ID. */
+        const val EXTRA_APPWIDGET_ID = "appWidgetId"
+
         private const val FALLBACK_WIDTH_DP = 250f
         private const val FALLBACK_HEIGHT_DP = 380f
 
         private const val REQ_OPEN_BASE = 1000
         private const val REQ_REFRESH_BASE = 2000
+        private const val REQ_SETTINGS_BASE = 3000
+        private const val REQ_TAB_BASE = 4000
 
         private const val MAX_ROWS = 6
 
@@ -109,6 +136,17 @@ class WorkBoardWidgetProvider : AppWidgetProvider() {
         private val ROW_SUB_IDS = intArrayOf(
             R.id.wb_row_sub_1, R.id.wb_row_sub_2, R.id.wb_row_sub_3,
             R.id.wb_row_sub_4, R.id.wb_row_sub_5, R.id.wb_row_sub_6,
+        )
+        private val KPI_VALUE_IDS = intArrayOf(
+            R.id.wb_kpi_total_num, R.id.wb_kpi_in_progress_num,
+            R.id.wb_kpi_routine_num, R.id.wb_kpi_done_num,
+        )
+        private val KPI_LABEL_IDS = intArrayOf(
+            R.id.wb_kpi_total_label, R.id.wb_kpi_in_progress_label,
+            R.id.wb_kpi_routine_label, R.id.wb_kpi_done_label,
+        )
+        private val TAB_IDS = intArrayOf(
+            R.id.wb_tab_progress, R.id.wb_tab_log, R.id.wb_tab_routine, R.id.wb_tab_done,
         )
 
         private const val COLOR_TEXT = 0xFFF3F6FA.toInt()
@@ -129,83 +167,166 @@ class WorkBoardWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        /** 위젯 하나의 RemoteViews — 크기 옵션으로 줄 수를 정하고 사본을 채운다. */
+        /** 특정 위젯 하나만 다시 그린다(없으면 전체). 탭 전환 전용 — 캐시만 쓴다. */
+        private fun updateOneOrAll(context: Context, appWidgetId: Int) {
+            val app = context.applicationContext
+            val manager = AppWidgetManager.getInstance(app) ?: return
+            if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+                updateAll(app)
+                return
+            }
+            runCatching { manager.updateAppWidget(appWidgetId, buildViews(app, appWidgetId)) }
+                .onFailure {
+                    Log.w(TAG, "탭 전환을 반영하지 못했어요(id=$appWidgetId)", it)
+                    updateAll(app)
+                }
+        }
+
+        /** 위젯 하나의 RemoteViews — 설정·선택 탭·크기에 맞춰 사본을 채운다. */
         fun buildViews(
             context: Context,
             appWidgetId: Int,
             state: WorkBoardState = WorkBoardStore(context).state(),
         ): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_workboard)
-            val (_, heightDp) = widgetSize(context, appWidgetId)
+            val app = context.applicationContext
+            val settingsStore = WorkBoardSettingsStore(app)
+            val settings = settingsStore.load()
+            val tab = settingsStore.loadTab()
+            val fonts = settings.fontScale
 
-            val openPi = openPendingIntent(context, appWidgetId)
-            val refreshPi = refreshPendingIntent(context, appWidgetId)
+            val views = RemoteViews(app.packageName, R.layout.widget_workboard)
+            val (_, heightDp) = widgetSize(app, appWidgetId)
+
+            // 탭(웹 열기) · ↻ 새로고침 · ⚙ 설정
+            val openPi = openPendingIntent(app, appWidgetId)
+            val refreshPi = refreshPendingIntent(app, appWidgetId)
+            val settingsPi = settingsPendingIntent(app)
             views.setOnClickPendingIntent(R.id.wb_root, openPi)
             views.setOnClickPendingIntent(R.id.wb_header_title, openPi)
+            views.setOnClickPendingIntent(R.id.wb_header_col, openPi)
+            views.setOnClickPendingIntent(R.id.wb_header_meta, openPi)
             views.setOnClickPendingIntent(R.id.wb_updated, openPi)
             views.setOnClickPendingIntent(R.id.wb_refresh, refreshPi)
+            views.setOnClickPendingIntent(R.id.wb_settings, settingsPi)
+
+            // 배경 진하기 — 둥근 모서리를 유지한 채 drawable 교체
+            views.setInt(
+                R.id.wb_root,
+                "setBackgroundResource",
+                WidgetVisuals.backgroundDrawableRes(settings.background),
+            )
+
+            // 글자 크기 프리셋 — 모든 텍스트에 같은 규칙으로 적용
+            applyTextSizes(views, fonts)
 
             // 헤더 — 최근 갱신 HH:mm + (오프라인) 배지
             views.setTextViewText(
                 R.id.wb_updated,
-                context.getString(R.string.widget_updated, WorkBoardLogic.timeLabel(state.fetchedAtMs)),
+                app.getString(R.string.widget_updated, WorkBoardLogic.timeLabel(state.fetchedAtMs)),
             )
             views.setViewVisibility(R.id.wb_offline, if (state.offline) View.VISIBLE else View.GONE)
 
-            // KPI 스트립
+            // KPI 스트립 (+ 표시/숨김 설정)
+            views.setViewVisibility(R.id.wb_kpi, if (settings.showKpi) View.VISIBLE else View.GONE)
             val counts = WorkBoardLogic.counts(state.tasks)
             views.setTextViewText(R.id.wb_kpi_total_num, counts.total.toString())
             views.setTextViewText(R.id.wb_kpi_in_progress_num, counts.inProgress.toString())
             views.setTextViewText(R.id.wb_kpi_routine_num, counts.routine.toString())
             views.setTextViewText(R.id.wb_kpi_done_num, counts.done.toString())
 
-            // 상단 큰 카드 — 진행 중 + [문제/개선/변경/특이점] (높이에 따라 3~6줄)
-            val maxRows = WorkBoardLogic.maxRowsForHeight(heightDp).coerceAtMost(MAX_ROWS)
-            val rows = WorkBoardLogic.highlight(state.tasks, maxRows)
+            // 탭 바 — 선택된 탭은 밝은 배경 + 탭 색 글자로 표시
+            for ((i, t) in WidgetTab.ALL.withIndex()) {
+                val id = TAB_IDS[i]
+                val selected = t == tab
+                views.setTextViewText(id, t.label)
+                views.setInt(id, "setBackgroundResource", WidgetVisuals.tabBackgroundRes(selected))
+                views.setTextColor(id, if (selected) t.accentColor else COLOR_SUB)
+                views.setOnClickPendingIntent(id, tabPendingIntent(app, appWidgetId, t))
+            }
+
+            // 메인 카드 — 선택한 탭의 항목 (자동 줄 수: 높이·글자 크기·토글 반영, 또는 3~6줄 강제)
+            val maxRows = WidgetVisuals.effectiveRows(settings, heightDp).coerceAtMost(MAX_ROWS)
+            val rows = WorkBoardLogic.rowsForTab(state.tasks, tab, maxRows)
+            val titleLines = WidgetVisuals.titleMaxLines(settings)
+            val subVis = if (settings.showSubLine) View.VISIBLE else View.GONE
+
             for (i in 0 until MAX_ROWS) {
                 if (i < rows.size) {
                     val row = rows[i]
                     views.setViewVisibility(ROW_IDS[i], View.VISIBLE)
                     views.setTextViewText(ROW_TAG_IDS[i], row.chip)
-                    views.setTextColor(ROW_TAG_IDS[i], WorkBoardLogic.chipColor(row.chip))
+                    views.setTextColor(ROW_TAG_IDS[i], row.chipColor)
                     views.setTextViewText(ROW_TITLE_IDS[i], row.title)
                     views.setTextColor(ROW_TITLE_IDS[i], COLOR_TEXT)
+                    views.setInt(ROW_TITLE_IDS[i], "setMaxLines", titleLines)
                     views.setTextViewText(ROW_SUB_IDS[i], row.subLine)
                     views.setTextColor(ROW_SUB_IDS[i], COLOR_SUB)
+                    views.setViewVisibility(ROW_SUB_IDS[i], subVis)
                 } else {
                     views.setViewVisibility(ROW_IDS[i], View.GONE)
                 }
             }
             if (rows.isEmpty()) {
-                // 사본이 없거나(첫 설치) 표시할 항목이 없을 때의 안내 한 줄.
-                val tag = if (state.offline) {
-                    context.getString(R.string.widget_empty_tag_offline)
-                } else {
-                    context.getString(R.string.widget_empty_tag)
+                // 사본이 없거나(첫 설치) 이 탭에 표시할 항목이 없을 때의 안내 한 줄.
+                val hasData = state.hasCache
+                val tag = when {
+                    !state.hasCache && state.offline -> app.getString(R.string.widget_empty_tag_offline)
+                    !hasData -> app.getString(R.string.widget_empty_tag)
+                    else -> tab.label
                 }
                 val title = when {
-                    !state.hasCache && !state.offline -> context.getString(R.string.widget_empty_loading)
-                    !state.hasCache -> context.getString(R.string.widget_empty_failed)
-                    else -> context.getString(R.string.widget_empty_none)
+                    !state.hasCache && !state.offline -> app.getString(R.string.widget_empty_loading)
+                    !state.hasCache -> app.getString(R.string.widget_empty_failed)
+                    else -> when (tab) {
+                        WidgetTab.PROGRESS -> app.getString(R.string.widget_empty_progress)
+                        WidgetTab.LOG -> app.getString(R.string.widget_empty_log)
+                        WidgetTab.ROUTINE -> app.getString(R.string.widget_empty_routine)
+                        WidgetTab.DONE -> app.getString(R.string.widget_empty_done)
+                    }
                 }
-                val hint = if (state.offline) {
-                    context.getString(R.string.widget_empty_hint_offline)
+                val hint = if (!state.hasCache) {
+                    if (state.offline) app.getString(R.string.widget_empty_hint_offline)
+                    else app.getString(R.string.widget_empty_hint)
                 } else {
-                    context.getString(R.string.widget_empty_hint)
+                    app.getString(R.string.widget_empty_tab_hint)
                 }
                 views.setViewVisibility(R.id.wb_row_1, View.VISIBLE)
                 views.setTextViewText(R.id.wb_row_tag_1, tag)
                 views.setTextColor(R.id.wb_row_tag_1, WorkBoardLogic.chipColor(tag))
                 views.setTextViewText(R.id.wb_row_title_1, title)
                 views.setTextColor(R.id.wb_row_title_1, COLOR_TEXT)
+                views.setInt(R.id.wb_row_title_1, "setMaxLines", titleLines)
                 views.setTextViewText(R.id.wb_row_sub_1, hint)
                 views.setTextColor(R.id.wb_row_sub_1, COLOR_SUB)
+                views.setViewVisibility(R.id.wb_row_sub_1, subVis)
             }
 
-            // 하단 컴팩트 — 정기 루틴 한 줄
+            // 하단 컴팩트 — 정기 루틴 한 줄 (+ 표시/숨김 설정)
+            views.setViewVisibility(R.id.wb_routine, if (settings.showRoutine) View.VISIBLE else View.GONE)
             views.setTextViewText(R.id.wb_routine, WorkBoardLogic.routineSummary(state.tasks))
 
             return views
+        }
+
+        private fun applyTextSizes(views: RemoteViews, f: FontScale) {
+            views.setTextViewTextSize(R.id.wb_header_title, TypedValue.COMPLEX_UNIT_SP, f.headerSp)
+            views.setTextViewTextSize(R.id.wb_updated, TypedValue.COMPLEX_UNIT_SP, f.updatedSp)
+            views.setTextViewTextSize(R.id.wb_offline, TypedValue.COMPLEX_UNIT_SP, f.offlineSp)
+            for (id in KPI_VALUE_IDS) {
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, f.kpiValueSp)
+            }
+            for (id in KPI_LABEL_IDS) {
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, f.kpiLabelSp)
+            }
+            for (id in TAB_IDS) {
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, f.tabSp)
+            }
+            for (i in 0 until MAX_ROWS) {
+                views.setTextViewTextSize(ROW_TAG_IDS[i], TypedValue.COMPLEX_UNIT_SP, f.chipSp)
+                views.setTextViewTextSize(ROW_TITLE_IDS[i], TypedValue.COMPLEX_UNIT_SP, f.titleSp)
+                views.setTextViewTextSize(ROW_SUB_IDS[i], TypedValue.COMPLEX_UNIT_SP, f.subSp)
+            }
+            views.setTextViewTextSize(R.id.wb_routine, TypedValue.COMPLEX_UNIT_SP, f.routineSp)
         }
 
         private fun widgetSize(context: Context, appWidgetId: Int): Pair<Float, Float> {
@@ -240,6 +361,34 @@ class WorkBoardWidgetProvider : AppWidgetProvider() {
             return PendingIntent.getBroadcast(
                 context,
                 REQ_REFRESH_BASE + appWidgetId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
+        /** `⚙` — 설정 화면(MainActivity)을 바로 연다. (configure 인텐트가 아니므로 EXTRA_APPWIDGET_ID 없음) */
+        private fun settingsPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            return PendingIntent.getActivity(
+                context,
+                REQ_SETTINGS_BASE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
+        /** 탭 버튼 — ACTION_SET_TAB + EXTRA_TAB + EXTRA_APPWIDGET_ID (위젯·탭마다 고유 requestCode). */
+        private fun tabPendingIntent(context: Context, appWidgetId: Int, tab: WidgetTab): PendingIntent {
+            val intent = Intent(context, WorkBoardWidgetProvider::class.java).apply {
+                action = ACTION_SET_TAB
+                putExtra(EXTRA_TAB, tab.key)
+                putExtra(EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                REQ_TAB_BASE + appWidgetId * 4 + tab.ordinal,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )

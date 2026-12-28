@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 피클 업무현황판 위젯 정보 (v1.0.0).
+<!-- 피클 업무현황판 위젯 정보 (v1.1.0).
      · 어두운 홈 화면 전용 고대비 대형 4×5 기본 배치(targetCellWidth=4, targetCellHeight=5).
-     · 가로·세로 자유 리사이즈(resizeMode horizontal|vertical) — 높이에 따라 큰 카드 줄 수가 3~6줄로 바뀐다.
+     · 가로·세로 자유 리사이즈(resizeMode horizontal|vertical) — 높이·글자 크기에 따라 표시 줄 수가 자동 3~6줄.
      · updatePeriodMillis 30분 — 앱이 닫혀 있어도 주기적으로 Supabase 에서 새로 읽어 갱신한다.
-     · configure 없음 — 위젯을 놓으면 바로 그려지고, ↻ 누르면 즉시 새로고침. -->
+     · configure — 위젯을 놓을 때 설정 화면(MainActivity)이 열려 글자 크기·줄 수·배경을 먼저 고를 수 있다.
+       (확인하면 RESULT_OK 로 위젯을 추가한다. ⚙ 버튼으로도 언제든 같은 설정 화면이 열린다.) -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:configure="com.pickle.workboardwidget.MainActivity"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_workboard"
     android:maxResizeHeight="600dp"

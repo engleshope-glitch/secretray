@@ -51,6 +51,15 @@ data class HighlightRow(
         get() = WorkBoardLogic.subLine(task, active, tag)
 }
 
+/** 탭별로 채워지는 위젯 한 줄 — 칩(태그)·제목·보조 줄을 미리 계산해 둔다. */
+data class WidgetRow(
+    val task: WorkTask,
+    val chip: String,
+    val chipColor: Int,
+    val title: String,
+    val subLine: String,
+)
+
 /**
  * 업무현황판 위젯의 순수 로직(Android 프레임워크 없음 → JVM 단위 테스트 가능).
  *
@@ -216,12 +225,123 @@ object WorkBoardLogic {
         return if (base.length <= 12) base else base.take(11).trimEnd() + "…"
     }
 
-    /** 위젯 높이(dp)에 따른 큰 카드 줄 수 — 4×5(≈380dp) 6줄, 4×4(≈310dp) 5줄. */
-    fun maxRowsForHeight(heightDp: Float): Int = when {
-        heightDp >= 360f -> 6
-        heightDp >= 310f -> 5
-        heightDp >= 265f -> 4
-        else -> 3
+    /**
+     * 탭별로 보여 줄 항목(최대 [maxRows]개).
+     *  - 진행: 진행 중 — priority 내림차순 → 최신 갱신순
+     *  - 로그: [문제/개선/변경/특이점] 태그가 달린 항목(진행 중 제외 — 웹 v7과 같은 규칙) — 최신 갱신순
+     *  - 루틴: 정기 루틴 — priority 내림차순 → 최신 갱신순
+     *  - 완료: 최근 완료 항목 — 최신 갱신순
+     */
+    fun rowsForTab(tasks: List<WorkTask>, tab: WidgetTab, maxRows: Int): List<WidgetRow> {
+        if (maxRows <= 0) return emptyList()
+        val byPriority = compareByDescending<WorkTask> { it.priority }
+            .thenByDescending { epochMillis(it.updatedAt) }
+            .thenBy { it.id }
+        val byUpdated = compareByDescending<WorkTask> { epochMillis(it.updatedAt) }
+            .thenByDescending { it.priority }
+            .thenBy { it.id }
+
+        val sorted = when (tab) {
+            WidgetTab.PROGRESS -> tasks.filter { statusGroup(it) == STATUS_IN_PROGRESS }.sortedWith(byPriority)
+            WidgetTab.LOG -> tasks.filter { statusGroup(it) != STATUS_IN_PROGRESS && logTagOf(it) != null }
+                .sortedWith(byUpdated)
+            WidgetTab.ROUTINE -> tasks.filter { statusGroup(it) == STATUS_ROUTINE }.sortedWith(byPriority)
+            WidgetTab.DONE -> tasks.filter { statusGroup(it) == STATUS_DONE }.sortedWith(byUpdated)
+        }
+
+        return sorted.take(maxRows).map { task ->
+            when (tab) {
+                WidgetTab.PROGRESS -> {
+                    // 진행 중이라도 [문제/개선/변경/특이점] 태그가 있으면 그 태그를 칩으로 보여 준다(정보 유지).
+                    val tag = logTagOf(task)
+                    val chip = tag ?: "진행"
+                    WidgetRow(
+                        task = task,
+                        chip = chip,
+                        chipColor = chipColor(chip),
+                        title = displayTitle(task.title),
+                        subLine = subLine(task, active = true, tag = tag),
+                    )
+                }
+                WidgetTab.LOG -> {
+                    val tag = logTagOf(task) ?: "변경"
+                    WidgetRow(
+                        task = task,
+                        chip = tag,
+                        chipColor = chipColor(tag),
+                        title = displayTitle(task.title),
+                        subLine = subLine(task, active = false, tag = tag),
+                    )
+                }
+                WidgetTab.ROUTINE -> WidgetRow(
+                    task = task,
+                    chip = "루틴",
+                    chipColor = chipColor("루틴"),
+                    title = displayTitle(task.title),
+                    subLine = subLineWithLabel(task, "루틴"),
+                )
+                WidgetTab.DONE -> WidgetRow(
+                    task = task,
+                    chip = "완료",
+                    chipColor = chipColor("완료"),
+                    title = displayTitle(task.title),
+                    subLine = subLine(task, active = false, tag = null),
+                )
+            }
+        }
+    }
+
+    /** 보조 줄 — `담당자 · [라벨] · 요약 첫 줄`. */
+    fun subLineWithLabel(task: WorkTask, label: String): String {
+        val owner = task.owner.ifBlank { "미지정" }
+        val sum = displayTitle(firstLine(task.summary))
+        return listOf(owner, label, sum).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    /**
+     * 위젯 높이(dp)에 맞는 자동 표시 줄 수(3~6줄).
+     * 글자 크기 프리셋·KPI/루틴 표시 여부·보조 줄 표시 여부로 실제 차지 높이를 어림해 계산한다.
+     * (기본 인자는 v1.0.0 의 보통 크기 기준.)
+     */
+    fun maxRowsForHeight(
+        heightDp: Float,
+        fontScale: FontScale = FontScale.NORMAL,
+        kpiVisible: Boolean = true,
+        routineVisible: Boolean = true,
+        subVisible: Boolean = true,
+    ): Int {
+        val chrome = 22f + headerHeightDp(fontScale) + tabsHeightDp() + 6f +
+            (if (kpiVisible) kpiHeightDp(fontScale) else 0f) +
+            (if (routineVisible) routineHeightDp(fontScale) else 0f)
+        val row = rowHeightDp(fontScale, subVisible)
+        val available = heightDp - chrome
+        if (available <= 0f) return 3
+        return (available / row).toInt().coerceIn(3, 6)
+    }
+
+    private const val LINE = 1.17f
+
+    /** 헤더 높이 — 제목+갱신 줄과 ⚙/↻ 버튼(38dp) 중 큰 쪽. */
+    fun headerHeightDp(fontScale: FontScale): Float =
+        maxOf(38f, (fontScale.headerSp + fontScale.updatedSp) * LINE)
+
+    /** KPI 스트립 높이(위 여백 포함). */
+    fun kpiHeightDp(fontScale: FontScale): Float =
+        7f + 10f + 1f + (fontScale.kpiValueSp + fontScale.kpiLabelSp) * LINE
+
+    /** 탭 바 높이(위 여백 포함). */
+    fun tabsHeightDp(): Float = 5f + 38f
+
+    /** 하단 루틴 한 줄 높이(위 여백 포함). */
+    fun routineHeightDp(fontScale: FontScale): Float =
+        4f + 8f + fontScale.routineSp * LINE
+
+    /** 항목 한 줄 높이 — 보조 줄을 숨기면 제목을 2줄까지 쓴다. */
+    fun rowHeightDp(fontScale: FontScale, subVisible: Boolean): Float {
+        val titleLines = if (subVisible) 1f else 2f
+        val title = fontScale.titleSp * LINE * titleLines
+        val sub = if (subVisible) 1f + fontScale.subSp * LINE else 0f
+        return 6f + title + sub
     }
 
     /** 태그 칩 글자색(ARGB) — 다크 배경에서 고대비. */
@@ -231,6 +351,9 @@ object WorkBoardLogic {
         "변경" -> 0xFFFFB74D.toInt()
         "특이점" -> 0xFFC084FC.toInt()
         "진행" -> 0xFF4FC3F7.toInt()
+        "루틴" -> 0xFFB388FF.toInt()
+        "완료" -> 0xFF66BB6A.toInt()
+        "로그" -> 0xFFFFB74D.toInt()
         else -> 0xFF9AA7B8.toInt()
     }
 

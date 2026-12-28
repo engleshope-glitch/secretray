@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 미리보기 뒤의 가짜 배경화면 — 배경 투명도가 눈에 보이도록 밝은 그라데이션. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:endColor="#6A4E7A"
+        android:startColor="#3B4A66" />
+    <corners android:radius="24dp" />
+</shape>
