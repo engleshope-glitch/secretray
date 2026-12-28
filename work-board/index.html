@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="app-version" content="v7" />
+  <meta name="app-version" content="v7.1" />
   <meta name="theme-color" content="#16a34a" />
   <title>피클 업무 현황판</title>
   <style>
     /* ─────────────────────────────────────────────
-       work-board v7 — 토큰 기반 라이트/다크 (변수만 교체)
+       work-board v7.1 — 토큰 기반 라이트/다크 (변수만 교체) + 의견·첨삭(카드 인용·단톡방 전송)
        간격 스케일 4·8·12·16·20·24·32 · 좌우 16(모바일)/20(PC)
        ───────────────────────────────────────────── */
     :root {
@@ -36,6 +36,10 @@
       --routine-soft: #EFEAFE;
       --done: #166534;
       --done-soft: #E6F4EA;
+      --fb-line: #D97706;
+      --fb-soft: #FFF7E8;
+      --fb-badge-bg: #FDE68A;
+      --fb-badge-ink: #78350F;
       --hold: #92400E;
       --hold-soft: #FEF3C7;
       --danger: #B91C1C;
@@ -81,6 +85,10 @@
         --routine-soft: rgba(139, 92, 246, 0.20);
         --done: #86EFAC;
         --done-soft: rgba(34, 197, 94, 0.16);
+        --fb-line: #FBBF24;
+        --fb-soft: rgba(245, 158, 11, 0.14);
+        --fb-badge-bg: rgba(251, 191, 36, 0.22);
+        --fb-badge-ink: #FDE68A;
         --hold: #FCD34D;
         --hold-soft: rgba(245, 158, 11, 0.18);
         --danger: #FCA5A5;
@@ -654,6 +662,40 @@
       word-break: keep-all;
       overflow-wrap: anywhere;
     }
+    /* ── v7.1 김진현 첨삭 — 카드 안 인용 스타일 ── */
+    .card-feedbacks { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; min-width: 0; }
+    .fb-quote {
+      min-width: 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--fb-line);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      background: var(--fb-soft);
+    }
+    .fb-quote-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px; }
+    .fb-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--fb-badge-bg);
+      color: var(--fb-badge-ink);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+    .fb-when { font-size: 11px; font-weight: 500; color: var(--muted); }
+    .fb-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .mini-btn.fb-btn { border-color: var(--fb-line); color: var(--fb-badge-ink); }
+    .mini-btn.fb-btn:hover { background: var(--fb-soft); border-color: var(--fb-line); }
     .card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
     .card-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; }
     .card-links a {
@@ -899,6 +941,48 @@
     }
     .modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
     .modal-foot .actions { display: flex; gap: 8px; }
+    .fb-target {
+      margin: 0 0 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      min-width: 0;
+    }
+    .fb-target-title {
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .fb-target-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+    .fb-hint { margin: 0 0 4px; font-size: 12px; line-height: 1.55; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+    .fb-hint code { font-size: 11px; }
+    .form-error .fb-err-line { display: block; }
+    .form-error .fb-err-line + .fb-err-line { margin-top: 4px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 60;
+      max-width: calc(100% - 32px);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--text);
+      color: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
 
     #pwaInstallBtn {
       position: fixed;
@@ -1051,7 +1135,7 @@
       <div class="brand">
         <div class="brand-row">
           <h1 class="app-title">피클 업무 현황판</h1>
-          <span class="ver-chip">v7</span>
+          <span class="ver-chip">v7.1</span>
         </div>
         <div class="status-row">
           <span id="connBadge" class="conn-badge" data-state="wait">
@@ -1199,9 +1283,35 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     </div>
   </div>
 
+  <div id="fbModalBg" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+    <div class="modal">
+      <h2 id="fbTitle">의견·첨삭</h2>
+      <div class="fb-target">
+        <div id="fbTaskTitle" class="fb-target-title"></div>
+        <div id="fbTaskMeta" class="fb-target-meta"></div>
+      </div>
+      <form id="fbForm">
+        <div class="field">
+          <label for="fbMemo">첨삭 메모</label>
+          <textarea id="fbMemo" required maxlength="1000" placeholder="예: 이 문구는 더 짧게, 링크는 상단으로 옮겨 주세요"></textarea>
+        </div>
+        <p id="fbError" class="form-error" role="alert" hidden></p>
+        <p class="fb-hint">보내면 카드 요약에 <strong>[김진현 첨삭 …]</strong>로 남고, 담당 피클 단톡방에 <code>@담당 [현황판 첨삭]</code>으로 전송됩니다.</p>
+        <div class="modal-foot">
+          <div></div>
+          <div class="actions">
+            <button id="fbCancelBtn" class="btn" type="button">취소</button>
+            <button id="fbSendBtn" class="btn primary" type="submit">반영 보내기</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div id="wbToast" class="toast" role="status" aria-live="polite"></div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
-    const APP_VERSION = 'v7';
+    const APP_VERSION = 'v7.1';
     const SUPABASE_URL = 'https://zzrgjdzybrjemkorrlmj.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm';
     const OWNERS = ['전체', '메인피클', '1번피클', '2번피클', '3번피클', '4번피클', '제미나이', '공통'];
@@ -1240,6 +1350,39 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       if (/변경|수정|배포/.test(hay)) return '변경';
       if (/이슈|변경|로그|특이/.test(String(t.category || '').trim())) return '변경';
       return null;
+    }
+
+    /* ── v7.1 김진현 첨삭(의견·첨삭) ──
+       DB 스키마 변경 없음: pickle_tasks.summary 줄에 [김진현 첨삭 MM/DD HH:mm] 메모를 덧붙이고,
+       같은 내용을 pickle_chat_messages에 @담당 멘션으로 보낸다. */
+    const FEEDBACK_RE = /^\s*\[김진현 첨삭 (\d{2}\/\d{2} \d{2}:\d{2})\]\s?([\s\S]*)$/;
+    const FEEDBACK_MEMBER_ID = 'kimjinhyun';
+    const FEEDBACK_SENDER_NAME = '김진현';
+
+    /* summary를 일반 본문과 첨삭 줄로 나눈다. */
+    function splitSummary(summary) {
+      const base = [];
+      const feedbacks = [];
+      String(summary || '').split(/\r?\n/).forEach((line) => {
+        const m = line.match(FEEDBACK_RE);
+        if (m) feedbacks.push({ when: m[1], text: m[2] });
+        else base.push(line);
+      });
+      while (base.length && !base[0].trim()) base.shift();
+      while (base.length && !base[base.length - 1].trim()) base.pop();
+      return { base: base.join('\n'), feedbacks };
+    }
+
+    /* 담당(owner) → @멘션. 공통/빈값/미지정은 @전체. */
+    function feedbackMention(owner) {
+      const raw = String(owner == null ? '' : owner).trim();
+      if (!raw || raw === '공통' || raw === '전체' || raw === '미지정') return '@전체';
+      const tags = raw.split(/[·,/]+/).map((s) => s.trim()).filter(Boolean)
+        .map((n) => '@' + n.replace(/\s+/g, '')).filter((t) => t.length > 1);
+      return tags.length ? Array.from(new Set(tags)).join(' ') : '@전체';
+    }
+    function buildFeedbackContent(t, memo) {
+      return `${feedbackMention(t.owner)} [현황판 첨삭] #${t.id} ${t.title}\n> ${memo}`;
     }
 
     let tasks = [];
@@ -1438,10 +1581,18 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       const quickLabel = t.status === 'in_progress' ? '완료' : (t.status === 'done' ? '재개' : '');
       const updated = fmtTime(t.updated_at);
       const ownerPill = `<span class="owner-pill ${oCls}"><span class="owner-dot" aria-hidden="true"></span>${esc(rawOwner)}</span>`;
+      const sm = splitSummary(t.summary);
+      const feedbackHtml = sm.feedbacks.length
+        ? `<div class="card-feedbacks">${sm.feedbacks.map((f) => `
+            <div class="fb-quote">
+              <div class="fb-quote-head"><span class="fb-badge">김진현 첨삭</span><span class="fb-when num">${esc(f.when)}</span></div>
+              <p class="fb-text">${esc(f.text)}</p>
+            </div>`).join('')}</div>`
+        : '';
       return `
         <div class="card-top">
           <div class="card-title">${esc(t.title)}</div>
-          <button type="button" class="card-edit" data-edit="${t.id}">수정</button>
+          <button type="button" class="card-edit" data-edit="${esc(t.id)}">수정</button>
         </div>
         <div class="card-meta">
           ${logBadge}
@@ -1450,13 +1601,17 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
           ${cat}
           ${sched}
         </div>
-        ${t.summary ? `<p class="card-summary">${esc(t.summary)}</p>` : ''}
+        ${sm.base ? `<p class="card-summary">${esc(sm.base)}</p>` : ''}
+        ${feedbackHtml}
         <div class="card-foot">
           <div class="card-links">
             ${link}
             <span class="card-time">${updated}</span>
           </div>
-          ${nextStatus ? `<div class="card-actions"><button type="button" class="mini-btn" data-move="${t.id}" data-to="${nextStatus}">${quickLabel}</button></div>` : ''}
+          <div class="card-actions">
+            <button type="button" class="mini-btn fb-btn" data-feedback="${esc(t.id)}">의견·첨삭</button>
+            ${nextStatus ? `<button type="button" class="mini-btn" data-move="${esc(t.id)}" data-to="${nextStatus}">${quickLabel}</button>` : ''}
+          </div>
         </div>`;
     }
 
@@ -1467,7 +1622,9 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
       const ltag = showLog ? logTagOf(t) : null;
       const logBadge = ltag ? `<span class="log-tag lt-${ltag}">${ltag}</span>` : '';
       const open = openCards.has(String(t.id));
-      const firstLine = t.summary ? String(t.summary).split('\n')[0] : '';
+      const sm = splitSummary(t.summary);
+      const firstLine = sm.base ? sm.base.split('\n')[0]
+        : (sm.feedbacks.length ? `첨삭: ${sm.feedbacks[sm.feedbacks.length - 1].text}` : '');
       const updated = fmtTime(t.updated_at);
       const ownerPill = `<span class="owner-pill ${oCls}"><span class="owner-dot" aria-hidden="true"></span>${esc(rawOwner)}</span>`;
       return `
@@ -1698,6 +1855,12 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
           if (item) openModal(item);
         });
       });
+      board.querySelectorAll('[data-feedback]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = tasks.find((x) => String(x.id) === String(btn.dataset.feedback));
+          if (item) openFeedback(item);
+        });
+      });
       board.querySelectorAll('[data-move]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           await sb.from('pickle_tasks').update({
@@ -1755,6 +1918,140 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     function closeModal() {
       el('modalBg').classList.remove('open');
     }
+
+    /* ── v7.1 의견·첨삭 모달: 카드 summary에 첨삭 줄 PATCH + 단톡방 POST ── */
+    let fbTaskId = null;
+    let fbAttempt = null;   // 부분 성공(한쪽만 실패) 재시도 시 중복 반영을 막기 위한 상태
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = el('wbToast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+    function openFeedback(item) {
+      fbTaskId = String(item.id);
+      fbAttempt = null;
+      const rawOwner = (item.owner && String(item.owner).trim()) ? String(item.owner).trim() : '미지정';
+      el('fbTaskTitle').textContent = item.title;
+      el('fbTaskMeta').innerHTML =
+        `<span class="tag num">#${esc(item.id)}</span>${statusBadge(statusGroup(item))}` +
+        `<span class="owner-pill ${ownerClass(rawOwner)}"><span class="owner-dot" aria-hidden="true"></span>${esc(rawOwner)}</span>`;
+      const ta = el('fbMemo');
+      ta.value = '';
+      ta.readOnly = false;
+      el('fbError').hidden = true;
+      el('fbError').textContent = '';
+      const btn = el('fbSendBtn');
+      btn.disabled = false;
+      btn.textContent = '반영 보내기';
+      el('fbModalBg').classList.add('open');
+      setTimeout(() => ta.focus(), 40);
+    }
+    function closeFeedback() {
+      el('fbModalBg').classList.remove('open');
+      fbTaskId = null;
+      fbAttempt = null;
+    }
+    function fbShowErrors(lines) {
+      const box = el('fbError');
+      box.innerHTML = lines.map((l) => `<span class="fb-err-line">${esc(l)}</span>`).join('');
+      box.hidden = false;
+    }
+    el('fbForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = el('fbSendBtn');
+      if (btn.disabled) return;
+      const task = tasks.find((x) => String(x.id) === fbTaskId);
+      if (!task) {
+        fbShowErrors(['업무를 찾지 못했어요. 새로고침 후 다시 시도해 주세요.']);
+        return;
+      }
+      const memo = el('fbMemo').value.replace(/\s*\r?\n+\s*/g, ' ').trim();
+      if (!memo) {
+        fbShowErrors(['메모를 입력해 주세요.']);
+        el('fbMemo').focus();
+        return;
+      }
+      if (!fbAttempt) {
+        const now = new Date();
+        const iso = now.toISOString();
+        const stamp = fmtTime(iso);
+        const line = `[김진현 첨삭 ${stamp}] ${memo}`;
+        const base = String(task.summary || '').replace(/\s+$/, '');
+        const newSummary = base ? base + '\n' + line : line;
+        fbAttempt = {
+          memo,
+          iso,
+          newSummary,
+          content: buildFeedbackContent(task, memo),
+          patchDone: false,
+          postDone: false
+        };
+      }
+      el('fbError').hidden = true;
+      btn.disabled = true;
+      btn.textContent = '보내는 중…';
+      const att = fbAttempt;
+      const jobs = [];
+      if (!att.patchDone) {
+        jobs.push(
+          sb.from('pickle_tasks')
+            .update({ summary: att.newSummary, updated_at: att.iso })
+            .eq('id', task.id)
+            .then((res) => {
+              if (res && res.error) {
+                console.warn('feedback patch failed', res.error);
+              } else {
+                att.patchDone = true;
+              }
+            })
+        );
+      }
+      if (!att.postDone) {
+        jobs.push(
+          sb.from('pickle_chat_messages')
+            .insert({ member_id: FEEDBACK_MEMBER_ID, sender_name: FEEDBACK_SENDER_NAME, content: att.content })
+            .then((res) => {
+              if (res && res.error) {
+                console.warn('feedback chat post failed', res.error);
+              } else {
+                att.postDone = true;
+              }
+            })
+        );
+      }
+      await Promise.all(jobs);
+      btn.disabled = false;
+      btn.textContent = '반영 보내기';
+
+      const errs = [];
+      if (!att.patchDone) errs.push('보드 저장에 실패했어요 — 카드 요약을 갱신하지 못했습니다.');
+      if (!att.postDone) errs.push('단톡방 전송에 실패했어요 — 메시지를 보내지 못했습니다.');
+
+      /* 보드에 반영됐으면 카드·최근 갱신 시각을 즉시 갱신 */
+      if (att.patchDone) {
+        task.summary = att.newSummary;
+        task.updated_at = att.iso;
+        el('lastUpdated').textContent = fmtTime(att.iso);
+        render();
+      }
+      if (!errs.length) {
+        closeFeedback();
+        showToast('첨삭을 보냈어요 · 카드와 단톡방에 반영됐습니다');
+        await loadTasks();
+        el('lastUpdated').textContent = fmtTime(new Date().toISOString());
+        return;
+      }
+      /* 한쪽만 실패하면 성공한 부분은 다시 보내지 않도록 메모를 잠근다 */
+      el('fbMemo').readOnly = !!(att.patchDone || att.postDone);
+      fbShowErrors(errs);
+      if (att.patchDone) await loadTasks();
+    });
+    el('fbCancelBtn').addEventListener('click', closeFeedback);
+    el('fbModalBg').addEventListener('click', (e) => { if (e.target === el('fbModalBg')) closeFeedback(); });
 
     async function loadTasks() {
       const { data, error } = await sb
@@ -1817,7 +2114,9 @@ Columns: title, status (in_progress|routine|done), owner, category, schedule_tex
     el('cancelBtn').addEventListener('click', closeModal);
     el('modalBg').addEventListener('click', (e) => { if (e.target === el('modalBg')) closeModal(); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && el('modalBg').classList.contains('open')) closeModal();
+      if (e.key !== 'Escape') return;
+      if (el('fbModalBg').classList.contains('open')) closeFeedback();
+      else if (el('modalBg').classList.contains('open')) closeModal();
     });
 
     el('taskForm').addEventListener('submit', async (e) => {
