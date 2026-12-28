@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T08:28:47Z",
+  "updatedAt": "2026-12-28T14:52:24Z",
   "source": "naver-finance-siseJson",
   "strategies": [
     {
@@ -654,10 +654,10 @@
     "005930": {
       "name": "삼성전자",
       "type": "STOCK",
-      "close": 179000,
+      "close": 179100,
       "prevClose": 183900,
-      "change": -4900,
-      "changePct": -2.66,
+      "change": -4800,
+      "changePct": -2.61,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
@@ -665,7 +665,7 @@
       "open": 180800,
       "high": 182600,
       "low": 178500,
-      "volume": 17905981,
+      "volume": 18652759,
       "candles": [
         [
           "2026-11-30",
@@ -824,26 +824,26 @@
           180800,
           182600,
           178500,
-          179000,
-          17905981
+          179100,
+          18652759
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 179000,
-        "ma5": 181800.0,
-        "ma20": 183965.0,
+        "close": 179100,
+        "ma5": 181820.0,
+        "ma20": 183970.0,
         "ma20Rising": true,
-        "distMa20Pct": -2.7,
-        "rsi14": 44.87,
+        "distMa20Pct": -2.65,
+        "rsi14": 44.92,
         "rsi14Prev": 47.84,
-        "volRatio20": 1.03,
+        "volRatio20": 1.08,
         "prevRange": 4100,
         "prevRangePct": 2.29,
-        "vbTarget": 181050,
-        "ddHigh20Pct": 14.96,
+        "vbTarget": 181150,
+        "ddHigh20Pct": 14.92,
         "avgTurnover20": 3194959316390,
-        "dayChangePct": -2.66,
+        "dayChangePct": -2.61,
         "historyDays": 101
       },
       "signals": [],
@@ -852,18 +852,18 @@
     "000660": {
       "name": "SK하이닉스",
       "type": "STOCK",
-      "close": 1120000,
+      "close": 1119000,
       "prevClose": 1175000,
-      "change": -55000,
-      "changePct": -4.68,
+      "change": -56000,
+      "changePct": -4.77,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
       "fits300k": false,
       "open": 1148000,
       "high": 1165000,
-      "low": 1120000,
-      "volume": 2649367,
+      "low": 1113000,
+      "volume": 2756098,
       "candles": [
         [
           "2026-11-30",
@@ -1021,27 +1021,27 @@
           "2026-12-28",
           1148000,
           1165000,
-          1120000,
-          1120000,
-          2649367
+          1113000,
+          1119000,
+          2756098
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 1120000,
-        "ma5": 1179800.0,
-        "ma20": 1222550.0,
+        "close": 1119000,
+        "ma5": 1179600.0,
+        "ma20": 1222500.0,
         "ma20Rising": true,
-        "distMa20Pct": -8.39,
-        "rsi14": 41.84,
+        "distMa20Pct": -8.47,
+        "rsi14": 41.78,
         "rsi14Prev": 45.97,
-        "volRatio20": 0.79,
-        "prevRange": 45000,
-        "prevRangePct": 4.02,
-        "vbTarget": 1142500,
-        "ddHigh20Pct": 21.73,
+        "volRatio20": 0.82,
+        "prevRange": 52000,
+        "prevRangePct": 4.65,
+        "vbTarget": 1145000,
+        "ddHigh20Pct": 21.8,
         "avgTurnover20": 4118373254850,
-        "dayChangePct": -4.68,
+        "dayChangePct": -4.77,
         "historyDays": 101
       },
       "signals": [],
@@ -1672,10 +1672,10 @@
     "035420": {
       "name": "NAVER",
       "type": "STOCK",
-      "close": 153600,
+      "close": 154000,
       "prevClose": 158800,
-      "change": -5200,
-      "changePct": -3.27,
+      "change": -4800,
+      "changePct": -3.02,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
@@ -1683,7 +1683,7 @@
       "open": 156100,
       "high": 158500,
       "low": 153200,
-      "volume": 473956,
+      "volume": 489989,
       "candles": [
         [
           "2026-11-30",
@@ -1842,26 +1842,26 @@
           156100,
           158500,
           153200,
-          153600,
-          473956
+          154000,
+          489989
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 153600,
-        "ma5": 156400.0,
-        "ma20": 159265.0,
+        "close": 154000,
+        "ma5": 156480.0,
+        "ma20": 159285.0,
         "ma20Rising": false,
-        "distMa20Pct": -3.56,
-        "rsi14": 41.5,
+        "distMa20Pct": -3.32,
+        "rsi14": 41.86,
         "rsi14Prev": 46.76,
-        "volRatio20": 0.68,
+        "volRatio20": 0.71,
         "prevRange": 5300,
-        "prevRangePct": 3.45,
-        "vbTarget": 156250,
-        "ddHigh20Pct": 11.27,
+        "prevRangePct": 3.44,
+        "vbTarget": 156650,
+        "ddHigh20Pct": 11.03,
         "avgTurnover20": 110134054530,
-        "dayChangePct": -3.27,
+        "dayChangePct": -3.02,
         "historyDays": 101
       },
       "signals": [],
@@ -1870,10 +1870,10 @@
     "035720": {
       "name": "카카오",
       "type": "STOCK",
-      "close": 30550,
+      "close": 30650,
       "prevClose": 30850,
-      "change": -300,
-      "changePct": -0.97,
+      "change": -200,
+      "changePct": -0.65,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
@@ -1881,7 +1881,7 @@
       "open": 30700,
       "high": 31750,
       "low": 30350,
-      "volume": 1153500,
+      "volume": 1184222,
       "candles": [
         [
           "2026-11-30",
@@ -2040,38 +2040,44 @@
           30700,
           31750,
           30350,
-          30550,
-          1153500
+          30650,
+          1184222
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 30550,
-        "ma5": 30590.0,
-        "ma20": 30825.0,
+        "close": 30650,
+        "ma5": 30610.0,
+        "ma20": 30830.0,
         "ma20Rising": true,
-        "distMa20Pct": -0.89,
-        "rsi14": 48.39,
+        "distMa20Pct": -0.58,
+        "rsi14": 49.0,
         "rsi14Prev": 50.27,
-        "volRatio20": 0.8,
+        "volRatio20": 0.83,
         "prevRange": 1400,
-        "prevRangePct": 4.58,
-        "vbTarget": 31250,
-        "ddHigh20Pct": 5.42,
+        "prevRangePct": 4.57,
+        "vbTarget": 31350,
+        "ddHigh20Pct": 5.11,
         "avgTurnover20": 44106882122,
-        "dayChangePct": -0.97,
+        "dayChangePct": -0.65,
         "historyDays": 101
       },
-      "signals": [],
+      "signals": [
+        {
+          "id": "vb_watch",
+          "label": "변동성 돌파",
+          "reason": "직전 거래일 변동폭 4.57% · 참고 돌파가 31,350원 (종가+1,400×0.5) · 5일선 위"
+        }
+      ],
       "stale": false
     },
     "005380": {
       "name": "현대차",
       "type": "STOCK",
-      "close": 308000,
+      "close": 307500,
       "prevClose": 326000,
-      "change": -18000,
-      "changePct": -5.52,
+      "change": -18500,
+      "changePct": -5.67,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
@@ -2079,7 +2085,7 @@
       "open": 322500,
       "high": 324000,
       "low": 303500,
-      "volume": 898637,
+      "volume": 925122,
       "candles": [
         [
           "2026-11-30",
@@ -2238,26 +2244,26 @@
           322500,
           324000,
           303500,
-          308000,
-          898637
+          307500,
+          925122
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 308000,
-        "ma5": 316600.0,
-        "ma20": 283675.0,
+        "close": 307500,
+        "ma5": 316500.0,
+        "ma20": 283650.0,
         "ma20Rising": true,
-        "distMa20Pct": 8.57,
-        "rsi14": 59.1,
+        "distMa20Pct": 8.41,
+        "rsi14": 58.86,
         "rsi14Prev": 69.27,
-        "volRatio20": 1.28,
+        "volRatio20": 1.31,
         "prevRange": 20500,
-        "prevRangePct": 6.66,
-        "vbTarget": 318250,
-        "ddHigh20Pct": 8.88,
+        "prevRangePct": 6.67,
+        "vbTarget": 317750,
+        "ddHigh20Pct": 9.02,
         "avgTurnover20": 206569484125,
-        "dayChangePct": -5.52,
+        "dayChangePct": -5.67,
         "historyDays": 101
       },
       "signals": [],
@@ -2277,7 +2283,7 @@
       "open": 210000,
       "high": 224000,
       "low": 210000,
-      "volume": 742480,
+      "volume": 766118,
       "candles": [
         [
           "2026-11-30",
@@ -2437,7 +2443,7 @@
           224000,
           210000,
           219500,
-          742480
+          766118
         ]
       ],
       "indicators": {
@@ -2449,7 +2455,7 @@
         "distMa20Pct": 1.01,
         "rsi14": 55.97,
         "rsi14Prev": 48.58,
-        "volRatio20": 1.52,
+        "volRatio20": 1.57,
         "prevRange": 14000,
         "prevRangePct": 6.38,
         "vbTarget": 226500,
@@ -2462,7 +2468,7 @@
         {
           "id": "pullback_ma20",
           "label": "20일선 눌림목",
-          "reason": "20일선 +1.01% · RSI 56.0 · 거래량 1.52x · 20일 고가 대비 -3.5%"
+          "reason": "20일선 +1.01% · RSI 56.0 · 거래량 1.57x · 20일 고가 대비 -3.5%"
         },
         {
           "id": "vb_watch",
@@ -2475,10 +2481,10 @@
     "105560": {
       "name": "KB금융",
       "type": "STOCK",
-      "close": 142900,
+      "close": 143800,
       "prevClose": 143700,
-      "change": -800,
-      "changePct": -0.56,
+      "change": 100,
+      "changePct": 0.07,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
@@ -2486,7 +2492,7 @@
       "open": 143600,
       "high": 146000,
       "low": 142600,
-      "volume": 518551,
+      "volume": 522460,
       "candles": [
         [
           "2026-11-30",
@@ -2645,33 +2651,38 @@
           143600,
           146000,
           142600,
-          142900,
-          518551
+          143800,
+          522460
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 142900,
-        "ma5": 141940.0,
-        "ma20": 145250.0,
+        "close": 143800,
+        "ma5": 142120.0,
+        "ma20": 145295.0,
         "ma20Rising": false,
-        "distMa20Pct": -1.62,
-        "rsi14": 44.53,
+        "distMa20Pct": -1.03,
+        "rsi14": 45.9,
         "rsi14Prev": 45.72,
         "volRatio20": 0.57,
         "prevRange": 3400,
-        "prevRangePct": 2.38,
-        "vbTarget": 144600,
-        "ddHigh20Pct": 9.27,
+        "prevRangePct": 2.36,
+        "vbTarget": 145500,
+        "ddHigh20Pct": 8.7,
         "avgTurnover20": 131617705435,
-        "dayChangePct": -0.56,
+        "dayChangePct": 0.07,
         "historyDays": 101
       },
       "signals": [
         {
+          "id": "rsi_rebound",
+          "label": "RSI 반등",
+          "reason": "RSI 45.9 (전일 45.7 → 반등) · 직전 거래일 +0.07%"
+        },
+        {
           "id": "vb_watch",
           "label": "변동성 돌파",
-          "reason": "직전 거래일 변동폭 2.38% · 참고 돌파가 144,600원 (종가+3,400×0.5) · 5일선 위"
+          "reason": "직전 거래일 변동폭 2.36% · 참고 돌파가 145,500원 (종가+3,400×0.5) · 5일선 위"
         }
       ],
       "stale": false
@@ -2679,10 +2690,10 @@
     "055550": {
       "name": "신한지주",
       "type": "STOCK",
-      "close": 85800,
+      "close": 86300,
       "prevClose": 85900,
-      "change": -100,
-      "changePct": -0.12,
+      "change": 400,
+      "changePct": 0.47,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
@@ -2690,7 +2701,7 @@
       "open": 86100,
       "high": 87400,
       "low": 85600,
-      "volume": 514500,
+      "volume": 518831,
       "candles": [
         [
           "2026-11-30",
@@ -2849,33 +2860,43 @@
           86100,
           87400,
           85600,
-          85800,
-          514500
+          86300,
+          518831
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 85800,
-        "ma5": 85000.0,
-        "ma20": 86305.0,
+        "close": 86300,
+        "ma5": 85100.0,
+        "ma20": 86330.0,
         "ma20Rising": true,
-        "distMa20Pct": -0.59,
-        "rsi14": 48.53,
+        "distMa20Pct": -0.03,
+        "rsi14": 49.9,
         "rsi14Prev": 48.8,
         "volRatio20": 0.49,
         "prevRange": 1800,
-        "prevRangePct": 2.1,
-        "vbTarget": 86700,
-        "ddHigh20Pct": 8.24,
+        "prevRangePct": 2.09,
+        "vbTarget": 87200,
+        "ddHigh20Pct": 7.7,
         "avgTurnover20": 90839461065,
-        "dayChangePct": -0.12,
+        "dayChangePct": 0.47,
         "historyDays": 101
       },
       "signals": [
         {
+          "id": "pullback_ma20",
+          "label": "20일선 눌림목",
+          "reason": "20일선 -0.03% · RSI 49.9 · 거래량 0.49x · 20일 고가 대비 -7.7%"
+        },
+        {
+          "id": "rsi_rebound",
+          "label": "RSI 반등",
+          "reason": "RSI 49.9 (전일 48.8 → 반등) · 직전 거래일 +0.47%"
+        },
+        {
           "id": "vb_watch",
           "label": "변동성 돌파",
-          "reason": "직전 거래일 변동폭 2.10% · 참고 돌파가 86,700원 (종가+1,800×0.5) · 5일선 위"
+          "reason": "직전 거래일 변동폭 2.09% · 참고 돌파가 87,200원 (종가+1,800×0.5) · 5일선 위"
         }
       ],
       "stale": false
@@ -2883,18 +2904,18 @@
     "034020": {
       "name": "두산에너빌리티",
       "type": "STOCK",
-      "close": 52800,
+      "close": 52600,
       "prevClose": 55000,
-      "change": -2200,
-      "changePct": -4.0,
+      "change": -2400,
+      "changePct": -4.36,
       "tradeDate": "2026-12-28",
       "priceType": "CLOSE",
       "asOf": null,
       "fits300k": true,
       "open": 54500,
       "high": 54800,
-      "low": 52700,
-      "volume": 1550287,
+      "low": 52300,
+      "volume": 1684297,
       "candles": [
         [
           "2026-11-30",
@@ -3052,34 +3073,34 @@
           "2026-12-28",
           54500,
           54800,
-          52700,
-          52800,
-          1550287
+          52300,
+          52600,
+          1684297
         ]
       ],
       "indicators": {
         "asOfDate": "2026-12-28",
-        "close": 52800,
-        "ma5": 53880.0,
-        "ma20": 50590.0,
+        "close": 52600,
+        "ma5": 53840.0,
+        "ma20": 50580.0,
         "ma20Rising": true,
-        "distMa20Pct": 4.37,
-        "rsi14": 54.16,
+        "distMa20Pct": 3.99,
+        "rsi14": 53.74,
         "rsi14Prev": 59.19,
-        "volRatio20": 0.59,
-        "prevRange": 2100,
-        "prevRangePct": 3.98,
+        "volRatio20": 0.64,
+        "prevRange": 2500,
+        "prevRangePct": 4.75,
         "vbTarget": 53850,
-        "ddHigh20Pct": 8.49,
+        "ddHigh20Pct": 8.84,
         "avgTurnover20": 133919947272,
-        "dayChangePct": -4.0,
+        "dayChangePct": -4.36,
         "historyDays": 101
       },
       "signals": [
         {
           "id": "pullback_ma20",
           "label": "20일선 눌림목",
-          "reason": "20일선 +4.37% · RSI 54.2 · 거래량 0.59x · 20일 고가 대비 -8.5%"
+          "reason": "20일선 +3.99% · RSI 53.7 · 거래량 0.64x · 20일 고가 대비 -8.8%"
         }
       ],
       "stale": false
