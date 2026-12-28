@@ -261,6 +261,7 @@
   .btn:disabled { opacity: .45; cursor: default; transform: none; }
   .btn-row { display: flex; gap: 8px; min-width: 0; }
   .btn-row .btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 13px; }
+  .btn-row .btn.compact { flex: 0 0 auto; padding: 0 16px; }
 
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card-2); min-width: 0; }
   .seg button {
@@ -460,6 +461,11 @@
   .set-row b { font-weight: 600; white-space: nowrap; }
   .set-label { font-size: 15px; font-weight: 600; min-width: 0; }
   .set-block { padding-top: 12px; border-top: 1px solid var(--line); }
+  .hidden-list { display: flex; flex-direction: column; min-width: 0; }
+  .hidden-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .hidden-row:first-child { border-top: 0; padding-top: 0; }
+  .hidden-name { font-size: 15px; font-weight: 600; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+  .hidden-row .btn { flex: 0 0 auto; }
 
   /* ── 하단 탭바 ── */
   .tabbar {
@@ -550,12 +556,27 @@
     font-weight: 600;
     line-height: 1.4;
     text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0 4px;
     opacity: 0;
     transform: translate(-50%, 8px);
     pointer-events: none;
     transition: opacity .18s ease-out, transform .18s ease-out;
   }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast.on.action { pointer-events: auto; padding: 4px 8px 4px 16px; }
+  .toast-act {
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 8px;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: underline;
+    white-space: nowrap;
+  }
 
   @media (min-width: 760px) {
     .app { padding-top: 24px; padding-bottom: calc(var(--tab-h) + 40px + env(safe-area-inset-bottom)); }
@@ -631,13 +652,13 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script id="swing-calc">
-/* 100만 원 단기 스윙 모의투자·타점 일지 — 순수 계산 모듈 v1.0.2
+/* 100만 원 단기 스윙 모의투자·타점 일지 — 순수 계산 모듈 v1.0.3
    DOM·저장소와 분리되어 있어 Node 단위 테스트가 index.html의 이 블록을 그대로 실행해 검증한다.
    단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다. */
 (function (root) {
   'use strict';
 
-  var APP_VERSION = '1.0.2';
+  var APP_VERSION = '1.0.3';
   var STORAGE_KEY = 'swing-paper-v1';
 
   var CAND_FILTERS = [
@@ -1059,8 +1080,28 @@
       items: items
     };
   }
-  function candidateList(prices, filterId) {
+  function normalizeHiddenCandidates(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < raw.length && out.length < 200; i++) {
+      if (typeof raw[i] !== 'string') continue;
+      var c = raw[i].trim().replace(/[^0-9A-Za-z]/g, '').slice(0, 12);
+      if (!c || seen[c]) continue;
+      seen[c] = 1;
+      out.push(c);
+    }
+    return out;
+  }
+  function hiddenLookup(hidden) {
+    var map = {};
+    var list = normalizeHiddenCandidates(hidden);
+    for (var i = 0; i < list.length; i++) map[list[i]] = 1;
+    return map;
+  }
+  function candidateList(prices, filterId, hidden) {
     if (!prices || !prices.items || typeof prices.items !== 'object') return [];
+    var hiddenMap = hiddenLookup(hidden);
     var wanted = String(filterId || 'all');
     var validFilter = false;
     for (var f = 0; f < CAND_FILTERS.length; f++) if (CAND_FILTERS[f].id === wanted) validFilter = true;
@@ -1068,6 +1109,7 @@
     var list = [];
     var order = 0;
     Object.keys(prices.items).forEach(function (code) {
+      if (hiddenMap[code]) return;
       var it = prices.items[code];
       if (!it) return;
       var sigs = Array.isArray(it.signals) ? it.signals : [];
@@ -1111,10 +1153,10 @@
       };
     });
   }
-  function candidateFilterCounts(prices) {
+  function candidateFilterCounts(prices, hidden) {
     var counts = {};
     CAND_FILTERS.forEach(function (f) { counts[f.id] = 0; });
-    var all = candidateList(prices, 'all');
+    var all = candidateList(prices, 'all', hidden);
     counts.all = all.length;
     all.forEach(function (c) {
       if (c.fits300k) counts.fit300k++;
@@ -1230,6 +1272,7 @@
       watchlist: DEFAULT_WATCHLIST.map(function (w) {
         return { id: w.id, code: w.code, name: w.name, type: w.type, price: 0 };
       }),
+      hiddenCandidates: [],
       positions: [],
       trades: []
     };
@@ -1275,6 +1318,8 @@
           price: price
         });
       });
+
+      var hiddenCandidates = normalizeHiddenCandidates(raw.hiddenCandidates);
 
       var positions = [];
       raw.positions.forEach(function (p, i) {
@@ -1360,6 +1405,7 @@
           theme: theme
         },
         watchlist: watchlist,
+        hiddenCandidates: hiddenCandidates,
         positions: positions,
         trades: trades
       };
@@ -1434,6 +1480,7 @@
     normalizePrices: normalizePrices,
     candidateList: candidateList,
     candidateFilterCounts: candidateFilterCounts,
+    normalizeHiddenCandidates: normalizeHiddenCandidates,
     computeSummary: computeSummary,
     createDefaultState: createDefaultState,
     normalizeState: normalizeState,
@@ -1457,6 +1504,7 @@
   var market = loadMarketCache();
   var priceLoaded = false;
   var toastTimer = null;
+  var toastUndo = null;
   var UI_PREF_KEY = 'swing-paper-ui-v1';
   var uiPrefs = loadUiPrefs();
 
@@ -1503,6 +1551,13 @@
   }
   function priceItem(code) {
     return (market && market.items && code && market.items[code]) ? market.items[code] : null;
+  }
+  function hiddenCandidateName(code) {
+    var it = priceItem(code);
+    if (it && it.name) return it.name;
+    var w = watchByCode(code);
+    if (w && w.name) return w.name;
+    return code;
   }
   function loadUiPrefs() {
     try {
@@ -1654,13 +1709,25 @@
     return (M < 10 ? '0' + M : M) + '/' + (D < 10 ? '0' + D : D) + ' ' + (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
   }
 
-  function toast(msg) {
+  function toast(msg, undoFn) {
     var el = $('toast');
     if (!el) return;
-    el.textContent = msg;
-    el.classList.add('on');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('on'); }, 2400);
+    toastUndo = null;
+    if (typeof undoFn === 'function') {
+      toastUndo = undoFn;
+      el.innerHTML = '<span>' + esc(msg) + ' · </span><button type="button" class="toast-act" data-act="toast-undo">되돌리기</button>';
+      el.classList.add('on', 'action');
+    } else {
+      el.textContent = msg;
+      el.classList.remove('action');
+      el.classList.add('on');
+    }
+    toastTimer = setTimeout(function () {
+      el.classList.remove('on', 'action');
+      el.innerHTML = '';
+      toastUndo = null;
+    }, typeof undoFn === 'function' ? 5000 : 2400);
   }
 
   /* ── 요약 ── */
@@ -2097,6 +2164,7 @@
     var addBtn = inWatch
       ? '<button type="button" class="btn ghost" disabled aria-disabled="true">등록됨</button>'
       : '<button type="button" class="btn ghost" data-act="cand-add" data-code="' + esc(c.code) + '">관찰 추가</button>';
+    var hideBtn = '<button type="button" class="btn ghost" data-act="cand-hide" data-code="' + esc(c.code) + '" aria-label="' + esc(c.name) + ' 숨기기">숨기기</button>';
     return '<article class="card cand-card" data-cand="' + esc(c.code) + '">' +
       '<div class="cand-head">' +
         '<div class="wl-name"><h3 class="name">' + esc(c.name) + '</h3><span class="badge ' + (c.type === 'ETF' ? 'etf' : 'stock') + '">' + (c.type === 'ETF' ? 'ETF' : '개별주') + '</span></div>' +
@@ -2106,7 +2174,7 @@
       '<div class="cand-price"><b class="num">' + C.fmtWon(c.close) + '원</b><span class="pct num ' + pctCls + '">' + C.fmtPct(c.changePct, 2) + '</span>' + priceBadge + '<span class="ctime">' + C.closeTimeLabel(c) + '</span></div>' +
       sigHtml +
       (indLine ? '<p class="cand-ind">' + indLine + '</p>' : '') +
-      '<div class="btn-row">' + buyBtn + addBtn + '</div>' +
+      '<div class="btn-row">' + buyBtn + addBtn + hideBtn + '</div>' +
     '</article>';
   }
   function candidatesHtml() {
@@ -2116,27 +2184,36 @@
         '<p class="cand-sub">' + (priceLoaded ? '관찰 후보 데이터를 불러오지 못했어요.' : '관찰 후보를 불러오는 중…') + '</p>' +
       '</section>';
     }
-    var counts = C.candidateFilterCounts(market);
-    if (!counts.all) {
+    var hiddenN = state.hiddenCandidates.length;
+    var counts = C.candidateFilterCounts(market, state.hiddenCandidates);
+    var rawTotal = C.candidateFilterCounts(market).all;
+    if (!rawTotal) {
       return '<section class="cand-sec" id="candSection">' + head +
         '<p class="cand-sub">아직 SNS 전략 관찰 후보 데이터가 없어요. 다음 시세 갱신(평일 장중 15분 · 마감 16:05) 후 표시돼요.</p>' +
       '</section>';
     }
-    var cands = C.candidateList(market, ui.candFilter);
+    var cands = C.candidateList(market, ui.candFilter, state.hiddenCandidates);
     var chips = '<div class="chiprow cand-chips" role="group" aria-label="관찰 후보 전략 필터">' + C.CAND_FILTERS.map(function (f) {
       var on = ui.candFilter === f.id;
       return '<button type="button" class="chip" data-act="cand-filter" data-filter="' + f.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(f.label) + ' <span class="num">' + (counts[f.id] || 0) + '</span></button>';
     }).join('') + '</div>';
     var basis = candBasisLabel(cands) || candBasisLabel(C.candidateList(market, 'all'));
     var filterNote = ui.candFilter !== 'all' ? ' · 필터 ' + candFilterLabel(ui.candFilter) + ' ' + cands.length + '개' : '';
+    var emptyMsg = counts.all === 0 && hiddenN > 0
+      ? '모든 관찰 후보를 숨겼어요. 아래 안내나 설정 탭에서 다시 볼 수 있어요.'
+      : '이 필터에 맞는 관찰 후보가 없어요. 다른 전략 필터를 골라 보세요.';
     var cards = cands.length
       ? cands.map(candidateCardHtml).join('')
-      : '<div class="card empty"><p>이 필터에 맞는 관찰 후보가 없어요. 다른 전략 필터를 골라 보세요.</p></div>';
+      : '<div class="card empty"><p>' + emptyMsg + '</p></div>';
+    var hiddenNote = hiddenN > 0
+      ? '<button type="button" class="btn ghost wide hidden-note" data-act="go-hidden-settings">숨긴 종목 ' + hiddenN + '개 · 설정에서 복구</button>'
+      : '';
     return '<section class="cand-sec" id="candSection">' + head +
       '<p class="cand-sub">직전 거래일' + (basis ? ' (' + basis + ')' : '') + ' 종가 지표로 고른 규칙 기반 관찰 후보 · 1회 예산 30만 원 기준 · 투자 권유 아님' + filterNote + '</p>' +
       chips +
       strategyLegendHtml() +
       '<div class="stack">' + cards + '</div>' +
+      hiddenNote +
     '</section>';
   }
   function marketAutoLineHtml() {
@@ -2188,6 +2265,7 @@
       '<p class="wl-levels" id="wlv-' + esc(w.id) + '">' + watchLevelsHtml(w) + '</p>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn primary" data-act="watch-buy" data-id="' + esc(w.id) + '">매수하기</button>' +
+        '<button type="button" class="btn ghost compact" data-act="watch-delete" data-id="' + esc(w.id) + '" aria-label="' + esc(w.name) + ' 삭제">삭제</button>' +
       '</div>' +
     '</article>';
   }
@@ -2206,7 +2284,7 @@
       '<div class="stack">' + itemsHtml + '</div>';
   }
   function renderCandidates() {
-    var candCount = (market && C.candidateFilterCounts(market).all) || 0;
+    var candCount = (market && C.candidateFilterCounts(market, state.hiddenCandidates).all) || 0;
     var seg = '<div class="seg" role="group" aria-label="후보 보기 전환">' +
       '<button type="button" data-act="cand-seg" data-seg="mine" aria-pressed="' + (ui.candSeg === 'mine' ? 'true' : 'false') + '">내 목록 ' + state.watchlist.length + '</button>' +
       '<button type="button" data-act="cand-seg" data-seg="candidates" aria-pressed="' + (ui.candSeg === 'candidates' ? 'true' : 'false') + '">관찰 후보 ' + candCount + '</button>' +
@@ -2307,6 +2385,28 @@
     var buffer = C.cashBuffer(s.capital);
     var fivePct = Math.round(s.capital * 5 / 100);
     var importMsg = ui.importMsg ? '<p class="warn-line">' + esc(ui.importMsg.text) + '</p>' : '';
+    var hidden = state.hiddenCandidates || [];
+    var hiddenSectionHtml;
+    if (hidden.length) {
+      hiddenSectionHtml =
+        '<section class="card" id="hiddenSection">' +
+          '<div class="card-head"><h2 class="card-title">숨긴 관찰 후보</h2><span class="card-sub">' + hidden.length + '개</span></div>' +
+          '<div class="hidden-list">' + hidden.map(function (code) {
+            var nm = hiddenCandidateName(code);
+            var label = nm && nm !== code ? nm + ' (' + code + ')' : code;
+            return '<div class="hidden-row" data-hidden-code="' + esc(code) + '"><span class="hidden-name">' + esc(label) + '</span>' +
+              '<button type="button" class="btn ghost sm" data-act="hidden-restore" data-code="' + esc(code) + '" aria-label="' + esc(label) + ' 다시 보기">다시 보기</button></div>';
+          }).join('') + '</div>' +
+          '<button type="button" class="btn ghost wide mt-12" data-act="hidden-restore-all">전체 복구</button>' +
+          '<p class="hint">다시 보기를 누르면 관찰 후보 목록과 필터 카운트로 돌아와요.</p>' +
+        '</section>';
+    } else {
+      hiddenSectionHtml =
+        '<section class="card" id="hiddenSection">' +
+          '<div class="card-head"><h2 class="card-title">숨긴 관찰 후보</h2><span class="card-sub">0개</span></div>' +
+          '<p class="hint mt-0">숨긴 종목이 없어요</p>' +
+        '</section>';
+    }
     $('panel-settings').innerHTML =
       '<section class="card">' +
         '<div class="card-head"><h2 class="card-title">자본금·수수료</h2></div>' +
@@ -2350,6 +2450,7 @@
         '</div>' +
         '<button type="button" class="btn ghost wide mt-12" data-act="set-circuit-5pct">자본금 5% (' + C.fmtWon(fivePct) + '원)로 맞추기</button>' +
       '</section>' +
+      hiddenSectionHtml +
       '<section class="card">' +
         '<div class="card-head"><h2 class="card-title">화면·데이터</h2></div>' +
         '<div class="field">' +
@@ -2752,6 +2853,15 @@
     var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el) return;
     var act = el.getAttribute('data-act');
+    if (act === 'toast-undo') {
+      var undoFn = toastUndo;
+      toastUndo = null;
+      if (toastTimer) clearTimeout(toastTimer);
+      var toastEl = $('toast');
+      if (toastEl) { toastEl.classList.remove('on', 'action'); toastEl.innerHTML = ''; }
+      if (undoFn) undoFn();
+      return;
+    }
     if (act === 'tab') { switchTab(el.getAttribute('data-tab')); return; }
     if (act === 'sheet-close') { closeSheet(); return; }
     if (act === 'theme-toggle') {
@@ -2809,6 +2919,30 @@
       toast('기본 관심종목을 추가했어요');
       return;
     }
+    if (act === 'watch-delete') {
+      var wdId = el.getAttribute('data-id');
+      var wdIdx = -1, wd = null;
+      for (var wi = 0; wi < state.watchlist.length; wi++) {
+        if (state.watchlist[wi].id === wdId) { wdIdx = wi; wd = state.watchlist[wi]; break; }
+      }
+      if (!wd) return;
+      state.watchlist.splice(wdIdx, 1);
+      if (ui.calc && ui.calc.code === wd.id) ui.calc = null;
+      persist();
+      render();
+      toast('삭제됨', function () {
+        var still = state.watchlist.some(function (x) {
+          return x.id === wd.id || (x.code && wd.code && x.code === wd.code && x.name === wd.name);
+        });
+        if (still) return;
+        var at = Math.min(wdIdx, state.watchlist.length);
+        state.watchlist.splice(at, 0, wd);
+        persist();
+        render();
+        toast(wd.name + ' 관심종목으로 되돌렸어요');
+      });
+      return;
+    }
     if (act === 'go-buy') { switchTab('buy'); return; }
     if (act === 'cand-seg') {
       ui.candSeg = el.getAttribute('data-seg') === 'candidates' ? 'candidates' : 'mine';
@@ -2859,6 +2993,49 @@
         toast('이미 관심종목에 있어요');
       }
       renderCandidates();
+      return;
+    }
+    if (act === 'cand-hide') {
+      var hCode = String(el.getAttribute('data-code') || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 12);
+      if (!hCode || state.hiddenCandidates.indexOf(hCode) !== -1) return;
+      var hName = hiddenCandidateName(hCode);
+      state.hiddenCandidates.push(hCode);
+      persist();
+      render();
+      toast('숨김 처리됨', function () {
+        var hi = state.hiddenCandidates.indexOf(hCode);
+        if (hi < 0) return;
+        state.hiddenCandidates.splice(hi, 1);
+        persist();
+        render();
+        toast(hName + ' 다시 보이게 했어요');
+      });
+      return;
+    }
+    if (act === 'go-hidden-settings') {
+      switchTab('settings');
+      var hs = $('hiddenSection');
+      if (hs && hs.scrollIntoView) hs.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (act === 'hidden-restore') {
+      var hrCode = String(el.getAttribute('data-code') || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 12);
+      var hrIdx = state.hiddenCandidates.indexOf(hrCode);
+      if (hrIdx < 0) return;
+      var hrName = hiddenCandidateName(hrCode);
+      state.hiddenCandidates.splice(hrIdx, 1);
+      persist();
+      render();
+      toast(hrName + ' 다시 보이게 했어요');
+      return;
+    }
+    if (act === 'hidden-restore-all') {
+      var hrCount = state.hiddenCandidates.length;
+      if (!hrCount) return;
+      state.hiddenCandidates = [];
+      persist();
+      render();
+      toast('숨긴 종목 ' + hrCount + '개를 모두 복구했어요');
       return;
     }
     if (act === 'sell-open') {
