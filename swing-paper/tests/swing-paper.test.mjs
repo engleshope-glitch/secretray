@@ -1,0 +1,651 @@
+// 100만 원 단기 스윙 모의일지 — 순수 계산(Node) 단위 테스트
+// 실행: node --test swing-paper/tests/swing-paper.test.mjs
+// index.html 안의 <script id="swing-calc"> 블록을 그대로 꺼내 실행하므로 앱과 테스트가 같은 코드를 검증한다.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const HTML = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+const MATCH = HTML.match(/<script id="swing-calc">([\s\S]*?)<\/script>/);
+assert.ok(MATCH, 'index.html에서 <script id="swing-calc"> 블록을 찾지 못했습니다');
+const sandbox = { module: { exports: {} } };
+vm.runInNewContext(MATCH[1], sandbox, { filename: 'swing-calc.js' });
+const C = sandbox.module.exports;
+const J = (x) => JSON.parse(JSON.stringify(x));
+
+test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
+  assert.equal(C.APP_VERSION, '1.0.0');
+  assert.equal(C.RULES.stopLossPct, 3);
+  assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
+  assert.equal(C.RULES.feePresets.basic, 0.01);
+  assert.equal(C.RULES.feePresets.prime, 0.0044);
+  assert.equal(C.RULES.taxPct.STOCK, 0.20);
+  assert.equal(C.RULES.taxPct.ETF, 0);
+  assert.equal(C.RULES.splitPct, 30);
+  assert.equal(C.RULES.splitSlots, 2);
+  assert.equal(C.RULES.defaultCapital, 1000000);
+  assert.equal(C.RULES.defaultCircuitLimit, 50000);
+
+  const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  assert.equal(st.settings.capital, 1000000);
+  assert.equal(st.settings.feePct, 0.01);
+  assert.equal(st.settings.feeMode, 'basic');
+  assert.equal(st.settings.circuitLimit, 50000);
+  assert.equal(st.settings.theme, 'system');
+  assert.equal(st.createdDate, '2026-12-28');
+  assert.equal(C.perTradeBudget(st.settings.capital), 300000);
+  assert.equal(C.cashBuffer(st.settings.capital), 400000);
+
+  assert.equal(st.watchlist.length, 5);
+  assert.deepEqual(J(st.watchlist.map((w) => w.code)), ['069500', '229200', '360750', '005930', '000660']);
+  assert.equal(st.watchlist.filter((w) => w.type === 'ETF').length, 3);
+  assert.equal(st.watchlist.filter((w) => w.type === 'STOCK').length, 2);
+  assert.deepEqual(J(st.positions), []);
+  assert.deepEqual(J(st.trades), []);
+});
+
+test('매수 계산 — 30만 원 × 0.01% / 0.0044% 수수료', () => {
+  const b1 = C.buyCalc(10000, 30, 0.01);
+  assert.deepEqual(J(b1), { amount: 300000, fee: 30, total: 300030 });
+  const b2 = C.buyCalc(10000, 30, 0.0044); // 13.2 → 13
+  assert.deepEqual(J(b2), { amount: 300000, fee: 13, total: 300013 });
+  const b0 = C.buyCalc(38000, 7, 0);
+  assert.deepEqual(J(b0), { amount: 266000, fee: 0, total: 266000 });
+  const b3 = C.buyCalc(38000, 7, 0.01); // 26.6 → 27
+  assert.deepEqual(J(b3), { amount: 266000, fee: 27, total: 266027 });
+});
+
+test('매도 계산 — 개별주 0.20% 거래세 / 국내 ETF 0% 면제', () => {
+  const stock = C.sellCalc(10500, 30, 'STOCK', 0.01);
+  assert.equal(stock.amount, 315000);
+  assert.equal(stock.fee, 32); // 31.5 → 32
+  assert.equal(stock.tax, 630); // 315000 × 0.2% = 630
+  assert.equal(stock.total, 315000 - 32 - 630);
+
+  const etf = C.sellCalc(10500, 30, 'ETF', 0.01);
+  assert.equal(etf.fee, 32);
+  assert.equal(etf.tax, 0);
+  assert.equal(etf.total, 315000 - 32);
+
+  const prime = C.sellCalc(10500, 30, 'STOCK', 0.0044);
+  assert.equal(prime.fee, 14); // 13.86 → 14
+  assert.equal(prime.tax, 630);
+});
+
+test('증권거래세율 자동 구분 — STOCK 0.20% · ETF 0% (알 수 없는 타입은 안전하게 개별주)', () => {
+  assert.equal(C.taxPctFor('STOCK'), 0.20);
+  assert.equal(C.taxPctFor('ETF'), 0);
+  assert.equal(C.taxPctFor('UNKNOWN'), 0.20);
+  assert.equal(C.typeLabel('STOCK'), '개별주');
+  assert.equal(C.typeLabel('ETF'), 'ETF');
+});
+
+test('예상 왕복 비용 — 100만 원 자본·30만 원 1회 기준', () => {
+  const stock = C.roundTripCost(10000, 30, 'STOCK', 0.01);
+  assert.equal(stock.buyFee, 30);
+  assert.equal(stock.sellFee, 30);
+  assert.equal(stock.tax, 600);
+  assert.equal(stock.feeTotal, 60);
+  assert.equal(stock.total, 660);
+  assert.ok(Math.abs(stock.pctOfAmount - 0.22) < 1e-9);
+
+  const etf = C.roundTripCost(10000, 30, 'ETF', 0.01);
+  assert.equal(etf.tax, 0);
+  assert.equal(etf.total, 60);
+  assert.ok(Math.abs(etf.pctOfAmount - 0.02) < 1e-9);
+
+  const primeStock = C.roundTripCost(10000, 30, 'STOCK', 0.0044);
+  assert.equal(primeStock.buyFee, 13);
+  assert.equal(primeStock.sellFee, 13);
+  assert.equal(primeStock.tax, 600);
+  assert.equal(primeStock.total, 626);
+
+  const primeEtf = C.roundTripCost(10000, 30, 'ETF', 0.0044);
+  assert.equal(primeEtf.total, 26);
+});
+
+test('손절 -3% · 익절 +5% / +7% 가격 계산 (원 단위 반올림)', () => {
+  assert.equal(C.stopLossPrice(10000), 9700);
+  assert.equal(C.targetPrice(10000, 5), 10500);
+  assert.equal(C.targetPrice(10000, 7), 10700);
+  assert.equal(C.stopLossPrice(38000), 36860); // 36860
+  assert.equal(C.targetPrice(38000, 5), 39900);
+  assert.equal(C.targetPrice(38000, 7), 40660);
+  assert.equal(C.stopLossPrice(70000), 67900);
+  assert.equal(C.targetPrice(70000, 5), 73500);
+  assert.equal(C.targetPrice(70000, 7), 74900);
+  assert.equal(C.stopLossPrice(1), 1); // 최소 1원
+  assert.equal(C.targetPrice(1, 5), 1);
+});
+
+test('손익분기 가격(BEP) — 원 단위 반올림까지 반영해 BEP-1은 손실, BEP는 본전 이상', () => {
+  assert.equal(C.bepPrice(10000, 30, 'STOCK', 0.01), 10023);
+  assert.equal(C.bepPrice(10000, 30, 'ETF', 0.01), 10002);
+  assert.equal(C.bepPrice(10000, 30, 'STOCK', 0.0044), 10021);
+
+  const entries = [1000, 10000, 38000, 70500, 123456];
+  const qtys = [1, 7, 30, 100];
+  const fees = [0, 0.01, 0.0044, 0.15];
+  for (const entry of entries) {
+    for (const qty of qtys) {
+      for (const type of ['STOCK', 'ETF']) {
+        for (const fee of fees) {
+          const bep = C.bepPrice(entry, qty, type, fee);
+          const cost = C.buyCalc(entry, qty, fee).total;
+          const netAt = (p) => C.sellCalc(p, qty, type, fee).total;
+          assert.ok(netAt(bep) >= cost, `BEP(${entry},${qty},${type},${fee})=${bep}에서 본전 미달`);
+          assert.ok(netAt(bep - 1) < cost, `BEP-1(${entry},${qty},${type},${fee})=${bep - 1}에서 이미 이익`);
+        }
+      }
+    }
+  }
+  assert.equal(C.bepPrice(0, 30, 'STOCK', 0.01), 0);
+  assert.equal(C.bepPrice(10000, 0, 'STOCK', 0.01), 0);
+});
+
+test('시나리오 계산 — 개별주 10,000원 × 30주: 손절 손실·익절 순수익·BEP·왕복 비용', () => {
+  const sc = C.calcScenario(10000, 30, 'STOCK', 0.01);
+  assert.ok(sc);
+  assert.deepEqual(J(sc.buy), { amount: 300000, fee: 30, total: 300030 });
+  assert.equal(sc.stop.price, 9700);
+  assert.equal(sc.stop.netPnl, -9641);
+  assert.ok(sc.stop.returnPct < -3.2 && sc.stop.returnPct > -3.3);
+  assert.equal(sc.stop.sellTax, 582);
+
+  assert.equal(sc.targets.length, 2);
+  assert.equal(sc.targets[0].pct, 5);
+  assert.equal(sc.targets[0].price, 10500);
+  assert.equal(sc.targets[0].netPnl, 14308);
+  assert.equal(sc.targets[0].grossPnl, 15000);
+  assert.equal(sc.targets[1].pct, 7);
+  assert.equal(sc.targets[1].price, 10700);
+  assert.equal(sc.targets[1].netPnl, 20296);
+
+  assert.equal(sc.bep, 10023);
+  assert.equal(sc.roundTrip.total, 660);
+  assert.equal(sc.roundTrip.tax, 600);
+  assert.equal(sc.feePct, 0.01);
+});
+
+test('시나리오 계산 — ETF는 거래세 0%라 같은 가격에서도 손실이 작고 수익이 크다', () => {
+  const stock = C.calcScenario(10000, 30, 'STOCK', 0.01);
+  const etf = C.calcScenario(10000, 30, 'ETF', 0.01);
+  assert.equal(etf.stop.price, 9700);
+  assert.equal(etf.stop.netPnl, -9059);
+  assert.equal(etf.stop.sellTax, 0);
+  assert.equal(etf.targets[0].netPnl, 14938);
+  assert.equal(etf.targets[1].netPnl, 20938);
+  assert.equal(etf.bep, 10002);
+  assert.equal(etf.roundTrip.total, 60);
+  assert.ok(etf.stop.netPnl > stock.stop.netPnl);
+  assert.ok(etf.targets[0].netPnl > stock.targets[0].netPnl);
+
+  // 평생우대 0.0044% — 개별주
+  const prime = C.calcScenario(10000, 30, 'STOCK', 0.0044);
+  assert.equal(prime.buy.fee, 13);
+  assert.equal(prime.stop.netPnl, -9608);
+  assert.equal(prime.roundTrip.total, 626);
+  assert.equal(prime.bep, 10021);
+});
+
+test('시나리오 계산 — 잘못된 입력은 null', () => {
+  assert.equal(C.calcScenario(0, 30, 'STOCK', 0.01), null);
+  assert.equal(C.calcScenario(10000, 0, 'STOCK', 0.01), null);
+  assert.equal(C.calcScenario(10000, 30, 'STOCK', -0.01), null);
+  assert.equal(C.calcScenario(-100, 30, 'STOCK', 0.01), null);
+});
+
+test('손익 계산(netTradeCalc) — 보유 포지션의 실제 매수 수수료를 유지하고 매도 비용만 새로 계산', () => {
+  const c = C.netTradeCalc(38000, 39900, 7, 'ETF', 0.01, 27);
+  assert.equal(c.buy.amount, 266000);
+  assert.equal(c.buy.fee, 27);
+  assert.equal(c.costBasis, 266027);
+  assert.equal(c.sell.amount, 279300);
+  assert.equal(c.sell.fee, 28);
+  assert.equal(c.sell.tax, 0);
+  assert.equal(c.netPnl, 279300 - 28 - 266027);
+  assert.equal(c.netPnl, 13245);
+  assert.ok(Math.abs(c.returnPct - 4.9788) < 0.01);
+
+  // 매수 수수료를 넘겨주지 않으면 현재 수수료율로 계산한다
+  const d = C.netTradeCalc(10000, 10500, 30, 'STOCK', 0.01);
+  assert.equal(d.buy.fee, 30);
+  assert.equal(d.netPnl, 14308);
+});
+
+test('[2583] 주식자동주문 복사 문구', () => {
+  const sc = C.calcScenario(10000, 30, 'STOCK', 0.01);
+  assert.equal(C.copyOrderText('삼성전자', sc, 5), '삼성전자 · 손절 9,700원 / 익절 10,500원');
+  assert.equal(C.copyOrderText('  삼성전자  ', sc, 7), '삼성전자 · 손절 9,700원 / 익절 10,700원');
+  assert.equal(C.copyOrderText('', sc, 5), '손절 9,700원 / 익절 10,500원');
+  assert.equal(C.copyOrderText('KODEX 200', sc, 99), 'KODEX 200 · 손절 9,700원 / 익절 10,500원');
+  assert.equal(C.copyOrderText('삼성전자', null, 5), '');
+});
+
+test('1회 예산 수량 제안(suggestQty) — 30만 원으로 살 수 있는 최대 주식 수', () => {
+  assert.equal(C.suggestQty(38000, 300000), 7); // 266,000원
+  assert.equal(C.suggestQty(10000, 300000), 30);
+  assert.equal(C.suggestQty(7000, 300000), 42);
+  assert.equal(C.suggestQty(300000, 300000), 1);
+  assert.equal(C.suggestQty(300001, 300000), 1); // 예산보다 비싸도 최소 1주
+  assert.equal(C.suggestQty(0, 300000), 0);
+  assert.equal(C.suggestQty(38000, 0), 0);
+});
+
+test('1회 예산(30만 원) 초과 경고 배지 — 기본 30% · 자본금 변경 시 자동 비례', () => {
+  assert.deepEqual(J(C.budgetLimitWarning(300000, 1000000)), { budget: 300000, over: false, overAmount: 0 });
+  const w = C.budgetLimitWarning(312345, 1000000);
+  assert.equal(w.budget, 300000);
+  assert.equal(w.over, true);
+  assert.equal(w.overAmount, 12345);
+  assert.equal(C.budgetLimitWarning(600000, 2000000).over, false);
+  assert.equal(C.budgetLimitWarning(650000, 2000000).overAmount, 50000);
+  assert.equal(C.perTradeBudget(2000000), 600000);
+  assert.equal(C.cashBuffer(2000000), 800000);
+  assert.equal(C.perTradeBudget(1234567), 370370); // 반올림
+  assert.equal(C.cashBuffer(1234567), 1234567 - 370370 * 2);
+});
+
+test('3분할 게이지 — 30만/30만/현금 40만, 초과 진입 경고, 슬롯 초과 시 버퍼 침범', () => {
+  const empty = C.splitStatus(1000000, []);
+  assert.equal(empty.budget, 300000);
+  assert.equal(empty.buffer, 400000);
+  assert.equal(empty.invested, 0);
+  assert.deepEqual(J(empty.slotUsed), [0, 0]);
+  assert.deepEqual(J(empty.slotFree), [300000, 300000]);
+  assert.equal(empty.bufferUsed, 0);
+  assert.equal(empty.bufferFree, 400000);
+  assert.equal(empty.overBudgetCount, 0);
+  assert.equal(empty.overSlots, false);
+
+  const one = C.splitStatus(1000000, [{ entryAmount: 280000 }]);
+  assert.deepEqual(J(one.slotUsed), [280000, 0]);
+  assert.deepEqual(J(one.slotFree), [20000, 300000]);
+  assert.equal(one.bufferUsed, 0);
+  assert.equal(one.overBudgetCount, 0);
+
+  const two = C.splitStatus(1000000, [{ entryAmount: 300000 }, { entryAmount: 350000 }]);
+  assert.deepEqual(J(two.slotUsed), [300000, 300000]);
+  assert.equal(two.bufferUsed, 50000);
+  assert.equal(two.bufferFree, 350000);
+  assert.equal(two.overBudgetCount, 1); // 350,000원 종목
+  assert.equal(two.overSlots, true);
+
+  // 60만 원 초과지만 자본 안이라면 버퍼만 줄고 슬롯 한도 초과 경고
+  const three = C.splitStatus(1000000, [{ entryAmount: 200000 }, { entryAmount: 200000 }, { entryAmount: 200000 }]);
+  assert.equal(three.invested, 600000);
+  assert.equal(three.overSlots, false);
+  assert.equal(three.overBudgetCount, 0);
+
+  const custom = C.splitStatus(2000000, []);
+  assert.equal(custom.budget, 600000);
+  assert.equal(custom.buffer, 800000);
+});
+
+test('안전장치 — 누적 실현 손익이 -한도 이하(<=)가 되면 매매 중단', () => {
+  assert.equal(C.isCircuitTripped(-50000, 50000), true);
+  assert.equal(C.isCircuitTripped(-50001, 50000), true);
+  assert.equal(C.isCircuitTripped(-49999, 50000), false);
+  assert.equal(C.isCircuitTripped(0, 50000), false);
+  assert.equal(C.isCircuitTripped(10000, 50000), false);
+  assert.equal(C.isCircuitTripped(-30000, 30000), true);
+  assert.equal(C.isCircuitTripped(-29999, 30000), false);
+  assert.equal(C.isCircuitTripped(-50000, 0), false); // 한도 0은 비활성 취급
+});
+
+test('날짜 계산 — 로컬 날짜 문자열(YYYY-MM-DD) 기준 일수', () => {
+  assert.equal(C.validDateStr('2026-12-28'), true);
+  assert.equal(C.validDateStr('2026-1-1'), false);
+  assert.equal(C.validDateStr(''), false);
+  assert.equal(C.diffDays('2026-12-28', '2026-12-28'), 0);
+  assert.equal(C.diffDays('2026-12-28', '2027-01-10'), 13);
+  assert.equal(C.diffDays('2026-12-28', '2027-01-25'), 28);
+  assert.equal(C.localDateStr(new Date(2026, 11, 28, 12, 0, 0)), '2026-12-28');
+  assert.equal(C.localDateStr(new Date(2027, 0, 5, 0, 5, 0)), '2027-01-05');
+});
+
+test('대시보드 요약 — 현재 자산·실현 순수익·총 비용·승률·손익비·2~4주 진행률', () => {
+  const st = C.createDefaultState('2026-12-20T00:00:00.000Z', '2026-12-20');
+  st.trades = [
+    { netPnl: 14200, entryFee: 30, sellFee: 30, sellTax: 0, openedDate: '2026-12-20', closedDate: '2026-12-22' },
+    { netPnl: -9000, entryFee: 30, sellFee: 29, sellTax: 582, openedDate: '2026-12-22', closedDate: '2026-12-23' }
+  ];
+  st.positions = [
+    { entryPrice: 38000, qty: 7, entryAmount: 266000, entryFee: 27, currentPrice: 39000, openedDate: '2026-12-24' }
+  ];
+  const sum = C.computeSummary(st, '2026-12-28');
+  assert.equal(sum.capital, 1000000);
+  assert.equal(sum.openCost, 266027);
+  assert.equal(sum.holdingsValue, 273000); // 39,000 × 7
+  assert.equal(sum.unrealized, 7000);
+  assert.equal(sum.realized, 5200);
+  assert.equal(sum.cash, 1000000 + 5200 - 266027);
+  assert.equal(sum.cash, 739173);
+  assert.equal(sum.assets, 739173 + 273000);
+  assert.equal(sum.assets, 1012173);
+  assert.equal(sum.fees, 30 + 30 + 30 + 29 + 27); // 거래 2건 + 보유 1건 매수 수수료
+  assert.equal(sum.taxes, 582);
+  assert.equal(sum.totalCost, 728);
+  assert.equal(sum.tradeCount, 2);
+  assert.equal(sum.winCount, 1);
+  assert.equal(sum.lossCount, 1);
+  assert.equal(sum.winRate, 50);
+  assert.equal(sum.avgWin, 14200);
+  assert.equal(sum.avgLoss, 9000);
+  assert.ok(Math.abs(sum.payoffRatio - 14200 / 9000) < 1e-9);
+  assert.equal(sum.startDate, '2026-12-20'); // 가장 이른 거래일
+  assert.equal(sum.days, 9); // 12/20 ~ 12/28 포함 9일
+  assert.equal(sum.stage, 'ongoing');
+  assert.equal(sum.daysTo2w, 5);
+  assert.equal(sum.daysTo4w, 19);
+  assert.ok(Math.abs(sum.progressPct - 9 / 28 * 100) < 1e-9);
+  assert.equal(sum.circuitTripped, false);
+  assert.equal(sum.circuitLimit, 50000);
+  assert.equal(sum.circuitHeadroom, 55200);
+});
+
+test('대시보드 요약 — 거래 없음·2주/4주 경계·승률/손익비 없음 처리', () => {
+  const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  const d1 = C.computeSummary(st, '2026-12-28');
+  assert.equal(d1.assets, 1000000);
+  assert.equal(d1.cash, 1000000);
+  assert.equal(d1.realized, 0);
+  assert.equal(d1.totalCost, 0);
+  assert.equal(d1.winRate, null);
+  assert.equal(d1.payoffRatio, null);
+  assert.equal(d1.days, 1);
+  assert.equal(d1.progressPct, 1 / 28 * 100);
+  assert.equal(d1.stage, 'ongoing');
+  assert.equal(d1.circuitTripped, false);
+
+  const s2 = C.createDefaultState('2026-12-15T00:00:00.000Z', '2026-12-15'); // 14일째 되기 전날
+  assert.equal(C.computeSummary(s2, '2026-12-28').days, 14);
+  assert.equal(C.computeSummary(s2, '2026-12-28').stage, 'done2');
+  assert.equal(C.computeSummary(s2, '2026-12-28').daysTo4w, 14);
+  assert.equal(C.computeSummary(s2, '2026-12-28').daysTo2w, 0);
+
+  const s3 = C.createDefaultState('2026-12-01T00:00:00.000Z', '2026-12-01');
+  const end = C.computeSummary(s3, '2026-12-28'); // 28일째
+  assert.equal(end.days, 28);
+  assert.equal(end.stage, 'done4');
+  assert.equal(end.progressPct, 100);
+  const after = C.computeSummary(s3, '2027-02-01');
+  assert.equal(after.stage, 'done4');
+  assert.equal(after.progressPct, 100); // 100% 상한
+
+  // 수익만 있거나 손실만 있으면 평균 손익비는 null
+  const onlyWin = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  onlyWin.trades = [{ netPnl: 1000, entryFee: 10, sellFee: 10, sellTax: 0, openedDate: '2026-12-28', closedDate: '2026-12-28' }];
+  assert.equal(C.computeSummary(onlyWin, '2026-12-28').winRate, 100);
+  assert.equal(C.computeSummary(onlyWin, '2026-12-28').payoffRatio, null);
+
+  const onlyLoss = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  onlyLoss.trades = [{ netPnl: -1000, entryFee: 10, sellFee: 10, sellTax: 0, openedDate: '2026-12-28', closedDate: '2026-12-28' }];
+  assert.equal(C.computeSummary(onlyLoss, '2026-12-28').winRate, 0);
+  assert.equal(C.computeSummary(onlyLoss, '2026-12-28').payoffRatio, null);
+});
+
+test('안전장치 배너 조건 — 실현 손익 합계 -50,000원 이하 & 한도 변경 반영', () => {
+  const st = C.createDefaultState('2026-12-20T00:00:00.000Z', '2026-12-20');
+  st.trades = [{ netPnl: -50000, entryFee: 30, sellFee: 30, sellTax: 600, openedDate: '2026-12-20', closedDate: '2026-12-21' }];
+  const tripped = C.computeSummary(st, '2026-12-28');
+  assert.equal(tripped.realized, -50000);
+  assert.equal(tripped.circuitTripped, true);
+  assert.equal(tripped.circuitHeadroom, 0);
+
+  st.trades[0].netPnl = -49999;
+  assert.equal(C.computeSummary(st, '2026-12-28').circuitTripped, false);
+
+  st.trades[0].netPnl = -30000;
+  st.settings.circuitLimit = 30000;
+  const custom = C.computeSummary(st, '2026-12-28');
+  assert.equal(custom.circuitTripped, true);
+  assert.equal(custom.circuitLimit, 30000);
+
+  st.settings.circuitLimit = 50000;
+  assert.equal(C.computeSummary(st, '2026-12-28').circuitTripped, false);
+});
+
+test('숫자·비율 포맷 — 천 단위 쉼표 · 부호 · %', () => {
+  assert.equal(C.fmtWon(1234567), '1,234,567');
+  assert.equal(C.fmtWon(0), '0');
+  assert.equal(C.fmtWon(-9641), '-9,641');
+  assert.equal(C.fmtSigned(14308), '+14,308');
+  assert.equal(C.fmtSigned(-9641), '-9,641');
+  assert.equal(C.fmtSigned(0), '0');
+  assert.equal(C.fmtPct(4.7688), '+4.8%');
+  assert.equal(C.fmtPct(-3.2133), '-3.2%');
+  assert.equal(C.fmtPct(0), '0.0%');
+  assert.equal(C.feePctLabel(0.01), '0.01%');
+  assert.equal(C.feePctLabel(0.0044), '0.0044%');
+  assert.equal(C.feePctLabel(0), '0%');
+});
+
+test('백업 JSON 내보내기/불러오기 — 정규화·재계산·잘못된 파일 거부', () => {
+  const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  st.settings.capital = 2000000;
+  st.settings.feePct = 0.0044;
+  st.settings.feeMode = 'prime';
+  st.settings.circuitLimit = 100000;
+  st.watchlist.push({ id: 'wx', code: '035420', name: 'NAVER', type: 'STOCK', price: 215000 });
+  st.positions.push({
+    id: 'px', code: '005930', name: '삼성전자', type: 'STOCK',
+    entryPrice: 70000, qty: 4, entryAmount: 280000, entryFee: 12,
+    currentPrice: 72000, openedAt: '2026-12-28T01:00:00.000Z', openedDate: '2026-12-28', memo: ''
+  });
+  // 조작된 netPnl이 들어 있어도 불러올 때 비용 구조로 다시 계산한다
+  st.trades.push({
+    id: 'tx', code: '069500', name: 'KODEX 200', type: 'ETF',
+    entryPrice: 38000, exitPrice: 39900, qty: 7,
+    entryAmount: 266000, entryFee: 27,
+    sellAmount: 279300, sellFee: 28, sellTax: 0,
+    netPnl: 999999, returnPct: 999,
+    openedAt: '2026-12-27T01:00:00.000Z', openedDate: '2026-12-27',
+    closedAt: '2026-12-28T01:00:00.000Z', closedDate: '2026-12-28', memo: '익절 규칙대로'
+  });
+
+  const backup = C.buildBackup(st, '2026-12-28T02:00:00.000Z');
+  assert.equal(backup.app, 'swing-paper');
+  assert.equal(backup.schema, 1);
+  assert.equal(backup.exportedAt, '2026-12-28T02:00:00.000Z');
+  assert.ok(backup.data);
+
+  const parsed = C.parseBackup(JSON.stringify(backup));
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.state.settings.capital, 2000000);
+  assert.equal(parsed.state.settings.feePct, 0.0044);
+  assert.equal(parsed.state.settings.feeMode, 'prime');
+  assert.equal(parsed.state.settings.circuitLimit, 100000);
+  assert.equal(parsed.state.settings.theme, 'system');
+  assert.equal(parsed.state.watchlist.length, 6);
+  assert.equal(parsed.state.watchlist[5].name, 'NAVER');
+  assert.equal(parsed.state.positions.length, 1);
+  assert.equal(parsed.state.positions[0].entryAmount, 280000);
+  assert.equal(parsed.state.trades.length, 1);
+  assert.equal(parsed.state.trades[0].netPnl, 13245); // 279300 - 28 - 0 - (266000 + 27)
+  assert.equal(parsed.state.trades[0].memo, '익절 규칙대로');
+
+  assert.equal(C.parseBackup('{not json').ok, false);
+  assert.equal(C.parseBackup('{"app":"other","data":{}}').ok, false);
+  const bad = C.parseBackup(JSON.stringify({ app: 'swing-paper', data: { settings: { capital: 500 } } }));
+  assert.equal(bad.ok, false);
+  assert.ok(typeof bad.error === 'string' && bad.error.length > 0);
+
+  // 자본금 최소 미만·수수료 범위 초과·배열 누락 거부
+  const base = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  assert.equal(C.normalizeState({ ...base, settings: { ...base.settings, capital: 9999 } }), null);
+  assert.equal(C.normalizeState({ ...base, settings: { ...base.settings, feePct: 9 } }), null);
+  assert.equal(C.normalizeState({ ...base, settings: { ...base.settings, circuitLimit: 0 } }), null);
+  assert.equal(C.normalizeState({ ...base, watchlist: null }), null);
+  assert.equal(C.normalizeState(null), null);
+
+  // 느슨한 백업(래퍼 없이 상태만)도 허용
+  const loose = C.parseBackup(JSON.stringify(base));
+  assert.equal(loose.ok, true);
+  assert.equal(loose.state.watchlist.length, 5);
+});
+
+
+test('자동 종가(prices.json) 정규화 — 유효 항목만 채택하고 0·잘못된 값은 버린다', () => {
+  const raw = {
+    updatedAt: '2026-12-28T03:05:14Z',
+    source: 'naver-finance-siseJson',
+    items: {
+      '005930': { name: '삼성전자', type: 'STOCK', close: 183900, prevClose: 182300, change: 1600, changePct: 0.88, tradeDate: '2026-12-24', stale: false },
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 81495, prevClose: 81495, change: 0, changePct: 0, tradeDate: '2026-12-24', stale: true },
+      '999999': { name: '무효', type: 'ETF', close: 0, prevClose: 100, changePct: 0, tradeDate: '2026-12-24' },
+      '000660': { name: 'SK하이닉스', close: 1175000.4, prevClose: 1187000, tradeDate: 'bad-date' },
+      'bad': { close: 1000 },
+      '123456': null
+    }
+  };
+  const p = C.normalizePrices(raw);
+  assert.ok(p);
+  assert.equal(p.updatedAt, '2026-12-28T03:05:14Z');
+  assert.equal(p.source, 'naver-finance-siseJson');
+  assert.equal(Object.keys(p.items).length, 3);
+  assert.equal(p.items['005930'].close, 183900);
+  assert.equal(p.items['069500'].stale, true);
+  assert.equal(p.items['000660'].close, 1175000);
+  assert.equal(p.items['000660'].change, 1175000 - 1187000);
+  assert.ok(Math.abs(p.items['000660'].changePct - (-1.0109)) < 0.01);
+  assert.equal(p.items['000660'].tradeDate, null);
+  assert.equal(p.items['000660'].type, 'STOCK');
+  assert.equal(C.normalizePrices(null), null);
+  assert.equal(C.normalizePrices({ items: {} }), null);
+  assert.equal(C.normalizePrices({ items: { '005930': { close: 0 } } }), null);
+});
+
+test('참고 가격 우선순위 — 수동 현재가 > 자동 종가 > 없음, 보유 포지션은 수동 입력 전까지 자동 종가 기준', () => {
+  const prices = C.normalizePrices({
+    updatedAt: '2026-12-28T03:05:14Z', source: 'test',
+    items: {
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 81495, prevClose: 80785, change: 710, changePct: 0.88, tradeDate: '2026-12-24', stale: false },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 183900, prevClose: 182300, change: 1600, changePct: 0.88, tradeDate: '2026-12-24', stale: false }
+    }
+  });
+  // 관심종목: 수동 가격이 비어 있으면 자동 종가를 기본 참고가로 쓴다
+  const w0 = { id: 'w1', code: '069500', name: 'KODEX 200', type: 'ETF', price: 0 };
+  const r0 = C.referencePrice(w0, prices);
+  assert.equal(r0.source, 'close');
+  assert.equal(r0.price, 81495);
+  assert.equal(r0.close.close, 81495);
+  // 수동 가격이 있으면 수동 우선
+  const w1 = { ...w0, price: 80000 };
+  const r1 = C.referencePrice(w1, prices);
+  assert.equal(r1.source, 'manual');
+  assert.equal(r1.price, 80000);
+  assert.equal(r1.close.close, 81495);
+  // 종가 데이터가 없는 종목
+  assert.equal(C.referencePrice({ code: '035420', price: 0 }, prices).price, 0);
+  assert.equal(C.referencePrice({ code: '035420', price: 0 }, prices).source, 'none');
+  assert.equal(C.referencePrice(w0, null).source, 'none');
+
+  // 보유 포지션: priceManual=false면 자동 종가, 수동 입력(priceManual=true)이면 저장한 현재가
+  const posAuto = { code: '069500', entryPrice: 80000, currentPrice: 80000, priceManual: false };
+  const pa = C.positionPrice(posAuto, prices);
+  assert.equal(pa.source, 'close');
+  assert.equal(pa.price, 81495);
+  const posManual = { code: '069500', entryPrice: 80000, currentPrice: 83000, priceManual: true };
+  const pm = C.positionPrice(posManual, prices);
+  assert.equal(pm.source, 'manual');
+  assert.equal(pm.price, 83000);
+  const posNoData = { code: '035420', entryPrice: 215000, currentPrice: 218000, priceManual: false };
+  assert.equal(C.positionPrice(posNoData, prices).price, 218000);
+  assert.equal(C.positionPrice(posNoData, prices).source, 'stored');
+
+  assert.equal(C.closeTimeLabel({ tradeDate: '2026-12-24' }), '종가 기준 12/24 15:30');
+  assert.equal(C.closeTimeLabel({}), '종가 기준');
+});
+
+test('prices.json 스모크 — 저장소의 실측 종가 파일이 5개 기본 종목과 형식을 갖추고 있다', () => {
+  const p = path.join(HERE, '..', 'prices.json');
+  assert.ok(fs.existsSync(p), 'swing-paper/prices.json 파일이 있어야 합니다');
+  const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+  assert.ok(typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(raw.updatedAt), 'updatedAt은 UTC ISO(초) 형식');
+  assert.equal(raw.source, 'naver-finance-siseJson');
+  assert.ok(raw.items && typeof raw.items === 'object');
+
+  const defaults = C.DEFAULT_WATCHLIST;
+  for (const w of defaults) {
+    const it = raw.items[w.code];
+    assert.ok(it, `${w.code} ${w.name} 항목이 있어야 합니다`);
+    assert.equal(it.name, w.name);
+    assert.equal(it.type, w.type);
+    assert.ok(Number.isInteger(it.close) && it.close > 0, `${w.code} close는 양의 정수(원)`);
+    assert.ok(Number.isInteger(it.prevClose) && it.prevClose > 0, `${w.code} prevClose는 양의 정수(원)`);
+    assert.ok(Number.isInteger(it.change) && it.change === it.close - it.prevClose, `${w.code} change = close - prevClose`);
+    assert.ok(typeof it.changePct === 'number' && Number.isFinite(it.changePct), `${w.code} changePct 숫자`);
+    assert.ok(Math.abs(it.changePct - (it.change / it.prevClose * 100)) < 0.011, `${w.code} changePct 일치`);
+    assert.ok(C.validDateStr(it.tradeDate), `${w.code} tradeDate(YYYY-MM-DD)`);
+    assert.equal(typeof it.stale, 'boolean');
+    assert.equal(it.stale, false, `${w.code} 최신 조회 성공(stale=false)`);
+  }
+
+  const norm = C.normalizePrices(raw);
+  assert.ok(norm);
+  assert.equal(Object.keys(norm.items).length, defaults.length);
+  // 종가가 있으면 30만 원 예산으로 최소 1주는 살 수 있는지(수량 제안 양수)
+  for (const w of defaults) {
+    assert.ok(C.suggestQty(norm.items[w.code].close, C.perTradeBudget(C.RULES.defaultCapital)) >= 1);
+  }
+  assert.equal(C.closeTimeLabel(norm.items['005930']), '종가 기준 12/24 15:30');
+});
+
+test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
+  const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.0'"));
+  assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes("fetch('./prices.json', { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아온다');
+  assert.ok(html.includes("'swing-paper-prices-v1'"), '오프라인 대비 종가 캐시');
+  // 워크플로는 저장소에 .github/workflows/swing-paper-prices.yml로 설치한다.
+  // (작업 환경의 GitHub App 토큰에 workflows 권한이 없어 템플릿을 tools/에 함께 넣고, 설치본이 있으면 같은지 확인한다)
+  const tpl = path.join(HERE, '..', 'tools', 'github-workflow-swing-paper-prices.yml');
+  assert.ok(fs.existsSync(tpl), '워크플로 템플릿 swing-paper/tools/github-workflow-swing-paper-prices.yml이 있어야 합니다');
+  const yml = fs.readFileSync(tpl, 'utf8');
+  assert.ok(yml.includes("cron: '5 7 * * 1-5'"), '평일 16:05 KST 스케줄');
+  assert.ok(yml.includes('workflow_dispatch:'), '수동 실행 트리거');
+  assert.ok(yml.includes('contents: write'), 'prices.json 커밋 권한');
+  assert.ok(yml.includes('python3 swing-paper/tools/update_prices.py'));
+  assert.ok(fs.existsSync(path.join(HERE, '..', 'tools', 'update_prices.py')));
+  const installed = path.join(HERE, '..', '..', '.github', 'workflows', 'swing-paper-prices.yml');
+  if (fs.existsSync(installed)) {
+    assert.equal(fs.readFileSync(installed, 'utf8').trim(), yml.trim(), '설치된 워크플로와 템플릿이 같아야 합니다');
+  }
+});
+
+
+test('대시보드 요약 + 자동 종가 — 수동 입력 전 포지션은 종가로 평가(수동 입력 시 그 가격)', () => {
+  const prices = C.normalizePrices({
+    updatedAt: '2026-12-28T03:05:14Z', source: 'test',
+    items: {
+      '229200': { name: 'KODEX 코스닥150', type: 'ETF', close: 11690, prevClose: 11755, change: -65, changePct: -0.55, tradeDate: '2026-12-24', stale: false }
+    }
+  });
+  const st = C.createDefaultState('2026-12-21T00:00:00.000Z', '2026-12-21');
+  st.positions = [{
+    id: 'p1', code: '229200', name: 'KODEX 코스닥150', type: 'ETF',
+    entryPrice: 11650, qty: 25, entryAmount: 291250, entryFee: 29,
+    currentPrice: 11650, priceManual: false, openedAt: '2026-12-24T00:40:00.000Z', openedDate: '2026-12-24', memo: ''
+  }];
+  const auto = C.computeSummary(st, '2026-12-28', prices);
+  assert.equal(auto.holdingsValue, 11690 * 25); // 292,250
+  assert.equal(auto.unrealized, 1000);
+  assert.equal(auto.assets, 1000000 - 291279 + 292250);
+
+  // 수동 현재가(priceManual=true)면 자동 종가보다 수동 가격 우선
+  st.positions[0].priceManual = true;
+  st.positions[0].currentPrice = 11500;
+  const manual = C.computeSummary(st, '2026-12-28', prices);
+  assert.equal(manual.holdingsValue, 11500 * 25);
+  assert.equal(manual.unrealized, (11500 - 11650) * 25);
+
+  // prices 없이(오프라인) 호출하면 저장된 currentPrice 사용
+  const plain = C.computeSummary(st, '2026-12-28');
+  assert.equal(plain.holdingsValue, 11500 * 25);
+});

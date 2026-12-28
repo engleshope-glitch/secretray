@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "100만 원 단기 스윙 모의일지",
+  "short_name": "스윙 모의일지",
+  "description": "SK증권 02 스마트금융센터 100만 원 단기 스윙용 모의투자·타점 일지 — 손절·익절 계산, 수수료·거래세 자동 차감, 3분할 게이지, [2583] 설정값 복사",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#F2F4F7",
+  "theme_color": "#0F766E",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
