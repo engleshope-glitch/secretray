@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-28 14:45",
+  "updatedAt": "2026-12-28 14:50",
   "totalEarned": 4734,
   "channels": {
     "naverPay": {
@@ -35,7 +35,7 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 26,
+      "videos": 27,
       "estimated": 0,
       "actual": 0,
       "status": "로파이 EP.08 공개됨"
@@ -1477,6 +1477,14 @@
       "title": "misic lofi EP.08 공개 — 눈 내리는 연말 밤, 야간 설국 열차 창가 30분 로파이",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=Gg2EMj1kg4Y · 공개(Public) 확인(비로그인 oEmbed 200, watch HTTP 200) · 30:01(1800.000s·54,000프레임, 1920×1080 30fps, H.264+AAC 48kHz 192k) · 488,010,547 bytes · SHA-256 29e7d1bc91570a053c67d3e8207c0f9c51a20bc4e35b9f7fd05e290b46b1f835 · 오디오 ebur128 −15.4 LUFS / LRA 8.2 LU / true peak −2.0 dBFS · 첫 2.5초 코사인 페이드인(0.25초 −38.2 dB → 1.25초 −24.7 dB → 1.5초대 풀레벨)·3초 크로스페이드·끝 3초 랩 크로스페이드 · 5곡(재즈 피아노 78 → 어쿠스틱 기타 86 → 붐뱁 96 → 뮤직박스 앰비언트 62 → 로즈/신스 72) · 썸네일 ytimg maxresdefault와 일치(mean diff RGB 2.37/1.77/2.76) · 태그 15개(193/500) · 카테고리 음악·언어 한국어·AI 사용 고지 예·유료 프로모션 아니요·아동용 아님 · 쿠팡 파트너스 간접조명 무드등(https://link.coupang.com/a/jLaWBWBxW8)·저소음 가습기(https://link.coupang.com/a/jLaYTX3XqK)·대가성 문구 포함 · Studio 알림 — · 수익화 전 · S23: gofile(https://gofile.io/d/RVzqESgk) → Chrome 다운로드 → YouTube 앱 업로드 → Studio에서 썸네일·태그 적용 · DroidPod 직접 조작(클릭 앱 미사용, USB 디버깅 미터치) · S23 배터리 시작 91%(14:24 충전 중) → 종료 100%(14:41 충전 중) · 정리: Downloads lofi-ep08·ep02·ep03·ep04 휴지통 이동 후 휴지통 비우기(파일 28·폴더 7 영구 삭제, 내장 저장공간 184.6GB→180.3GB) · 화면 켠 채로 유지 OFF·홈 복귀·화면 꺼짐 확인 · gofile 삭제 API 200 ok"
+    },
+    {
+      "date": "2026-12-28",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "잠깐 힐링 Calm Moment EP.17 쇼츠 공개 (눈 덮인 돌담과 붉은 동백꽃, 겨울 오후 햇살)",
+      "amount": 0,
+      "note": "https://www.youtube.com/shorts/FRAzlLfAI1Y · 공개(Public) 확인(비로그인 oEmbed 200) · 15.000초 1080×1920 24fps · 10.73MB · −19.3 LUFS / TP −6.5 dBFS / LRA 1.1 LU · 0.3초 디졸브 무끊김 루프(프레임 0 vs 359 평균 차이 2.070/255)·첫 프레임 문구 '눈 덮인 돌담 동백꽃' · AI 영상 10초 슬로우 + 펠트 피아노·어쿠스틱 기타·스트링 패드·벨·첼레스타·하프 인스트루멘탈 · 태그 22개(146/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 · 쿠팡 파트너스 저소음 가습기 링크(https://link.coupang.com/a/jLaYTX3XqK)·대가성 문구 포함 · 14:30 낮 슬롯 정규 · 수익화 전"
     }
   ]
 }
