@@ -1,8 +1,8 @@
 package com.pickle.workboardwidget
 
-import com.pickle.workboardwidget.data.BackgroundDepth
 import com.pickle.workboardwidget.data.FontScale
 import com.pickle.workboardwidget.data.RowMode
+import com.pickle.workboardwidget.data.SubLineMode
 import com.pickle.workboardwidget.data.WidgetSettings
 import com.pickle.workboardwidget.data.WidgetTab
 import com.pickle.workboardwidget.data.WidgetVisuals
@@ -15,9 +15,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
-/** v1.1.0 위젯 설정 모델(글자 크기·줄 수·배경·토글)과 탭별 필터링 — JVM 단위 테스트. */
+/** v1.1.1 위젯 설정 모델(글자 크기·줄 수·배경 투명도·보조 줄 3단계·토글)과 탭별 필터링 — JVM 단위 테스트. */
 class WidgetSettingsTest {
 
     private val sampleJson = """
@@ -148,14 +147,15 @@ class WidgetSettingsTest {
         val large = WidgetSettings.DEFAULT
         assertEquals(FontScale.LARGE, large.fontScale)
         assertEquals(RowMode.AUTO, large.rowMode)
-        assertEquals(BackgroundDepth.DEFAULT_90, large.background)
+        assertEquals(90, large.bgOpacityPct)
+        assertEquals(SubLineMode.DETAIL, large.subLineMode)
         assertTrue(large.showSubLine && large.showKpi && large.showRoutine)
 
-        // 자동: 기본 크게(1.25x) 4×5(380dp) → 4줄, 아주 크게/특대 → 3줄
-        assertEquals(4, WidgetVisuals.effectiveRows(large, 380f))
-        assertEquals(3, WidgetVisuals.effectiveRows(large.copy(fontScale = FontScale.XLARGE), 380f))
+        // 자동(v1.1.1 한 줄 탭·숫자 카드): 크게(1.25x) 4×5(380dp) → 5줄, 아주 크게 → 4줄, 특대 → 3줄, 460dp → 6줄
+        assertEquals(5, WidgetVisuals.effectiveRows(large, 380f))
+        assertEquals(4, WidgetVisuals.effectiveRows(large.copy(fontScale = FontScale.XLARGE), 380f))
         assertEquals(3, WidgetVisuals.effectiveRows(large.copy(fontScale = FontScale.HUGE), 380f))
-        assertEquals(5, WidgetVisuals.effectiveRows(large, 460f))
+        assertEquals(6, WidgetVisuals.effectiveRows(large, 460f))
 
         // 강제 3~6줄은 높이와 무관하게 그대로 지킨다
         for ((mode, expected) in listOf(
@@ -180,60 +180,136 @@ class WidgetSettingsTest {
         }
     }
 
-    // ── 배경 진하기 ────────────────────────────────────────────────
+    // ── 배경 불투명도 슬라이더 (0~100%) ────────────────────────────
 
     @Test
-    fun backgroundDepthsHaveExpectedAlphaAndDistinctDrawables() {
-        assertEquals(BackgroundDepth.DEFAULT_90, BackgroundDepth.DEFAULT)
-        assertEquals(listOf(95, 90, 72, 45), BackgroundDepth.entries.map { it.alphaPercent })
-        assertEquals(listOf("진하게 95%", "기본 90%", "반투명 72%", "투명 45%"), BackgroundDepth.entries.map { it.label })
-        BackgroundDepth.entries.forEach { depth ->
-            val actualPercent = depth.alphaByte / 255f * 100f
-            assertTrue(
-                "${depth.name}: alphaByte=${depth.alphaByte} ($actualPercent%) vs ${depth.alphaPercent}%",
-                abs(actualPercent - depth.alphaPercent) <= 1f,
-            )
-            // 색상 RGB 는 같은 딥 다크(#11161D) 유지 — 알파만 다르다
-            assertEquals(0x11161D, depth.argb and 0xFFFFFF)
-            assertEquals(depth.argb, (depth.alphaByte shl 24) or 0x11161D)
-        }
-        val resIds = BackgroundDepth.entries.map { WidgetVisuals.backgroundDrawableRes(it) }
-        assertEquals(resIds.size, resIds.toSet().size)
-        assertEquals(R.drawable.widget_wb_bg_95, WidgetVisuals.backgroundDrawableRes(BackgroundDepth.DARK_95))
-        assertEquals(R.drawable.widget_wb_bg_90, WidgetVisuals.backgroundDrawableRes(BackgroundDepth.DEFAULT_90))
-        assertEquals(R.drawable.widget_wb_bg_72, WidgetVisuals.backgroundDrawableRes(BackgroundDepth.TRANSLUCENT_72))
-        assertEquals(R.drawable.widget_wb_bg_45, WidgetVisuals.backgroundDrawableRes(BackgroundDepth.CLEAR_45))
+    fun backgroundOpacityPercentMapsToAlphaByteAndClamps() {
+        assertEquals(90, WidgetSettings.DEFAULT_BG_OPACITY_PCT)
+        assertEquals(90, WidgetSettings.DEFAULT.bgOpacityPct)
+        assertEquals(0, WidgetSettings.MIN_BG_OPACITY_PCT)
+        assertEquals(100, WidgetSettings.MAX_BG_OPACITY_PCT)
 
-        assertEquals(BackgroundDepth.DEFAULT_90, BackgroundDepth.fromKey(null))
-        assertEquals(BackgroundDepth.DEFAULT_90, BackgroundDepth.fromKey("0"))
-        assertEquals(BackgroundDepth.DARK_95, BackgroundDepth.fromKey("95"))
-        assertEquals(BackgroundDepth.CLEAR_45, BackgroundDepth.fromKey("45"))
+        // 0% 완전 투명 · 100% 완전 불투명 · 기존 4단계 95/90/72/45% 와 같은 알파 바이트(F2/E6/B8/73)
+        assertEquals(0, WidgetSettings.bgAlphaByte(0))
+        assertEquals(255, WidgetSettings.bgAlphaByte(100))
+        assertEquals(242, WidgetSettings.bgAlphaByte(95)) // 0xF2
+        assertEquals(230, WidgetSettings.bgAlphaByte(90)) // 0xE6
+        assertEquals(184, WidgetSettings.bgAlphaByte(72)) // 0xB8
+        assertEquals(115, WidgetSettings.bgAlphaByte(45)) // 0x73
+        assertEquals(128, WidgetSettings.bgAlphaByte(50))
+        assertEquals(26, WidgetSettings.bgAlphaByte(10))
+        // 범위 밖은 잘라 낸다
+        assertEquals(0, WidgetSettings.bgAlphaByte(-30))
+        assertEquals(255, WidgetSettings.bgAlphaByte(140))
+        assertEquals(0, WidgetSettings.clampBgOpacity(-1))
+        assertEquals(100, WidgetSettings.clampBgOpacity(101))
+        assertEquals(37, WidgetSettings.clampBgOpacity(37))
+
+        // 0~100 모든 단계에서 단조 증가하고 0..255 범위
+        var prev = -1
+        for (pct in 0..100) {
+            val a = WidgetSettings.bgAlphaByte(pct)
+            assertTrue("pct=$pct alpha=$a", a in 0..255 && a >= prev)
+            prev = a
+        }
+    }
+
+    @Test
+    fun backgroundPrefMigratesFromLegacyKeys() {
+        // 새 정수 키가 있으면 그 값을 쓴다 (옛 키가 함께 있어도 무시).
+        assertEquals(63, WidgetSettings.resolveBgOpacity(63, 230, "90"))
+        assertEquals(0, WidgetSettings.resolveBgOpacity(0, null, null))
+        assertEquals(100, WidgetSettings.resolveBgOpacity(100, null, null))
+        assertEquals(100, WidgetSettings.resolveBgOpacity(150, null, null)) // 범위 밖은 잘라 낸다
+        // 옛 배경 진하기 문자열(95/90/72/45) → 그대로 %
+        assertEquals(95, WidgetSettings.resolveBgOpacity(null, null, "95"))
+        assertEquals(90, WidgetSettings.resolveBgOpacity(null, null, "90"))
+        assertEquals(72, WidgetSettings.resolveBgOpacity(null, null, "72"))
+        assertEquals(45, WidgetSettings.resolveBgOpacity(null, null, "45"))
+        // 옛 cfg_bg_alpha — 0~100 이면 % 로, 101~255 면 알파(0~255)를 % 로 환산
+        assertEquals(90, WidgetSettings.resolveBgOpacity(null, 90, "45"))
+        assertEquals(100, WidgetSettings.resolveBgOpacity(null, 100, null))
+        assertEquals(90, WidgetSettings.resolveBgOpacity(null, 230, null))
+        assertEquals(45, WidgetSettings.resolveBgOpacity(null, 115, null))
+        assertEquals(0, WidgetSettings.resolveBgOpacity(null, 0, null))
+        // 아무것도 없거나 깨진 값이면 기본 90%
+        assertEquals(90, WidgetSettings.resolveBgOpacity(null, null, null))
+        assertEquals(90, WidgetSettings.resolveBgOpacity(null, null, "이상한값"))
+    }
+
+    // ── 보조 줄 3단계 (숨김 / 담당만 / 세부 내용) ──────────────────
+
+    @Test
+    fun subLineModeHasThreeOrderedOptionsAndDefaultsToDetail() {
+        assertEquals(SubLineMode.DETAIL, SubLineMode.DEFAULT)
+        assertEquals(SubLineMode.DETAIL, WidgetSettings.DEFAULT.subLineMode)
+        assertEquals(listOf("숨김", "담당만", "세부 내용"), SubLineMode.ALL.map { it.label })
+        assertEquals(listOf("none", "owner", "detail"), SubLineMode.ALL.map { it.key })
+        assertEquals(SubLineMode.DETAIL, SubLineMode.fromKey(null))
+        assertEquals(SubLineMode.DETAIL, SubLineMode.fromKey("없는값"))
+        assertEquals(SubLineMode.NONE, SubLineMode.fromKey("none"))
+        assertEquals(SubLineMode.OWNER_ONLY, SubLineMode.fromKey("owner"))
+        assertEquals(SubLineMode.DETAIL, SubLineMode.fromKey("detail"))
+    }
+
+    @Test
+    fun subLineModeMigratesFromLegacyShowSubBoolean() {
+        // v1.1.0 boolean → NONE / DETAIL. true·없음 → DETAIL(기본).
+        assertEquals(SubLineMode.NONE, WidgetSettings.resolveSubLineMode(null, false))
+        assertEquals(SubLineMode.DETAIL, WidgetSettings.resolveSubLineMode(null, true))
+        assertEquals(SubLineMode.DETAIL, WidgetSettings.resolveSubLineMode(null, null))
+        // 새 문자열 키가 있으면 그것이 우선한다.
+        assertEquals(SubLineMode.OWNER_ONLY, WidgetSettings.resolveSubLineMode("owner", false))
+        assertEquals(SubLineMode.NONE, WidgetSettings.resolveSubLineMode("none", true))
+        assertEquals(SubLineMode.DETAIL, WidgetSettings.resolveSubLineMode("detail", false))
+    }
+
+    @Test
+    fun subLineModeControlsTitleLinesAndRowText() {
+        val base = WidgetSettings(fontScale = FontScale.LARGE)
+        // 숨김이 아니면(담당만·세부 내용) 제목 1줄, 숨김이면 제목 2줄까지 크게
+        assertEquals(1, WidgetVisuals.titleMaxLines(base.copy(subLineMode = SubLineMode.DETAIL)))
+        assertEquals(1, WidgetVisuals.titleMaxLines(base.copy(subLineMode = SubLineMode.OWNER_ONLY)))
+        assertEquals(2, WidgetVisuals.titleMaxLines(base.copy(subLineMode = SubLineMode.NONE)))
+
+        assertTrue(base.copy(subLineMode = SubLineMode.DETAIL).showSubLine)
+        assertTrue(base.copy(subLineMode = SubLineMode.OWNER_ONLY).showSubLine)
+        assertFalse(base.copy(subLineMode = SubLineMode.NONE).showSubLine)
+
+        // 진행 탭 첫 줄(id 26)로 세 모드 출력 확인
+        val row = WorkBoardLogic.rowsForTab(tasks(), WidgetTab.PROGRESS, 6).first { it.task.id == 26L }
+        val detail = WorkBoardLogic.subLineFor(SubLineMode.DETAIL, row.ownerLine, row.subLine)
+        val owner = WorkBoardLogic.subLineFor(SubLineMode.OWNER_ONLY, row.ownerLine, row.subLine)
+        val none = WorkBoardLogic.subLineFor(SubLineMode.NONE, row.ownerLine, row.subLine)
+        assertEquals("2번피클 · [개선] · 12/28 alpha.9에 PC→폰 스크롤 튜닝 반영.", detail)
+        assertEquals("2번피클", owner)
+        assertEquals("", none)
+        assertTrue(detail.length > owner.length)
     }
 
     // ── 표시 토글 ──────────────────────────────────────────────────
 
     @Test
-    fun visibilityTogglesAffectTitleLinesAndAutoRowRoom() {
+    fun visibilityTogglesAffectAutoRowRoom() {
         val base = WidgetSettings(fontScale = FontScale.LARGE)
 
-        // 보조 줄 표시 → 제목 1줄 / 숨김 → 제목 2줄
-        assertEquals(1, WidgetVisuals.titleMaxLines(base))
-        assertEquals(2, WidgetVisuals.titleMaxLines(base.copy(showSubLine = false)))
-
         // 토글 상태가 설정에 그대로 남는다
-        assertFalse(base.copy(showSubLine = false).showSubLine)
+        assertFalse(base.copy(subLineMode = SubLineMode.NONE).showSubLine)
         assertFalse(base.copy(showKpi = false).showKpi)
         assertFalse(base.copy(showRoutine = false).showRoutine)
 
-        // KPI 를 숨기면 자동 줄 수가 늘어난다 (380dp · 크게: 4 → 5)
-        assertEquals(4, WidgetVisuals.effectiveRows(base, 380f))
-        assertEquals(5, WidgetVisuals.effectiveRows(base.copy(showKpi = false), 380f))
-        // KPI + 루틴 둘 다 숨기면 6줄까지
-        assertEquals(6, WidgetVisuals.effectiveRows(base.copy(showKpi = false, showRoutine = false), 380f))
+        // 탭·숫자 카드를 숨기면 자동 줄 수가 늘어난다 (380dp · 크게: 5 → 6)
+        assertEquals(5, WidgetVisuals.effectiveRows(base, 380f))
+        assertEquals(6, WidgetVisuals.effectiveRows(base.copy(showKpi = false), 380f))
         // 보조 줄을 숨기면 제목이 2줄이 되어 자동 줄 수는 줄어든다
         assertTrue(
-            WidgetVisuals.effectiveRows(base.copy(showSubLine = false), 380f) <=
+            WidgetVisuals.effectiveRows(base.copy(subLineMode = SubLineMode.NONE), 380f) <=
                 WidgetVisuals.effectiveRows(base, 380f),
+        )
+        // 담당만은 세부 내용과 같은 1줄이라 자동 줄 수가 같다
+        assertEquals(
+            WidgetVisuals.effectiveRows(base.copy(subLineMode = SubLineMode.DETAIL), 380f),
+            WidgetVisuals.effectiveRows(base.copy(subLineMode = SubLineMode.OWNER_ONLY), 380f),
         )
     }
 
@@ -243,13 +319,18 @@ class WidgetSettingsTest {
         val keys = listOf(
             WidgetSettings.KEY_FONT_SCALE,
             WidgetSettings.KEY_ROW_MODE,
-            WidgetSettings.KEY_BACKGROUND,
+            WidgetSettings.KEY_BG_OPACITY_PCT,
+            WidgetSettings.KEY_BG_LEGACY_DEPTH,
+            WidgetSettings.KEY_BG_LEGACY_ALPHA,
+            WidgetSettings.KEY_SUB_LINE_MODE,
             WidgetSettings.KEY_SHOW_SUB_LINE,
             WidgetSettings.KEY_SHOW_KPI,
             WidgetSettings.KEY_SHOW_ROUTINE,
             WidgetSettings.KEY_SELECTED_TAB,
         )
         assertEquals(keys.size, keys.toSet().size)
+        assertEquals("cfg_bg_opacity_pct", WidgetSettings.KEY_BG_OPACITY_PCT)
+        assertEquals("cfg_sub_line_mode", WidgetSettings.KEY_SUB_LINE_MODE)
         // 데이터 캐시 키와 겹치지 않는다
         assertNotEquals(WorkBoardStore.KEY_RAW, WidgetSettings.KEY_FONT_SCALE)
         assertNotEquals(WorkBoardStore.KEY_FETCHED, WidgetSettings.KEY_SELECTED_TAB)
@@ -268,6 +349,11 @@ class WidgetSettingsTest {
         assertEquals(WidgetTab.ROUTINE, WidgetTab.fromKey("routine"))
         assertEquals(WidgetTab.DONE, WidgetTab.fromKey("done"))
         assertEquals(4, WidgetTab.ALL.map { it.accentColor }.toSet().size)
+        // 한 줄 4칸 탭·숫자 카드의 포인트 컬러 — 시안 / 앰버 / 보라 / 초록
+        assertEquals(0xFF4FC3F7.toInt(), WidgetTab.PROGRESS.accentColor)
+        assertEquals(0xFFFFB74D.toInt(), WidgetTab.LOG.accentColor)
+        assertEquals(0xFFB388FF.toInt(), WidgetTab.ROUTINE.accentColor)
+        assertEquals(0xFF66BB6A.toInt(), WidgetTab.DONE.accentColor)
     }
 
     @Test
@@ -296,6 +382,9 @@ class WidgetSettingsTest {
         assertEquals("업무현황판(work-board) v7 배포 완료", rows[0].title)
         assertTrue(rows[0].subLine.startsWith("4번피클 · [변경] · "))
         assertEquals(listOf(31L), WorkBoardLogic.rowsForTab(tasks(), WidgetTab.LOG, 1).map { it.task.id })
+        // 로그 탭 카드 숫자(logCount) = 로그 탭 항목 수
+        assertEquals(rows.size, WorkBoardLogic.logCount(tasks()))
+        assertEquals(WorkBoardLogic.counts(tasks()).log, rows.size)
         // 태그가 있는 완료/루틴 항목을 최신 갱신순으로 정렬
         val mixed = listOf(
             task(id = 1, title = "[문제] 오류", status = "done", updatedAt = "2026-12-28T01:00:00+00:00"),
@@ -315,6 +404,7 @@ class WidgetSettingsTest {
         assertTrue(rows.all { it.chipColor == WorkBoardLogic.chipColor("루틴") })
         assertTrue(rows.all { it.subLine.contains("· 루틴 · ") })
         assertEquals(listOf(9L, 11L), WorkBoardLogic.rowsForTab(tasks(), WidgetTab.ROUTINE, 2).map { it.task.id })
+        assertEquals(rows.size, WorkBoardLogic.counts(tasks()).routine)
     }
 
     @Test
@@ -325,6 +415,7 @@ class WidgetSettingsTest {
         assertTrue(rows.all { it.chipColor == WorkBoardLogic.chipColor("완료") })
         assertTrue(rows[0].subLine.contains("· 완료 · "))
         assertEquals(listOf(31L), WorkBoardLogic.rowsForTab(tasks(), WidgetTab.DONE, 1).map { it.task.id })
+        assertEquals(rows.size, WorkBoardLogic.counts(tasks()).done)
         // 보류(hold) 항목은 어느 탭에도 나오지 않는다
         WidgetTab.ALL.forEach { tab ->
             assertFalse(WorkBoardLogic.rowsForTab(tasks(), tab, 6).any { it.task.id == 99L })

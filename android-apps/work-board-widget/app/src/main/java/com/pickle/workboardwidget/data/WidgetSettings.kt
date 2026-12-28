@@ -1,12 +1,12 @@
 package com.pickle.workboardwidget.data
 
 /**
- * 위젯 설정 모델(v1.1.0) — Android 프레임워크 없이 JVM 단위 테스트로 검증할 수 있는 순수 Kotlin.
+ * 위젯 설정 모델(v1.1.1) — Android 프레임워크 없이 JVM 단위 테스트로 검증할 수 있는 순수 Kotlin.
  *
  *  - 글자 크기 프리셋 4단계(보통 1.0x · 크게 1.25x[기본] · 아주 크게 1.45x · 특대 1.65x)
  *  - 표시 항목 수(자동 / 3·4·5·6줄)
- *  - 배경 진하기(95% / 90% / 72% / 45%)
- *  - 보조 줄(담당·요약) / 상단 KPI / 하단 루틴 한 줄 토글
+ *  - 배경 진하기 — 슬라이더 0%(완전 투명) ~ 100%(완전 불투명), 기본 90%
+ *  - 보조 줄 3단계(숨김 / 담당만 / 세부 내용[기본]) · 상단 탭·숫자 카드 / 하단 루틴 한 줄 토글
  *  - 위젯 내부 탭(진행 / 로그 / 루틴 / 완료)
  */
 
@@ -78,26 +78,18 @@ enum class RowMode(val key: String, val label: String, val fixedRows: Int?) {
     }
 }
 
-/** 배경 진하기 — 둥근 모서리를 유지한 채 카드 배경 알파만 바꾼다. */
-enum class BackgroundDepth(
-    val key: String,
-    val label: String,
-    val alphaPercent: Int,
-    val argb: Int,
-) {
-    DARK_95("95", "진하게 95%", 95, 0xF211161D.toInt()),
-    DEFAULT_90("90", "기본 90%", 90, 0xE611161D.toInt()),
-    TRANSLUCENT_72("72", "반투명 72%", 72, 0xB811161D.toInt()),
-    CLEAR_45("45", "투명 45%", 45, 0x7311161D.toInt()),
+/** 보조 줄 표시 모드(v1.1.1) — 숨김 / 담당만 / 세부 내용(기본). */
+enum class SubLineMode(val key: String, val label: String) {
+    NONE("none", "숨김"),
+    OWNER_ONLY("owner", "담당만"),
+    DETAIL("detail", "세부 내용"),
     ;
 
-    /** 알파 채널(0~255). */
-    val alphaByte: Int get() = (argb ushr 24) and 0xFF
-
     companion object {
-        val DEFAULT = DEFAULT_90
+        val DEFAULT = DETAIL
+        val ALL: List<SubLineMode> = entries
 
-        fun fromKey(key: String?): BackgroundDepth =
+        fun fromKey(key: String?): SubLineMode =
             entries.firstOrNull { it.key == key } ?: DEFAULT
     }
 }
@@ -119,26 +111,86 @@ enum class WidgetTab(val key: String, val label: String, val accentColor: Int) {
     }
 }
 
-/** 위젯 설정 한 벌 — 기본값은 `크게(1.25x)` · 자동 줄 수 · 기본 90% · 모두 표시. */
+/** 위젯 설정 한 벌 — 기본값은 `크게(1.25x)` · 자동 줄 수 · 배경 90% · 보조 줄 세부 내용 · 모두 표시. */
 data class WidgetSettings(
     val fontScale: FontScale = FontScale.DEFAULT,
     val rowMode: RowMode = RowMode.DEFAULT,
-    val background: BackgroundDepth = BackgroundDepth.DEFAULT,
-    val showSubLine: Boolean = true,
+    /** 배경 불투명도 % — 0(완전 투명) ~ 100(완전 불투명). */
+    val bgOpacityPct: Int = DEFAULT_BG_OPACITY_PCT,
+    val subLineMode: SubLineMode = SubLineMode.DEFAULT,
     val showKpi: Boolean = true,
     val showRoutine: Boolean = true,
 ) {
+    /** 보조 줄을 한 줄이라도 쓰는지 — 숨김이 아니면 제목은 1줄(숨김이면 제목 2줄까지). */
+    val showSubLine: Boolean
+        get() = subLineMode != SubLineMode.NONE
+
     companion object {
         /** WorkBoardStore 와 같은 SharedPreferences 파일을 쓴다. */
         const val PREFS_NAME = "workboard-widget-v1"
         const val KEY_FONT_SCALE = "cfg_font_scale"
         const val KEY_ROW_MODE = "cfg_row_mode"
-        const val KEY_BACKGROUND = "cfg_background"
+
+        /** v1.1.1 부터 쓰는 배경 불투명도 % (0~100 정수). */
+        const val KEY_BG_OPACITY_PCT = "cfg_bg_opacity_pct"
+
+        /** v1.1.0 까지의 배경 진하기 문자열 키 (`95`/`90`/`72`/`45`) — 마이그레이션에만 쓴다. */
+        const val KEY_BG_LEGACY_DEPTH = "cfg_background"
+
+        /** 더 이전 이름의 알파 값(0~255 또는 0~100) — 있으면 마이그레이션에만 쓴다. */
+        const val KEY_BG_LEGACY_ALPHA = "cfg_bg_alpha"
+
+        /** v1.1.1 부터 쓰는 보조 줄 모드 문자열 키 (`none`/`owner`/`detail`). */
+        const val KEY_SUB_LINE_MODE = "cfg_sub_line_mode"
+
+        /** v1.1.0 까지의 보조 줄 boolean 키 — 없으면 마이그레이션에만 쓴다. */
         const val KEY_SHOW_SUB_LINE = "cfg_show_sub_line"
         const val KEY_SHOW_KPI = "cfg_show_kpi"
         const val KEY_SHOW_ROUTINE = "cfg_show_routine"
         const val KEY_SELECTED_TAB = "cfg_selected_tab"
 
+        const val MIN_BG_OPACITY_PCT = 0
+        const val MAX_BG_OPACITY_PCT = 100
+        const val DEFAULT_BG_OPACITY_PCT = 90
+
         val DEFAULT = WidgetSettings()
+
+        /** 0~100 밖의 값은 잘라 낸다. */
+        fun clampBgOpacity(pct: Int): Int = pct.coerceIn(MIN_BG_OPACITY_PCT, MAX_BG_OPACITY_PCT)
+
+        /**
+         * 불투명도 % → 알파 바이트(0~255). RemoteViews `ImageView.setImageAlpha` 에 그대로 넣는다.
+         * 90% → 230(E6) · 95% → 242(F2) · 72% → 184(B8) · 45% → 115(73) · 0% → 0 · 100% → 255.
+         */
+        fun bgAlphaByte(pct: Int): Int = (clampBgOpacity(pct) * 255 + 50) / 100
+
+        /**
+         * 저장된 배경 값을 읽는다.
+         *  1) 새 정수 키 `cfg_bg_opacity_pct` 가 있으면 그것(0~100).
+         *  2) 옛 알파 키 `cfg_bg_alpha` 가 있으면: 0~100 이면 % 로, 101~255 면 알파(0~255)를 % 로 환산.
+         *  3) 옛 배경 진하기 문자열 `cfg_background`(`95`/`90`/`72`/`45`) 이 있으면 그 숫자를 % 로.
+         *  4) 아무것도 없으면 기본 90%.
+         */
+        fun resolveBgOpacity(savedPct: Int?, legacyAlpha: Int?, legacyDepth: String?): Int {
+            if (savedPct != null) return clampBgOpacity(savedPct)
+            if (legacyAlpha != null) {
+                return if (legacyAlpha in MIN_BG_OPACITY_PCT..MAX_BG_OPACITY_PCT) {
+                    clampBgOpacity(legacyAlpha)
+                } else {
+                    clampBgOpacity((legacyAlpha.coerceIn(0, 255) * 100 + 127) / 255)
+                }
+            }
+            val depth = legacyDepth?.trim()?.toIntOrNull() ?: return DEFAULT_BG_OPACITY_PCT
+            return clampBgOpacity(depth)
+        }
+
+        /**
+         * 저장된 보조 줄 모드를 읽는다. 새 문자열 키가 있으면 그것을 쓰고,
+         * 없으면(v1.1.0 이하에서 올라온 경우) 옛 boolean 을 옮긴다: false → [SubLineMode.NONE], true/없음 → [SubLineMode.DETAIL].
+         */
+        fun resolveSubLineMode(savedMode: String?, legacyShowSubLine: Boolean?): SubLineMode {
+            if (savedMode != null) return SubLineMode.fromKey(savedMode)
+            return if (legacyShowSubLine == false) SubLineMode.NONE else SubLineMode.DETAIL
+        }
     }
 }

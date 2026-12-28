@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 위젯 선택된 탭 배경 — 밝은 20% 흰색 알약(#33FFFFFF), 둥근 모서리 9dp. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#33FFFFFF" />
-    <corners android:radius="9dp" />
-</shape>

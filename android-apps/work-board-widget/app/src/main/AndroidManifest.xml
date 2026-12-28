@@ -14,7 +14,7 @@
         android:theme="@style/Theme.WorkBoard"
         android:usesCleartextTraffic="false">
 
-        <!-- 앱 실행 화면 — 위젯 추가 안내 + 현재 데이터 미리보기 + 새로고침/웹 열기. -->
+        <!-- 앱 실행 화면 — 실시간 미리보기 + 위젯 설정(글자 크기·줄 수·배경 투명도·보조 줄·탭 카드) + 새로고침/웹 열기. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

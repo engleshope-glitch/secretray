@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 위젯 카드 배경 — 진하게 95% (#F211161D), 미세 테두리, 둥근 모서리 20dp. -->
+<!-- 위젯 카드 1dp hairline 테두리 — 배경 투명도와 무관하게 항상 그대로 유지한다(#24FFFFFF). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#F211161D" />
+    <solid android:color="#00000000" />
     <stroke
         android:width="1dp"
-        android:color="#33FFFFFF" />
+        android:color="#24FFFFFF" />
     <corners android:radius="20dp" />
 </shape>

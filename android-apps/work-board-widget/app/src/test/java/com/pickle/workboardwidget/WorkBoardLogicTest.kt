@@ -1,6 +1,8 @@
 package com.pickle.workboardwidget
 
 import com.pickle.workboardwidget.data.FontScale
+import com.pickle.workboardwidget.data.SubLineMode
+import com.pickle.workboardwidget.data.WidgetTab
 import com.pickle.workboardwidget.data.WorkBoardApi
 import com.pickle.workboardwidget.data.WorkBoardLogic
 import com.pickle.workboardwidget.data.WorkTask
@@ -73,13 +75,27 @@ class WorkBoardLogicTest {
     }
 
     @Test
-    fun countsMatchKpiStrip() {
+    fun countsMatchMergedTabNumbersAndHeaderTotal() {
         val c = WorkBoardLogic.counts(tasks())
         assertEquals(12, c.total)
         assertEquals(5, c.inProgress) // 26, 2, 1, 3, 6
+        assertEquals(2, c.log)        // 31, 28 — 진행 중 제외 + 로그 태그 있는 항목
         assertEquals(4, c.routine)    // 9, 11, 30, 13
         assertEquals(2, c.done)       // 31, 28
         assertEquals("hold", WorkBoardLogic.statusGroup(task(status = "hold")))
+
+        // 탭 카드 숫자(forTab)는 그 탭의 실제 행 목록(제한 없음)과 정확히 같아야 한다.
+        assertEquals(c.inProgress, c.forTab(WidgetTab.PROGRESS))
+        assertEquals(c.log, c.forTab(WidgetTab.LOG))
+        assertEquals(c.routine, c.forTab(WidgetTab.ROUTINE))
+        assertEquals(c.done, c.forTab(WidgetTab.DONE))
+        WidgetTab.ALL.forEach { tab ->
+            assertEquals(
+                "tab=${tab.key}",
+                c.forTab(tab),
+                WorkBoardLogic.rowsForTab(tasks(), tab, Int.MAX_VALUE).size,
+            )
+        }
     }
 
     @Test
@@ -109,6 +125,32 @@ class WorkBoardLogicTest {
         assertEquals("4번피클 · 진행 중 · 요약", WorkBoardLogic.subLine(task(summary = "요약"), active = true, tag = null))
         assertEquals("미지정 · 진행 중", WorkBoardLogic.subLine(task(owner = ""), active = true, tag = null))
         assertEquals("4번피클 · 완료 · 요약", WorkBoardLogic.subLine(task(summary = "요약"), active = false, tag = null))
+    }
+
+    @Test
+    fun subLineModesPickOwnerOnlyDetailOrNothing() {
+        val rows = WorkBoardLogic.rowsForTab(tasks(), WidgetTab.PROGRESS, 6)
+        val row = rows.first { it.task.id == 26L }
+        assertEquals("2번피클", row.ownerLine)
+        assertEquals("2번피클 · [개선] · 12/28 alpha.9에 PC→폰 스크롤 튜닝 반영.", row.subLine)
+
+        // 담당만 → 담당자 한 명만 (세부 요약·태그 없음)
+        assertEquals("2번피클", WorkBoardLogic.subLineFor(SubLineMode.OWNER_ONLY, row.ownerLine, row.subLine))
+        // 세부 내용 → 기존 `담당자 · 상태 · 요약 첫 줄`
+        assertEquals(row.subLine, WorkBoardLogic.subLineFor(SubLineMode.DETAIL, row.ownerLine, row.subLine))
+        // 숨김 → 빈 문자열
+        assertEquals("", WorkBoardLogic.subLineFor(SubLineMode.NONE, row.ownerLine, row.subLine))
+
+        // 담당자가 비어 있으면 `미지정`
+        assertEquals("미지정", WorkBoardLogic.ownerOnlyLine(task(owner = "")))
+
+        // 어느 탭이든 ownerLine 은 담당자 한 명(없으면 미지정)이다 — 요약·태그가 섞이지 않는다.
+        WidgetTab.ALL.forEach { tab ->
+            WorkBoardLogic.rowsForTab(tasks(), tab, 6).forEach { r ->
+                assertEquals(r.task.owner.ifBlank { "미지정" }, r.ownerLine)
+                assertFalse(r.ownerLine.contains(" · "))
+            }
+        }
     }
 
     @Test
@@ -162,23 +204,29 @@ class WorkBoardLogicTest {
     }
 
     @Test
-    fun rowCountFollowsWidgetHeight() {
-        // 보통(1.0x) 기준 — v1.1.0 탭 바가 생겨 높이 기준이 조금 높아졌다.
-        assertEquals(5, WorkBoardLogic.maxRowsForHeight(380f)) // 4×5
-        assertEquals(4, WorkBoardLogic.maxRowsForHeight(360f))
-        assertEquals(3, WorkBoardLogic.maxRowsForHeight(340f))
-        assertEquals(3, WorkBoardLogic.maxRowsForHeight(310f)) // 4×4
+    fun rowCountFollowsWidgetHeightWithMergedTabStrip() {
+        // v1.1.1 — KPI 스트립 + 탭 바가 한 줄 탭·숫자 카드로 합쳐져 같은 높이에서 줄이 하나 더 들어온다.
+        // 보통(1.0x) 기준
+        assertEquals(6, WorkBoardLogic.maxRowsForHeight(380f)) // 4×5
+        assertEquals(5, WorkBoardLogic.maxRowsForHeight(360f))
+        assertEquals(5, WorkBoardLogic.maxRowsForHeight(340f))
+        assertEquals(4, WorkBoardLogic.maxRowsForHeight(310f)) // 4×4
         assertEquals(3, WorkBoardLogic.maxRowsForHeight(250f)) // 최소 크기
         assertEquals(3, WorkBoardLogic.maxRowsForHeight(180f))
         assertEquals(6, WorkBoardLogic.maxRowsForHeight(600f))
 
-        // 기본 글자 크기 크게(1.25x) — 4×5(≈380dp) 4줄, 4×4(≈310dp) 3줄
-        assertEquals(4, WorkBoardLogic.maxRowsForHeight(380f, FontScale.LARGE))
+        // 기본 글자 크기 크게(1.25x) — 4×5(≈380dp) 5줄(이전 4줄), 4×4(≈310dp) 3줄, 460dp 6줄
+        assertEquals(5, WorkBoardLogic.maxRowsForHeight(380f, FontScale.LARGE))
+        assertEquals(4, WorkBoardLogic.maxRowsForHeight(340f, FontScale.LARGE))
         assertEquals(3, WorkBoardLogic.maxRowsForHeight(310f, FontScale.LARGE))
-        assertEquals(5, WorkBoardLogic.maxRowsForHeight(460f, FontScale.LARGE))
-        // 아주 크게·특대 — 4×5(≈380dp) 3줄
-        assertEquals(3, WorkBoardLogic.maxRowsForHeight(380f, FontScale.XLARGE))
+        assertEquals(6, WorkBoardLogic.maxRowsForHeight(460f, FontScale.LARGE))
+        // 아주 크게 — 4×5(≈380dp) 4줄(이전 3줄) · 특대 — 3줄
+        assertEquals(4, WorkBoardLogic.maxRowsForHeight(380f, FontScale.XLARGE))
         assertEquals(3, WorkBoardLogic.maxRowsForHeight(380f, FontScale.HUGE))
+
+        // 탭·숫자 카드를 숨기면 그 높이만큼 줄이 더 들어온다 (크게 · 380dp: 5 → 6).
+        assertEquals(5, WorkBoardLogic.maxRowsForHeight(380f, FontScale.LARGE, tabStripVisible = true))
+        assertEquals(6, WorkBoardLogic.maxRowsForHeight(380f, FontScale.LARGE, tabStripVisible = false))
     }
 
     @Test

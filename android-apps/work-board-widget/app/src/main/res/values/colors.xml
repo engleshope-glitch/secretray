@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 피클 업무현황판 위젯 — 어두운 홈 화면 전용 고대비 팔레트. -->
+<!-- 피클 업무현황판 위젯 — 정돈된 다크 SaaS 팔레트(v1.1.1).
+     표면: 배경 #0F141A · 카드 #14FFFFFF · hairline #24FFFFFF · 활성 #2AFFFFFF + 포인트 컬러 테두리.
+     글자: 제목 #F5F7FA bold · 보조·메타 #9AA5B4 · 숫자 #C9D2DE(비활성)/포인트 컬러(활성). -->
 <resources>
-    <color name="wb_bg">#0E1116</color>
-    <color name="wb_card">#161C24</color>
-    <color name="wb_text">#F3F6FA</color>
-    <color name="wb_sub">#A9B4C4</color>
-    <color name="wb_updated">#9AA7B8</color>
+    <color name="wb_bg">#0B0F14</color>
+    <color name="wb_text">#F5F7FA</color>
+    <color name="wb_sub">#9AA5B4</color>
+    <color name="wb_updated">#9AA5B4</color>
+    <color name="wb_num_inactive">#C9D2DE</color>
     <color name="wb_offline">#FFB74D</color>
     <color name="wb_in_progress">#4FC3F7</color>
-    <color name="wb_routine">#B388FF</color>
     <color name="wb_routine_text">#C9B8FF</color>
-    <color name="wb_done">#66BB6A</color>
     <color name="wb_accent">#2563EB</color>
 </resources>

@@ -5,17 +5,19 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import com.pickle.workboardwidget.data.BackgroundDepth
 import com.pickle.workboardwidget.data.FontScale
 import com.pickle.workboardwidget.data.RowMode
+import com.pickle.workboardwidget.data.SubLineMode
 import com.pickle.workboardwidget.data.WidgetSettings
 import com.pickle.workboardwidget.data.WidgetTab
 import com.pickle.workboardwidget.data.WidgetVisuals
@@ -24,17 +26,20 @@ import com.pickle.workboardwidget.data.WorkBoardRepository
 import com.pickle.workboardwidget.data.WorkBoardSettingsStore
 import com.pickle.workboardwidget.data.WorkBoardState
 import com.pickle.workboardwidget.data.WorkBoardStore
+import com.pickle.workboardwidget.data.WorkCounts
 import com.pickle.workboardwidget.data.WorkTask
 import com.pickle.workboardwidget.widget.WorkBoardWidgetProvider
 
 /**
- * 앱 실행 화면 겸 **위젯 설정 화면** (v1.1.0).
+ * 앱 실행 화면 겸 **위젯 설정 화면** (v1.1.1).
  *
- *  - 실시간 미리보기: 실제 위젯과 같은 규칙(글자 크기·줄 수·배경 알파·토글·탭)으로 즉시 다시 그린다.
- *    미리보기의 탭(진행·로그·루틴·완료)을 누르면 그 탭으로 미리 볼 수 있다.
- *  - 설정: 글자 크기(보통·크게·아주 크게·특대), 표시 항목 수(자동·3~6줄), 배경 진하기(95·90·72·45%),
- *    보조 줄·상단 KPI·하단 루틴 한 줄 표시/숨김.
+ *  - 실시간 미리보기: 실제 위젯과 같은 규칙(한 줄 탭·숫자 카드·글자 크기·줄 수·배경 투명도·보조 줄 모드·토글)으로
+ *    즉시 다시 그린다. 미리보기의 탭·숫자 카드(진행·로그·루틴·완료)를 누르면 그 탭으로 미리 볼 수 있다.
+ *  - 설정: 글자 크기(보통·크게·아주 크게·특대), 표시 항목 수(자동·3~6줄),
+ *    배경 진하기 슬라이더(0% 완전 투명 ~ 100% 완전 불투명, 기본 90% — 옆에 % 실시간 표시),
+ *    보조 줄(숨김·담당만·세부 내용), 상단 탭·숫자 카드·하단 루틴 한 줄 표시/숨김.
  *  - 설정은 누르는 즉시 SharedPreferences("workboard-widget-v1") 에 저장되고 홈 화면의 모든 위젯에 적용된다.
+ *    (배경 슬라이더는 끄는 동안 미리보기만 부드럽게 바뀌고, 손을 떼면 저장·위젯 반영.)
  *  - 위젯이 `android:configure` 로 이 화면을 열면(EXTRA_APPWIDGET_ID 있음) 확인 시 RESULT_OK 로 돌려준다.
  *  - 앱을 열면 곧바로 한 번 새로 받아 위젯과 미리보기를 맞춘다(읽기 전용).
  */
@@ -210,28 +215,17 @@ class MainActivity : Activity() {
         }
 
         addSectionLabel(getString(R.string.settings_bg))
-        addChipRow(
-            options = BackgroundDepth.entries.map { it.label to (it == settings.background) },
-        ) { index ->
-            val picked = BackgroundDepth.entries[index]
-            if (picked != settings.background) {
-                applySettings(settings.copy(background = picked), "배경 진하기 → ${picked.label}")
-            }
-        }
+        addBackgroundSlider(settings.bgOpacityPct)
 
         addSectionLabel(getString(R.string.settings_sub))
-        addToggleRow(
-            labels = listOf(
-                getString(R.string.settings_shown),
-                getString(R.string.settings_hidden_title_only),
-            ),
-            selectedIndex = if (settings.showSubLine) 0 else 1,
+        addChipRow(
+            options = SubLineMode.ALL.map { it.label to (it == settings.subLineMode) },
         ) { index ->
-            val show = index == 0
-            if (show != settings.showSubLine) {
+            val picked = SubLineMode.ALL[index]
+            if (picked != settings.subLineMode) {
                 applySettings(
-                    settings.copy(showSubLine = show),
-                    "보조 줄 → ${if (show) "표시" else "숨김 (제목만 크게)"}",
+                    settings.copy(subLineMode = picked),
+                    "보조 줄 → ${picked.label}",
                 )
             }
         }
@@ -245,7 +239,7 @@ class MainActivity : Activity() {
             if (show != settings.showKpi) {
                 applySettings(
                     settings.copy(showKpi = show),
-                    "상단 KPI → ${if (show) "표시" else "숨김"}",
+                    "상단 탭·숫자 카드 → ${if (show) "표시" else "숨김"}",
                 )
             }
         }
@@ -263,6 +257,58 @@ class MainActivity : Activity() {
                 )
             }
         }
+    }
+
+    /**
+     * 배경 진하기 슬라이더(0% 완전 투명 ~ 100% 완전 불투명, 기본 90%).
+     * 끄는 동안에는 미리보기만 부드럽게 바뀌고(값 표시도 실시간), 손을 뗀 순간 저장 + 위젯 반영.
+     */
+    private fun addBackgroundSlider(initialPct: Int) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+            setPadding(0, dp(2), 0, dp(2))
+        }
+        val valueText = TextView(this).apply {
+            text = getString(R.string.settings_bg_value, initialPct)
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            includeFontPadding = false
+            maxLines = 1
+            fontFeatureSettings = "tnum"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(getColor(R.color.wb_text))
+            layoutParams = LinearLayout.LayoutParams(dp(48), LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+        val seek = SeekBar(this).apply {
+            contentDescription = getString(R.string.settings_bg_slider_desc)
+            max = WidgetSettings.MAX_BG_OPACITY_PCT
+            progress = WidgetSettings.clampBgOpacity(initialPct)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        seek.setOnSeekBarChangeListener(
+            object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    valueText.text = getString(R.string.settings_bg_value, progress)
+                    // 손 떼기 전까지는 임시 값으로 미리보기만 즉시 갱신(저장은 onStopTrackingTouch).
+                    settings = settings.copy(
+                        bgOpacityPct = WidgetSettings.clampBgOpacity(progress),
+                    )
+                    renderPreview()
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    val pct = WidgetSettings.clampBgOpacity(seekBar?.progress ?: settings.bgOpacityPct)
+                    applySettings(settings.copy(bgOpacityPct = pct), "배경 진하기 → $pct%")
+                }
+            },
+        )
+        row.addView(seek)
+        row.addView(valueText)
+        controlsContainer.addView(row)
     }
 
     private fun addSectionLabel(text: String) {
@@ -339,7 +385,7 @@ class MainActivity : Activity() {
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
-            setTextColor(if (selected) Color.WHITE else 0xFFC7D0DC.toInt())
+            setTextColor(if (selected) getColor(R.color.wb_in_progress) else 0xFFC9D2DE.toInt())
             setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
             setBackgroundResource(if (selected) R.drawable.chip_bg_selected else R.drawable.chip_bg)
             setPadding(dp(4), 0, dp(4), 0)
@@ -372,25 +418,24 @@ class MainActivity : Activity() {
             maxRows,
             fonts.label,
             fonts.scaleText,
-            settings.background.label,
+            "${settings.bgOpacityPct}%",
+            settings.subLineMode.label,
         )
 
-        previewContainer.setBackgroundResource(WidgetVisuals.backgroundDrawableRes(settings.background))
+        previewContainer.background = previewBackground(settings.bgOpacityPct)
         previewContainer.removeAllViews()
 
-        // 헤더
-        previewContainer.addView(buildPreviewHeader(updated, state.offline, fonts))
+        // 헤더 — `총 N건 · 갱신 HH:mm` (+ 오프라인)
+        previewContainer.addView(buildPreviewHeader(counts.total, updated, state.offline, fonts))
 
-        // KPI
+        // 한 줄 4칸 탭·숫자 카드 (미리보기에서도 눌러서 탭 전환)
         if (settings.showKpi) {
-            previewContainer.addView(buildPreviewKpi(counts.total, counts.inProgress, counts.routine, counts.done, fonts))
+            previewContainer.addView(buildPreviewTabStrip(counts, fonts))
         }
-
-        // 탭 바 (미리보기에서도 눌러서 탭 전환)
-        previewContainer.addView(buildPreviewTabs(fonts))
 
         // 선택한 탭의 항목
         val rows = WorkBoardLogic.rowsForTab(tasks, selectedTab, maxRows)
+        val subMode = settings.subLineMode
         val rowsWrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
@@ -413,7 +458,7 @@ class MainActivity : Activity() {
                     subLine = getString(R.string.widget_empty_tab_hint),
                     fonts = fonts,
                     titleLines = titleLines,
-                    showSub = settings.showSubLine,
+                    subMode = subMode,
                 ),
             )
         } else {
@@ -423,10 +468,10 @@ class MainActivity : Activity() {
                         chip = row.chip,
                         chipColor = row.chipColor,
                         title = row.title,
-                        subLine = row.subLine,
+                        subLine = WorkBoardLogic.subLineFor(subMode, row.ownerLine, row.subLine),
                         fonts = fonts,
                         titleLines = titleLines,
-                        showSub = settings.showSubLine,
+                        subMode = subMode,
                     ),
                 )
             }
@@ -454,7 +499,20 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun buildPreviewHeader(updated: String, offline: Boolean, fonts: FontScale): LinearLayout {
+    /** 미리보기 카드 배경 — 위젯과 같은 딥 다크 #0F141A + 1dp hairline #24FFFFFF, 알파만 0~100% 로. */
+    private fun previewBackground(pct: Int): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(20).toFloat()
+        setColor(Color.argb(WidgetSettings.bgAlphaByte(pct), 0x0F, 0x14, 0x1A))
+        setStroke(maxOf(1, dp(1)), 0x24FFFFFF)
+    }
+
+    private fun buildPreviewHeader(
+        total: Int,
+        updated: String,
+        offline: Boolean,
+        fonts: FontScale,
+    ): LinearLayout {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -481,7 +539,7 @@ class MainActivity : Activity() {
         }
         meta.addView(
             TextView(this).apply {
-                text = getString(R.string.widget_updated, updated)
+                text = getString(R.string.widget_header_summary, total, updated)
                 setTextColor(getColor(R.color.wb_updated))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.updatedSp)
                 includeFontPadding = false
@@ -521,96 +579,58 @@ class MainActivity : Activity() {
         return header
     }
 
-    private fun buildPreviewKpi(
-        total: Int,
-        inProgress: Int,
-        routine: Int,
-        done: Int,
-        fonts: FontScale,
-    ): LinearLayout {
+    /** 위젯과 똑같은 한 줄 4칸 탭·숫자 카드 — 누르면 [selectTab] 으로 미리보기 탭도 바뀐다. */
+    private fun buildPreviewTabStrip(counts: WorkCounts, fonts: FontScale): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             isBaselineAligned = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(7) }
+            ).apply { topMargin = dp(6) }
         }
-        val cells = listOf(
-            Triple(total, getString(R.string.widget_kpi_total), R.color.wb_text),
-            Triple(inProgress, getString(R.string.widget_kpi_in_progress), R.color.wb_in_progress),
-            Triple(routine, getString(R.string.widget_kpi_routine), R.color.wb_routine),
-            Triple(done, getString(R.string.widget_kpi_done), R.color.wb_done),
-        )
-        cells.forEachIndexed { index, (num, label, colorRes) ->
-            val cell = LinearLayout(this).apply {
+        WidgetTab.ALL.forEachIndexed { index, tab ->
+            val selected = tab == selectedTab
+            val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setBackgroundResource(R.drawable.widget_wb_kpi_bg)
-                setPadding(0, dp(5), 0, dp(5))
+                setBackgroundResource(WidgetVisuals.tabCardBackgroundRes(tab, selected))
+                setPadding(0, dp(4), 0, dp(4))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (index > 0) marginStart = dp(3)
+                    if (index > 0) marginStart = dp(4)
                 }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { selectTab(tab) }
             }
-            cell.addView(
+            card.addView(
                 TextView(this).apply {
-                    text = num.toString()
-                    setTextColor(getColor(colorRes))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.kpiValueSp)
-                    setTypeface(typeface, Typeface.BOLD)
+                    text = tab.label
+                    gravity = Gravity.CENTER
                     includeFontPadding = false
                     maxLines = 1
-                    gravity = Gravity.CENTER
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.kpiLabelSp)
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(if (selected) tab.accentColor else getColor(R.color.wb_sub))
                 },
             )
-            cell.addView(
+            card.addView(
                 TextView(this).apply {
-                    text = label
-                    setTextColor(getColor(R.color.wb_sub))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.kpiLabelSp)
+                    text = getString(R.string.num_int, counts.forTab(tab))
+                    gravity = Gravity.CENTER
                     includeFontPadding = false
                     maxLines = 1
-                    gravity = Gravity.CENTER
+                    fontFeatureSettings = "tnum"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.kpiValueSp)
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(if (selected) tab.accentColor else getColor(R.color.wb_num_inactive))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                     ).apply { topMargin = dp(1) }
                 },
             )
-            row.addView(cell)
-        }
-        return row
-    }
-
-    private fun buildPreviewTabs(fonts: FontScale): LinearLayout {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            isBaselineAligned = false
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(5) }
-        }
-        WidgetTab.ALL.forEachIndexed { index, tab ->
-            val selected = tab == selectedTab
-            row.addView(
-                TextView(this).apply {
-                    text = tab.label
-                    gravity = Gravity.CENTER
-                    includeFontPadding = false
-                    maxLines = 1
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, fonts.tabSp)
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (selected) tab.accentColor else getColor(R.color.wb_sub))
-                    setBackgroundResource(WidgetVisuals.tabBackgroundRes(selected))
-                    layoutParams = LinearLayout.LayoutParams(0, dp(38), 1f).apply {
-                        if (index > 0) marginStart = dp(3)
-                    }
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener { selectTab(tab) }
-                },
-            )
+            row.addView(card)
         }
         return row
     }
@@ -622,7 +642,7 @@ class MainActivity : Activity() {
         subLine: String,
         fonts: FontScale,
         titleLines: Int,
-        showSub: Boolean,
+        subMode: SubLineMode,
     ): LinearLayout {
         val line = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -661,7 +681,7 @@ class MainActivity : Activity() {
                 ellipsize = TextUtils.TruncateAt.END
             },
         )
-        if (showSub) {
+        if (subMode != SubLineMode.NONE) {
             col.addView(
                 TextView(this).apply {
                     text = subLine

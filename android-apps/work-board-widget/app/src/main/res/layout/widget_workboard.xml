@@ -1,320 +1,287 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 피클 업무현황판 위젯 레이아웃 (v1.1.0).
-     어두운 배경 전용 고대비 4×4~4×5 대형 위젯.
-       · 헤더: 피클 업무 현황판 + 최근 갱신 HH:mm(+ 오프라인) + ⚙ 설정 + ↻ 새로고침
-       · KPI 스트립: 전체 / 진행 중(시안) / 루틴(보라) / 완료(초록) — 표시/숨김 설정
-       · 탭 바: 진행 / 로그 / 루틴 / 완료 — 누르면 캐시로 즉시 전환
-       · 메인: 선택한 탭의 항목 최대 6줄 (기본 18sp 제목 + 14.5sp 담당자·태그·요약, 설정으로 4단계 조절)
+<!-- 피클 업무현황판 위젯 레이아웃 (v1.1.1).
+     어두운 배경 전용 고대비 4×4~4×5 대형 위젯 · 정돈된 다크 SaaS 카드 톤.
+       · 루트 FrameLayout: 배경 이미지(widget_bg_image — 불투명 둥근 #0F141A, setImageAlpha 0~255 로 투명도 조절)
+         + hairline 테두리(widget_bg_border — #24FFFFFF 1dp) + 내용(wb_content)
+       · 헤더: 피클 업무 현황판 + `총 N건 · 갱신 HH:mm`(+ 오프라인) + ⚙ 설정 + ↻ 새로고침
+       · 한 줄 4칸 탭·숫자 카드: 진행 / 로그 / 루틴 / 완료 — 라벨+숫자, 누르면 캐시로 즉시 탭 전환 (표시/숨김 설정)
+       · 메인: 선택한 탭의 항목 최대 6줄 (제목 18sp + 보조 줄 14.5sp, 보조 줄은 숨김/담당만/세부 내용)
        · 하단: 정기 루틴 한 줄 컴팩트 요약 — 표시/숨김 설정
      글자 크기·색·보임 여부·배경 알파는 WorkBoardWidgetProvider 가 RemoteViews 로 채운다.
      XML 의 기본 글자 크기는 기본 프리셋인 `크게(1.25x)` 값이다. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/wb_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_wb_bg_90"
-    android:orientation="vertical"
-    android:paddingStart="14dp"
-    android:paddingTop="11dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="11dp"
     tools:ignore="HardcodedText,SmallSp">
 
-    <LinearLayout
-        android:id="@+id/wb_header"
+    <ImageView
+        android:id="@+id/wb_bg_image"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_wb_bg_solid" />
+
+    <ImageView
+        android:id="@+id/wb_bg_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_wb_bg_border" />
+
+    <LinearLayout
+        android:id="@+id/wb_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="11dp">
 
         <LinearLayout
-            android:id="@+id/wb_header_col"
-            android:layout_width="0dp"
+            android:id="@+id/wb_header"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/wb_header_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_header_title"
-                android:textColor="@color/wb_text"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <LinearLayout
-                android:id="@+id/wb_header_meta"
-                android:layout_width="match_parent"
+                android:id="@+id/wb_header_col"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/wb_updated"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/wb_header_title"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="@string/widget_updated_placeholder"
-                    android:textColor="@color/wb_updated"
-                    android:textSize="13sp" />
+                    android:text="@string/widget_header_title"
+                    android:textColor="@color/wb_text"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/wb_offline"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/wb_header_meta"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/widget_offline"
-                    android:textColor="@color/wb_offline"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/wb_updated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/widget_updated_placeholder"
+                        android:textColor="@color/wb_updated"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/wb_offline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="@string/widget_offline"
+                        android:textColor="@color/wb_offline"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/wb_settings"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/widget_settings"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_settings" />
+
+            <ImageButton
+                android:id="@+id/wb_refresh"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/widget_refresh"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_refresh" />
         </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/wb_settings"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@android:color/transparent"
-            android:contentDescription="@string/widget_settings"
-            android:padding="7dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_widget_settings" />
-
-        <ImageButton
-            android:id="@+id/wb_refresh"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@android:color/transparent"
-            android:contentDescription="@string/widget_refresh"
-            android:padding="7dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_widget_refresh" />
-    </LinearLayout>
-
+    <!-- 한 줄 4칸 탭·숫자 카드(v1.1.1) — 진행 / 로그 / 루틴 / 완료.
+         카드마다 라벨 + 큰 숫자를 함께 보여 주고, 누르면 그 탭으로 캐시에서 즉시 전환한다.
+         기본 카드 #14FFFFFF + 1dp hairline #24FFFFFF, 선택 카드 #2AFFFFFF + 탭 포인트 컬러 1.5dp 테두리. -->
     <LinearLayout
-        android:id="@+id/wb_kpi"
+        android:id="@+id/wb_tabstrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
+        android:layout_marginTop="6dp"
         android:baselineAligned="false"
         android:orientation="horizontal">
 
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/widget_wb_kpi_bg"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/wb_kpi_total_num"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="0"
-                android:textColor="@color/wb_text"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/wb_kpi_total_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_kpi_total"
-                android:textColor="@color/wb_sub"
-                android:textSize="13sp" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="3dp"
-            android:background="@drawable/widget_wb_kpi_bg"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/wb_kpi_in_progress_num"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="0"
-                android:textColor="@color/wb_in_progress"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/wb_kpi_in_progress_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_kpi_in_progress"
-                android:textColor="@color/wb_sub"
-                android:textSize="13sp" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="3dp"
-            android:background="@drawable/widget_wb_kpi_bg"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/wb_kpi_routine_num"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="0"
-                android:textColor="@color/wb_routine"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/wb_kpi_routine_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_kpi_routine"
-                android:textColor="@color/wb_sub"
-                android:textSize="13sp" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="3dp"
-            android:background="@drawable/widget_wb_kpi_bg"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/wb_kpi_done_num"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="0"
-                android:textColor="@color/wb_done"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/wb_kpi_done_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_kpi_done"
-                android:textColor="@color/wb_sub"
-                android:textSize="13sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/wb_tabs"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
-
-        <TextView
             android:id="@+id/wb_tab_progress"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:minWidth="36dp"
-            android:minHeight="38dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/widget_wb_tab_bg"
+            android:background="@drawable/widget_wb_tabcard_bg"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_tab_progress"
-            android:textColor="@color/wb_sub"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-        <TextView
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/wb_tab_progress_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_tab_progress"
+                android:textColor="@color/wb_sub"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/wb_tab_progress_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="0"
+                android:textColor="@color/wb_num_inactive"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/wb_tab_log"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:minWidth="36dp"
-            android:minHeight="38dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-        android:layout_marginStart="3dp"
-            android:background="@drawable/widget_wb_tab_bg"
+            android:background="@drawable/widget_wb_tabcard_bg"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_tab_log"
-            android:textColor="@color/wb_sub"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-        <TextView
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/wb_tab_log_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_tab_log"
+                android:textColor="@color/wb_sub"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/wb_tab_log_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="0"
+                android:textColor="@color/wb_num_inactive"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/wb_tab_routine"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:minWidth="36dp"
-            android:minHeight="38dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-        android:layout_marginStart="3dp"
-            android:background="@drawable/widget_wb_tab_bg"
+            android:background="@drawable/widget_wb_tabcard_bg"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_tab_routine"
-            android:textColor="@color/wb_sub"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-        <TextView
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/wb_tab_routine_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_tab_routine"
+                android:textColor="@color/wb_sub"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/wb_tab_routine_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="0"
+                android:textColor="@color/wb_num_inactive"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/wb_tab_done"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:minWidth="36dp"
-            android:minHeight="38dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
-        android:layout_marginStart="3dp"
-            android:background="@drawable/widget_wb_tab_bg"
+            android:background="@drawable/widget_wb_tabcard_bg"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_tab_done"
-            android:textColor="@color/wb_sub"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/wb_tab_done_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_tab_done"
+                android:textColor="@color/wb_sub"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/wb_tab_done_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="0"
+                android:textColor="@color/wb_num_inactive"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
     </LinearLayout>
 
+    <!-- 업무 목록 — 선택한 탭의 항목 (자동 3~6줄). 각 줄: 태그 칩 + 제목 + 보조 줄(담당만/세부 내용/숨김). -->
     <LinearLayout
         android:id="@+id/wb_rows"
         android:layout_width="match_parent"
@@ -380,6 +347,7 @@
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/wb_row_2"
             android:layout_width="match_parent"
@@ -438,6 +406,7 @@
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/wb_row_3"
             android:layout_width="match_parent"
@@ -496,6 +465,7 @@
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/wb_row_4"
             android:layout_width="match_parent"
@@ -554,6 +524,7 @@
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/wb_row_5"
             android:layout_width="match_parent"
@@ -612,6 +583,7 @@
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/wb_row_6"
             android:layout_width="match_parent"
@@ -670,22 +642,25 @@
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
+
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/wb_routine"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/widget_wb_routine_bg"
-        android:ellipsize="end"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:paddingStart="8dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="4dp"
-        android:text="@string/widget_routine_placeholder"
-        android:textColor="@color/wb_routine_text"
-        android:textSize="13.5sp" />
-</LinearLayout>
+        <!-- 하단 컴팩트 — 정기 루틴 한 줄 요약 -->
+        <TextView
+            android:id="@+id/wb_routine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/widget_wb_routine_bg"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="4dp"
+            android:text="@string/widget_routine_placeholder"
+            android:textColor="@color/wb_routine_text"
+            android:textSize="13.5sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 앱 실행 화면 / 위젯 설정 (v1.1.0) —
-     실시간 미리보기(탭 전환 가능) + 글자 크기·줄 수·배경·토글 설정 + 적용/새로고침/웹 열기. -->
+<!-- 앱 실행 화면 / 위젯 설정 (v1.1.1) —
+     실시간 미리보기(탭·숫자 카드 클릭 가능) + 글자 크기·줄 수·배경 투명도 슬라이더·보조 줄 3단계·토글 설정 + 적용/새로고침/웹 열기.
+     미리보기 카드 배경은 MainActivity 가 투명도 %에 맞춰 GradientDrawable 로 그린다. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -74,7 +75,6 @@
                 android:id="@+id/previewContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/widget_wb_bg_90"
                 android:orientation="vertical"
                 android:paddingStart="14dp"
                 android:paddingTop="11dp"

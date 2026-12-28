@@ -20,13 +20,25 @@ data class WorkTask(
     val updatedAt: String,
 )
 
-/** KPI 스트립 숫자 — 전체 / 진행 중 / 루틴 / 완료. */
+/**
+ * 탭·숫자 카드(v1.1.1)와 헤더 `총 N건`에 쓰는 숫자 — 전체 / 진행 / 로그 / 루틴 / 완료.
+ *  - [log] 는 `로그` 탭에 실제로 나오는 항목 수와 **정확히 같다**(진행 중 제외 + [문제/개선/변경/특이점] 태그).
+ */
 data class WorkCounts(
     val total: Int,
     val inProgress: Int,
+    val log: Int,
     val routine: Int,
     val done: Int,
-)
+) {
+    /** 탭 카드에 찍을 그 탭의 항목 수. */
+    fun forTab(tab: WidgetTab): Int = when (tab) {
+        WidgetTab.PROGRESS -> inProgress
+        WidgetTab.LOG -> log
+        WidgetTab.ROUTINE -> routine
+        WidgetTab.DONE -> done
+    }
+}
 
 /** 상단 크게 보여 줄 한 줄 — 진행 중이거나 [문제/개선/변경/특이점] 로그인 항목. */
 data class HighlightRow(
@@ -51,13 +63,18 @@ data class HighlightRow(
         get() = WorkBoardLogic.subLine(task, active, tag)
 }
 
-/** 탭별로 채워지는 위젯 한 줄 — 칩(태그)·제목·보조 줄을 미리 계산해 둔다. */
+/**
+ * 탭별로 채워지는 위젯 한 줄 — 칩(태그)·제목·보조 줄(세부/담당만)을 미리 계산해 둔다.
+ *  - [subLine]    : `담당자 · 상태 · 요약 첫 줄` (보조 줄 `세부 내용` 모드)
+ *  - [ownerLine]  : `담당자` 한 명만 (보조 줄 `담당만` 모드)
+ */
 data class WidgetRow(
     val task: WorkTask,
     val chip: String,
     val chipColor: Int,
     val title: String,
     val subLine: String,
+    val ownerLine: String = WorkBoardLogic.ownerOnlyLine(task),
 )
 
 /**
@@ -141,9 +158,17 @@ object WorkBoardLogic {
     fun counts(tasks: List<WorkTask>): WorkCounts = WorkCounts(
         total = tasks.size,
         inProgress = tasks.count { statusGroup(it) == STATUS_IN_PROGRESS },
+        log = logCount(tasks),
         routine = tasks.count { statusGroup(it) == STATUS_ROUTINE },
         done = tasks.count { statusGroup(it) == STATUS_DONE },
     )
+
+    /**
+     * `로그` 탭 항목 수 — [rowsForTab] 의 `로그` 필터(진행 중 제외 + 로그 태그 있음)와 같은 규칙.
+     * 탭 카드 숫자와 탭 목록이 어긋나지 않도록 한 곳에서 센다.
+     */
+    fun logCount(tasks: List<WorkTask>): Int =
+        tasks.count { statusGroup(it) != STATUS_IN_PROGRESS && logTagOf(it) != null }
 
     /**
      * 상단 크게 보여 줄 항목(최대 [maxRows]개).
@@ -184,6 +209,16 @@ object WorkBoardLogic {
 
     fun firstLine(summary: String): String =
         summary.lineSequence().firstOrNull()?.trim().orEmpty()
+
+    /** `담당만` 보조 줄 — 담당자 한 명만 짧게(없으면 `미지정`). */
+    fun ownerOnlyLine(task: WorkTask): String = task.owner.ifBlank { "미지정" }
+
+    /** 보조 줄 모드에 따라 한 줄에 쓸 글자를 고른다 — 숨김이면 빈 문자열. */
+    fun subLineFor(mode: SubLineMode, ownerLine: String, detailLine: String): String = when (mode) {
+        SubLineMode.NONE -> ""
+        SubLineMode.OWNER_ONLY -> ownerLine
+        SubLineMode.DETAIL -> detailLine
+    }
 
     /** 11sp 보조 줄 — `담당자 · 태그 · 요약 첫 줄`. */
     fun subLine(task: WorkTask, active: Boolean, tag: String?): String {
@@ -261,6 +296,7 @@ object WorkBoardLogic {
                         chipColor = chipColor(chip),
                         title = displayTitle(task.title),
                         subLine = subLine(task, active = true, tag = tag),
+                        ownerLine = ownerOnlyLine(task),
                     )
                 }
                 WidgetTab.LOG -> {
@@ -271,6 +307,7 @@ object WorkBoardLogic {
                         chipColor = chipColor(tag),
                         title = displayTitle(task.title),
                         subLine = subLine(task, active = false, tag = tag),
+                        ownerLine = ownerOnlyLine(task),
                     )
                 }
                 WidgetTab.ROUTINE -> WidgetRow(
@@ -279,6 +316,7 @@ object WorkBoardLogic {
                     chipColor = chipColor("루틴"),
                     title = displayTitle(task.title),
                     subLine = subLineWithLabel(task, "루틴"),
+                    ownerLine = ownerOnlyLine(task),
                 )
                 WidgetTab.DONE -> WidgetRow(
                     task = task,
@@ -286,6 +324,7 @@ object WorkBoardLogic {
                     chipColor = chipColor("완료"),
                     title = displayTitle(task.title),
                     subLine = subLine(task, active = false, tag = null),
+                    ownerLine = ownerOnlyLine(task),
                 )
             }
         }
@@ -300,18 +339,20 @@ object WorkBoardLogic {
 
     /**
      * 위젯 높이(dp)에 맞는 자동 표시 줄 수(3~6줄).
-     * 글자 크기 프리셋·KPI/루틴 표시 여부·보조 줄 표시 여부로 실제 차지 높이를 어림해 계산한다.
+     * v1.1.1 부터는 KPI 스트립과 탭 바가 **한 줄 탭·숫자 카드**로 합쳐져 그만큼 높이가 ~46dp 늘었고,
+     * 그 자리에 항목 줄이 한 줄 더 들어온다(예: 크게 1.25x · 4×5 380dp → 4줄 → 5줄).
+     * 글자 크기 프리셋·탭 카드/루틴 표시 여부·보조 줄 표시 여부로 실제 차지 높이를 어림해 계산한다.
      * (기본 인자는 v1.0.0 의 보통 크기 기준.)
      */
     fun maxRowsForHeight(
         heightDp: Float,
         fontScale: FontScale = FontScale.NORMAL,
-        kpiVisible: Boolean = true,
+        tabStripVisible: Boolean = true,
         routineVisible: Boolean = true,
         subVisible: Boolean = true,
     ): Int {
-        val chrome = 22f + headerHeightDp(fontScale) + tabsHeightDp() + 6f +
-            (if (kpiVisible) kpiHeightDp(fontScale) else 0f) +
+        val chrome = 22f + headerHeightDp(fontScale) + 6f +
+            (if (tabStripVisible) tabStripHeightDp(fontScale) else 0f) +
             (if (routineVisible) routineHeightDp(fontScale) else 0f)
         val row = rowHeightDp(fontScale, subVisible)
         val available = heightDp - chrome
@@ -325,12 +366,12 @@ object WorkBoardLogic {
     fun headerHeightDp(fontScale: FontScale): Float =
         maxOf(38f, (fontScale.headerSp + fontScale.updatedSp) * LINE)
 
-    /** KPI 스트립 높이(위 여백 포함). */
-    fun kpiHeightDp(fontScale: FontScale): Float =
-        7f + 10f + 1f + (fontScale.kpiValueSp + fontScale.kpiLabelSp) * LINE
-
-    /** 탭 바 높이(위 여백 포함). */
-    fun tabsHeightDp(): Float = 5f + 38f
+    /**
+     * 한 줄 탭·숫자 카드(진행/로그/루틴/완료) 높이 — 위 여백 6 + 카드 안 여백 4+4 + 라벨·숫자 2줄 + 1dp 간격.
+     * v1.1.0 의 KPI 스트립 + 탭 바(≈104dp)를 합친 자리라 한 줄에 ~46dp 를 아낀다.
+     */
+    fun tabStripHeightDp(fontScale: FontScale): Float =
+        6f + 4f + 1f + (fontScale.kpiLabelSp + fontScale.kpiValueSp) * LINE + 4f
 
     /** 하단 루틴 한 줄 높이(위 여백 포함). */
     fun routineHeightDp(fontScale: FontScale): Float =
