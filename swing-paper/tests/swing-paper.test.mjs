@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '1.0.1');
+  assert.equal(C.APP_VERSION, '1.0.2');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -660,7 +660,7 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.1'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.0.2'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("fetch('./prices.json', { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아온다');
@@ -689,6 +689,81 @@ test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 �
   }
 });
 
+
+test('빠른 매수 가격 해석(effectiveBuyPrice) — 입력값이 있으면 입력 우선, 비우면 자동 현재가/종가', () => {
+  assert.deepEqual(J(C.effectiveBuyPrice('80000', 81495)), { price: 80000, source: 'typed' });
+  assert.deepEqual(J(C.effectiveBuyPrice(38000, 81495)), { price: 38000, source: 'typed' });
+  assert.deepEqual(J(C.effectiveBuyPrice('', 81495)), { price: 81495, source: 'auto' });
+  assert.deepEqual(J(C.effectiveBuyPrice(0, 81495)), { price: 81495, source: 'auto' });
+  assert.deepEqual(J(C.effectiveBuyPrice(null, 81495)), { price: 81495, source: 'auto' });
+  assert.deepEqual(J(C.effectiveBuyPrice('0', 81495)), { price: 81495, source: 'auto' });
+  assert.deepEqual(J(C.effectiveBuyPrice('', 0)), { price: 0, source: 'none' });
+  assert.deepEqual(J(C.effectiveBuyPrice('', null)), { price: 0, source: 'none' });
+  // 비운 매수가로도 같은 시나리오·최대 수량 계산이 그대로 돕는다
+  const eff = C.effectiveBuyPrice('', 81495);
+  assert.equal(C.suggestQty(eff.price, C.perTradeBudget(C.RULES.defaultCapital)), 3);
+  const sc = C.calcScenario(eff.price, 3, 'ETF', 0.01);
+  assert.equal(sc.stop.price, 79050);
+  assert.equal(sc.targets[0].price, 85570);
+  assert.equal(sc.targets[1].price, 87200);
+});
+
+test('v1.0.2 구조 스모크 — 하단 탭 5개(요약·매수·후보·일지·설정) · 매수 탭 분리 · 후보 세그먼트 · localStorage 호환', () => {
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  // 하단 탭 5개(순서·라벨)와 패널 5개
+  const tabs = [...html.matchAll(/<button type="button" class="tab" role="tab" id="tab-(\w+)" data-act="tab" data-tab="(\w+)"[^>]*aria-controls="panel-(\w+)">[\s\S]*?<span>([^<]+)<\/span>/g)];
+  assert.equal(tabs.length, 5, '하단 탭 5개');
+  assert.deepEqual(tabs.map((m) => m[2]), ['summary', 'buy', 'candidates', 'journal', 'settings']);
+  assert.deepEqual(tabs.map((m) => m[4]), ['요약', '매수', '후보', '일지', '설정']);
+  for (const m of tabs) assert.equal(m[1], m[3], `tab-${m[1]} ↔ panel-${m[3]} 연결`);
+  assert.ok(tabs.every((m) => m[4].length <= 3), '탭 라벨은 2~3글자');
+  for (const pid of ['panel-summary', 'panel-buy', 'panel-candidates', 'panel-journal', 'panel-settings']) {
+    assert.ok(html.includes(`id="${pid}"`), `${pid} 패널 존재`);
+  }
+  assert.ok(!html.includes('panel-watchlist'), '기존 워치리스트 패널 제거');
+  assert.ok(html.includes('grid-template-columns: repeat(5, minmax(0, 1fr))'), '탭바 5열 그리드');
+
+  // 매수 탭 — 종목 선택·매수가·수량·최대 수량·메모·미리보기·모의 매수 등록·계산기
+  for (const token of [
+    'id="buyStock"', 'id="buyPrice"', 'id="buyQty"', 'data-act="buy-max"', '최대 수량',
+    'id="buyMemo"', 'id="buyPreview"', 'id="buySubmit"', 'data-act="buy-submit"', '모의 매수 등록',
+    'id="calcCard"', 'id="calcDynamic"', 'data-act="calc-copy"', '[2583] 주식자동주문',
+    '비우면 ', '원 자동'
+  ]) {
+    assert.ok(html.includes(token), `매수 탭 요소: ${token}`);
+  }
+  assert.ok(html.includes('id="panel-buy"') && html.indexOf('id="panel-buy"') < html.indexOf('id="panel-candidates"'), '매수 탭은 후보 탭 앞');
+
+  // 후보 탭 — 세그먼트 토글(내 목록 / 관찰 후보) + 후보 필터 6개 유지
+  assert.ok(html.includes('data-act="cand-seg" data-seg="mine"'), '후보: 내 목록 세그먼트');
+  assert.ok(html.includes('data-act="cand-seg" data-seg="candidates"'), '후보: 관찰 후보 세그먼트');
+  assert.ok(html.includes("내 목록 ' + state.watchlist.length") && html.includes("관찰 후보 ' + candCount"), '세그먼트 라벨에 개수 표시');
+  for (const fid of ['all', 'pullback_ma20', 'rsi_rebound', 'vol_breakout', 'vb_watch', 'fit300k']) {
+    assert.ok(html.includes("id: '" + fid + "'"), `관찰 후보 필터 ${fid} 유지`);
+  }
+  assert.ok(html.includes('data-act="cand-add"'), '관찰 추가 유지');
+  assert.ok(html.includes('>등록됨<'), '등록됨 유지');
+  assert.ok(html.includes('data-act="cand-buy"') && html.includes('>매수하기<'), '후보 카드 → 매수 탭 매수하기 버튼');
+  assert.ok(html.includes('data-act="watch-buy"'), '내 목록 카드 → 매수 탭 매수하기 버튼');
+  assert.ok(!html.includes('data-act="cand-calc"') && !html.includes('openBuySheet'), '기존 계산기 적용·매수 모달 제거');
+  assert.ok(!html.includes('data-act="watch-calc"'), '기존 타점 계산 버튼 제거(매수 탭으로 이동)');
+  assert.ok(html.includes("TAB_IDS = ['summary', 'buy', 'candidates', 'journal', 'settings']"), '탭 전환 허용 목록 5개');
+  assert.ok(html.includes("'swing-paper-ui-v1'") && html.includes('lastStock'), '직전 선택 종목 기억(별도 UI 키)');
+
+  // 데이터 호환성 — 기존 저장 키·스키마(현금·보유·일지·워치리스트) 그대로, prices.json 수집 스크립트 불변
+  assert.equal(C.STORAGE_KEY, 'swing-paper-v1');
+  assert.ok(html.includes("'swing-paper-prices-v1'"));
+  const st = C.normalizeState({
+    settings: { capital: 1000000, feePct: 0.01, circuitLimit: 50000, theme: 'light' },
+    watchlist: [{ id: 'w1', code: '069500', name: 'KODEX 200', type: 'ETF', price: 80000 }],
+    positions: [{ id: 'p1', code: '069500', name: 'KODEX 200', type: 'ETF', entryPrice: 80000, qty: 3, entryFee: 24, currentPrice: 80000, memo: '한 줄 메모' }],
+    trades: []
+  }, { now: '2026-12-28T00:00:00.000Z', today: '2026-12-28' });
+  assert.ok(st, '기존 v1.0.1 localStorage 상태 정규화');
+  assert.equal(st.positions[0].name, 'KODEX 200');
+  assert.equal(st.positions[0].memo, '한 줄 메모');
+  assert.equal(st.watchlist[0].price, 80000);
+});
 
 test('대시보드 요약 + 자동 종가 — 수동 입력 전 포지션은 종가로 평가(수동 입력 시 그 가격)', () => {
   const prices = C.normalizePrices({
