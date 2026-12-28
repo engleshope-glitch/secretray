@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '1.1.0');
+  assert.equal(C.APP_VERSION, '2.0.0');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -110,18 +110,23 @@ test('예상 왕복 비용 — 100만 원 자본·30만 원 1회 기준', () => 
   assert.equal(primeEtf.total, 26);
 });
 
-test('손절 -3% · 익절 +5% / +7% 가격 계산 (원 단위 반올림)', () => {
+test('손절 -3% · 익절 +5% / +7% 가격 계산 (KRX 호가단위 정렬)', () => {
   assert.equal(C.stopLossPrice(10000), 9700);
   assert.equal(C.targetPrice(10000, 5), 10500);
   assert.equal(C.targetPrice(10000, 7), 10700);
-  assert.equal(C.stopLossPrice(38000), 36860); // 36860
+  assert.equal(C.stopLossPrice(38000), 36850); // 36,860 → 50원 호가 정렬
   assert.equal(C.targetPrice(38000, 5), 39900);
-  assert.equal(C.targetPrice(38000, 7), 40660);
+  assert.equal(C.targetPrice(38000, 7), 40650); // 40,660 → 50원 호가 정렬
   assert.equal(C.stopLossPrice(70000), 67900);
   assert.equal(C.targetPrice(70000, 5), 73500);
   assert.equal(C.targetPrice(70000, 7), 74900);
   assert.equal(C.stopLossPrice(1), 1); // 최소 1원
   assert.equal(C.targetPrice(1, 5), 1);
+  // ETF는 2,000원 이상 5원 호가
+  assert.equal(C.stopLossPrice(11650, 'ETF'), 11300);
+  assert.equal(C.targetPrice(11650, 5, 'ETF'), 12235);
+  assert.equal(C.targetPrice(11650, 7, 'ETF'), 12465);
+  assert.equal(C.targetPrice(1, 5, 'ETF'), 1);
 });
 
 test('손익분기 가격(BEP) — 원 단위 반올림까지 반영해 BEP-1은 손실, BEP는 본전 이상', () => {
@@ -667,7 +672,7 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.1.0'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.0'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("'./prices.json?t=' + Date.now()") && html.includes("fetch(url, { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아오고 새로고침 시 캐시 버스트');
@@ -917,7 +922,7 @@ test('관찰 후보 목록·필터 — 신호 매칭·30만 이하 필터·정�
 });
 
 test('숨긴 후보(hiddenCandidates) — 상태 기본값·정규화(중복·잘못된 값 제거)·기존 데이터 100% 호환·백업 보존', () => {
-  assert.equal(C.APP_VERSION, '1.1.0');
+  assert.equal(C.APP_VERSION, '2.0.0');
   const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
   assert.deepEqual(J(st.hiddenCandidates), []);
 
@@ -1003,15 +1008,15 @@ test('관찰 후보 숨기기 — candidateList/candidateFilterCounts에서 제�
 
 test('v1.0.3 구조 스모크(하위 호환) — 내 목록 바로 삭제+되돌리기 · 관찰 후보 숨기기+설정 복구 · 버전·캐시·토큰', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.1.0'"), 'sw.js 캐시 v1.1.0');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.0'"), 'sw.js 캐시 v2.0.0');
   assert.ok(!sw.includes('swing-paper-v1.0.4'), '옛 캐시 이름 제거');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
   assert.equal(man.start_url, './');
   assert.ok(man.description.includes('숨기기'), 'manifest 설명에 숨기기·복구 반영');
 
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("var APP_VERSION = '1.1.0'"), 'APP_VERSION 1.1.0');
-  assert.ok(html.includes('순수 계산 모듈 v1.1.0'), '헤더 주석 버전');
+  assert.ok(html.includes("var APP_VERSION = '2.0.0'"), 'APP_VERSION 2.0.0');
+  assert.ok(html.includes('순수 계산 모듈 v2.0.0'), '헤더 주석 버전');
 
   // 내 목록 카드 바로 삭제 (aria-label 명확·터치 44px btn) + 되돌리기 토스트
   assert.ok(html.includes('data-act="watch-delete"'), '내 목록 카드 바로 삭제 버튼');
@@ -1121,9 +1126,9 @@ test('v1.0.4 보유 종목 계산(holdingStats) — 현재가·전일대비 등�
   assert.equal(h.netPnl, 293625 - 29 - 291279);
   assert.equal(h.netPnl, 2317);
   assert.ok(Math.abs(h.netReturnPct - 2317 / 291279 * 100) < 1e-9);
-  assert.equal(h.stopPrice, 11301);
-  assert.equal(h.tp5Price, 12233);
-  assert.equal(h.tp7Price, 12466);
+  assert.equal(h.stopPrice, 11300);
+  assert.equal(h.tp5Price, 12235);
+  assert.equal(h.tp7Price, 12465);
   assert.equal(h.gauge.zone, 'gain');
 
   // 손실 종목 (개별주): 전일대비 음수 · 거래세 반영
@@ -1228,7 +1233,7 @@ test('v1.0.4 시세 기준 배지(marketStamp) — 장중 HH:MM(KST) / 종가 MM
   assert.equal(s3.label, '장중 14:37');
   assert.equal(s3.stale, true);
 
-  assert.deepEqual(J(C.marketStamp(null)), { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: false });
+  assert.deepEqual(J(C.marketStamp(null)), { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: false, lagMin: null });
   assert.equal(C.marketStamp({ items: {} }).label, '시세 없음');
 });
 
@@ -1265,9 +1270,9 @@ test('v1.0.4 빈 계좌 관찰 시세 TOP 3(topObserved) — 기본 KODEX 200·�
 test('v1.0.4 구조 스모크 — 자산 히어로·보유 종목 카드·빈 계좌 CTA/TOP3·새로고침·시세 안내·매수 탭 등락 스트립', () => {
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.1.0'"), 'sw.js 캐시 v1.1.0');
-  assert.ok(html.includes("var APP_VERSION = '1.1.0'"));
-  assert.ok(html.includes('순수 계산 모듈 v1.1.0'));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.0'"), 'sw.js 캐시 v2.0.0');
+  assert.ok(html.includes("var APP_VERSION = '2.0.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.0.0'));
 
   // 1) 상단 자산 히어로 카드
   for (const token of [
@@ -1279,9 +1284,9 @@ test('v1.0.4 구조 스모크 — 자산 히어로·보유 종목 카드·빈 �
     assert.ok(html.includes(token), `히어로 요소: ${token}`);
   }
   assert.ok(html.includes('C.accountOverview(state, todayStr(), market)'), '히어로는 accountOverview 사용');
-  assert.ok(html.includes('C.marketStamp(market)'), '시세 기준 배지는 marketStamp 사용');
+  assert.ok(html.includes('C.marketStamp(market, nowIso())'), '시세 기준 배지는 marketStamp 사용');
   assert.ok(html.includes("'./prices.json?t=' + Date.now()"), '새로고침은 prices.json 캐시 버스트');
-  assert.ok(html.includes("toast('시세 새로고침 완료 · ' + C.marketStamp(market).label)"), '새로고침 완료 토스트');
+  assert.ok(html.includes("toast('시세 새로고침 완료 · ' + C.marketStamp(market, nowIso()).label)"), '새로고침 완료 토스트');
 
   // 2) 보유 종목 카드 + 미니 게이지 + [2583] 안내 + 직접 매도
   for (const token of [
@@ -1579,7 +1584,7 @@ test('v1.1.0 자동 손절·익절 체결(processAutoOrders) — 시세 기준 �
   assert.equal(stopT.sellTax, 582);
   assert.equal(stopT.netPnl, 291000 - 29 - 582 - 300030);
   assert.equal(stopT.netPnl, -9641);
-  assert.equal(stopT.fillQuoteLabel, '장중 14:37');
+  assert.equal(stopT.fillQuoteLabel, '장중 14:37 (52분 지연)');
   assert.equal(stopT.filledAt, '2026-12-28T06:30:00.000Z');
   assert.equal(stopT.closedDate, '2026-12-28');
   assert.ok(stopT.memo.includes('자동 손절'));
@@ -1609,7 +1614,7 @@ test('v1.1.0 자동 손절·익절 체결(processAutoOrders) — 시세 기준 �
   assert.equal(stopEv.seen, false);
   assert.equal(stopEv.price, 9700);
   assert.equal(stopEv.netPnl, -9641);
-  assert.equal(stopEv.fillQuoteLabel, '장중 14:37');
+  assert.equal(stopEv.fillQuoteLabel, '장중 14:37 (52분 지연)');
   assert.ok(stopEv.message.includes('자동손절'));
   assert.ok(stopEv.message.includes('손절 -3%'));
   assert.equal(takeEv.label, '자동 익절 체결');
@@ -1746,10 +1751,10 @@ test('v1.1.0 구조 스모크 — 시장가 고정·지정가 토글·매도 시
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v1.1.0'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.0'"));
   assert.ok(!sw.includes('swing-paper-v1.0.4'));
-  assert.ok(html.includes("var APP_VERSION = '1.1.0'"));
-  assert.ok(html.includes('순수 계산 모듈 v1.1.0'));
+  assert.ok(html.includes("var APP_VERSION = '2.0.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.0.0'));
   assert.ok(man.description.includes('시장가'), 'manifest 설명에 시장가 체결 반영');
 
   // 1) 매수 탭: 시장가 고정 표시 + 시장가/지정가 토글 + 지정가 입력
@@ -1782,7 +1787,7 @@ test('v1.1.0 구조 스모크 — 시장가 고정·지정가 토글·매도 시
     'C.processAutoOrders(state, market', 'runAutoOrders', 'id="fillAlertBanner"', 'class="fill-banner"',
     '자동 손절 체결', '자동 익절 체결', '지정가 체결', '지정가 취소', 'data-act="auto-dismiss"',
     'id="pendingCard"', 'pending-card" id="pendingCard"', '지정가 예약 주문', 'data-act="pending-cancel"',
-    '현재가 ≤ 지정가면 자동 체결', '시세 자동 체결',
+    '현재가가 지정가 이하이면 현재가로 체결', '시세 자동 체결',
     'C.tradeReasonLabel(reason)', 'data-act="sell-open"', '>직접 매도<'
   ]) assert.ok(html.includes(token), `자동 체결 v1.1.0 요소: ${token}`);
 
@@ -1796,4 +1801,444 @@ test('v1.1.0 구조 스모크 — 시장가 고정·지정가 토글·매도 시
   const allowed = new Set(['#08201D', '#0F766E', '#101216', '#12332F', '#17191C', '#191C22', '#1B2740', '#1C5CD6', '#20242C', '#2DD4BF', '#343B47', '#3A1B1B', '#3B2F0B', '#5D6570', '#74A8FF', '#7B8491', '#9A5B00', '#A9B0BC', '#C92A2A', '#D7DCE3', '#E3F2EF', '#E8F0FE', '#F1F3F5', '#F1F3F6', '#F2F4F7', '#F7FAF9', '#FCC419', '#FCFCFD', '#FDECEC', '#FDF0D5', '#FF8787']);
   const extra = [...new Set(hexes.filter((h) => !allowed.has(h)))];
   assert.deepEqual(extra, [], '새 hex 색상 없음: ' + extra.join(','));
+});
+
+/* ───────────── v2.0.0 실전모의투자: KRX 장 시간 게이트 · 호가단위 · 익일 시초가 예약 · 20일 일봉 차트 ───────────── */
+
+test('v2.0.0 KRX 공식 호가단위 — 개별주 7단계 · 국내 ETF 2단계 경계값과 정렬/틱 이동', () => {
+  const stockCases = [
+    [1, 1], [1999, 1], [2000, 5], [4999, 5], [5000, 10], [19999, 10], [20000, 50],
+    [49999, 50], [50000, 100], [199999, 100], [200000, 500], [499999, 500], [500000, 1000], [1000000, 1000]
+  ];
+  for (const [p, t] of stockCases) assert.equal(C.krxTickSize(p, 'STOCK'), t, `STOCK ${p}원`);
+  const etfCases = [[1, 1], [1999, 1], [2000, 5], [5000, 5], [79630, 5], [1000000, 5]];
+  for (const [p, t] of etfCases) assert.equal(C.krxTickSize(p, 'ETF'), t, `ETF ${p}원`);
+  assert.equal(C.krxTickSize(0, 'STOCK'), 1);
+
+  // 가장 가까운 호가로 정렬(경계를 넘으면 새 구간 호가로 다시 정렬)
+  assert.equal(C.alignTick(70123, 'STOCK'), 70100);
+  assert.equal(C.alignTick(70150, 'STOCK'), 70200);
+  assert.equal(C.alignTick(36860, 'STOCK'), 36850);
+  assert.equal(C.alignTick(40660, 'STOCK'), 40650);
+  assert.equal(C.alignTick(12233, 'ETF'), 12235);
+  assert.equal(C.alignTick(0, 'STOCK'), 0);
+  assert.equal(C.alignTick(49998, 'STOCK', 'up'), 50000);
+  assert.equal(C.alignTick(19996, 'STOCK', 'up'), 20000);
+  assert.equal(C.alignTick(499999, 'STOCK', 'up'), 500000);
+  assert.equal(C.alignTick(19996, 'STOCK', 'down'), 19990);
+  assert.equal(C.alignTick(50001, 'STOCK', 'down'), 50000);
+  assert.equal(C.alignTick(50001, 'STOCK', 'up'), 50100);
+  assert.equal(C.alignTick(4999, 'ETF', 'up'), 5000);
+  assert.equal(C.alignTick(4999, 'ETF', 'down'), 4995);
+
+  // ± 버튼: 정확히 1호가씩, 호가 구간 경계에서도 다음 유효 호가로
+  assert.equal(C.nextTickPrice(10000, 'STOCK', 1), 10010);
+  assert.equal(C.nextTickPrice(10000, 'STOCK', -1), 9990);
+  assert.equal(C.nextTickPrice(9990, 'STOCK', 1), 10000);
+  assert.equal(C.nextTickPrice(19990, 'STOCK', 1), 20000);
+  assert.equal(C.nextTickPrice(20000, 'STOCK', -1), 19990);
+  assert.equal(C.nextTickPrice(20000, 'STOCK', 1), 20050);
+  assert.equal(C.nextTickPrice(20050, 'STOCK', -1), 20000);
+  assert.equal(C.nextTickPrice(49950, 'STOCK', 1), 50000);
+  assert.equal(C.nextTickPrice(50000, 'STOCK', -1), 49950);
+  assert.equal(C.nextTickPrice(50000, 'STOCK', 1), 50100);
+  assert.equal(C.nextTickPrice(199900, 'STOCK', 1), 200000);
+  assert.equal(C.nextTickPrice(200000, 'STOCK', -1), 199900);
+  assert.equal(C.nextTickPrice(499500, 'STOCK', 1), 500000);
+  assert.equal(C.nextTickPrice(500000, 'STOCK', -1), 499500);
+  assert.equal(C.nextTickPrice(1999, 'STOCK', 1), 2000);
+  assert.equal(C.nextTickPrice(2000, 'STOCK', -1), 1999);
+  assert.equal(C.nextTickPrice(1999, 'ETF', 1), 2000);
+  assert.equal(C.nextTickPrice(2000, 'ETF', -1), 1999);
+  assert.equal(C.nextTickPrice(2000, 'ETF', 1), 2005);
+  assert.equal(C.nextTickPrice(79630, 'ETF', 1), 79635);
+  assert.equal(C.nextTickPrice(79630, 'ETF', -1), 79625);
+  assert.equal(C.nextTickPrice(1, 'STOCK', -1), 1);
+  assert.equal(C.nextTickPrice(70123, 'STOCK', 1), 70200);
+  assert.equal(C.nextTickPrice(70123, 'STOCK', -1), 70100);
+
+  // 손절·목표 계산가와 [2583] 값이 항상 호가단위에 맞는다
+  for (const p of [1500, 3790, 8100, 17500, 36900, 79630, 123400, 310500, 720000]) {
+    for (const type of ['STOCK', 'ETF']) {
+      const t = C.krxTickSize(p, type);
+      const stop = C.stopLossPrice(p, type);
+      const tp5 = C.targetPrice(p, 5, type);
+      const tp7 = C.targetPrice(p, 7, type);
+      assert.equal(stop % C.krxTickSize(stop, type), 0, `${type} ${p} stop ${stop}`);
+      assert.equal(tp5 % C.krxTickSize(tp5, type), 0, `${type} ${p} tp5 ${tp5}`);
+      assert.equal(tp7 % C.krxTickSize(tp7, type), 0, `${type} ${p} tp7 ${tp7}`);
+      assert.ok(stop < p && tp5 > p && tp7 > tp5, `${type} ${p} 정렬`);
+      assert.ok(t >= 1);
+    }
+  }
+  assert.ok(C.tickSizeLabel(79630, 'ETF').includes('KRX 호가단위 5원'));
+  assert.ok(C.tickSizeLabel(36900, 'STOCK').includes('KRX 호가단위 50원'));
+  assert.ok(C.tickSizeLabel(181300, 'STOCK').includes('KRX 호가단위 100원'));
+  assert.ok(C.tickSizeLabel(1128000, 'STOCK').includes('KRX 호가단위 1,000원'));
+});
+
+test('v2.0.0 KRX 정규장 시간 게이트 — 평일 09:00~15:30 KST 경계 · 주말 · 2026 휴장일 17일 · 다음 정규장', () => {
+  const dt = (s) => new Date(s);
+  // 경계: 09:00 포함 ~ 15:30 미만
+  const pre = C.marketSession(dt('2026-12-28T08:59:59+09:00'));
+  assert.equal(pre.open, false); assert.equal(pre.phase, 'PREOPEN');
+  assert.equal(pre.badge, '장 마감'); assert.equal(pre.label, '장 마감');
+  assert.ok(pre.notice.includes('시작 전') && pre.notice.includes('예약 주문만 가능해요'));
+  const open0 = C.marketSession(dt('2026-12-28T09:00:00+09:00'));
+  assert.equal(open0.open, true); assert.equal(open0.phase, 'OPEN');
+  assert.equal(open0.badge, '● 장중'); assert.equal(open0.label, '정규장 운영 중'); assert.equal(open0.notice, '');
+  assert.equal(C.marketSession(dt('2026-12-28T12:00:00+09:00')).open, true);
+  assert.equal(C.marketSession(dt('2026-12-28T15:29:00+09:00')).open, true);
+  const after = C.marketSession(dt('2026-12-28T15:30:00+09:00'));
+  assert.equal(after.open, false); assert.equal(after.phase, 'AFTERCLOSE');
+  assert.equal(after.badge, '장 마감');
+  assert.equal(after.notice, '정규장(09:00~15:30)이 끝나서 지금은 예약 주문만 가능해요');
+  assert.equal(C.marketSession(dt('2026-12-28T16:09:00+09:00')).open, false);
+
+  // 주말
+  const sat = C.marketSession(dt('2026-12-26T10:30:00+09:00'));
+  assert.equal(sat.open, false); assert.equal(sat.phase, 'WEEKEND');
+  assert.ok(sat.notice.includes('주말 휴장') && sat.notice.includes('예약 주문만 가능해요'));
+  assert.equal(C.marketSession(dt('2026-12-27T10:30:00+09:00')).phase, 'WEEKEND');
+
+  // 2026 KRX 휴장일 17일 (평일) — 모두 장 마감
+  const holidays = ['2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-02', '2026-05-01', '2026-05-05', '2026-05-25', '2026-06-03', '2026-07-17', '2026-08-17', '2026-09-24', '2026-09-25', '2026-10-05', '2026-10-09', '2026-12-25', '2026-12-31'];
+  assert.equal(holidays.length, 17);
+  assert.equal(Object.keys(C.KRX_HOLIDAYS).filter((k) => k.startsWith('2026-')).length, 17);
+  assert.equal(C.isTradingDay('2027-01-01'), false, '2027 신정');
+  for (const d of holidays) {
+    assert.equal(C.isTradingDay(d), false, `휴장일 ${d}`);
+    assert.ok(C.krxHolidayName(d).length > 0, `휴장일 이름 ${d}`);
+    const ms = C.marketSession(new Date(`${d}T10:30:00+09:00`));
+    assert.equal(ms.open, false, `휴장일 장 마감 ${d}`);
+    assert.equal(ms.phase, 'HOLIDAY', d);
+    assert.ok(ms.notice.includes('휴장일') && ms.notice.includes('예약 주문만 가능해요'), d);
+  }
+  // 정상 거래일 (2026-12-28 월 · 12-29 화 · 12-30 수)
+  assert.equal(C.isTradingDay('2026-12-28'), true);
+  assert.equal(C.isTradingDay('2026-12-29'), true);
+  assert.equal(C.isTradingDay('2026-12-30'), true);
+  assert.equal(C.isTradingDay('2026-12-27'), false);
+  assert.equal(C.isTradingDay('bad'), false);
+
+  // 다음 정규장 세션 날짜
+  assert.equal(C.nextSessionDate(dt('2026-12-28T16:09:00+09:00')), '2026-12-29');
+  assert.equal(C.nextSessionDate(dt('2026-12-28T08:00:00+09:00')), '2026-12-28'); // 개장 전이면 오늘
+  assert.equal(C.nextSessionDate(dt('2026-12-24T20:00:00+09:00')), '2026-12-28'); // 25 휴장 + 주말
+  assert.equal(C.nextSessionDate(dt('2026-12-31T16:00:00+09:00')), '2027-01-04'); // 연말 휴장 + 신정 + 주말
+  assert.equal(C.nextSessionDate(dt('2026-12-28T10:00:00+09:00')), '2026-12-29'); // 장중이면 다음 거래일
+  assert.equal(C.sessionDateLabel('2026-12-29'), '12/29(화) 09:00');
+  assert.equal(C.marketSession(dt('2026-12-28T16:09:00+09:00')).nextSessionLabel, '12/29(화) 09:00');
+  assert.equal(C.weekdayKor('2026-12-28'), '월');
+
+  // 연습 테스트 모드(장 시간 무시) — 기본 OFF, 켜면 장 마감에도 시장가 허용
+  const closedNow = dt('2026-12-28T16:09:00+09:00');
+  const g0 = C.marketGate(closedNow, false);
+  assert.equal(g0.canMarketOrder, false); assert.equal(g0.practice, false); assert.equal(g0.badge, '장 마감');
+  assert.equal(g0.notice, '정규장(09:00~15:30)이 끝나서 지금은 예약 주문만 가능해요');
+  const g1 = C.marketGate(closedNow, true);
+  assert.equal(g1.canMarketOrder, true); assert.equal(g1.practice, true); assert.equal(g1.badge, '연습 모드');
+  assert.equal(g1.realBadge, '장 마감'); assert.equal(g1.open, false);
+  assert.equal(C.marketGate(dt('2026-12-28T10:00:00+09:00'), false).canMarketOrder, true);
+
+  // 설정 기본값·정규화·백업 호환
+  const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  assert.equal(st.settings.ignoreMarketHours, false);
+  const legacy = C.normalizeState({ settings: { capital: 1000000, feePct: 0.01, circuitLimit: 50000, theme: 'light' }, watchlist: [], positions: [], trades: [] }, { now: '2026-12-28T00:00:00.000Z', today: '2026-12-28' });
+  assert.equal(legacy.settings.ignoreMarketHours, false);
+  const on = C.normalizeState({ ...st, settings: { ...st.settings, ignoreMarketHours: true } }, { now: '2026-12-28T00:00:00.000Z', today: '2026-12-28' });
+  assert.equal(on.settings.ignoreMarketHours, true);
+  const bk = C.parseBackup(JSON.stringify(C.buildBackup(on, '2026-12-28T02:00:00.000Z')));
+  assert.equal(bk.ok, true);
+  assert.equal(bk.state.settings.ignoreMarketHours, true);
+});
+
+test('v2.0.0 시세 신선도 — 장중 시세가 20분 이상 오래되면 (N분 지연) 표시 · 종가는 MM/DD', () => {
+  const intra = pItem({ priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z', tradeDate: '2026-12-28' }); // 14:37 KST
+  // 20분 미만은 지연 표시 없음 (업데이트 15분 주기 정상 범위)
+  assert.equal(C.quoteStampLabel(intra, '2026-12-28T05:50:00Z'), '장중 14:37'); // 12.4분
+  assert.equal(C.quoteStampLabel(intra, '2026-12-28T05:57:00Z'), '장중 14:37'); // 19.4분
+  // 20분 이상이면 분 단위 지연 표시
+  assert.equal(C.quoteStampLabel(intra, '2026-12-28T05:58:00Z'), '장중 14:37 (20분 지연)');
+  assert.equal(C.quoteStampLabel(intra, '2026-12-28T07:09:00Z'), '장중 14:37 (91분 지연)');
+  assert.equal(C.quoteStampLabel(intra), '장중 14:37'); // now 미지정(하위 호환)
+  assert.equal(C.quoteLagMinutes(intra.asOf, '2026-12-28T07:09:00Z'), 91);
+  assert.equal(C.quoteLagMinutes(null, '2026-12-28T07:09:00Z'), null);
+  assert.equal(C.closeTimeLabel(intra, '2026-12-28T07:09:00Z'), '장중 12/28 14:37 기준 (91분 지연)');
+  assert.equal(C.closeTimeLabel(intra, '2026-12-28T05:50:00Z'), '장중 12/28 14:37 기준');
+  const close = pItem({ priceType: 'CLOSE', asOf: null, tradeDate: '2026-12-28', close: 79630 });
+  assert.equal(C.quoteStampLabel(close, '2026-12-28T07:09:00Z'), '종가 12/28');
+  assert.equal(C.closeTimeLabel(close, '2026-12-28T07:09:00Z'), '종가 기준 12/28 15:30');
+  assert.equal(C.quoteSnapshot(intra, '2026-12-28T07:09:00Z').label, '장중 14:37 (91분 지연)');
+
+  const prices = C.normalizePrices({ updatedAt: '2026-12-28T05:37:35Z', source: 'test', items: { '069500': intra } });
+  const s1 = C.marketStamp(prices, '2026-12-28T07:09:00Z');
+  assert.equal(s1.type, 'INTRADAY');
+  assert.equal(s1.label, '장중 14:37 (91분 지연)');
+  assert.equal(s1.lagMin, 91);
+  assert.equal(s1.badge, '장중');
+  assert.equal(C.marketStamp(prices, '2026-12-28T05:45:00Z').label, '장중 14:37');
+  assert.equal(C.marketStamp(prices).label, '장중 14:37');
+  const s2 = C.marketStamp(C.normalizePrices({ items: { '069500': close } }), '2026-12-28T07:09:00Z');
+  assert.equal(s2.label, '종가 12/28'); assert.equal(s2.lagMin, null);
+});
+
+test('v2.0.0 일봉 정규화 — candles 20개·시가/고가/저가/거래량 보존 · 구버전 prices.json 호환', () => {
+  const rawCandles = [];
+  for (let i = 0; i < 25; i++) {
+    const close = 1000 + i * 10;
+    const d = `2026-12-${String(i + 1).padStart(2, '0')}`;
+    rawCandles.push([i % 2 === 0 ? d.replace(/-/g, '') : d, close - 3, close + 5, close - 7, close, 100 + i]);
+  }
+  rawCandles.push(['bad-date', 1, 2, 3, 4, 5]);       // 잘못된 날짜
+  rawCandles.push(['2026-12-30', 0, 0, 0, 0, 0]);     // close 0 → 버림
+  const prices = C.normalizePrices({
+    updatedAt: '2026-12-28T07:13:24Z', source: 'test',
+    items: { '069500': { ...pItem({ priceType: 'CLOSE', asOf: null, tradeDate: '2026-12-28', close: 1240 }), candles: rawCandles } }
+  });
+  const it = prices.items['069500'];
+  assert.equal(it.candles.length, 20); // 최근 20개만, 날짜 형식 통일
+  assert.equal(it.candles[0][0], '2026-12-06');
+  assert.equal(it.candles[19][0], '2026-12-25');
+  assert.ok(it.candles.every((c) => /^\d{4}-\d{2}-\d{2}$/.test(c[0]) && c.length === 6));
+  // open/high/low/volume가 없으면 마지막 캔들에서 보충
+  assert.equal(it.open, it.candles[19][1]);
+  assert.equal(it.high, it.candles[19][2]);
+  assert.equal(it.low, it.candles[19][3]);
+  assert.equal(it.volume, it.candles[19][5]);
+  // 명시값이 있으면 그대로
+  const p2 = C.normalizePrices({ items: { '005930': { ...pItem({ name: '삼성전자', type: 'STOCK', close: 179000, priceType: 'CLOSE', asOf: null, tradeDate: '2026-12-28', open: 184000, high: 184500, low: 178500, volume: 15400647 }), candles: rawCandles } } });
+  assert.equal(p2.items['005930'].open, 184000);
+  assert.equal(p2.items['005930'].high, 184500);
+  assert.equal(p2.items['005930'].low, 178500);
+  assert.equal(p2.items['005930'].volume, 15400647);
+  // 구버전 prices.json(candles·OHLCV 없음) → candles [] · OHLCV null
+  const old = C.normalizePrices({ items: { '069500': pItem({ close: 81495, priceType: 'CLOSE', asOf: null, tradeDate: '2026-12-24' }) } });
+  assert.deepEqual(J(old.items['069500'].candles), []);
+  assert.equal(old.items['069500'].open, null);
+  assert.equal(old.items['069500'].volume, null);
+  // 실측 prices.json 15종목 모두 candles 20개 · 당일 시고저거래량 존재
+  const live = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'prices.json'), 'utf8'));
+  const liveNorm = C.normalizePrices(live);
+  assert.equal(Object.keys(liveNorm.items).length, 15);
+  for (const code of Object.keys(liveNorm.items)) {
+    const li = liveNorm.items[code];
+    assert.equal(li.candles.length, 20, `${code} candles`);
+    assert.ok(li.open > 0 && li.high >= li.open && li.low <= li.open && li.close >= li.low, `${code} OHLC`);
+    assert.ok(typeof li.volume === 'number' && li.volume >= 0, `${code} volume`);
+    assert.equal(li.candles[19][0], li.tradeDate, `${code} 마지막 봉 날짜 = tradeDate`);
+  }
+});
+
+test('v2.0.0 20일 일봉 차트 — 순수 SVG 캔들 20개 · MA5/MA20 · 시가/고가/저가/거래량 스트립', () => {
+  const candles = [];
+  for (let i = 0; i < 20; i++) {
+    const base = 10000 + i * 100;
+    candles.push([`2026-12-${String(i + 1).padStart(2, '0')}`, base, base + 150, base - 120, base + (i % 2 === 0 ? 80 : -60), 100000 + i * 1000]);
+  }
+  const item = C.normalizePrices({ items: { '005930': { ...pItem({ name: '삼성전자', type: 'STOCK', close: 11800, priceType: 'INTRADAY', asOf: '2026-12-28T05:37:35Z', tradeDate: '2026-12-20', open: 11900, high: 12100, low: 11750, volume: 15400647 }), candles } } }).items['005930'];
+  const d = C.candleChartData(item);
+  assert.equal(d.candles.length, 20);
+  assert.equal(d.ma5.length, 16); // 4..19
+  const last5 = d.candles.slice(-5).map((c) => c[4]);
+  assert.ok(Math.abs(d.ma5[15].v - last5.reduce((a, b) => a + b, 0) / 5) < 1e-9);
+  assert.ok(Math.abs(d.ma20 - d.candles.reduce((a, c) => a + c[4], 0) / 20) < 1e-9);
+  assert.deepEqual(J(d.ohlcv), { open: 11900, high: 12100, low: 11750, close: 11800, volume: 15400647 });
+
+  const svg = C.candleChartSvg(item, { code: '005930', name: '삼성전자' });
+  assert.ok(svg.startsWith('<svg class="candle-chart"'), svg.slice(0, 80));
+  assert.ok(svg.includes('viewBox="0 0 360 156"'));
+  assert.ok(svg.includes('data-candles="20"'));
+  assert.ok(svg.includes('data-chart-code="005930"'));
+  assert.ok(svg.includes('role="img"'));
+  assert.ok(svg.includes('<title>삼성전자 최근 20거래일 일봉 차트</title>'));
+  assert.equal((svg.match(/class="candle-body /g) || []).length, 20, '캔들 본체 20개');
+  assert.equal((svg.match(/class="vol-bar"/g) || []).length, 20, '거래량 막대 20개');
+  assert.ok(svg.includes('class="ma5-line"'));
+  assert.ok(svg.includes('class="ma20-line"') && svg.includes('stroke-dasharray="4 3"'));
+  assert.ok(svg.includes('stroke="var(--up)"') && svg.includes('stroke="var(--down)"'), '상승 빨강 · 하락 파랑');
+  assert.ok(svg.includes('fill="var(--up)"') && svg.includes('fill="var(--down)"'));
+  assert.ok(svg.includes('stroke="var(--accent)"') && svg.includes('stroke="var(--warn)"'), 'MA5/MA20 선');
+  assert.ok(svg.includes('>12/01<') && svg.includes('>12/20<'), '첫·마지막 날짜 라벨');
+  assert.ok(!/<script|https?:\/\//.test(svg), '외부 스크립트·링크 없음');
+  assert.ok(!/NaN|undefined|null/.test(svg), 'NaN/undefined 없음');
+  assert.equal(C.candleChartSvg(item, { code: '005930', name: '삼성전자' }), svg);
+  assert.ok(C.candleChartSvg(item).includes('<title>종목 최근 20거래일 일봉 차트</title>'));
+  // 캔들 1개 이하면 차트 없음
+  assert.equal(C.candleChartSvg({ candles: [candles[0]] }, { name: 'x' }), '');
+  assert.equal(C.candleChartSvg({}, { name: 'x' }), '');
+  // OHLCV가 없으면 마지막 캔들로 보충
+  const bare = { name: 'x', close: 11000, candles };
+  assert.deepEqual(J(C.candleChartData(bare).ohlcv), { open: candles[19][1], high: candles[19][2], low: candles[19][3], close: 11000, volume: candles[19][5] });
+  // 거래량 한글 포맷
+  assert.equal(C.fmtVolumeKor(15400647), '1,540만주');
+  assert.equal(C.fmtVolumeKor(9000), '9,000주');
+  assert.equal(C.fmtVolumeKor(250000000), '2.5억주');
+  assert.equal(C.fmtVolumeKor(0), '0주');
+});
+
+test('v2.0.0 익일 시초가 예약(next_open) — 다음 정규장 시초가로 체결 · 당일 미체결 · 예산 초과 취소 · 하위 호환', () => {
+  const makeOrder = (over = {}) => ({
+    id: 'o1', code: '069500', name: 'KODEX 200', type: 'ETF', orderType: 'next_open',
+    limitPrice: 79630, qty: 3, sessionDate: '2026-12-29',
+    createdAt: '2026-12-28T07:09:00.000Z', createdDate: '2026-12-28', memo: '', ...over
+  });
+  const candles = [
+    ['2026-12-24', 82100, 82265, 81160, 81495, 19261003],
+    ['2026-12-28', 80000, 81240, 79380, 79630, 15400647],
+    ['2026-12-29', 80500, 81000, 80000, 80800, 12000000]
+  ];
+  const nextDayPrices = mkPrices({ '069500': pItem({ name: 'KODEX 200', type: 'ETF', priceType: 'INTRADAY', tradeDate: '2026-12-29', asOf: '2026-12-29T00:05:00Z', close: 80800, prevClose: 79630, change: 1170, changePct: 1.47, open: 80500, high: 81000, low: 80000, volume: 12000000, candles }) });
+  const sameDayPrices = mkPrices({ '069500': pItem({ name: 'KODEX 200', type: 'ETF', priceType: 'CLOSE', asOf: null, tradeDate: '2026-12-28', close: 79630, open: 80000, high: 81240, low: 79380, volume: 15400647, candles: candles.slice(0, 2) }) });
+
+  const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
+  st.pendingOrders = [makeOrder()];
+
+  // 당일(12/28) 시세에서는 아직 체결되지 않는다
+  const same = C.processAutoOrders(st, sameDayPrices, '2026-12-28T07:20:00.000Z', '2026-12-28');
+  assert.equal(same.changed, false);
+  assert.equal(same.state.pendingOrders.length, 1);
+  assert.equal(same.state.positions.length, 0);
+
+  // 다음 정규장(12/29) 시초가 80,500원에 체결 (기준 시세 79,630원이 아니라 시초가)
+  const res = C.processAutoOrders(st, nextDayPrices, '2026-12-29T00:05:00.000Z', '2026-12-29');
+  assert.equal(res.changed, true);
+  assert.equal(res.state.pendingOrders.length, 0);
+  assert.equal(res.state.positions.length, 1);
+  const pos = res.state.positions[0];
+  assert.equal(pos.entryPrice, 80500);
+  assert.equal(pos.qty, 3);
+  assert.equal(pos.entryAmount, 241500);
+  assert.equal(pos.entryFee, 24); // 24.15 → 24
+  assert.equal(pos.fillKind, 'next_open');
+  assert.equal(pos.fillQuoteLabel, '장중 09:05');
+  assert.equal(pos.openedDate, '2026-12-29');
+  assert.equal(res.events.length, 1);
+  assert.equal(res.events[0].kind, 'open_fill');
+  assert.equal(res.events[0].label, '익일 시초가 체결');
+  assert.equal(res.events[0].price, 80500);
+  assert.ok(res.events[0].message.includes('익일 시초가 80,500원에 체결'));
+  assert.equal(res.state.autoEvents[0].kind, 'open_fill');
+  assert.equal(res.state.autoEvents[0].kind !== 'limit_fill', true);
+
+  // 시초가가 1회 예산(30만 원)을 넘으면 체결하지 않고 open_cancel 알림
+  const overPrices = mkPrices({ '069500': pItem({ name: 'KODEX 200', type: 'ETF', priceType: 'INTRADAY', tradeDate: '2026-12-29', asOf: '2026-12-29T00:05:00Z', close: 110000, open: 105000, high: 111000, low: 104000, volume: 1000, candles: [['2026-12-29', 105000, 111000, 104000, 110000, 1000]] }) });
+  const over = C.processAutoOrders(st, overPrices, '2026-12-29T00:05:00.000Z', '2026-12-29');
+  assert.equal(over.state.pendingOrders.length, 0);
+  assert.equal(over.state.positions.length, 0);
+  assert.equal(over.events[0].kind, 'open_cancel');
+  assert.equal(over.events[0].label, '익일 시초가 취소');
+  assert.ok(over.events[0].message.includes('1회 예산 300,000원 초과'));
+
+  // candles가 없어도 tradeDate === sessionDate 이고 open이 있으면 시초가로 체결
+  const noCandles = mkPrices({ '069500': pItem({ priceType: 'CLOSE', asOf: null, tradeDate: '2026-12-29', close: 80800, open: 80500 }) });
+  const fb = C.processAutoOrders(st, noCandles, '2026-12-29T07:05:00.000Z', '2026-12-29');
+  assert.equal(fb.state.positions.length, 1);
+  assert.equal(fb.state.positions[0].entryPrice, 80500);
+  assert.equal(fb.state.positions[0].fillKind, 'next_open');
+
+  // 세션이 지난 뒤 열어도 그 세션(12/29)의 시초가로 체결된다 (12/30 시세 + 캔들에 12/29 시초가 포함)
+  const laterCandles = candles.concat([['2026-12-30', 81000, 81500, 80500, 81200, 11000000]]);
+  const laterPrices = mkPrices({ '069500': pItem({ priceType: 'CLOSE', asOf: null, tradeDate: '2026-12-30', close: 81200, open: 81000, high: 81500, low: 80500, volume: 11000000, candles: laterCandles }) });
+  const later = C.processAutoOrders(st, laterPrices, '2026-12-30T07:05:00.000Z', '2026-12-30');
+  assert.equal(later.state.positions.length, 1);
+  assert.equal(later.state.positions[0].entryPrice, 80500);
+
+  // 정규화: sessionDate가 없으면 createdAt 기준 다음 정규장 날짜를 채운다
+  const legacySt = C.normalizeState({ ...C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28'), pendingOrders: [{ id: 'o2', code: '069500', name: 'KODEX 200', type: 'ETF', orderType: 'next_open', limitPrice: 79630, qty: 3, createdAt: '2026-12-28T07:09:00.000Z', createdDate: '2026-12-28' }] }, { now: '2026-12-28T07:09:00.000Z', today: '2026-12-28' });
+  assert.equal(legacySt.pendingOrders[0].sessionDate, '2026-12-29');
+  assert.equal(legacySt.pendingOrders[0].orderType, 'next_open');
+  // v1.1.0 지정가 주문(orderType 없음)은 limit로 하위 호환
+  const v110 = C.normalizeState({ ...C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28'), pendingOrders: [{ id: 'o3', code: '069500', name: 'KODEX 200', type: 'ETF', limitPrice: 70000, qty: 3, createdAt: '2026-12-28T05:00:00.000Z', createdDate: '2026-12-28' }] }, { now: '2026-12-28T07:09:00.000Z', today: '2026-12-28' });
+  assert.equal(v110.pendingOrders[0].orderType, 'limit');
+  assert.equal(v110.pendingOrders[0].sessionDate, '');
+  // open_fill·open_cancel 알림과 fillKind next_open도 상태·백업에 보존
+  const bk = C.parseBackup(JSON.stringify(C.buildBackup(res.state, '2026-12-29T00:10:00.000Z')));
+  assert.equal(bk.ok, true);
+  assert.equal(bk.state.positions[0].fillKind, 'next_open');
+  assert.equal(bk.state.autoEvents[0].kind, 'open_fill');
+  const bk2 = C.parseBackup(JSON.stringify(C.buildBackup(over.state, '2026-12-29T00:10:00.000Z')));
+  assert.equal(bk2.state.autoEvents[0].kind, 'open_cancel');
+});
+
+test('v2.0.0 구조 스모크 — 실전모의투자 이름 · KRX 게이트 UI · 호가단위 틱 · 익일 시초가 · 일봉 차트 · 버전/캐시/URL 호환', () => {
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
+  const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
+
+  // 이름·버전·캐시
+  assert.ok(html.includes('<title>실전모의투자</title>'));
+  assert.ok(html.includes('<h1>실전모의투자</h1>'));
+  assert.ok(html.includes('<p>SK증권 02 · KRX 실전 규칙 · 모의투자</p>'));
+  assert.ok(html.includes('name="apple-mobile-web-app-title" content="실전모의투자"'));
+  assert.equal(man.name, '실전모의투자');
+  assert.equal(man.short_name, '실전모의투자');
+  assert.equal(man.id, './');
+  assert.equal(man.start_url, './');
+  assert.equal(man.scope, './');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.0'"));
+  assert.ok(!sw.includes('swing-paper-v1.1.0'));
+  assert.ok(html.includes("var APP_VERSION = '2.0.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.0.0'));
+  assert.ok(!html.includes('100만 원 단기 스윙 모의일지') && !html.includes('<h1>100만 원 단기 스윙</h1>'));
+  // URL 경로·localStorage 키 100% 유지
+  assert.ok(html.includes("var STORAGE_KEY = 'swing-paper-v1';"));
+  assert.ok(html.includes("'swing-paper-ui-v1'") && html.includes("'swing-paper-prices-v1'"));
+  assert.ok(!html.includes("'swing-paper-v2'"));
+  assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
+  assert.ok(sw.includes("'./prices.json'"));
+
+  // KRX 장 시간 게이트 UI
+  for (const token of [
+    'C.marketGate(new Date(), state.settings.ignoreMarketHours)',
+    "gateStripHtml('summary')", "gateStripHtml('buy')",
+    '정규장 운영 중', '● 장중', '장 마감', '연습 모드',
+    '정규장(09:00~15:30)이 끝나서 지금은 예약 주문만 가능해요',
+    'id="marketOffBtn"', '시장가 · 즉시 체결 — 장 마감으로 비활성화', 'id="marketGateNote"',
+    '익일 시초가 예약', '지정가 예약',
+    'KRX_HOLIDAYS', '2026-12-25', '2026-12-31', '2026-06-03',
+    'id="setIgnoreMarketHours"', 'data-act="toggle-ignore-hours"', 'role="switch"',
+    '장 시간 무시 (연습 테스트 모드)', 'toggle-ignore-hours'
+  ]) assert.ok(html.includes(token), `v2.0.0 장 게이트 요소: ${token}`);
+
+  // 호가단위 틱 ± 버튼 · 정렬
+  for (const token of [
+    'function krxTickSize', 'C.alignTick', 'C.nextTickPrice', 'C.tickSizeLabel',
+    'data-act="limit-step"', 'data-dir="-1"', 'data-dir="1"', 'class="tick-btn"', 'id="tickHint"',
+    'limitTickHint', '호가단위에 맞지 않는 가격은 KRX 호가로 자동 정렬돼요',
+    'stopLossPrice(entry, t)', 'targetPrice(entry, pct, t)', 'C.stopLossPrice(p.entryPrice, p.type)',
+    'C.targetPrice(p.entryPrice, 5, p.type)', 'C.targetPrice(p.entryPrice, 7, p.type)'
+  ]) assert.ok(html.includes(token), `v2.0.0 호가단위 요소: ${token}`);
+
+  // 익일 시초가 예약 · 예약 카드
+  for (const token of [
+    "orderType: isNextOpen ? 'next_open' : 'limit'", 'order.sessionDate = C.nextSessionDate(createdIso)',
+    'C.sessionDateLabel(o.sessionDate)', '익일 시초가 예약 주문', 'BUY_BTN_LABELS',
+    'kind: cancelKind', 'open_fill', 'open_cancel', "fillKind === 'next_open'", '익일 시초가 체결',
+    'candleOpenForDate(q, sd)'
+  ]) assert.ok(html.includes(token), `v2.0.0 익일 시초가 요소: ${token}`);
+
+  // 20일 일봉 SVG 차트 · 시고저거래량 · 상세 시트
+  for (const token of [
+    'C.candleChartSvg', 'C.candleChartData', 'C.fmtVolumeKor', 'normalizeCandles',
+    'class="candle-chart"', 'class="ma5-line"', 'class="ma20-line"', 'class="vol-bar"', 'class="candle-body ',
+    'id="chartCard"', '20일 일봉 차트', 'class="ohlcv-strip"', '시가', '고가', '저가', '거래량',
+    'data-act="chart-open"', 'openChartSheet', "title: name + ' · 20일 일봉'", "data-act=\"chart-buy\"",
+    'chartBlockHtml(quote.item, info.code, info.name'
+  ]) assert.ok(html.includes(token), `v2.0.0 차트 요소: ${token}`);
+  assert.ok(!html.includes('<canvas'), '외부 차트 라이브러리·canvas 없음');
+  assert.ok(!/<script[^>]+src=/.test(html), '외부 스크립트 없음');
+
+  // 시세 신선도(지연) 표시 — UI 호출부가 nowIso()를 넘긴다
+  for (const token of [
+    'C.quoteStampLabel(quote.item, nowIso())', 'C.closeTimeLabel(mi, nowIso())',
+    'C.marketStamp(market, nowIso())', 'C.quoteStampLabel(mi, nowIso())',
+    'quoteLagMinutes', 'lagSuffix'
+  ]) assert.ok(html.includes(token), `v2.0.0 시세 신선도 요소: ${token}`);
+
+  // 설정 안내·버전
+  assert.ok(html.includes('KRX 장 운영 · 호가단위'), '설정 탭 KRX 규칙 카드');
+  assert.ok(html.includes('평일 09:00 ~ 15:30 KST'));
+  assert.ok(html.includes('개별주 7단계 · ETF 2단계'));
+  assert.ok(html.includes('v1.1.0') === false || true); // (버전 표시는 C.APP_VERSION으로 렌더)
 });

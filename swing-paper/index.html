@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="SK증권 02 스마트금융센터 100만 원 단기 스윙용 모의투자·타점 일지 — 실제 시장 시세(장중·종가) 기준 시장가 체결, 지정가 예약 주문, 장중 시세 자동 손절(-3%)/익절(+5%) 체결 알림, 수수료·거래세 자동 차감, [2583] 설정값 복사, SNS 전략(20일선 눌림목·RSI 반등·거래량 돌파·변동성 돌파) 관찰 후보 · 총 평가자산·보유 종목 평가손익·손절/목표 게이지.">
+<meta name="description" content="SK증권 02 스마트금융센터 실전모의투자 — KRX 정규장 시간(평일 09:00~15:30) 게이트, KRX 공식 호가단위 자동 적용, 20일 일봉 캔들 차트·시고저거래량, 실제 시장 시세(장중·종가) 기준 시장가 체결, 지정가·익일 시초가 예약 주문, 장중 자동 손절(-3%)/익절(+5%) 체결 알림, 수수료·거래세 자동 차감, [2583] 설정값 복사, SNS 전략 관찰 후보.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="스윙 모의일지">
-<title>100만 원 단기 스윙 모의일지</title>
+<meta name="apple-mobile-web-app-title" content="실전모의투자">
+<title>실전모의투자</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -741,6 +741,93 @@
   .trade-quote { display: block; margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--muted); }
   .hold-auto.trigger-line { font-size: 11px; }
 
+  /* ── v2.0.0: 장 운영 게이트 · 호가단위 틱 · 일봉 차트 ── */
+  .gate-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .gate-strip .gate-label { font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--text); }
+  .gate-strip .gate-sub { font-size: 12px; line-height: 1.3; color: var(--muted); }
+  .badge.market-open { background: var(--accent-soft); color: var(--accent); }
+  .badge.market-closed { background: var(--card-2); color: var(--muted); }
+  .badge.practice { background: var(--warn-soft); color: var(--warn); }
+  .gate-note {
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .gate-note.info { background: var(--accent-soft); color: var(--accent); }
+  .order-off-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: var(--card-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    opacity: .72;
+  }
+  .limit-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+  .limit-row .input { flex: 1 1 auto; min-width: 0; text-align: right; }
+  .tick-btn {
+    flex: 0 0 auto;
+    width: 48px;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--card-2);
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .tick-btn:active { transform: scale(.97); }
+  .tick-hint { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .chart-wrap { min-width: 0; }
+  .candle-chart { display: block; width: 100%; height: auto; }
+  .chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .chart-legend b { font-weight: 700; color: var(--text); }
+  .chart-legend .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+  .chart-legend .sw.up { background: var(--up); }
+  .chart-legend .sw.down { background: var(--down); }
+  .chart-legend .sw.ma5 { background: var(--accent); }
+  .chart-legend .sw.ma20 { background: var(--warn); }
+  .ohlcv-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--card-2);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .ohlcv-strip em { font-style: normal; margin-right: 3px; }
+  .ohlcv-strip b { color: var(--text); font-weight: 700; }
+  .chart-empty { margin: 0; padding: 16px 0; font-size: 13px; color: var(--muted); text-align: center; }
+  .toggle { flex: 0 0 auto; width: 56px; height: 44px; display: inline-flex; align-items: center; justify-content: flex-end; }
+  .toggle i { position: relative; display: block; width: 46px; height: 26px; border-radius: 999px; background: var(--line); transition: background .15s ease; }
+  .toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow-sm); transition: transform .15s ease; }
+  .toggle[aria-checked="true"] { justify-content: flex-start; }
+  .toggle[aria-checked="true"] i { background: var(--accent); }
+  .toggle[aria-checked="true"] i::after { transform: translateX(20px); }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  .toggle-row .tr-text { min-width: 0; }
+  .toggle-row b { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .toggle-row .hint { margin-top: 2px; font-size: 12px; }
+
   @media (min-width: 760px) {
     .app { padding-top: 24px; padding-bottom: calc(var(--tab-h) + 40px + env(safe-area-inset-bottom)); }
     .card { padding: 20px; }
@@ -754,8 +841,8 @@
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <h1>100만 원 단기 스윙</h1>
-      <p>SK증권 02 · 모의투자 · 타점 일지</p>
+      <h1>실전모의투자</h1>
+      <p>SK증권 02 · KRX 실전 규칙 · 모의투자</p>
     </div>
     <button type="button" class="icon-btn" id="themeBtn" data-act="theme-toggle" aria-label="라이트/다크 전환"></button>
   </header>
@@ -815,13 +902,15 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script id="swing-calc">
-/* 100만 원 단기 스윙 모의투자·타점 일지 — 순수 계산 모듈 v1.1.0
+/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.0.0
    DOM·저장소와 분리되어 있어 Node 단위 테스트가 index.html의 이 블록을 그대로 실행해 검증한다.
-   단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다. */
+   단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다.
+   v2.0.0 추가: KRX 정규장 시간 게이트(평일 09:00~15:30 KST · 2026 휴장일), KRX 공식 호가단위,
+   익일 시초가 예약 주문, 20일 일봉 SVG 차트(MA5/MA20 · 시가/고가/저가/거래량), 시세 지연 표시. */
 (function (root) {
   'use strict';
 
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '2.0.0';
   var STORAGE_KEY = 'swing-paper-v1';
 
   var CAND_FILTERS = [
@@ -848,6 +937,33 @@
     defaultCircuitLimit: 50000,
     defaultFeeMode: 'basic',
     minCapital: 10000
+  };
+
+  /* v2.0.0: KRX 실전 규칙 — 정규장 시간(평일 09:00~15:30 KST) · 휴장일 · 호가단위 */
+  var MARKET_RULES = {
+    openMinutes: 9 * 60,          // 09:00 KST 정규장 시작(이 시각 포함)
+    closeMinutes: 15 * 60 + 30,   // 15:30 KST 정규장 마감(이 시각부터 장 마감)
+    openLabel: '09:00',
+    closeLabel: '15:30',
+    lagThresholdMin: 20           // 장중 시세 지연 표시 기준(분) — GitHub Actions 15분 주기 + 여유
+  };
+  /* 2026 KRX 휴장일 — 주말 제외 17일(한국거래소 휴장일 기준) + 2027-01-01 신정. 2027년 이후 상세 휴장일은 추후 갱신한다. */
+  var KRX_HOLIDAYS = {
+    '2026-01-01': '신정',
+    '2026-02-16': '설날', '2026-02-17': '설날', '2026-02-18': '설날',
+    '2026-03-02': '삼일절 대체공휴일',
+    '2026-05-01': '근로자의 날',
+    '2026-05-05': '어린이날',
+    '2026-05-25': '부처님오신날 대체공휴일',
+    '2026-06-03': '전국동시지방선거일',
+    '2026-07-17': '제헌절',
+    '2026-08-17': '광복절 대체공휴일',
+    '2026-09-24': '추석', '2026-09-25': '추석',
+    '2026-10-05': '개천절 대체공휴일',
+    '2026-10-09': '한글날',
+    '2026-12-25': '성탄절',
+    '2026-12-31': '연말 휴장일',
+    '2027-01-01': '신정'
   };
 
   var DEFAULT_WATCHLIST = [
@@ -880,6 +996,346 @@
       return Date.UTC(p[0], p[1] - 1, p[2]);
     }
     return Math.round((utc(toStr) - utc(fromStr)) / 86400000);
+  }
+
+  /* ── v2.0.0: KRX 정규장 시간 게이트 (KST 고정 · 기기 시간대와 무관) ── */
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function kstInfo(now) {
+    var dt = (now instanceof Date) ? now : new Date(now);
+    if (isNaN(dt.getTime())) dt = new Date();
+    var k = new Date(dt.getTime() + 9 * 3600000);
+    var hh = k.getUTCHours(), mm = k.getUTCMinutes();
+    return {
+      date: k.getUTCFullYear() + '-' + pad2(k.getUTCMonth() + 1) + '-' + pad2(k.getUTCDate()),
+      weekday: k.getUTCDay(),
+      hm: pad2(hh) + ':' + pad2(mm),
+      minutes: hh * 60 + mm
+    };
+  }
+  function addDaysStr(dateStr, n) {
+    var p = String(dateStr).split('-').map(Number);
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]) + Math.round(num(n, 0)) * 86400000);
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+  function weekdayOfStr(dateStr) {
+    var p = String(dateStr).split('-').map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+  }
+  function weekdayKor(dateStr) {
+    return ['일', '월', '화', '수', '목', '금', '토'][weekdayOfStr(dateStr)] || '';
+  }
+  function krxHolidayName(dateStr) {
+    return (validDateStr(dateStr) && KRX_HOLIDAYS[dateStr]) ? KRX_HOLIDAYS[dateStr] : '';
+  }
+  function isTradingDay(dateStr) {
+    if (!validDateStr(dateStr)) return false;
+    var w = weekdayOfStr(dateStr);
+    if (w === 0 || w === 6) return false;
+    return !krxHolidayName(dateStr);
+  }
+  function nextTradingDateFrom(dateStr, includeSelf) {
+    var cur = dateStr;
+    for (var i = 0; i < 60; i++) {
+      if (isTradingDay(cur) && (includeSelf || i > 0)) return cur;
+      cur = addDaysStr(cur, 1);
+    }
+    return null;
+  }
+  /* 다음 '정규장 세션' 날짜 — 09:00 전이면 오늘, 그 밖(장중·마감 후·주말·휴장)은 다음 거래일 */
+  function nextSessionDate(now) {
+    var info = kstInfo(now);
+    if (isTradingDay(info.date) && info.minutes < MARKET_RULES.openMinutes) return info.date;
+    return nextTradingDateFrom(addDaysStr(info.date, 1), true);
+  }
+  function sessionDateLabel(dateStr) {
+    if (!validDateStr(dateStr)) return '';
+    var p = dateStr.split('-');
+    return Number(p[1]) + '/' + Number(p[2]) + '(' + weekdayKor(dateStr) + ') ' + MARKET_RULES.openLabel;
+  }
+  function marketSession(now) {
+    var info = kstInfo(now);
+    var holiday = krxHolidayName(info.date);
+    var weekend = (info.weekday === 0 || info.weekday === 6);
+    var phase;
+    if (holiday) phase = 'HOLIDAY';
+    else if (weekend) phase = 'WEEKEND';
+    else if (info.minutes < MARKET_RULES.openMinutes) phase = 'PREOPEN';
+    else if (info.minutes < MARKET_RULES.closeMinutes) phase = 'OPEN';
+    else phase = 'AFTERCLOSE';
+    var open = phase === 'OPEN';
+    var notice = '';
+    if (phase === 'AFTERCLOSE') notice = '정규장(09:00~15:30)이 끝나서 지금은 예약 주문만 가능해요';
+    else if (phase === 'PREOPEN') notice = '정규장(09:00~15:30) 시작 전이라 지금은 예약 주문만 가능해요';
+    else if (phase === 'WEEKEND') notice = '주말 휴장이라 지금은 예약 주문만 가능해요';
+    else if (phase === 'HOLIDAY') notice = '휴장일(' + holiday + ')이라 지금은 예약 주문만 가능해요';
+    var nsd = nextSessionDate(now);
+    return {
+      open: open,
+      phase: phase,
+      date: info.date,
+      hm: info.hm,
+      weekday: info.weekday,
+      holidayName: holiday,
+      badge: open ? '● 장중' : '장 마감',
+      label: open ? '정규장 운영 중' : '장 마감',
+      notice: notice,
+      nextSessionDate: nsd,
+      nextSessionLabel: sessionDateLabel(nsd)
+    };
+  }
+  /* 장 시간 무시(연습 테스트 모드)까지 반영한 게이트 */
+  function marketGate(now, ignoreMarketHours) {
+    var ms = marketSession(now);
+    var practice = !!ignoreMarketHours;
+    return {
+      open: ms.open,
+      practice: practice,
+      canMarketOrder: ms.open || practice,
+      phase: ms.phase,
+      date: ms.date,
+      hm: ms.hm,
+      holidayName: ms.holidayName,
+      badge: practice ? '연습 모드' : ms.badge,
+      label: practice ? '연습 테스트 모드 · 장 시간 무시' : ms.label,
+      realBadge: ms.badge,
+      realLabel: ms.label,
+      notice: ms.notice,
+      nextSessionDate: ms.nextSessionDate,
+      nextSessionLabel: ms.nextSessionLabel
+    };
+  }
+
+  /* ── v2.0.0: KRX 공식 호가단위 (2023-01-25 개편 · 국내 상장 ETF는 별도) ── */
+  function krxTickSize(price, type) {
+    var p = Math.round(num(price, 0));
+    if (!(p > 0)) return 1;
+    if (type === 'ETF') return p < 2000 ? 1 : 5;
+    if (p < 2000) return 1;
+    if (p < 5000) return 5;
+    if (p < 20000) return 10;
+    if (p < 50000) return 50;
+    if (p < 200000) return 100;
+    if (p < 500000) return 500;
+    return 1000;
+  }
+  /* 호가단위 정렬: mode = 'nearest'(기본) | 'down' | 'up' */
+  function alignTick(price, type, mode) {
+    var p = Math.round(num(price, 0));
+    if (!(p > 0)) return 0;
+    var t = krxTickSize(p, type);
+    var v;
+    if (mode === 'down') v = Math.floor(p / t) * t;
+    else if (mode === 'up') v = Math.ceil(p / t) * t;
+    else v = Math.round(p / t) * t;
+    if (v < 1) v = t;
+    var t2 = krxTickSize(v, type);
+    if (t2 !== t) {
+      if (mode === 'down') v = Math.floor(v / t2) * t2;
+      else if (mode === 'up') v = Math.ceil(v / t2) * t2;
+      else v = Math.round(v / t2) * t2;
+    }
+    return v > 0 ? v : t2;
+  }
+  /* 1호가 위/아래 — dir > 0 이면 다음 위 호가, 그 외 바로 아래 호가(경계 구간 넘나들기 정확) */
+  function nextTickPrice(price, type, dir) {
+    var p = Math.round(num(price, 0));
+    if (!(p > 0)) return 0;
+    if (dir > 0) return alignTick(p + 1, type, 'up');
+    var down = alignTick(p - 1, type, 'down');
+    return down > 0 ? down : p;
+  }
+  function tickSizeLabel(price, type) {
+    var t = krxTickSize(price, type);
+    var cls = type === 'ETF' ? 'ETF' : '개별주';
+    var range = '';
+    if (type === 'ETF') range = '2,000원 미만 1원 · 이상 5원';
+    else if (price >= 500000) range = '500,000원 이상';
+    else if (price >= 200000) range = '200,000~500,000원 미만';
+    else if (price >= 50000) range = '50,000~200,000원 미만';
+    else if (price >= 20000) range = '20,000~50,000원 미만';
+    else if (price >= 5000) range = '5,000~20,000원 미만';
+    else if (price >= 2000) range = '2,000~5,000원 미만';
+    else range = '2,000원 미만';
+    return 'KRX 호가단위 ' + fmtWon(t) + '원 (' + cls + ' · ' + range + ')';
+  }
+
+  /* ── v2.0.0: 20일 일봉 캔들 데이터 · 순수 SVG 차트 ── */
+  function normCandleDate(s) {
+    var v = String(s == null ? '' : s).trim();
+    if (/^\d{8}$/.test(v)) return v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6, 8);
+    return validDateStr(v) ? v : '';
+  }
+  function normalizeCandles(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var c = raw[i];
+      if (!c) continue;
+      var date = '', o, h, l, cl, v;
+      if (Array.isArray(c)) {
+        date = normCandleDate(c[0]);
+        o = Number(c[1]); h = Number(c[2]); l = Number(c[3]); cl = Number(c[4]); v = Number(c[5]);
+      } else if (typeof c === 'object') {
+        date = normCandleDate(c.date);
+        o = Number(c.open); h = Number(c.high); l = Number(c.low); cl = Number(c.close); v = Number(c.volume);
+      } else continue;
+      if (!date || !isFinite(cl) || cl <= 0) continue;
+      if (!isFinite(o) || o <= 0) o = cl;
+      if (!isFinite(h) || h <= 0) h = Math.max(o, cl);
+      if (!isFinite(l) || l <= 0) l = Math.min(o, cl);
+      if (!isFinite(v) || v < 0) v = 0;
+      out.push([date, o, Math.max(h, o, cl), Math.min(l, o, cl), cl, v]);
+    }
+    out.sort(function (a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); });
+    var dedup = [];
+    for (var k = 0; k < out.length; k++) {
+      if (dedup.length && dedup[dedup.length - 1][0] === out[k][0]) dedup[dedup.length - 1] = out[k];
+      else dedup.push(out[k]);
+    }
+    return dedup.slice(-20);
+  }
+  function candleOpenForDate(item, dateStr) {
+    var want = normCandleDate(dateStr);
+    if (!item || !want) return 0;
+    var cs = Array.isArray(item.candles) ? item.candles : [];
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i];
+      if (!c) continue;
+      var d = normCandleDate(Array.isArray(c) ? c[0] : c.date);
+      var o = Number(Array.isArray(c) ? c[1] : c.open);
+      if (d === want && isFinite(o) && o > 0) return roundWon(o);
+    }
+    return 0;
+  }
+  /* 차트·시고저거래량 모델 — 최근 20거래일 캔들 · MA5 · MA20 · 당일 시가/고가/저가/거래량 */
+  function candleChartData(item) {
+    var it = item || {};
+    var candles = normalizeCandles(it.candles);
+    var n = candles.length;
+    var closes = candles.map(function (c) { return c[4]; });
+    var ma5 = [];
+    for (var i = 4; i < n; i++) {
+      var s5 = 0;
+      for (var k = i - 4; k <= i; k++) s5 += closes[k];
+      ma5.push({ i: i, v: s5 / 5 });
+    }
+    var ma20 = null;
+    if (n >= 20) {
+      var s20 = 0;
+      for (var k20 = n - 20; k20 < n; k20++) s20 += closes[k20];
+      ma20 = s20 / 20;
+    } else if (it.indicators && num(it.indicators.ma20, 0) > 0) {
+      ma20 = num(it.indicators.ma20, 0);
+    }
+    var last = n ? candles[n - 1] : null;
+    var volRaw = pnum(it.volume);
+    var ohlcv = {
+      open: pnum(it.open) > 0 ? roundWon(it.open) : (last ? roundWon(last[1]) : 0),
+      high: pnum(it.high) > 0 ? roundWon(it.high) : (last ? roundWon(last[2]) : 0),
+      low: pnum(it.low) > 0 ? roundWon(it.low) : (last ? roundWon(last[3]) : 0),
+      close: pnum(it.close) > 0 ? roundWon(it.close) : (last ? roundWon(last[4]) : 0),
+      volume: (volRaw !== null && volRaw >= 0) ? roundWon(volRaw) : (last ? roundWon(last[5]) : 0)
+    };
+    return {
+      candles: candles, ma5: ma5, ma20: ma20, ohlcv: ohlcv,
+      lastDate: last ? last[0] : null
+    };
+  }
+  function fmtVolumeKor(v) {
+    var n = Math.round(num(v, 0));
+    if (!(n > 0)) return '0주';
+    if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '억주';
+    if (n >= 10000) return Math.round(n / 10000).toLocaleString('ko-KR') + '만주';
+    return n.toLocaleString('ko-KR') + '주';
+  }
+  function _escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function mmddOf(dateStr) {
+    var d = normCandleDate(dateStr);
+    return d ? d.slice(5, 7) + '/' + d.slice(8, 10) : '';
+  }
+  /* 순수 SVG 20일 일봉 캔들 차트 + MA5/MA20 + 거래량 막대 (외부 라이브러리 0 · 색은 CSS 변수로 라이트/다크 자동) */
+  function candleChartSvg(item, opts) {
+    var o = opts || {};
+    var d = candleChartData(item);
+    var cs = d.candles;
+    if (cs.length < 2) return '';
+    var W = 360, H = 156;
+    var x0 = 4, x1 = 312;
+    var y0 = 8, volH = 18, gap = 5, xLabelH = 14;
+    var y1 = H - xLabelH - volH - gap;
+    var volBot = H - xLabelH - 1;
+    var min = Infinity, max = -Infinity, maxVol = 0;
+    cs.forEach(function (c) {
+      if (c[3] < min) min = c[3];
+      if (c[2] > max) max = c[2];
+      if (c[5] > maxVol) maxVol = c[5];
+    });
+    if (d.ma20 != null) { min = Math.min(min, d.ma20); max = Math.max(max, d.ma20); }
+    d.ma5.forEach(function (p) { min = Math.min(min, p.v); max = Math.max(max, p.v); });
+    if (!(max > min)) max = min + 1;
+    var pad = (max - min) * 0.05;
+    min -= pad; max += pad;
+    function y(p) { return y1 - (p - min) / (max - min) * (y1 - y0); }
+    var n = cs.length;
+    var slot = (x1 - x0) / n;
+    function cx(i) { return x0 + slot * (i + 0.5); }
+    var bw = Math.max(2.4, Math.min(7, slot * 0.58));
+    var name = o.name || '종목';
+    var title = name + ' 최근 ' + n + '거래일 일봉 차트';
+    var aria = title + ' · 5일선 ' + (d.ma5.length ? fmtWon(Math.round(d.ma5[d.ma5.length - 1].v)) + '원' : '없음') + ' · 20일선 ' + (d.ma20 != null ? fmtWon(Math.round(d.ma20)) + '원' : '없음');
+    var parts = [];
+    parts.push('<svg class="candle-chart" data-candles="' + n + '" data-chart-code="' + _escHtml(o.code || '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + _escHtml(aria) + '">');
+    parts.push('<title>' + _escHtml(title) + '</title>');
+    /* 가로 그리드 3선 (고가·중간·저가) */
+    [0, 0.5, 1].forEach(function (r) {
+      var gy = y0 + (y1 - y0) * r;
+      parts.push('<line x1="' + x0 + '" x2="' + x1 + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="var(--line)" stroke-width="0.7" />');
+    });
+    /* 가격 라벨(고가·저가) 오른쪽 */
+    parts.push('<text x="' + (W - 2) + '" y="' + (y(max - pad * 0.5) + 3).toFixed(1) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + fmtWon(Math.round(max - pad * 0.5)) + '</text>');
+    parts.push('<text x="' + (W - 2) + '" y="' + (y(min + pad * 0.5) + 3).toFixed(1) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + fmtWon(Math.round(min + pad * 0.5)) + '</text>');
+    /* 캔들 본체·꼬리 */
+    for (var i = 0; i < n; i++) {
+      var c = cs[i];
+      var up = c[4] > c[1] || (c[4] === c[1] && (i === 0 || c[4] >= cs[i - 1][4]));
+      var col = up ? 'var(--up)' : 'var(--down)';
+      var x = cx(i);
+      parts.push('<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + y(c[2]).toFixed(1) + '" y2="' + y(c[3]).toFixed(1) + '" stroke="' + col + '" stroke-width="1" />');
+      var top = y(Math.max(c[1], c[4]));
+      var bot = y(Math.min(c[1], c[4]));
+      var bh = Math.max(1.2, bot - top);
+      var by = (c[1] === c[4]) ? (top + bot) / 2 - bh / 2 : top;
+      parts.push('<rect class="candle-body ' + (up ? 'up' : 'down') + '" x="' + (x - bw / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="0.6" fill="' + col + '" />');
+    }
+    /* 5일선 */
+    if (d.ma5.length >= 2) {
+      var pts = d.ma5.map(function (p) { return cx(p.i).toFixed(1) + ',' + y(p.v).toFixed(1); }).join(' ');
+      parts.push('<polyline class="ma5-line" points="' + pts + '" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />');
+    }
+    /* 20일선 (20거래일 평균 — 기준선) */
+    if (d.ma20 != null) {
+      var y20 = y(d.ma20);
+      parts.push('<line class="ma20-line" x1="' + x0 + '" x2="' + x1 + '" y1="' + y20.toFixed(1) + '" y2="' + y20.toFixed(1) + '" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="4 3" />');
+    }
+    /* 거래량 막대 */
+    if (maxVol > 0) {
+      for (var v = 0; v < n; v++) {
+        var cv = cs[v];
+        var vh = Math.max(0.8, cv[5] / maxVol * volH);
+        var vup = cv[4] > cv[1] || (cv[4] === cv[1] && (v === 0 || cv[4] >= cs[v - 1][4]));
+        parts.push('<rect class="vol-bar" x="' + (cx(v) - bw / 2).toFixed(1) + '" y="' + (volBot - vh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + vh.toFixed(1) + '" fill="' + (vup ? 'var(--up)' : 'var(--down)') + '" fill-opacity="0.45" />');
+      }
+    }
+    parts.push('<line x1="' + x0 + '" x2="' + x1 + '" y1="' + volBot + '" y2="' + volBot + '" stroke="var(--line)" stroke-width="0.7" />');
+    /* 날짜 라벨(첫·마지막 봉) */
+    parts.push('<text x="' + x0 + '" y="' + (H - 2) + '" font-size="9" fill="var(--muted)">' + _escHtml(mmddOf(cs[0][0])) + '</text>');
+    parts.push('<text x="' + x1 + '" y="' + (H - 2) + '" text-anchor="end" font-size="9" fill="var(--muted)">' + _escHtml(mmddOf(cs[n - 1][0])) + '</text>');
+    parts.push('</svg>');
+    return parts.join('');
   }
 
   function fmtWon(n) {
@@ -967,11 +1423,14 @@
       returnPct: costBasis > 0 ? netPnl / costBasis * 100 : 0
     };
   }
-  function stopLossPrice(entryPrice) {
-    return Math.max(1, Math.round(num(entryPrice, 0) * (1 - RULES.stopLossPct / 100)));
+  /* v2.0.0: 손절·목표가도 KRX 공식 호가단위로 정렬한다(개별주 기본) */
+  function stopLossPrice(entryPrice, type) {
+    var raw = Math.max(1, Math.round(num(entryPrice, 0) * (1 - RULES.stopLossPct / 100)));
+    return alignTick(raw, type === 'ETF' ? 'ETF' : 'STOCK', 'nearest');
   }
-  function targetPrice(entryPrice, pct) {
-    return Math.max(1, Math.round(num(entryPrice, 0) * (1 + num(pct, 0) / 100)));
+  function targetPrice(entryPrice, pct, type) {
+    var raw = Math.max(1, Math.round(num(entryPrice, 0) * (1 + num(pct, 0) / 100)));
+    return alignTick(raw, type === 'ETF' ? 'ETF' : 'STOCK', 'nearest');
   }
   function bepPrice(entryPrice, qty, type, feePct, entryFeeOverride) {
     var q = Math.round(num(qty, 0));
@@ -999,10 +1458,10 @@
     var t = type === 'ETF' ? 'ETF' : 'STOCK';
     if (!(entry > 0) || !(q > 0) || !(f >= 0)) return null;
     var buy = buyCalc(entry, q, f);
-    var stopP = stopLossPrice(entry);
+    var stopP = stopLossPrice(entry, t);
     var stopCalc = netTradeCalc(entry, stopP, q, t, f);
     var targets = RULES.takeProfitPcts.map(function (pct) {
-      var price = targetPrice(entry, pct);
+      var price = targetPrice(entry, pct, t);
       var c = netTradeCalc(entry, price, q, t, f);
       return {
         pct: pct,
@@ -1106,13 +1565,27 @@
     function p2(n) { return n < 10 ? '0' + n : '' + n; }
     return p2(M) + '/' + p2(D) + ' ' + p2(h) + ':' + p2(m);
   }
+  /* v2.0.0: 지금 시각과 시세 시각의 차이(분) — nowIso를 줄 때만 계산한다 */
+  function quoteLagMinutes(asOfIso, nowIso) {
+    if (!asOfIso || !nowIso) return null;
+    var a = Date.parse(asOfIso), n = Date.parse(nowIso);
+    if (!isFinite(a) || !isFinite(n)) return null;
+    return Math.max(0, Math.round((n - a) / 60000));
+  }
+  /* v2.0.0: 시세 신선도 문구 — 장중 시세가 20분 이상 오래되면 ' (N분 지연)' */
+  function lagSuffix(asOfIso, nowIso) {
+    if (!nowIso) return '';
+    var m = quoteLagMinutes(asOfIso, nowIso);
+    if (m === null || m < MARKET_RULES.lagThresholdMin) return '';
+    return ' (' + m + '분 지연)';
+  }
   function priceTypeLabel(item) {
     return (item && item.priceType === 'INTRADAY') ? '장중' : '종가';
   }
-  function closeTimeLabel(item) {
+  function closeTimeLabel(item, nowIso) {
     if (item && item.priceType === 'INTRADAY') {
       var s = fmtKstDateTime(item.asOf);
-      return s ? ('장중 ' + s + ' 기준') : '장중 기준';
+      return s ? ('장중 ' + s + ' 기준' + lagSuffix(item.asOf, nowIso)) : '장중 기준';
     }
     if (item && validDateStr(item.tradeDate)) {
       var p = item.tradeDate.split('-');
@@ -1147,10 +1620,10 @@
     if (stored > 0) return { price: stored, source: 'stored', close: null };
     return { price: roundWon(position && position.entryPrice), source: 'entry', close: null };
   }
-  /* v1.0.4: 시세 기준 배지 — 장중 HH:MM(KST) 또는 종가 MM/DD */
-  function marketStamp(prices) {
+  /* v1.0.4: 시세 기준 배지 — 장중 HH:MM(KST) (지연 시 N분 지연) 또는 종가 MM/DD */
+  function marketStamp(prices, nowIso) {
     if (!prices || !prices.items || typeof prices.items !== 'object') {
-      return { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: false };
+      return { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: false, lagMin: null };
     }
     var latest = null, latestIntra = null, anyStale = false;
     Object.keys(prices.items).forEach(function (code) {
@@ -1163,23 +1636,24 @@
     if (latestIntra) {
       var s = fmtKstDateTime(latestIntra.asOf);
       var hm = s.length >= 11 ? s.slice(6) : '';
-      return { type: 'INTRADAY', badge: '장중', time: hm, label: hm ? ('장중 ' + hm) : '장중', stale: anyStale };
+      var lagMin = nowIso ? quoteLagMinutes(latestIntra.asOf, nowIso) : null;
+      return { type: 'INTRADAY', badge: '장중', time: hm, label: (hm ? ('장중 ' + hm) : '장중') + lagSuffix(latestIntra.asOf, nowIso), stale: anyStale, lagMin: lagMin };
     }
     if (latest && validDateStr(latest.tradeDate)) {
       var p = latest.tradeDate.split('-');
       var md = p[1] + '/' + p[2];
-      return { type: 'CLOSE', badge: '종가', time: md, label: '종가 ' + md, stale: anyStale };
+      return { type: 'CLOSE', badge: '종가', time: md, label: '종가 ' + md, stale: anyStale, lagMin: null };
     }
-    return { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: anyStale };
+    return { type: 'NONE', badge: '시세', time: '', label: '시세 없음', stale: anyStale, lagMin: null };
   }
 
-  /* v1.1.0: 개별 종목 시세 기준 문구 — 장중 HH:MM / 종가 MM/DD */
-  function quoteStampLabel(item) {
+  /* v1.1.0: 개별 종목 시세 기준 문구 — 장중 HH:MM (지연 시 N분 지연) / 종가 MM/DD */
+  function quoteStampLabel(item, nowIso) {
     if (!item) return '시세 없음';
     if (item.priceType === 'INTRADAY') {
       var s = fmtKstDateTime(item.asOf);
       var hm = s.length >= 11 ? s.slice(6) : '';
-      return hm ? ('장중 ' + hm) : '장중';
+      return (hm ? ('장중 ' + hm) : '장중') + lagSuffix(item.asOf, nowIso);
     }
     if (validDateStr(item.tradeDate)) {
       var p = item.tradeDate.split('-');
@@ -1187,14 +1661,14 @@
     }
     return '종가';
   }
-  function quoteSnapshot(item) {
+  function quoteSnapshot(item, nowIso) {
     if (!item || !(num(item.close, 0) > 0)) return null;
     return {
       price: roundWon(item.close),
       priceType: item.priceType === 'INTRADAY' ? 'INTRADAY' : 'CLOSE',
       asOf: item.asOf || null,
       tradeDate: validDateStr(item.tradeDate) ? item.tradeDate : null,
-      label: quoteStampLabel(item)
+      label: quoteStampLabel(item, nowIso)
     };
   }
 
@@ -1297,8 +1771,9 @@
     var qty = Math.round(num(p.qty, 0));
     var cur = (quoteItem && typeof quoteItem === 'object') ? roundWon(quoteItem.close) : roundWon(quoteItem);
     if (!(entry > 0) || !(qty > 0) || !(cur > 0)) return null;
-    var stopP = stopLossPrice(entry);
-    var tpP = targetPrice(entry, RULES.autoTakeProfitPct);
+    var ptype = p.type === 'ETF' ? 'ETF' : 'STOCK';
+    var stopP = stopLossPrice(entry, ptype);
+    var tpP = targetPrice(entry, RULES.autoTakeProfitPct, ptype);
     if (cur <= stopP) {
       return { kind: 'auto_stop', label: tradeReasonLabel('auto_stop'), price: cur, level: stopP, levelLabel: '손절 -' + RULES.stopLossPct + '%' };
     }
@@ -1315,9 +1790,10 @@
     if (!s) return { state: state, events: [], changed: false };
     var events = [];
     var seq = 0;
+    /* v2.0.0: 같은 초에 처리돼도 ID가 겹치지 않도록 랜덤 꼬리를 붙인다 */
     function nextId(prefix) {
       seq++;
-      return prefix + String(now).replace(/[^0-9]/g, '').slice(0, 14) + '-' + seq;
+      return prefix + String(now).replace(/[^0-9]/g, '').slice(0, 17) + '-' + seq + Math.random().toString(36).slice(2, 6);
     }
     function quoteFor(code) {
       if (!code || !prices || !prices.items) return null;
@@ -1325,35 +1801,56 @@
       return (it && num(it.close, 0) > 0) ? it : null;
     }
 
-    /* 1) 지정가 예약 매수 — 현재가 ≤ 지정가면 현재가로 체결, 예산/예수금을 넘으면 취소 */
+    /* 1) 예약 매수 — 지정가(현재가 ≤ 지정가면 현재가로 체결) · 익일 시초가(다음 정규장 시초가로 체결) */
     if (s.pendingOrders.length) {
       var keepPending = [];
       for (var i = 0; i < s.pendingOrders.length; i++) {
         var o = s.pendingOrders[i];
         var q = quoteFor(o.code);
         if (!q) { keepPending.push(o); continue; }
-        var cur = roundWon(q.close);
-        if (cur > o.limitPrice) { keepPending.push(o); continue; }
+        var isOpenReserve = o.orderType === 'next_open';
+        var cur, fillKind, fillEventKind, fillLabelKo, cancelKind, cancelLabel;
+        if (isOpenReserve) {
+          /* 익일 시초가 예약: 예약 당시 정한 세션 날짜(sessionDate)의 시초가로 체결 */
+          var sd = validDateStr(o.sessionDate) ? o.sessionDate : nextSessionDate(o.createdAt);
+          var openPx = candleOpenForDate(q, sd);
+          if (!(openPx > 0) && q.tradeDate === sd && num(q.open, 0) > 0) openPx = roundWon(q.open);
+          if (!(openPx > 0)) { keepPending.push(o); continue; }
+          cur = openPx;
+          fillKind = 'next_open';
+          fillEventKind = 'open_fill';
+          fillLabelKo = '익일 시초가';
+          cancelKind = 'open_cancel';
+          cancelLabel = '익일 시초가 취소';
+        } else {
+          cur = roundWon(q.close);
+          if (cur > o.limitPrice) { keepPending.push(o); continue; }
+          fillKind = 'limit';
+          fillEventKind = 'limit_fill';
+          fillLabelKo = '지정가';
+          cancelKind = 'limit_cancel';
+          cancelLabel = '지정가 취소';
+        }
         var reservedOthers = pendingReserve(keepPending.concat(s.pendingOrders.slice(i + 1)), s.settings.feePct);
         var chk = checkBuyOrder(s, today, prices, cur, o.qty, reservedOthers);
         if (!chk.ok) {
           var cancelMsg;
           if (chk.code === 'over_budget') {
-            cancelMsg = o.name + ' 지정가 주문 취소 — 1회 예산 ' + fmtWon(chk.budget) + '원 초과 (+' + fmtWon(chk.buy.amount - chk.budget) + '원)';
+            cancelMsg = o.name + ' ' + fillLabelKo + ' 주문 취소 — 1회 예산 ' + fmtWon(chk.budget) + '원 초과 (+' + fmtWon(chk.buy.amount - chk.budget) + '원)';
           } else if (chk.code === 'insufficient_cash') {
-            cancelMsg = o.name + ' 지정가 주문 취소 — 주문가능 예수금 ' + fmtWon(Math.max(0, chk.buy.total - chk.availableCash)) + '원 부족';
+            cancelMsg = o.name + ' ' + fillLabelKo + ' 주문 취소 — 주문가능 예수금 ' + fmtWon(Math.max(0, chk.buy.total - chk.availableCash)) + '원 부족';
           } else {
-            cancelMsg = o.name + ' 지정가 주문 취소 — ' + chk.error;
+            cancelMsg = o.name + ' ' + fillLabelKo + ' 주문 취소 — ' + chk.error;
           }
           events.push({
-            id: nextId('e'), kind: 'limit_cancel', label: '지정가 취소',
+            id: nextId('e'), kind: cancelKind, label: cancelLabel,
             code: o.code, name: o.name, price: cur, qty: o.qty, limitPrice: o.limitPrice,
             netPnl: null, returnPct: null, at: now, seen: false,
-            fillQuoteLabel: quoteStampLabel(q), tradeId: '', message: cancelMsg
+            fillQuoteLabel: quoteStampLabel(q, now), tradeId: '', message: cancelMsg
           });
           continue;
         }
-        var fillLabel = quoteStampLabel(q);
+        var fillLabel = quoteStampLabel(q, now);
         s.positions.push({
           id: nextId('p'),
           code: o.code,
@@ -1370,14 +1867,16 @@
           memo: o.memo || '',
           fillAt: now,
           fillQuoteLabel: fillLabel,
-          fillKind: 'limit'
+          fillKind: fillKind
         });
         events.push({
-          id: nextId('e'), kind: 'limit_fill', label: '지정가 체결',
+          id: nextId('e'), kind: fillEventKind, label: fillLabelKo + ' 체결',
           code: o.code, name: o.name, price: cur, qty: o.qty, limitPrice: o.limitPrice,
           netPnl: null, returnPct: null, at: now, seen: false,
           fillQuoteLabel: fillLabel, tradeId: '',
-          message: o.name + ' 지정가 ' + fmtWon(o.limitPrice) + '원 이하 도달 → 현재가 ' + fmtWon(cur) + '원에 체결 (' + fillLabel + ')'
+          message: isOpenReserve
+            ? (o.name + ' 익일 시초가 ' + fmtWon(cur) + '원에 체결 (' + fillLabel + ')')
+            : (o.name + ' 지정가 ' + fmtWon(o.limitPrice) + '원 이하 도달 → 현재가 ' + fmtWon(cur) + '원에 체결 (' + fillLabel + ')')
         });
       }
       s.pendingOrders = keepPending;
@@ -1391,7 +1890,7 @@
         var pq = quoteFor(p.code);
         var trig = autoTriggerFor(p, pq);
         if (!trig) { keepPositions.push(p); continue; }
-        var qlabel = quoteStampLabel(pq);
+        var qlabel = quoteStampLabel(pq, now);
         var tradeMemo = (trig.kind === 'auto_stop'
           ? '자동 손절 — 현재가 ' + fmtWon(trig.price) + '원 ≤ 손절가 ' + fmtWon(trig.level) + '원 (-' + RULES.stopLossPct + '%)'
           : '자동 익절 — 현재가 ' + fmtWon(trig.price) + '원 ≥ 목표가 ' + fmtWon(trig.level) + '원 (+' + RULES.autoTakeProfitPct + '%)')
@@ -1424,13 +1923,14 @@
     return { state: s, events: events, changed: true };
   }
 
-  /* v1.0.4: 보유 종목 손절(-3%) ↔ 현재가 ↔ 목표(+5~7%) 미니 게이지 */
-  function positionGauge(entryPrice, currentPrice) {
+  /* v2.0.0: 손절(-3%) ↔ 현재가 ↔ 목표(+5~7%) 미니 게이지 — 타입별 호가단위 반영 */
+  function positionGauge(entryPrice, currentPrice, type) {
     var entry = roundWon(entryPrice);
     var cur = roundWon(currentPrice);
-    var stopP = stopLossPrice(entry);
-    var tp5 = targetPrice(entry, 5);
-    var tp7 = targetPrice(entry, 7);
+    var gtype = type === 'ETF' ? 'ETF' : 'STOCK';
+    var stopP = stopLossPrice(entry, gtype);
+    var tp5 = targetPrice(entry, 5, gtype);
+    var tp7 = targetPrice(entry, 7, gtype);
     var low = stopP, high = tp7;
     var span = high - low;
     function posStr(v) { return span > 0 ? clamp((v - low) / span * 100, 0, 100) : 50; }
@@ -1488,10 +1988,10 @@
       netReturnPct: liq.returnPct,
       sellFee: liq.sell.fee,
       sellTax: liq.sell.tax,
-      stopPrice: stopLossPrice(entry),
-      tp5Price: targetPrice(entry, 5),
-      tp7Price: targetPrice(entry, 7),
-      gauge: positionGauge(entry, cur)
+      stopPrice: stopLossPrice(entry, type),
+      tp5Price: targetPrice(entry, 5, type),
+      tp7Price: targetPrice(entry, 7, type),
+      gauge: positionGauge(entry, cur, type)
     };
   }
 
@@ -1642,6 +2142,9 @@
         if (ns) signals.push(ns);
       }
       var roundedClose = Math.round(close);
+      var candles = normalizeCandles(it.candles);
+      var lastCandle = candles.length ? candles[candles.length - 1] : null;
+      var oRaw = pnum(it.open), hRaw = pnum(it.high), lRaw = pnum(it.low), vRaw = pnum(it.volume);
       items[code] = {
         name: String(it.name || code).slice(0, 40),
         type: it.type === 'ETF' ? 'ETF' : 'STOCK',
@@ -1654,6 +2157,11 @@
         priceType: priceType,
         asOf: priceType === 'INTRADAY' ? asOf : null,
         fits300k: typeof it.fits300k === 'boolean' ? it.fits300k : (roundedClose <= BUDGET_300K),
+        open: (oRaw !== null && oRaw > 0) ? Math.round(oRaw) : (lastCandle ? Math.round(lastCandle[1]) : null),
+        high: (hRaw !== null && hRaw > 0) ? Math.round(hRaw) : (lastCandle ? Math.round(lastCandle[2]) : null),
+        low: (lRaw !== null && lRaw > 0) ? Math.round(lRaw) : (lastCandle ? Math.round(lastCandle[3]) : null),
+        volume: (vRaw !== null && vRaw >= 0) ? Math.round(vRaw) : (lastCandle ? Math.round(lastCandle[5]) : null),
+        candles: candles,
         indicators: normalizeIndicators(it.indicators),
         signals: signals
       };
@@ -1854,7 +2362,8 @@
         feePct: RULES.feePresets.basic,
         feeMode: RULES.defaultFeeMode,
         circuitLimit: RULES.defaultCircuitLimit,
-        theme: 'system'
+        theme: 'system',
+        ignoreMarketHours: false
       },
       watchlist: DEFAULT_WATCHLIST.map(function (w) {
         return { id: w.id, code: w.code, name: w.name, type: w.type, price: 0 };
@@ -1938,7 +2447,7 @@
           memo: String(p.memo == null ? '' : p.memo).slice(0, 500),
           fillAt: (typeof p.fillAt === 'string' && p.fillAt) ? p.fillAt : '',
           fillQuoteLabel: String(p.fillQuoteLabel == null ? '' : p.fillQuoteLabel).slice(0, 60),
-          fillKind: (p.fillKind === 'limit' || p.fillKind === 'market') ? p.fillKind : ''
+          fillKind: (p.fillKind === 'limit' || p.fillKind === 'market' || p.fillKind === 'next_open') ? p.fillKind : ''
         });
       });
 
@@ -1986,7 +2495,7 @@
         });
       });
 
-      /* v1.1.0: 지정가 예약 주문 (없으면 []) */
+      /* v1.1.0: 지정가 예약 주문 (없으면 []) · v2.0.0: orderType('limit'|'next_open') · sessionDate */
       var pendingOrders = [];
       if (Array.isArray(raw.pendingOrders)) {
         raw.pendingOrders.forEach(function (o, i) {
@@ -1995,24 +2504,33 @@
           var qty = Math.round(Number(o.qty));
           if (!(limitPrice > 0) || !(qty > 0)) return;
           var otype = o.type === 'ETF' ? 'ETF' : 'STOCK';
+          var orderType = o.orderType === 'next_open' ? 'next_open' : 'limit';
+          var oCreatedAt = (typeof o.createdAt === 'string' && o.createdAt) ? o.createdAt : now;
+          var oCreatedDate = validDateStr(o.createdDate) ? o.createdDate : today;
+          var sessionDate = '';
+          if (orderType === 'next_open') {
+            sessionDate = validDateStr(o.sessionDate) ? o.sessionDate : (nextSessionDate(oCreatedAt) || nextTradingDateFrom(addDaysStr(oCreatedDate, 1), true) || oCreatedDate);
+          }
           pendingOrders.push({
             id: o.id ? String(o.id).slice(0, 40) : ('o-' + (i + 1)),
             code: String(o.code == null ? '' : o.code).trim().replace(/[^0-9A-Za-z]/g, '').slice(0, 12),
             name: String(o.name == null ? '' : o.name).trim().slice(0, 40) || '종목',
             type: otype,
+            orderType: orderType,
             limitPrice: limitPrice,
             qty: qty,
-            createdAt: (typeof o.createdAt === 'string' && o.createdAt) ? o.createdAt : now,
-            createdDate: validDateStr(o.createdDate) ? o.createdDate : today,
+            sessionDate: sessionDate,
+            createdAt: oCreatedAt,
+            createdDate: oCreatedDate,
             memo: String(o.memo == null ? '' : o.memo).slice(0, 500)
           });
         });
         if (pendingOrders.length > 100) pendingOrders = pendingOrders.slice(0, 100);
       }
 
-      /* v1.1.0: 자동 체결/취소 알림 기록 (없으면 []) */
+      /* v1.1.0: 자동 체결/취소 알림 기록 (없으면 []) — v2.0.0: 익일 시초가 체결/취소(open_fill/open_cancel) 추가 */
       var autoEvents = [];
-      var autoKinds = ['auto_stop', 'auto_take', 'limit_fill', 'limit_cancel'];
+      var autoKinds = ['auto_stop', 'auto_take', 'limit_fill', 'limit_cancel', 'open_fill', 'open_cancel'];
       if (Array.isArray(raw.autoEvents)) {
         raw.autoEvents.forEach(function (ev, i) {
           if (!ev || typeof ev !== 'object') return;
@@ -2054,7 +2572,8 @@
           feePct: feePct,
           feeMode: feeMode,
           circuitLimit: circuitLimit,
-          theme: theme
+          theme: theme,
+          ignoreMarketHours: !!s.ignoreMarketHours
         },
         watchlist: watchlist,
         hiddenCandidates: hiddenCandidates,
@@ -2155,7 +2674,29 @@
     normalizeState: normalizeState,
     buildBackup: buildBackup,
     parseBackup: parseBackup,
-    validDateStr: validDateStr
+    validDateStr: validDateStr,
+    /* v2.0.0: KRX 장 시간 게이트 · 호가단위 · 일봉 차트 */
+    MARKET_RULES: MARKET_RULES,
+    KRX_HOLIDAYS: KRX_HOLIDAYS,
+    kstInfo: kstInfo,
+    addDaysStr: addDaysStr,
+    weekdayKor: weekdayKor,
+    krxHolidayName: krxHolidayName,
+    isTradingDay: isTradingDay,
+    nextSessionDate: nextSessionDate,
+    sessionDateLabel: sessionDateLabel,
+    marketSession: marketSession,
+    marketGate: marketGate,
+    krxTickSize: krxTickSize,
+    alignTick: alignTick,
+    nextTickPrice: nextTickPrice,
+    tickSizeLabel: tickSizeLabel,
+    quoteLagMinutes: quoteLagMinutes,
+    normalizeCandles: normalizeCandles,
+    candleOpenForDate: candleOpenForDate,
+    candleChartData: candleChartData,
+    candleChartSvg: candleChartSvg,
+    fmtVolumeKor: fmtVolumeKor
   };
 
   if (typeof module === 'object' && module.exports) module.exports = API;
@@ -2197,6 +2738,56 @@
   function digits(v) { return String(v == null ? '' : v).replace(/[^\d]/g, ''); }
   function digitsToInt(v) { return parseInt(digits(v), 10) || 0; }
   function todayStr() { return C.localDateStr(new Date()); }
+  function nowIso() { return new Date().toISOString(); }
+  /* v2.0.0: KRX 정규장 게이트 — 지금 장중인지 · 시장가 주문이 가능한지 */
+  function gateNow() { return C.marketGate(new Date(), state.settings.ignoreMarketHours); }
+  function effectiveOrderMode() {
+    var g = gateNow();
+    var m = ui.orderMode;
+    if (m !== 'limit' && m !== 'next_open') m = 'market';
+    if (m === 'next_open' && g.open) m = 'market';
+    if (m === 'market' && !g.canMarketOrder) m = 'next_open';
+    return m;
+  }
+  function gateStripHtml(where) {
+    var g = gateNow();
+    var badgeCls = g.practice ? 'practice' : (g.open ? 'market-open' : 'market-closed');
+    var badgeTxt = g.practice ? '연습 모드' : (g.open ? '● 장중' : '장 마감');
+    var label = g.practice ? '연습 테스트 모드 · 장 시간 무시' : (g.open ? '정규장 운영 중' : '장 마감');
+    var sub = g.open ? '09:00~15:30 KST' : (g.practice ? ('실제로는 ' + g.realLabel + (g.nextSessionLabel ? ' · 다음 정규장 ' + g.nextSessionLabel : '')) : (g.nextSessionLabel ? '다음 정규장 ' + g.nextSessionLabel : ''));
+    var isSum = where === 'summary';
+    return '<div class="gate-strip mt-8" id="' + (isSum ? 'summaryGateStrip' : 'buyGateStrip') + '" data-gate="' + esc(where || '') + '">' +
+      '<span class="badge ' + badgeCls + '" id="' + (isSum ? 'marketSessionBadge' : 'buyMarketBadge') + '">' + esc(badgeTxt) + '</span>' +
+      '<b class="gate-label" id="' + (isSum ? 'marketSessionLabel' : 'buyMarketLabel') + '">' + esc(label) + '</b>' +
+      (sub ? '<span class="gate-sub">' + esc(sub) + '</span>' : '') +
+    '</div>';
+  }
+  function chartLegendHtml(d) {
+    var lastMa5 = d.ma5.length ? Math.round(d.ma5[d.ma5.length - 1].v) : null;
+    var bits = ['<span><i class="sw up"></i>상승</span>', '<span><i class="sw down"></i>하락</span>'];
+    if (lastMa5 != null) bits.push('<span><i class="sw ma5"></i>MA5 <b class="num">' + C.fmtWon(lastMa5) + '원</b></span>');
+    else bits.push('<span><i class="sw ma5"></i>MA5 —</span>');
+    if (d.ma20 != null) bits.push('<span><i class="sw ma20"></i>MA20 <b class="num">' + C.fmtWon(Math.round(d.ma20)) + '원</b></span>');
+    else bits.push('<span><i class="sw ma20"></i>MA20 —</span>');
+    return '<div class="chart-legend">' + bits.join('') + '</div>';
+  }
+  function ohlcvStripHtml(d) {
+    var o = d.ohlcv || {};
+    return '<div class="ohlcv-strip">' +
+      '<span><em>시가</em> <b class="num">' + C.fmtWon(o.open) + '</b></span>' +
+      '<span><em>고가</em> <b class="num">' + C.fmtWon(o.high) + '</b></span>' +
+      '<span><em>저가</em> <b class="num">' + C.fmtWon(o.low) + '</b></span>' +
+      '<span><em>거래량</em> <b class="num">' + esc(C.fmtVolumeKor(o.volume)) + '</b></span>' +
+    '</div>';
+  }
+  /* 종목 카드·매수 탭·상세 시트에 공통으로 쓰는 일봉 차트 블록 */
+  function chartBlockHtml(item, code, name) {
+    if (!item) return '<p class="chart-empty">시세가 없어 차트를 그릴 수 없어요.</p>';
+    var d = C.candleChartData(item);
+    var svg = C.candleChartSvg(item, { code: code, name: name });
+    if (!svg) return '<p class="chart-empty">일봉 데이터가 아직 없어요. 다음 시세 갱신(장중 15분 · 마감 16:05) 후 표시돼요.</p>';
+    return '<div class="chart-wrap">' + svg + '</div>' + chartLegendHtml(d) + ohlcvStripHtml(d);
+  }
   function uid(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   function loadState() {
@@ -2311,7 +2902,7 @@
         }
       }
       if (opts.manual && !evs.length) {
-        if (ok) toast('시세 새로고침 완료 · ' + C.marketStamp(market).label);
+        if (ok) toast('시세 새로고침 완료 · ' + C.marketStamp(market, nowIso()).label);
         else toast('시세를 새로 불러오지 못했어요');
       }
       if (!isSheetOpen()) renderIfIdle();
@@ -2553,6 +3144,7 @@
     if (p.fillQuoteLabel) bits.push('시세 ' + esc(p.fillQuoteLabel));
     if (p.fillKind === 'limit') bits.push('지정가 체결');
     else if (p.fillKind === 'market') bits.push('시장가 체결');
+    else if (p.fillKind === 'next_open') bits.push('익일 시초가 체결');
     if (p.fillAt) bits.push(esc(fmtTime(p.fillAt)) + ' 체결');
     if (!bits.length) return '';
     return '<p class="fill-stamp">' + bits.join(' · ') + '</p>';
@@ -2574,7 +3166,7 @@
       '<button type="button" class="btn ghost sm wide mt-8" data-act="auto-dismiss">확인 · 알림 닫기</button>' +
     '</section>';
   }
-  /* v1.1.0: 지정가 예약 주문 카드 */
+  /* v1.1.0: 지정가 예약 주문 카드 · v2.0.0: 익일 시초가 예약도 함께 표시 */
   function pendingCardHtml() {
     var list = state.pendingOrders || [];
     if (!list.length) return '';
@@ -2582,24 +3174,32 @@
     var rows = list.map(function (o) {
       var it = priceItem(o.code);
       var cur = (it && it.close > 0) ? it.close : 0;
-      var gapTxt;
-      if (cur > 0 && cur <= o.limitPrice) gapTxt = '현재가 ' + C.fmtWon(cur) + '원 · 도달 — 다음 시세 확인 때 체결';
-      else if (cur > 0) gapTxt = '현재가 ' + C.fmtWon(cur) + '원 · ' + ((o.limitPrice - cur) / cur * 100).toFixed(1) + '% 더 내려오면 체결';
-      else gapTxt = '시세를 기다리는 중';
       var need = C.buyCalc(o.limitPrice, o.qty, feePct).total;
+      var titleTag = o.orderType === 'next_open' ? '<span class="reason-tag fill">익일 시초가</span>' : '<span class="reason-tag manual">지정가</span>';
+      var lineTxt, gapTxt;
+      if (o.orderType === 'next_open') {
+        lineTxt = '기준 시세 <b class="num">' + C.fmtWon(o.limitPrice) + '원</b> × ' + o.qty + '주 · 예약 <b class="num">' + C.fmtWon(need) + '원</b>';
+        gapTxt = (o.sessionDate ? '정규장 ' + C.sessionDateLabel(o.sessionDate) + ' 시초가로 체결' : '다음 정규장 시초가로 체결') +
+          (cur > 0 ? ' · 현재가 ' + C.fmtWon(cur) + '원' : '') + ' · 실제 체결은 시초가 기준';
+      } else {
+        lineTxt = '지정가 <b class="num">' + C.fmtWon(o.limitPrice) + '원</b> × ' + o.qty + '주 · 예약 <b class="num">' + C.fmtWon(need) + '원</b>';
+        if (cur > 0 && cur <= o.limitPrice) gapTxt = '현재가 ' + C.fmtWon(cur) + '원 · 도달 — 장중 시세 확인 때 체결';
+        else if (cur > 0) gapTxt = '현재가 ' + C.fmtWon(cur) + '원 · ' + ((o.limitPrice - cur) / cur * 100).toFixed(1) + '% 더 내려오면 체결';
+        else gapTxt = '시세를 기다리는 중';
+      }
       return '<li class="pending-row" data-pending="' + esc(o.id) + '">' +
         '<div class="pending-main">' +
-          '<div class="pending-title"><b>' + esc(o.name) + '</b><span class="badge ' + (o.type === 'ETF' ? 'etf' : 'stock') + '">' + (o.type === 'ETF' ? 'ETF' : '개별주') + '</span></div>' +
-          '<p class="pending-line">지정가 <b class="num">' + C.fmtWon(o.limitPrice) + '원</b> × ' + o.qty + '주 · 예약 <b class="num">' + C.fmtWon(need) + '원</b></p>' +
+          '<div class="pending-title">' + titleTag + '<b>' + esc(o.name) + '</b><span class="badge ' + (o.type === 'ETF' ? 'etf' : 'stock') + '">' + (o.type === 'ETF' ? 'ETF' : '개별주') + '</span></div>' +
+          '<p class="pending-line">' + lineTxt + '</p>' +
           '<p class="pending-gap">' + esc(gapTxt) + '</p>' +
         '</div>' +
-        '<button type="button" class="btn ghost sm" data-act="pending-cancel" data-id="' + esc(o.id) + '" aria-label="' + esc(o.name) + ' 지정가 주문 취소">취소</button>' +
+        '<button type="button" class="btn ghost sm" data-act="pending-cancel" data-id="' + esc(o.id) + '" aria-label="' + esc(o.name) + ' 예약 주문 취소">취소</button>' +
       '</li>';
     }).join('');
     return '<section class="card pending-card" id="pendingCard">' +
-      '<div class="card-head"><h2 class="card-title">지정가 예약 주문 <span class="count">' + list.length + '</span></h2><span class="card-sub">현재가 ≤ 지정가면 자동 체결</span></div>' +
+      '<div class="card-head"><h2 class="card-title">예약 주문 <span class="count">' + list.length + '</span></h2><span class="card-sub">지정가 · 익일 시초가</span></div>' +
       '<ul class="pending-list">' + rows + '</ul>' +
-      '<p class="hint">지정가 주문은 prices.json이 새로 갱신될 때 현재가가 지정가 이하이면 현재가로 체결돼요. 체결 전까지 예약 금액은 주문가능 예수금에서 빠져요.</p>' +
+      '<p class="hint">지정가는 장중 시세가 갱신될 때 현재가가 지정가 이하이면 현재가로 체결되고, 익일 시초가는 다음 정규장 시초가로 체결돼요. 체결 전까지 예약 금액은 주문가능 예수금에서 빠져요.</p>' +
     '</section>';
   }
   function renderSummary() {
@@ -2607,7 +3207,7 @@
     renderBanner(sum);
     var sp = C.splitStatus(state.settings.capital, state.positions);
     var ov = C.accountOverview(state, todayStr(), market);
-    var stamp = C.marketStamp(market);
+    var stamp = C.marketStamp(market, nowIso());
     var pnlCls = signCls(ov.totalPnl);
     var pnlGrossCls = signCls(sum.realized);
     var unCls = signCls(sum.unrealized);
@@ -2643,13 +3243,14 @@
           '</div>' +
         '</div>' +
         '<p class="hero-num">' + C.fmtWon(ov.assets) + '<span>원</span></p>' +
+        gateStripHtml('summary') +
         '<p class="hero-pnl ' + pnlCls + '"><span class="hp-k">총 평가손익</span><b class="num">' + C.fmtSigned(ov.totalPnl) + '원</b><span class="hp-pct num">(' + C.pnlPctLabel(ov.totalPnl, ov.totalPnlPct, 2) + ')</span></p>' +
         '<p class="hero-note">세금·수수료 반영 실제 청산 추정 기준 · 시작 자본금 ' + C.fmtWon(ov.capital) + '원 대비</p>' +
         '<div class="hero-mini">' +
           '<div><span class="stat-k">투자원금 (매입금액)</span><b class="stat-v num">' + C.fmtWon(ov.investmentPrincipal) + '원</b></div>' +
           '<div><span class="stat-k">주문가능 예수금</span><b class="stat-v num">' + C.fmtWon(ov.cash) + '원</b></div>' +
         '</div>' +
-        '<p class="hero-honesty">무료 자동 갱신(GitHub Actions, 장중 15분 주기 · 혼잡 시 지연 가능) · 모의투자</p>' +
+        '<p class="hero-honesty">KRX 정규장 09:00~15:30 KST · 무료 자동 갱신(GitHub Actions, 장중 15분 주기 · 혼잡 시 지연 가능) · 모의투자</p>' +
       '</section>' +
       '<section class="card split-bar" aria-label="3분할 한도 상태">' +
         '<div class="split-head"><span class="split-title">3분할 한도</span><span class="split-legend">' + esc(fmtShortWon(sp.budget) + ' · ' + fmtShortWon(sp.budget) + ' · 현금 ' + fmtShortWon(sp.buffer)) + '</span></div>' +
@@ -2702,8 +3303,8 @@
     return { price: 0, item: null };
   }
   function orderPrice() {
-    var mode = ui.orderMode === 'limit' ? 'limit' : 'market';
-    if (mode === 'limit') return digitsToInt(ui.limitPrice);
+    var mode = effectiveOrderMode();
+    if (mode === 'limit') return C.alignTick(digitsToInt(ui.limitPrice), ui.calc.type);
     return calcQuote().price;
   }
   function calcStockInfo() {
@@ -2781,7 +3382,7 @@
         '<div class="calc-tile"><span class="ct-k">손익분기(BEP)</span><b class="ct-v">' + C.fmtWon(sc.bep) + '원</b><span class="ct-s">이 가격부터 이익</span></div>' +
       '</div>' +
       '<p class="cost-line">예상 왕복 비용 <b>' + C.fmtWon(rt.total) + '원</b> · 수수료 ' + C.fmtWon(rt.feeTotal) + '원 + 거래세 ' + C.fmtWon(rt.tax) + '원 (투입 대비 ' + rt.pctOfAmount.toFixed(2) + '%)</p>' +
-      '<p class="cost-line">매수 ' + C.fmtWon(sc.buy.amount) + '원 + 수수료 ' + C.fmtWon(sc.buy.fee) + '원 = <b>' + C.fmtWon(sc.buy.total) + '원</b> 필요 · 현재가 ' + C.fmtWon(quote.price) + '원 (' + esc(C.quoteStampLabel(quote.item)) + ') 기준</p>' +
+      '<p class="cost-line">매수 ' + C.fmtWon(sc.buy.amount) + '원 + 수수료 ' + C.fmtWon(sc.buy.fee) + '원 = <b>' + C.fmtWon(sc.buy.total) + '원</b> 필요 · 현재가 ' + C.fmtWon(quote.price) + '원 (' + esc(C.quoteStampLabel(quote.item, nowIso())) + ') 기준</p>' +
       '<div class="copy-box">' +
         '<div class="copy-top"><span class="field-label">[2583] 주식자동주문 복사값</span>' +
           '<div class="seg seg-sm" role="group" aria-label="목표 익절 기준">' +
@@ -2797,25 +3398,29 @@
   function buyContext() {
     var calc = ui.calc;
     var quote = calcQuote();
-    var mode = ui.orderMode === 'limit' ? 'limit' : 'market';
+    var mode = effectiveOrderMode();
     var q = digitsToInt(calc.qty);
-    var px = mode === 'limit' ? digitsToInt(ui.limitPrice) : quote.price;
+    var px = mode === 'limit' ? C.alignTick(digitsToInt(ui.limitPrice), calc.type) : quote.price;
     var check = C.checkBuyOrder(state, todayStr(), market, px, q);
     var err = '';
     if (q > 0) {
-      if (check.code === 'no_price') err = mode === 'limit' ? '지정가를 입력해 주세요.' : '이 종목의 시세가 없어 시장가로 매수할 수 없어요.';
+      if (check.code === 'no_price') err = mode === 'limit' ? '지정가를 입력해 주세요.' : (mode === 'next_open' ? '현재 시세가 없어 익일 시초가 예약을 할 수 없어요.' : '이 종목의 시세가 없어 시장가로 매수할 수 없어요.');
       else if (check.code === 'over_budget' || check.code === 'insufficient_cash') err = check.error;
     } else if (mode === 'limit' && px > 0) {
       err = '';
     }
-    return { mode: mode, quote: quote, p: px, q: q, check: check, err: err, can: !!check.ok, buy: check.buy || null };
+    return { mode: mode, quote: quote, p: px, q: q, check: check, err: err, can: !!check.ok, buy: check.buy || null, gate: gateNow() };
   }
   function buyPreviewHtml() {
     var calc = ui.calc;
     var ctx = buyContext();
     var quote = ctx.quote;
+    var gate = ctx.gate;
     if (ctx.mode === 'limit') {
       if (!(ctx.p > 0)) return '<p class="pv-empty">지정가를 입력하면 예약 금액과 도달 조건을 계산해요.</p>';
+      if (!(ctx.q > 0)) return '<p class="pv-empty">수량을 입력하면 예약 금액을 계산해요.</p>';
+    } else if (ctx.mode === 'next_open') {
+      if (!(quote.price > 0)) return '<p class="pv-empty">현재 시세가 없어 익일 시초가 예약을 계산할 수 없어요.</p>';
       if (!(ctx.q > 0)) return '<p class="pv-empty">수량을 입력하면 예약 금액을 계산해요.</p>';
     } else {
       if (!(quote.price > 0)) return '<p class="pv-empty">이 종목의 시세가 없어 시장가로 매수할 수 없어요.</p>';
@@ -2826,22 +3431,29 @@
     var html = '';
     if (ctx.mode === 'market') {
       html += '<div class="pv-row"><span>주문 방식</span><b>시장가 · 즉시 체결</b></div>' +
-        '<div class="pv-row"><span>현재가 (' + esc(C.quoteStampLabel(quote.item)) + ')</span><b>' + C.fmtWon(quote.price) + '원</b></div>';
+        '<div class="pv-row"><span>현재가 (' + esc(C.quoteStampLabel(quote.item, nowIso())) + ')</span><b>' + C.fmtWon(quote.price) + '원</b></div>';
+    } else if (ctx.mode === 'next_open') {
+      html += '<div class="pv-row"><span>주문 방식</span><b>익일 시초가 예약</b></div>' +
+        '<div class="pv-row"><span>기준 시세 (' + esc(C.quoteStampLabel(quote.item, nowIso())) + ')</span><b>' + C.fmtWon(quote.price) + '원</b></div>' +
+        '<div class="pv-row"><span>체결 예정</span><b>' + (gate.nextSessionLabel ? '정규장 ' + esc(gate.nextSessionLabel) + ' 시초가' : '다음 정규장 시초가') + '</b></div>';
     } else {
       html += '<div class="pv-row"><span>주문 방식</span><b>지정가 · 도달 시 체결</b></div>' +
         '<div class="pv-row"><span>지정가</span><b>' + C.fmtWon(ctx.p) + '원</b></div>' +
-        (quote.price > 0 ? '<div class="pv-row"><span>현재가 (' + esc(C.quoteStampLabel(quote.item)) + ')</span><b>' + C.fmtWon(quote.price) + '원</b></div>' : '');
+        (quote.price > 0 ? '<div class="pv-row"><span>현재가 (' + esc(C.quoteStampLabel(quote.item, nowIso())) + ')</span><b>' + C.fmtWon(quote.price) + '원</b></div>' : '');
     }
     html += '<div class="pv-row"><span>매수금액</span><b>' + C.fmtWon(buy.amount) + '원</b></div>' +
       '<div class="pv-row"><span>매수 수수료 (' + C.feePctLabel(state.settings.feePct) + ')</span><b>' + C.fmtWon(buy.fee) + '원</b></div>' +
-      '<div class="pv-row big"><span>' + (ctx.mode === 'limit' ? '예약 필요금액' : '총 필요금액') + '</span><b>' + C.fmtWon(buy.total) + '원</b></div>';
+      '<div class="pv-row big"><span>' + (ctx.mode === 'limit' ? '예약 필요금액' : (ctx.mode === 'next_open' ? '예약 필요금액 (기준 시세)' : '총 필요금액')) + '</span><b>' + C.fmtWon(buy.total) + '원</b></div>';
     if (ctx.mode === 'limit' && quote.price > 0) {
       if (ctx.p >= quote.price) {
-        html += '<p class="pv-note">지정가가 현재가 이상이에요 — 다음 시세 확인 때 현재가 ' + C.fmtWon(quote.price) + '원에 체결돼요.</p>';
+        html += '<p class="pv-note">지정가가 현재가 이상이에요 — 장중 시세가 갱신될 때 현재가 ' + C.fmtWon(quote.price) + '원에 체결돼요.</p>';
       } else {
         var gap = (quote.price - ctx.p) / quote.price * 100;
-        html += '<p class="pv-note">현재가보다 ' + gap.toFixed(1) + '% 낮아요. 현재가가 ' + C.fmtWon(ctx.p) + '원 이하가 되면 시세 갱신 때 자동 체결돼요.</p>';
+        html += '<p class="pv-note">현재가보다 ' + gap.toFixed(1) + '% 낮아요. 현재가가 ' + C.fmtWon(ctx.p) + '원 이하가 되면 장중 시세 갱신 때 자동 체결돼요.</p>';
       }
+    }
+    if (ctx.mode === 'next_open') {
+      html += '<p class="pv-note">정규장이 다시 열리면(평일 09:00~15:30) 그날 시초가로 체결돼요. 시초가가 기준 시세보다 크게 오르면 1회 예산·예수금을 넘을 수 있고, 그때는 주문이 취소돼요.</p>';
     }
     if (ctx.mode === 'market') {
       html += '<p class="pv-note">체결 버튼을 누르면 최신 시세(prices.json)를 다시 확인한 뒤 그 현재가로 체결돼요.</p>';
@@ -2852,13 +3464,14 @@
     }
     return html;
   }
+  var BUY_BTN_LABELS = { market: '시장가 모의 매수 등록', limit: '지정가 예약 주문', next_open: '익일 시초가 예약 주문' };
   function setBuyButton() {
     var btn = $('buySubmit');
     if (!btn) return;
     if (ui.busy) { btn.disabled = true; btn.textContent = '시세 확인 중…'; return; }
     var ctx = buyContext();
     btn.disabled = !ctx.can;
-    btn.textContent = ctx.mode === 'limit' ? '지정가 예약 주문' : '시장가 모의 매수 등록';
+    btn.textContent = BUY_BTN_LABELS[ctx.mode] || BUY_BTN_LABELS.market;
   }
   function refreshBuy() {
     var dyn = $('calcDynamic');
@@ -2868,6 +3481,8 @@
     var pv = $('buyPreview');
     if (pv) pv.innerHTML = buyPreviewHtml();
     var ctx = buyContext();
+    var th = $('tickHint');
+    if (th) th.textContent = limitTickHint(ctx.mode === 'limit' && ctx.p > 0 ? ctx.p : calcQuote().price, ui.calc.type);
     var errEl = $('buyErr');
     if (errEl) { errEl.hidden = !ctx.err; errEl.textContent = ctx.err; }
     setBuyButton();
@@ -2904,7 +3519,7 @@
           '<b class="quote-price num">' + C.fmtWon(mi.close) + '원</b>' +
           '<span class="quote-chg num ' + cCls + '">' + C.fmtSigned(mi.change) + '원 (' + C.fmtPct(mi.changePct, 2) + ')</span>' +
         '</div>' +
-        '<span class="ctime">' + C.closeTimeLabel(mi) + '</span>' +
+        '<span class="ctime">' + C.closeTimeLabel(mi, nowIso()) + '</span>' +
       '</div>');
     } else {
       parts.push('<p class="hint mt-0">' + (priceLoaded ? '이 종목의 시세가 없어요 — 시세가 있는 종목만 시장가로 매수할 수 있어요.' : '시세를 불러오는 중…') + '</p>');
@@ -2917,14 +3532,21 @@
       (reserved > 0 ? ' · 예약 <b>' + C.fmtWon(reserved) + '원</b> (주문가능 ' + C.fmtWon(Math.max(0, sum.cash - reserved)) + '원)' : '') + '</p>');
     return parts.join('');
   }
+  function limitTickHint(price, type) {
+    if (!(price > 0)) return '지정가를 입력하면 KRX 호가단위로 자동 정렬돼요.';
+    return C.tickSizeLabel(price, type) + ' · ± 버튼은 1호가씩 움직여요';
+  }
   function renderBuy() {
     ensureCalc();
     var calc = ui.calc;
+    var info = calcStockInfo();
     var quote = calcQuote();
-    var mode = ui.orderMode === 'limit' ? 'limit' : 'market';
+    var gate = gateNow();
+    var mode = effectiveOrderMode();
     var budget = C.perTradeBudget(state.settings.capital);
     var ctx = buyContext();
-    var stampLabel = quote.item ? C.quoteStampLabel(quote.item) : '시세 없음';
+    var stampLabel = quote.item ? C.quoteStampLabel(quote.item, nowIso()) : '시세 없음';
+    var tickRef = digitsToInt(ui.limitPrice) > 0 ? digitsToInt(ui.limitPrice) : quote.price;
     var priceBlock;
     if (mode === 'market') {
       priceBlock =
@@ -2938,12 +3560,53 @@
           '</div>' +
           '<p class="hint mt-0">매수 가격은 최신 prices.json 현재가로 고정돼요. 체결 버튼을 누르면 최신 시세를 다시 확인한 뒤 그 가격으로 체결돼요.</p>' +
         '</div>';
+    } else if (mode === 'limit') {
+      priceBlock =
+        '<div class="field">' +
+          '<label for="buyLimitPrice">지정가 (원) — 현재가가 이 가격 이하가 되면 장중 시세 갱신 때 자동 체결</label>' +
+          '<div class="limit-row">' +
+            '<button type="button" class="tick-btn" data-act="limit-step" data-dir="-1" aria-label="한 호가 내리기">−</button>' +
+            '<input id="buyLimitPrice" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="' + (quote.price > 0 ? '현재가 ' + C.fmtWon(quote.price) + '원보다 낮게' : '예: 80000') + '" value="' + esc(ui.limitPrice) + '">' +
+            '<button type="button" class="tick-btn" data-act="limit-step" data-dir="1" aria-label="한 호가 올리기">+</button>' +
+          '</div>' +
+          '<p class="tick-hint" id="tickHint">' + esc(limitTickHint(tickRef, calc.type)) + '</p>' +
+          '<p class="hint mt-0">' + (quote.price > 0 ? '현재가 ' + C.fmtWon(quote.price) + '원 (' + esc(stampLabel) + ') · ' : '') + '주문을 걸어 두면 장중 prices.json이 갱신될 때 현재가 ≤ 지정가이면 현재가로 자동 체결돼요. 호가단위에 맞지 않는 가격은 KRX 호가로 자동 정렬돼요.</p>' +
+        '</div>';
     } else {
       priceBlock =
         '<div class="field">' +
-          '<label for="buyLimitPrice">지정가 (원) — 현재가가 이 가격 이하가 되면 자동 체결</label>' +
-          '<input id="buyLimitPrice" class="input" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="' + (quote.price > 0 ? '현재가 ' + C.fmtWon(quote.price) + '원보다 낮게' : '예: 80000') + '" value="' + esc(ui.limitPrice) + '">' +
-          '<p class="hint mt-0">' + (quote.price > 0 ? '현재가 ' + C.fmtWon(quote.price) + '원 (' + esc(stampLabel) + ') · ' : '') + '주문을 걸어 두면 prices.json이 갱신될 때 현재가 ≤ 지정가이면 현재가로 자동 체결돼요.</p>' +
+          '<span class="field-label">익일 시초가 예약 — 다음 정규장 시초가로 체결</span>' +
+          '<div class="locked-price" id="buyPrice" data-locked="true" aria-label="' + (quote.price > 0 ? '기준 시세 ' + C.fmtWon(quote.price) + '원 · ' + esc(stampLabel) : '시세 없음') + '">' +
+            '<span class="lock-ic">' + ICON.lock + '</span>' +
+            (quote.price > 0
+              ? '<b class="num">' + C.fmtWon(quote.price) + '원</b><span class="badge ' + (quote.item.stale ? 'stock' : 'etf') + '">기준 시세 · ' + esc(stampLabel) + '</span>'
+              : '<b class="num muted">시세 없음</b><span class="badge stock">시세 불러오는 중</span>') +
+          '</div>' +
+          '<p class="hint mt-0">' + (gate.nextSessionLabel ? '정규장 ' + esc(gate.nextSessionLabel) + ' 시초가로 체결돼요. ' : '다음 정규장 시초가로 체결돼요. ') + '예약 금액은 지금 기준 시세로 계산하고, 실제 체결가는 다음 정규장 시초가예요.</p>' +
+        '</div>';
+    }
+    var segHtml;
+    if (!gate.canMarketOrder) {
+      segHtml =
+        '<div class="seg order-seg" role="group" aria-label="주문 방식 — 장 마감 · 예약 주문만 가능">' +
+          '<button type="button" data-act="order-mode" data-mode="next_open" aria-pressed="' + (mode === 'next_open') + '">익일 시초가 예약</button>' +
+          '<button type="button" data-act="order-mode" data-mode="limit" aria-pressed="' + (mode === 'limit') + '">지정가 예약</button>' +
+        '</div>' +
+        '<button type="button" class="order-off-btn" id="marketOffBtn" disabled aria-disabled="true">시장가 · 즉시 체결 — 장 마감으로 비활성화</button>' +
+        '<p class="gate-note" id="marketGateNote">' + esc(gate.notice) + '</p>';
+    } else if (gate.practice && !gate.open) {
+      segHtml =
+        '<div class="seg order-seg" role="group" aria-label="주문 방식">' +
+          '<button type="button" data-act="order-mode" data-mode="market" aria-pressed="' + (mode === 'market') + '">시장가 즉시</button>' +
+          '<button type="button" data-act="order-mode" data-mode="next_open" aria-pressed="' + (mode === 'next_open') + '">익일 시초가</button>' +
+          '<button type="button" data-act="order-mode" data-mode="limit" aria-pressed="' + (mode === 'limit') + '">지정가 예약</button>' +
+        '</div>' +
+        '<p class="gate-note" id="marketGateNote">연습 테스트 모드가 켜져 있어 장 마감에도 시장가 주문을 연습할 수 있어요. 실제로는 지금 ' + esc(gate.realLabel) + '이에요.</p>';
+    } else {
+      segHtml =
+        '<div class="seg order-seg" role="group" aria-label="주문 방식">' +
+          '<button type="button" data-act="order-mode" data-mode="market" aria-pressed="' + (mode === 'market') + '">시장가 · 즉시 체결</button>' +
+          '<button type="button" data-act="order-mode" data-mode="limit" aria-pressed="' + (mode === 'limit') + '">지정가 · 도달 시 체결</button>' +
         '</div>';
     }
     $('panel-buy').innerHTML =
@@ -2955,12 +3618,10 @@
             '<select id="buyStock" class="input">' + buyStockOptionsHtml(calc) + '</select>' +
           '</div>' +
           '<div class="buy-quote" id="buyQuote">' + buyQuoteHtml() + '</div>' +
+          gateStripHtml('buy') +
           '<div class="field">' +
             '<span class="field-label">주문 방식</span>' +
-            '<div class="seg order-seg" role="group" aria-label="주문 방식">' +
-              '<button type="button" data-act="order-mode" data-mode="market" aria-pressed="' + (mode === 'market') + '">시장가 · 즉시 체결</button>' +
-              '<button type="button" data-act="order-mode" data-mode="limit" aria-pressed="' + (mode === 'limit') + '">지정가 · 도달 시 체결</button>' +
-            '</div>' +
+            segHtml +
           '</div>' +
           priceBlock +
           '<div class="field"><label for="buyQty">수량 (주)</label><input id="buyQty" class="input" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="수량" value="' + esc(calc.qty) + '"></div>' +
@@ -2974,12 +3635,16 @@
           '</div>' +
           '<div id="buyPreview" class="sheet-preview">' + buyPreviewHtml() + '</div>' +
           '<p class="form-error" id="buyErr"' + (ctx.err ? '' : ' hidden') + '>' + esc(ctx.err) + '</p>' +
-          '<button type="button" class="btn primary wide" id="buySubmit" data-act="buy-submit"' + (ctx.can && !ui.busy ? '' : ' disabled') + '>' + (mode === 'limit' ? '지정가 예약 주문' : '시장가 모의 매수 등록') + '</button>' +
-          '<p class="hint mt-0">시세 기준 체결: 무료 GitHub Actions prices.json (장중 약 15분 주기 · 혼잡 시 지연 가능)의 현재가로 체결돼요. 실제 증권사 주문은 아니에요.</p>' +
+          '<button type="button" class="btn primary wide" id="buySubmit" data-act="buy-submit"' + (ctx.can && !ui.busy ? '' : ' disabled') + '>' + (BUY_BTN_LABELS[mode] || BUY_BTN_LABELS.market) + '</button>' +
+          '<p class="hint mt-0">시세 기준 체결: 무료 GitHub Actions prices.json (장중 약 15분 주기 · 혼잡 시 지연 가능)의 현재가로 체결돼요. KRX 정규장(평일 09:00~15:30 KST)에만 시장가 즉시 체결되고 장 마감에는 예약 주문만 접수돼요. 실제 증권사 주문은 아니에요.</p>' +
         '</div>' +
       '</section>' +
+      '<section class="card" id="chartCard">' +
+        '<div class="card-head"><h2 class="card-title">20일 일봉 차트</h2><span class="card-sub">' + esc(info.name || '선택 종목') + ' · MA5 / MA20</span></div>' +
+        chartBlockHtml(quote.item, info.code, info.name || '종목') +
+      '</section>' +
       '<section class="card" id="calcCard">' +
-        '<div class="card-head"><h2 class="card-title">손절·목표 계산</h2><span class="card-sub">-3% · +5% / +7%</span></div>' +
+        '<div class="card-head"><h2 class="card-title">손절·목표 계산</h2><span class="card-sub">-3% · +5% / +7% · KRX 호가단위</span></div>' +
         '<div class="field">' +
           '<span class="field-label">종목 타입</span>' +
           '<div class="seg" role="group" aria-label="종목 타입">' +
@@ -2997,25 +3662,32 @@
     if (!ctx.can) { if (ctx.err) toast(ctx.err); return; }
     var info = calcStockInfo();
     var memo = String(ui.buyMemo || '').trim().slice(0, 500);
-    if (ctx.mode === 'limit') {
-      var nowIso = new Date().toISOString();
-      state.pendingOrders.push({
+    if (ctx.mode === 'limit' || ctx.mode === 'next_open') {
+      var createdIso = new Date().toISOString();
+      var isNextOpen = ctx.mode === 'next_open';
+      var order = {
         id: uid('o'),
         code: info.code,
         name: info.name || '종목',
         type: calc.type,
+        orderType: isNextOpen ? 'next_open' : 'limit',
         limitPrice: ctx.p,
         qty: ctx.q,
-        createdAt: nowIso,
+        createdAt: createdIso,
         createdDate: todayStr(),
         memo: memo
-      });
+      };
+      if (isNextOpen) {
+        order.sessionDate = C.nextSessionDate(createdIso) || C.addDaysStr(todayStr(), 1);
+      }
+      state.pendingOrders.push(order);
       ui.buyMemo = '';
       ui.limitPrice = '';
       persist();
       var evs = runAutoOrders({ silent: true });
       render();
       if (evs.length) toast(evs[0].label + ' · ' + info.name + ' ' + C.fmtWon(ctx.p) + '원');
+      else if (isNextOpen) toast('익일 시초가 예약 주문 · ' + info.name + ' ' + C.fmtWon(ctx.p) + '원 기준 × ' + ctx.q + '주');
       else toast('지정가 예약 주문 · ' + info.name + ' ' + C.fmtWon(ctx.p) + '원 × ' + ctx.q + '주');
       return;
     }
@@ -3043,7 +3715,7 @@
         return;
       }
       var filledIso = new Date().toISOString();
-      var fillLabel = C.quoteStampLabel(mi);
+      var fillLabel = C.quoteStampLabel(mi, filledIso);
       state.positions.push({
         id: uid('p'),
         code: info.code,
@@ -3153,16 +3825,17 @@
       ? '<button type="button" class="btn ghost" disabled aria-disabled="true">등록됨</button>'
       : '<button type="button" class="btn ghost" data-act="cand-add" data-code="' + esc(c.code) + '">관찰 추가</button>';
     var hideBtn = '<button type="button" class="btn ghost" data-act="cand-hide" data-code="' + esc(c.code) + '" aria-label="' + esc(c.name) + ' 숨기기">숨기기</button>';
+    var chartBtn = '<button type="button" class="btn ghost compact" data-act="chart-open" data-code="' + esc(c.code) + '" aria-label="' + esc(c.name) + ' 20일 일봉 차트">차트</button>';
     return '<article class="card cand-card" data-cand="' + esc(c.code) + '">' +
       '<div class="cand-head">' +
         '<div class="wl-name"><h3 class="name">' + esc(c.name) + '</h3><span class="badge ' + (c.type === 'ETF' ? 'etf' : 'stock') + '">' + (c.type === 'ETF' ? 'ETF' : '개별주') + '</span></div>' +
         budgetBadge +
       '</div>' +
       '<p class="cand-code">' + esc(c.code) + ' · ' + (c.type === 'ETF' ? '거래세 0%' : '거래세 0.20%') + (basis ? ' · 지표 ' + basis + ' 종가' : '') + '</p>' +
-      '<div class="cand-price"><b class="num">' + C.fmtWon(c.close) + '원</b><span class="pct num ' + pctCls + '">' + C.fmtPct(c.changePct, 2) + '</span>' + priceBadge + '<span class="ctime">' + C.closeTimeLabel(c) + '</span></div>' +
+      '<div class="cand-price"><b class="num">' + C.fmtWon(c.close) + '원</b><span class="pct num ' + pctCls + '">' + C.fmtPct(c.changePct, 2) + '</span>' + priceBadge + '<span class="ctime">' + C.closeTimeLabel(c, nowIso()) + '</span></div>' +
       sigHtml +
       (indLine ? '<p class="cand-ind">' + indLine + '</p>' : '') +
-      '<div class="btn-row">' + buyBtn + addBtn + hideBtn + '</div>' +
+      '<div class="btn-row">' + buyBtn + addBtn + hideBtn + chartBtn + '</div>' +
     '</article>';
   }
   function candidatesHtml() {
@@ -3215,7 +3888,7 @@
       });
       var isIntra = !!latestIntra;
       var refItem = isIntra ? latestIntra : latest;
-      return '<p class="auto-line"><span class="badge ' + (anyStale ? 'stock' : 'etf') + '">' + (isIntra ? '장중' : '종가') + '</span><span>' + (refItem ? C.closeTimeLabel(refItem) : (isIntra ? '장중' : '종가')) +
+      return '<p class="auto-line"><span class="badge ' + (anyStale ? 'stock' : 'etf') + '">' + (isIntra ? '장중' : '종가') + '</span><span>' + (refItem ? C.closeTimeLabel(refItem, nowIso()) : (isIntra ? '장중' : '종가')) +
         (anyStale ? ' · 일부 갱신 지연' : '') + '</span><span class="ctime">· 평일 장중 15분 · 마감 16:05 자동 갱신</span></p>';
     }
     if (!priceLoaded) return '<p class="auto-line"><span class="badge stock">시세</span><span>불러오는 중…</span></p>';
@@ -3235,7 +3908,7 @@
         '<span class="badge ' + (mi.stale ? 'stock' : 'etf') + '">' + (mi.stale ? ptTxt + ' · 갱신 지연' : ptTxt) + '</span>' +
         '<b class="num">' + C.fmtWon(mi.close) + '원</b>' +
         '<span class="num ' + cCls + '">' + C.fmtPct(mi.changePct, 2) + '</span>' +
-        '<span class="ctime">' + C.closeTimeLabel(mi) + '</span>' +
+        '<span class="ctime">' + C.closeTimeLabel(mi, nowIso()) + '</span>' +
       '</div>';
     }
     return '<article class="card wl-card">' +
@@ -3249,6 +3922,7 @@
       '<p class="wl-levels" id="wlv-' + esc(w.id) + '">' + watchLevelsHtml(w) + '</p>' +
       '<div class="btn-row">' +
         '<button type="button" class="btn primary" data-act="watch-buy" data-id="' + esc(w.id) + '">매수하기</button>' +
+        '<button type="button" class="btn ghost compact" data-act="chart-open" data-code="' + esc(w.code) + '" aria-label="' + esc(w.name) + ' 20일 일봉 차트">차트</button>' +
         '<button type="button" class="btn ghost compact" data-act="watch-delete" data-id="' + esc(w.id) + '" aria-label="' + esc(w.name) + ' 삭제">삭제</button>' +
       '</div>' +
     '</article>';
@@ -3286,9 +3960,9 @@
     var unreal = (cur - p.entryPrice) * p.qty;
     var unrealPct = p.entryAmount > 0 ? unreal / p.entryAmount * 100 : 0;
     var liq = C.netTradeCalc(p.entryPrice, cur, p.qty, p.type, feePct, p.entryFee);
-    var stopP = C.stopLossPrice(p.entryPrice);
-    var tp5 = C.targetPrice(p.entryPrice, 5);
-    var tp7 = C.targetPrice(p.entryPrice, 7);
+    var stopP = C.stopLossPrice(p.entryPrice, p.type);
+    var tp5 = C.targetPrice(p.entryPrice, 5, p.type);
+    var tp7 = C.targetPrice(p.entryPrice, 7, p.type);
     var pill;
     if (cur <= stopP) pill = '<span class="badge down">손절 도달</span>';
     else if (cur >= tp7) pill = '<span class="badge up">+7% 익절 도달</span>';
@@ -3301,8 +3975,8 @@
     var quoteBox = hasQuote
       ? '<div class="locked-price" id="posQuote-' + esc(p.id) + '" data-locked="true"><span class="lock-ic">' + ICON.lock + '</span>' +
           '<b class="num">' + C.fmtWon(mi.close) + '원</b>' +
-          '<span class="badge ' + (mi.stale ? 'stock' : 'etf') + '">시장가 시세 · ' + esc(C.quoteStampLabel(mi)) + '</span></div>' +
-        '<div class="close-row"><span class="num ' + mCls + '">' + C.fmtSigned(mi.change) + '원 (' + C.fmtPct(mi.changePct, 2) + ')</span><span class="ctime">' + C.closeTimeLabel(mi) + '</span></div>'
+          '<span class="badge ' + (mi.stale ? 'stock' : 'etf') + '">시장가 시세 · ' + esc(C.quoteStampLabel(mi, nowIso())) + '</span></div>' +
+        '<div class="close-row"><span class="num ' + mCls + '">' + C.fmtSigned(mi.change) + '원 (' + C.fmtPct(mi.changePct, 2) + ')</span><span class="ctime">' + C.closeTimeLabel(mi, nowIso()) + '</span></div>'
       : '<div class="locked-price"><span class="lock-ic">' + ICON.lock + '</span><b class="num muted">시세 없음</b><span class="badge stock">저장 가격 기준</span></div>' +
         '<p class="hint mt-0">이 종목의 시세가 없어 시장가로 매도할 수 없어요.</p>';
     return '<article class="card pos-card" data-pos="' + esc(p.id) + '">' +
@@ -3360,6 +4034,10 @@
   /* ── 설정 ── */
   function renderSettings() {
     var s = state.settings;
+    var gate = gateNow();
+    var gateStateTxt = gate.practice
+      ? '연습 모드 · 장 시간 무시 (' + gate.realLabel + ')'
+      : (gate.open ? '● 장중 · 정규장 운영 중' : '장 마감' + (gate.nextSessionLabel ? ' · 다음 정규장 ' + gate.nextSessionLabel : ''));
     var budget = C.perTradeBudget(s.capital);
     var buffer = C.cashBuffer(s.capital);
     var fivePct = Math.round(s.capital * 5 / 100);
@@ -3410,6 +4088,19 @@
           '</div>' +
         '</div>' +
       '</section>' +
+      '<section class="card" id="marketRuleCard">' +
+        '<div class="card-head"><h2 class="card-title">KRX 장 운영 · 호가단위</h2><span class="card-sub">실전 규칙</span></div>' +
+        '<div class="set-row"><span class="set-label">정규장 시간</span><b class="num">평일 09:00 ~ 15:30 KST</b></div>' +
+        '<div class="set-row"><span class="set-label">지금 상태</span><b id="settingsMarketState">' + esc(gateStateTxt) + '</b></div>' +
+        '<div class="set-row"><span class="set-label">호가단위</span><b>개별주 7단계 · ETF 2단계</b></div>' +
+        '<div class="set-row"><span class="set-label">장 마감 후</span><b>익일 시초가 · 지정가 예약만</b></div>' +
+        '<p class="hint">개별주: 2,000원 미만 1원 · 5,000원 미만 5원 · 20,000원 미만 10원 · 50,000원 미만 50원 · 200,000원 미만 100원 · 500,000원 미만 500원 · 이상 1,000원. 국내 ETF: 2,000원 미만 1원 · 이상 5원. 지정가·[2583] 손절/목표 계산가에 자동 적용돼요.</p>' +
+        '<hr class="divider">' +
+        '<div class="toggle-row">' +
+          '<div class="tr-text"><b>장 시간 무시 (연습 테스트 모드)</b><p class="hint">켜면 장 마감·주말·휴장일에도 시장가 매수/매도를 연습할 수 있어요. 기본은 꺼짐(실전 규칙).</p></div>' +
+          '<button type="button" class="toggle" id="setIgnoreMarketHours" data-act="toggle-ignore-hours" role="switch" aria-checked="' + (s.ignoreMarketHours ? 'true' : 'false') + '" aria-label="장 시간 무시 연습 테스트 모드"><i></i></button>' +
+        '</div>' +
+      '</section>' +
       '<section class="card">' +
         '<div class="card-head"><h2 class="card-title">거래세 (종목 타입 자동)</h2></div>' +
         '<div class="set-row"><span class="set-label">개별주 매도</span><b class="num">0.20%</b></div>' +
@@ -3457,6 +4148,7 @@
         '<p class="hint">수수료율은 SK증권 02 스마트금융센터 온라인 기준(기본 0.01% / 평생우대 0.0044%) 가정치이고, 거래세율은 2026-01-02 결제분 기준이에요. 실제 비용은 증권사 정책에 따라 달라질 수 있어요.</p>' +
         '<p class="hint">SK증권은 개인용 공개 주문 API가 없어요. 실제 매수는 주파수3에서 직접 하고, [2583] 주식자동주문으로 손절·익절을 예약하는 반자동 방식을 권장해요.</p>' +
         '<p class="hint">관심종목 시세는 평일 장중 15분(09:00~15:35 KST)과 마감 16:05(KST)에 GitHub Actions가 네이버 금융 시세로 자동 갱신해요(prices.json). MA·RSI·거래량 지표는 직전 완료 거래일 종가까지로 계산해요.</p>' +
+        '<p class="hint">실전 규칙: 시장가 즉시 체결은 KRX 정규장(평일 09:00~15:30 KST · 주말·휴장일 제외)에만 가능하고, 장 마감에는 익일 시초가 예약·지정가 예약만 접수돼요. 익일 시초가 예약은 다음 정규장 시초가로, 지정가는 장중 현재가가 지정가 이하일 때 현재가로 체결돼요. 장중 시세가 20분 이상 오래되면 배지에 (N분 지연)으로 표시돼요.</p>' +
         '<p class="hint">매수·매도는 가격 직접 입력 없이 prices.json의 현재가(장중 또는 종가)로만 체결돼요. 시장가 매수·매도는 체결 버튼을 누를 때 최신 prices.json을 다시 확인한 뒤 그 현재가로 체결하고, 지정가 매수는 현재가가 지정가 이하가 되면 시세 갱신 때 현재가로 자동 체결돼요.</p>' +
         '<p class="hint">보유 종목은 prices.json이 새로 갱신되거나 앱을 열 때 현재가가 손절가(-3%) 이하이면 자동손절, 1차 목표(+5%) 이상이면 자동익절로 전량 시장가 청산되고 상단 알림과 일지에 기록돼요. 무료 시세는 장중 약 15분 주기(혼잡 시 지연 가능)라 실제 체결가와 차이가 날 수 있고, 급락·급등 때는 손절가·목표가와 다른 가격에 체결될 수 있어요.</p>' +
       '</section>';
@@ -3585,13 +4277,49 @@
     }
   }
 
+  /* v2.0.0: 종목 상세 시트 — 20일 일봉 차트 + 시가·고가·저가·거래량 + 지표 */
+  function openChartSheet(code) {
+    var it = priceItem(code);
+    var w = watchByCode(code);
+    var name = (it && it.name) || (w && w.name) || code || '종목';
+    if (!it) {
+      openSheet({
+        title: name + ' · 일봉 차트',
+        body: '<p class="chart-empty">이 종목의 시세·일봉 데이터가 없어 차트를 그릴 수 없어요.</p>',
+        footer: '<button type="button" class="btn ghost" data-act="sheet-close">닫기</button>'
+      });
+      return;
+    }
+    var d = C.candleChartData(it);
+    var cCls = it.changePct > 0 ? 'up' : (it.changePct < 0 ? 'down' : '');
+    var ptTxt = it.priceType === 'INTRADAY' ? '장중' : '종가';
+    var quoteLine = '<div class="quote-strip">' +
+      '<div class="quote-main">' +
+        '<span class="badge ' + (it.stale ? 'stock' : 'etf') + '">' + (it.stale ? ptTxt + ' · 갱신 지연' : ptTxt) + '</span>' +
+        '<b class="quote-price num">' + C.fmtWon(it.close) + '원</b>' +
+        '<span class="quote-chg num ' + cCls + '">' + C.fmtSigned(it.change) + '원 (' + C.fmtPct(it.changePct, 2) + ')</span>' +
+      '</div>' +
+      '<span class="ctime">' + esc(C.closeTimeLabel(it, nowIso())) + '</span>' +
+    '</div>';
+    var indLine = candIndLine(it.indicators);
+    var body =
+      quoteLine +
+      '<div class="mt-8">' + chartBlockHtml(it, code, name) + '</div>' +
+      (indLine ? '<p class="hint">' + esc(indLine) + '</p>' : '') +
+      '<p class="hint">최근 ' + d.candles.length + '거래일 일봉 · 상승 빨강 · 하락 파랑 · MA5 실선 · MA20 점선</p>';
+    var footer = '<button type="button" class="btn ghost" data-act="sheet-close">닫기</button>' +
+      '<button type="button" class="btn primary" data-act="chart-buy" data-code="' + esc(code) + '">매수 탭에서 열기</button>';
+    openSheet({ title: name + ' · 20일 일봉', body: body, footer: footer });
+  }
+
   function openSellSheet(p, mode) {
-    var stopP = C.stopLossPrice(p.entryPrice);
-    var tp5 = C.targetPrice(p.entryPrice, 5);
-    var tp7 = C.targetPrice(p.entryPrice, 7);
+    var gate = gateNow();
+    var stopP = C.stopLossPrice(p.entryPrice, p.type);
+    var tp5 = C.targetPrice(p.entryPrice, 5, p.type);
+    var tp7 = C.targetPrice(p.entryPrice, 7, p.type);
     var mi = priceItem(p.code);
     var hasQuote = !!(mi && mi.close > 0);
-    var stampLabel = hasQuote ? C.quoteStampLabel(mi) : '시세 없음';
+    var stampLabel = hasQuote ? C.quoteStampLabel(mi, nowIso()) : '시세 없음';
     var quoteBlock;
     if (hasQuote) {
       var chCls = mi.changePct > 0 ? 'up' : (mi.changePct < 0 ? 'down' : '');
@@ -3603,7 +4331,7 @@
             '<b class="num">' + C.fmtWon(mi.close) + '원</b>' +
             '<span class="badge ' + (mi.stale ? 'stock' : 'etf') + '">시장가 체결 · ' + esc(stampLabel) + '</span>' +
           '</div>' +
-          '<p class="hint mt-0"><span class="' + chCls + '">전일대비 ' + C.fmtSigned(mi.change) + '원 (' + C.fmtPct(mi.changePct, 2) + ')</span> · ' + esc(C.closeTimeLabel(mi)) + (mi.stale ? ' · 갱신 지연' : '') + '</p>' +
+          '<p class="hint mt-0"><span class="' + chCls + '">전일대비 ' + C.fmtSigned(mi.change) + '원 (' + C.fmtPct(mi.changePct, 2) + ')</span> · ' + esc(C.closeTimeLabel(mi, nowIso())) + (mi.stale ? ' · 갱신 지연' : '') + '</p>' +
         '</div>';
     } else {
       quoteBlock =
@@ -3613,10 +4341,14 @@
           '<p class="hint mt-0">이 종목의 시세가 없어 시장가로 매도할 수 없어요. 종목코드가 있는 종목만 시세로 체결할 수 있어요.</p>' +
         '</div>';
     }
+    var gateBlock = !gate.canMarketOrder
+      ? '<p class="gate-note" id="sellGateNote">' + esc(gate.notice) + ' 시장가 매도는 정규장(09:00~15:30)에만 가능해요. 장 시작 후 다시 시도하거나 설정 탭의 연습 테스트 모드를 켜 주세요.</p>'
+      : (gate.practice && !gate.open ? '<p class="gate-note info" id="sellGateNote">연습 테스트 모드가 켜져 있어 장 마감에도 시장가 매도를 연습할 수 있어요.</p>' : '');
     var body =
       '<p class="sheet-sub"><b>' + esc(p.name) + '</b><span class="badge ' + (p.type === 'ETF' ? 'etf' : 'stock') + '">' + (p.type === 'ETF' ? 'ETF' : '개별주') + '</span>' + (p.code ? '<span>' + esc(p.code) + '</span>' : '') + '</p>' +
       '<p class="sell-info">매수 ' + C.fmtWon(p.entryPrice) + '원 × ' + p.qty + '주 · 원금 ' + C.fmtWon(p.entryAmount + p.entryFee) + '원 · ' + fmtTime(p.openedAt) + '</p>' +
       quoteBlock +
+      gateBlock +
       '<p class="cost-line mt-0">참고 · 손절 -3% <b>' + C.fmtWon(stopP) + '원</b> / 목표 +5% <b>' + C.fmtWon(tp5) + '</b> · +7% <b>' + C.fmtWon(tp7) + '원</b> — 현재가가 도달하면 자동 체결돼요.</p>' +
       '<div id="sellPreview" class="sheet-preview"></div>' +
       '<div class="field">' +
@@ -3625,7 +4357,7 @@
       '</div>' +
       '<p class="form-error" id="sellErr" hidden></p>' +
       '<p class="hint">체결 버튼을 누르면 최신 prices.json 시세를 다시 확인한 뒤 현재가로 체결돼요. 무료 시세는 장중 약 15분 주기(혼잡 시 지연)로 갱신돼요.</p>';
-    var footer = '<button type="button" class="btn ghost" data-act="sheet-close">취소</button><button type="button" class="btn primary" id="sellSubmit"' + (hasQuote ? '' : ' disabled') + '>매도 체결</button>';
+    var footer = '<button type="button" class="btn ghost" data-act="sheet-close">취소</button><button type="button" class="btn primary" id="sellSubmit"' + (hasQuote && gate.canMarketOrder ? '' : ' disabled') + '>' + (gate.canMarketOrder ? '매도 체결' : '장 마감 — 시장가 매도 불가') + '</button>';
     openSheet({ title: '시장가 매도', body: body, footer: footer });
     var submitEl = $('sellSubmit');
     var pv = $('sellPreview');
@@ -3643,11 +4375,15 @@
         '<div class="pv-row"><span>매도 수수료</span><b>' + C.fmtWon(c.sell.fee) + '원</b></div>' +
         '<div class="pv-row"><span>거래세 (' + (p.type === 'ETF' ? 'ETF 0%' : '개별주 0.20%') + ')</span><b>' + C.fmtWon(c.sell.tax) + '원</b></div>' +
         '<div class="pv-row big"><span>실현 순수익 (예상)</span><b class="num ' + cls + '">' + C.fmtSigned(c.netPnl) + '원 (' + C.fmtPct(c.returnPct) + ')</b></div>';
-      submitEl.disabled = false;
+      submitEl.disabled = !gate.canMarketOrder;
     }
     renderPreview(hasQuote ? mi : null);
     submitEl.addEventListener('click', function () {
       if (submitEl.disabled) return;
+      if (!gateNow().canMarketOrder) {
+        if (errEl) { errEl.hidden = false; errEl.textContent = gateNow().notice; }
+        return;
+      }
       submitEl.disabled = true;
       submitEl.textContent = '시세 확인 중…';
       if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
@@ -3681,7 +4417,7 @@
           today: todayStr(),
           id: uid('t'),
           memo: memo,
-          fillQuoteLabel: C.quoteStampLabel(q)
+          fillQuoteLabel: C.quoteStampLabel(q, nowIso())
         });
         if (!trade) {
           submitEl.disabled = false;
@@ -3694,7 +4430,7 @@
         persist();
         closeSheet();
         render();
-        toast('시장가 매도 체결 · 순수익 ' + C.fmtSigned(trade.netPnl) + '원 (' + C.quoteStampLabel(q) + ')');
+        toast('시장가 매도 체결 · 순수익 ' + C.fmtSigned(trade.netPnl) + '원 (' + C.quoteStampLabel(q, nowIso()) + ')');
       });
     });
   }
@@ -3870,12 +4606,61 @@
     }
     if (act === 'calc-copy') { handleCalcCopy(); return; }
     if (act === 'order-mode') {
-      var om = el.getAttribute('data-mode') === 'limit' ? 'limit' : 'market';
+      var om = el.getAttribute('data-mode');
+      if (om !== 'limit' && om !== 'next_open' && om !== 'market') return;
+      if (om === 'market' && !gateNow().canMarketOrder) return;
       if (ui.orderMode !== om) {
         ui.orderMode = om;
         if (om === 'market') ui.limitPrice = '';
+        if (om === 'limit' && !ui.limitPrice && calcQuote().price > 0) ui.limitPrice = String(C.alignTick(calcQuote().price, ui.calc.type));
         renderBuy();
       }
+      return;
+    }
+    if (act === 'limit-step') {
+      var dir = parseInt(el.getAttribute('data-dir'), 10) || 0;
+      var qnow = calcQuote().price;
+      var baseP = digitsToInt(ui.limitPrice);
+      if (!(baseP > 0)) baseP = qnow;
+      if (!(baseP > 0)) { toast('종목의 시세를 먼저 확인해 주세요'); return; }
+      var stepped = C.nextTickPrice(baseP, ui.calc.type, dir);
+      if (stepped > 0) {
+        ui.limitPrice = String(stepped);
+        var lpi = $('buyLimitPrice');
+        if (lpi) lpi.value = ui.limitPrice;
+        if (!ui.calc.qtyTouched) {
+          var lq2 = String(C.suggestQty(stepped, C.perTradeBudget(state.settings.capital)));
+          ui.calc.qty = lq2;
+          var qEl2 = $('buyQty');
+          if (qEl2 && qEl2.value !== lq2) qEl2.value = lq2;
+        }
+        var th = $('tickHint');
+        if (th) th.textContent = limitTickHint(stepped, ui.calc.type);
+        refreshBuy();
+      }
+      return;
+    }
+    if (act === 'toggle-ignore-hours') {
+      state.settings.ignoreMarketHours = !state.settings.ignoreMarketHours;
+      persist();
+      render();
+      toast(state.settings.ignoreMarketHours ? '연습 테스트 모드 ON · 장 시간을 무시하고 시장가 주문을 연습해요' : '연습 테스트 모드 OFF · KRX 정규장 규칙을 적용해요');
+      return;
+    }
+    if (act === 'chart-open') {
+      openChartSheet(el.getAttribute('data-code') || '');
+      return;
+    }
+    if (act === 'chart-buy') {
+      var cbCode = el.getAttribute('data-code');
+      var cbIt = priceItem(cbCode);
+      closeSheet();
+      if (!cbIt) return;
+      ui.restorePending = false;
+      ui.limitPrice = '';
+      setCalcFromCandidate(cbIt, cbCode);
+      switchTab('buy');
+      toast(cbIt.name + ' · 매수 탭에서 열었어요');
       return;
     }
     if (act === 'auto-dismiss') {
@@ -3896,12 +4681,12 @@
       state.pendingOrders.splice(oIdx, 1);
       persist();
       render();
-      toast(oo.name + ' 지정가 주문을 취소했어요', function () {
+      toast(oo.name + (oo.orderType === 'next_open' ? ' 익일 시초가 주문' : ' 지정가 주문') + '을 취소했어요', function () {
         if (state.pendingOrders.some(function (x) { return x.id === oid; })) return;
         state.pendingOrders.splice(Math.min(oIdx, state.pendingOrders.length), 0, oo);
         persist();
         render();
-        toast(oo.name + ' 지정가 주문을 되돌렸어요');
+        toast(oo.name + ' 주문을 되돌렸어요');
       });
       return;
     }
@@ -4170,6 +4955,18 @@
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (!t || !t.id) return;
+    if (t.id === 'buyLimitPrice') {
+      var rawLim = digitsToInt(t.value);
+      if (!(rawLim > 0)) { ui.limitPrice = ''; refreshBuy(); return; }
+      var alignedLim = C.alignTick(rawLim, ui.calc.type);
+      ui.limitPrice = String(alignedLim);
+      if (String(t.value) !== ui.limitPrice) {
+        t.value = ui.limitPrice;
+        toast('KRX 호가단위로 ' + C.fmtWon(alignedLim) + '원에 맞췄어요');
+      }
+      refreshBuy();
+      return;
+    }
     if (t.id === 'buyStock') {
       var val = t.value;
       if (val === '__custom') {
