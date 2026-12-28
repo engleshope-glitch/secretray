@@ -1,0 +1,44 @@
+name: swing-paper 종가 갱신
+
+on:
+  schedule:
+    # 평일 16:05 KST (07:05 UTC) — KRX 장 마감(15:30) 뒤 종가가 확정된 시각
+    - cron: '5 7 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: swing-paper-prices
+  cancel-in-progress: false
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: KRX 종가 갱신 (swing-paper/prices.json)
+        run: python3 swing-paper/tools/update_prices.py
+
+      - name: 바뀐 경우에만 커밋·푸시
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add swing-paper/prices.json
+          if git diff --cached --quiet; then
+            echo "prices.json 변경 없음 — 커밋 건너뜀"
+            exit 0
+          fi
+          git commit -m "chore(swing-paper): 종가 갱신 $(date -u +%Y-%m-%d\ %H:%MUTC)"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push
