@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""100만 원 단기 스윙 모의일지 — KRX 시세·SNS 전략 관찰 후보 자동 갱신 스크립트 v1.0.1
+"""실전모의투자(swing-paper) — KRX 시세·SNS 전략 관찰 후보 자동 갱신 스크립트 v2.0.0
 
 · 기본 유니버스 15종목(국내 ETF 6 + 대형주 9)의 **가장 최근 완료된 거래일** 일별 OHLCV를
   네이버 금융 일별 시세(siseJson.naver)에서 가져와 다음을 `swing-paper/prices.json`에 쓴다.
     - 종가/등락률 + `priceType`("CLOSE" | "INTRADAY") + (장중이면) `asOf`(UTC ISO)
+    - v2.0.0: 최근 20거래일 일봉 배열 `candles` (`[["YYYY-MM-DD", open, high, low, close, volume], ...]`,
+      오래된 순) + 최신 일봉의 `open` / `high` / `low` / `volume` (당일 시가·고가·저가·거래량)
     - 1회 예산 30만 원 기준 `fits300k` (1주 ≤ 300,000원)
     - 일봉 OHLCV로 계산한 지표: MA5·MA20·20일선 이격·Wilder RSI(14)·20일 평균 거래량비·
       전일 변동폭·변동성 돌파 참고가(K=0.5)·20일 고가 대비 조정률·20일 평균 거래대금
@@ -45,6 +47,7 @@ MARKET_OPEN_HM = (9, 0)      # KRX 정규장 시작
 MARKET_LAST_HM = (15, 35)    # 장중 시세(INTRADAY)로 저장하는 마지막 시각
 BUDGET_LIMIT = 300000        # 1회 예산 30만 원 — 1주가 이보다 비싸면 30만 초과(분할 불가)
 HISTORY_DAYS = 150           # 일봉 이력 조회 기간(달력일) — 약 100거래일
+CANDLE_DAYS = 20             # v2.0.0: 일봉 차트용 최근 거래일 수
 AVG_TURNOVER_MIN = 100 * 100_000_000  # 고유동성 ETF 기준: 20일 평균 거래대금 100억 원
 
 DEFAULT_WATCHLIST = [
@@ -175,6 +178,35 @@ def usable_rows(rows: list[dict], now: datetime) -> list[dict]:
     today = kst.strftime("%Y%m%d")
     before_close = (kst.hour, kst.minute) < MARKET_CLOSE_HM
     return [r for r in rows if not (before_close and r["date"] == today)]
+
+
+def iso_date(yyyymmdd: str) -> str:
+    """'20261228' → '2026-12-28'."""
+    d = str(yyyymmdd or "").strip()
+    return f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 and d.isdigit() else ""
+
+
+def build_candles(rows: list[dict], days: int = CANDLE_DAYS) -> list[list]:
+    """v2.0.0: 일봉 차트용 최근 `days`거래일 배열 — [["YYYY-MM-DD", open, high, low, close, volume], ...] (오래된 순)."""
+    out: list[list] = []
+    for r in (rows or [])[-days:]:
+        d = iso_date(r.get("date"))
+        close = _num(r.get("close"))
+        if not d or close is None or close <= 0:
+            continue
+        o = _num(r.get("open"))
+        h = _num(r.get("high"))
+        l = _num(r.get("low"))
+        v = _num(r.get("volume"))
+        out.append([
+            d,
+            _clean(o if o is not None and o > 0 else close),
+            _clean(h if h is not None and h > 0 else max(o or close, close)),
+            _clean(l if l is not None and l > 0 else min(o or close, close)),
+            _clean(close),
+            _clean(v if v is not None and v >= 0 else 0.0),
+        ])
+    return out
 
 
 def latest_completed_close(rows: list[dict], now: datetime) -> dict:
@@ -421,6 +453,11 @@ def _core(item: dict | None) -> dict:
         "priceType": item.get("priceType") or "CLOSE",
         "asOf": item.get("asOf"),
         "fits300k": item.get("fits300k"),
+        "open": item.get("open"),
+        "high": item.get("high"),
+        "low": item.get("low"),
+        "volume": item.get("volume"),
+        "candles": item.get("candles"),
         "indicators": item.get("indicators"),
         "signals": item.get("signals") or [],
     }
@@ -564,6 +601,9 @@ def update(out_path: str, extra_codes: list[str] | None = None, now_utc: datetim
 
             change = close_price - prev_close
             change_pct = round(change / prev_close * 100.0, 2) if prev_close > 0 else 0.0
+            # v2.0.0: 최근 20거래일 일봉 + 최신 일봉의 시가·고가·저가·거래량 (장중이면 오늘 행, 마감 뒤면 확정 일봉)
+            candles = build_candles(rows)
+            day_row = rows[-1]
             data = {
                 "close": close_price,
                 "prevClose": prev_close,
@@ -573,13 +613,18 @@ def update(out_path: str, extra_codes: list[str] | None = None, now_utc: datetim
                 "priceType": price_type,
                 "asOf": as_of,
                 "fits300k": bool(close_price <= BUDGET_LIMIT),
+                "open": day_row.get("open"),
+                "high": day_row.get("high"),
+                "low": day_row.get("low"),
+                "volume": day_row.get("volume"),
+                "candles": candles,
                 "indicators": ind,
                 "signals": sigs,
             }
             fetched[code] = {"ok": True, "data": data}
             tag = "장중" if price_type == "INTRADAY" else "종가"
             sig_names = ",".join(s["id"] for s in sigs) or "-"
-            print(f"[ok]   {code} {names.get(code, '')}: {tag} {trade_date} {close_price:,}원 ({change_pct:+.2f}%) · 신호 {sig_names}")
+            print(f"[ok]   {code} {names.get(code, '')}: {tag} {trade_date} {close_price:,}원 ({change_pct:+.2f}%) · 일봉 {len(candles)}개 · 신호 {sig_names}")
         except Exception as e:
             msg = f"{type(e).__name__}: {e}"
             fetched[code] = {"ok": False, "error": msg}
@@ -669,6 +714,14 @@ def self_test() -> int:
 
     # 지표: 합성 상승 추세 30일
     srows = _sample_rows(30)
+    # v2.0.0: 최근 20거래일 일봉 배열 — 오래된 순 · [YYYY-MM-DD, open, high, low, close, volume]
+    sc = build_candles(srows)
+    assert len(sc) == CANDLE_DAYS == 20, len(sc)
+    assert sc[0] == ["2026-11-11", 195, 205, 190, 200, 1100], sc[0]
+    assert sc[-1] == ["2026-11-30", 385, 395, 380, 390, 1290], sc[-1]
+    assert all(len(c) == 6 and len(c[0]) == 10 and c[0][4] == "-" for c in sc), sc
+    assert build_candles(srows[:3])[0] == ["2026-11-01", 95, 105, 90, 100, 1000], build_candles(srows[:3])
+    assert iso_date("20261228") == "2026-12-28" and iso_date("bad") == ""
     ind = compute_indicators(srows)
     assert ind is not None, ind
     assert ind["asOfDate"] == srows[-1]["date"][:4] + "-" + srows[-1]["date"][4:6] + "-" + srows[-1]["date"][6:8], ind
@@ -744,6 +797,19 @@ def self_test() -> int:
     # 전략 문구가 바뀌면 커밋 대상
     m8, changed8 = merge_prices(m7, {"005930": {"ok": True, "data": close_data}}, "2026-12-28T07:20:00Z", strategies=STRATEGIES[:4])
     assert changed8 is True and len(m8["strategies"]) == 4, m8
+    # v2.0.0: candles / 시가·고가·저가·거래량이 바뀌면 변경으로 감지한다
+    with_cc = dict(close_data, open=80000, high=81240, low=79380, volume=15400647, candles=sc)
+    m9, changed9 = merge_prices(m7, {"005930": {"ok": True, "data": with_cc}}, "2026-12-28T07:25:00Z", strategies=STRATEGIES[:4])
+    assert changed9 is True and m9["items"]["005930"]["candles"][-1][4] == 390, m9["items"]["005930"]["candles"][-1]
+    assert m9["items"]["005930"]["open"] == 80000 and m9["items"]["005930"]["volume"] == 15400647, m9["items"]["005930"]["volume"]
+    m10, changed10 = merge_prices(m9, {"005930": {"ok": True, "data": with_cc}}, "2026-12-28T07:30:00Z", strategies=STRATEGIES[:4])
+    assert changed10 is False and m10["updatedAt"] == m9["updatedAt"], m10
+    cc2 = list(sc); cc2[-1] = list(cc2[-1]); cc2[-1][4] = 391
+    m11, changed11 = merge_prices(m9, {"005930": {"ok": True, "data": dict(with_cc, candles=cc2)}}, "2026-12-28T07:35:00Z", strategies=STRATEGIES[:4])
+    assert changed11 is True and m11["items"]["005930"]["candles"][-1][4] == 391, m11["items"]["005930"]["candles"][-1]
+    # 실패 시 기존 candles·시가·고가·저가·거래량도 유지
+    m12, _ = merge_prices(m9, {"005930": {"ok": False, "error": "timeout"}}, "2026-12-28T07:40:00Z", strategies=STRATEGIES[:4])
+    assert m12["items"]["005930"]["stale"] is True and m12["items"]["005930"]["candles"] == sc, m12["items"]["005930"]["candles"]
 
     assert len(DEFAULT_WATCHLIST) == 15
     assert sum(1 for w in DEFAULT_WATCHLIST if w["type"] == "ETF") == 6
@@ -766,7 +832,7 @@ def _parse_now_arg(s: str | None) -> datetime | None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="swing-paper KRX 시세·관찰 후보 갱신")
+    ap = argparse.ArgumentParser(description="실전모의투자(swing-paper) KRX 시세·관찰 후보 갱신")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "prices.json"))
     ap.add_argument("--codes", default="", help="추가로 갱신할 6자리 종목코드(쉼표 구분)")
     ap.add_argument("--timeout", type=int, default=20)
