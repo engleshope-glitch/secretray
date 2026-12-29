@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -3537,6 +3538,9 @@ enum SetId {
     // v1.0.29 — 글씨체: `+ 폰트 추가`(파일 열기) · 선택한 추가 폰트 `삭제`
     ID_SET_FACE_ADD,
     ID_SET_FACE_DEL,
+    // v1.0.42 — 메모 표시 ON/OFF · 메모 위치
+    ID_SET_MEMO_SHOW,
+    ID_SET_MEMO_POS,
 };
 
 struct SetState {
@@ -3548,6 +3552,7 @@ struct SetState {
     HWND todo = nullptr;
     HWND layoutPreset = nullptr, zoneCal = nullptr, zoneTodo = nullptr, zoneList = nullptr;
     HWND layoutNote = nullptr;
+    HWND memoShow = nullptr, memoPos = nullptr;   // v1.0.42
     HWND account = nullptr, syncNote = nullptr;
     HWND realtimeNote = nullptr;   // v1.0.38 — 실시간 연결 상태 한 줄
     HWND login = nullptr, logout = nullptr, sync = nullptr;
@@ -3630,6 +3635,39 @@ void SetRefreshAccount() {
 //   세 패널(달력 · 할 일 · 일정 목록)의 자리를 각각 고른다.
 //   · 규칙(가운데는 하나, 같은 자리를 둘이 쓸 수 없다)은 vc::NormalizeLayout 이 바로잡고,
 //     바로잡힌 결과를 **콤보에 다시 보여 준다**(고른 값과 실제가 어긋나 보이지 않게).
+// v1.0.42 — 메모 위치를 배치에 반영한다. 메모가 차지한 자리에 다른 패널이 있으면
+//   빈 기둥/아래 칸으로 옮겨 준다(세 패널 + 메모가 함께 보이도록 — 자리가 없으면 정리 규칙에 따라 숨는다).
+void SetApplyMemoLayout(vc::PanelLayout* L) {
+    if (!L) return;
+    const int pos = vc::MemoPositionFromKey(g_app.st.memoPosition, vc::MemoPosTab);
+    const int mz = (g_app.st.showMemo && pos != vc::MemoPosTab) ? vc::MemoPositionZone(pos)
+                                                                 : vc::ZoneHidden;
+    if (mz != vc::ZoneHidden) {
+        for (int i : {vc::kPanelTodo, vc::kPanelList}) {
+            if (L->zone[i] != mz) continue;
+            const std::vector<int> prefs = (i == vc::kPanelTodo)
+                                               ? std::vector<int>{vc::ZoneLeft, vc::ZoneRight, vc::ZoneBottom}
+                                               : std::vector<int>{vc::ZoneBottom, vc::ZoneRight, vc::ZoneLeft};
+            int pick = vc::ZoneHidden;
+            for (int z : prefs) {
+                if (z == mz || z == vc::ZoneCenter) continue;
+                bool used = false;
+                for (int k = 0; k < vc::kPanelCount; k++) {
+                    if (k == i || k == vc::kPanelMemo) continue;
+                    if (L->zone[k] == z) used = true;
+                }
+                if (!used) {
+                    pick = z;
+                    break;
+                }
+            }
+            L->zone[i] = pick;
+        }
+    }
+    L->zone[vc::kPanelMemo] = mz;
+    *L = vc::NormalizeLayout(*L);
+}
+
 void SetFillLayoutCombos() {
     if (!g_set) return;
     const vc::PanelLayout L = CurrentPanelLayout();
@@ -3643,11 +3681,21 @@ void SetFillLayoutCombos() {
     // 프리셋 콤보 — 0번은 "직접 고름", 그다음이 실제 프리셋
     SendMessageW(g_set->layoutPreset, CB_SETCURSEL,
                  static_cast<WPARAM>(preset < 0 ? 0 : preset + 1), 0);
+    if (g_set->memoShow) {
+        SendMessageW(g_set->memoShow, BM_SETCHECK, g_app.st.showMemo ? BST_CHECKED : BST_UNCHECKED, 0);
+    }
+    if (g_set->memoPos) {
+        const int mpos = vc::MemoPositionFromKey(g_app.st.memoPosition, vc::MemoPosTab);
+        SendMessageW(g_set->memoPos, CB_SETCURSEL,
+                     static_cast<WPARAM>(ComboIndexById(g_set->memoPos, mpos)), 0);
+        EnableWindow(g_set->memoPos, g_app.st.showMemo ? TRUE : FALSE);
+    }
     if (g_set->layoutNote) {
-        wchar_t note[160];
-        swprintf(note, 160, L"지금: 달력 %s · 할 일 %s · 일정 목록 %s",
+        wchar_t note[200];
+        swprintf(note, 200, L"지금: 달력 %s · 할 일 %s · 일정 목록 %s · 메모 %s",
                  vc::ZoneLabel(L.zone[vc::kPanelCalendar]), vc::ZoneLabel(L.zone[vc::kPanelTodo]),
-                 vc::ZoneLabel(L.zone[vc::kPanelList]));
+                 vc::ZoneLabel(L.zone[vc::kPanelList]), vc::MemoPositionLabel(
+                     vc::MemoPositionFromKey(g_app.st.memoPosition, vc::MemoPosTab)));
         SetWindowTextW(g_set->layoutNote, note);
     }
 }
@@ -3669,6 +3717,7 @@ void SetApplyZones(bool fromPreset) {
         L.zone[vc::kPanelTodo] = static_cast<int>(ComboData(g_set->zoneTodo));
         L.zone[vc::kPanelList] = static_cast<int>(ComboData(g_set->zoneList));
     }
+    SetApplyMemoLayout(&L);
     ApplyPanelLayout(L);
     SetFillLayoutCombos();
     if (g_app.st.todoPanel) WindowEnsureTodoPanelWidth();
@@ -3748,6 +3797,14 @@ void SetApply() {
     g_app.st.showHoliday = SendMessageW(g_set->holiday, BM_GETCHECK, 0, 0) == BST_CHECKED;
     g_app.st.showTerms = SendMessageW(g_set->terms, BM_GETCHECK, 0, 0) == BST_CHECKED;
     g_app.st.showWeek = SendMessageW(g_set->week, BM_GETCHECK, 0, 0) == BST_CHECKED;
+    // v1.0.42 — 메모 표시 ON/OFF · 메모 위치 (꺼도 문서의 memos 는 그대로 보존)
+    if (g_set->memoShow) {
+        g_app.st.showMemo = SendMessageW(g_set->memoShow, BM_GETCHECK, 0, 0) == BST_CHECKED;
+    }
+    if (g_set->memoPos) {
+        const int mpos = static_cast<int>(ComboData(g_set->memoPos));
+        g_app.st.memoPosition = vc::MemoPositionKey(mpos);
+    }
     bool wantStartup = SendMessageW(g_set->startup, BM_GETCHECK, 0, 0) == BST_CHECKED;
     // v1.0.25 — 체크 상태가 **지금과 같아도** 한 번 더 맞춘다.
     //   v1.0.24 는 `wantStartup != IsStartupEnabled()` 일 때만 등록해서, 예전 판의 경로가 남아 있거나
@@ -3778,10 +3835,11 @@ void SetApply() {
         L.zone[vc::kPanelCalendar] = static_cast<int>(ComboData(g_set->zoneCal));
         L.zone[vc::kPanelTodo] = static_cast<int>(ComboData(g_set->zoneTodo));
         L.zone[vc::kPanelList] = static_cast<int>(ComboData(g_set->zoneList));
-        L = vc::NormalizeLayout(L);
-        for (int i = 0; i < 3; i++) g_app.st.panelZone[i] = L.zone[i];
+        SetApplyMemoLayout(&L);
+        for (int i = 0; i < vc::kPanelCount; i++) g_app.st.panelZone[i] = L.zone[i];
         g_app.st.todoPanel = (L.zone[vc::kPanelTodo] != vc::ZoneHidden);
     }
+    if (g_set->memoPos) EnableWindow(g_set->memoPos, g_app.st.showMemo ? TRUE : FALSE);
     SettingsSave();
     if (g_app.st.todoPanel && !wasTodo) WindowEnsureTodoPanelWidth();
     if (modeChanged) {
@@ -3861,6 +3919,12 @@ LRESULT CALLBACK SetProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                         id == ID_SET_TODO) &&
                        HIWORD(wParam) == BN_CLICKED) {
                 SetApply();
+            } else if (id == ID_SET_MEMO_SHOW && HIWORD(wParam) == BN_CLICKED) {
+                SetApply();
+                SetFillLayoutCombos();
+            } else if (id == ID_SET_MEMO_POS && HIWORD(wParam) == CBN_SELCHANGE) {
+                SetApply();
+                SetFillLayoutCombos();
             } else if (id == ID_SET_OPACITY && HIWORD(wParam) == CBN_SELCHANGE) {
                 SetApply();
             } else if (id == ID_SET_MODE && HIWORD(wParam) == CBN_SELCHANGE) {
@@ -3998,11 +4062,10 @@ bool DialogSettings(HWND owner) {
         RECT work = {0, 0, 0, 0};
         SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
         const int screenH = work.bottom - work.top;
-        // 행 8개(rowH) + 그 밖의 고정 높이(Dp(526)) + 제목줄·여유(Dp(40)) 가 화면 안에 들어오게.
-        //   v1.0.38 — `실시간 연결` 한 줄(+22)이 늘었다.
+        // 행 9개(rowH — v1.0.42 메모 줄이 늘었다) + 그 밖의 고정 높이(Dp(526)) + 제목줄·여유(Dp(40)).
         const int fixed = Dp(526) + Dp(40);
-        if (screenH > 0 && 8 * rowH + fixed > screenH) {
-            const int fit = (screenH - fixed) / 8;
+        if (screenH > 0 && 9 * rowH + fixed > screenH) {
+            const int fit = (screenH - fixed) / 9;
             rowH = fit < Dp(26) ? Dp(26) : (fit > Dp(38) ? Dp(38) : fit);
             LogLine(L"설정 창: 화면 높이 %dpx 에 맞춰 행 높이를 %dpx 로 줄였습니다", screenH, rowH);
         }
@@ -4029,6 +4092,7 @@ bool DialogSettings(HWND owner) {
     const int yLayout = y; y += Dp(24);
     const int yPreset = y; y += rowH;
     const int yZones = y; y += rowH;
+    const int yMemo = y; y += rowH;   // v1.0.42 — 메모 표시 ON/OFF · 메모 위치
     const int yWindow = y; y += Dp(24);
     const int yMode = y; y += rowH;
     const int yStartup = y; y += Dp(54);   // v1.0.25 — 체크 상자 + 등록 상태 줄
@@ -4194,6 +4258,21 @@ bool DialogSettings(HWND owner) {
     ComboAdd(st.zoneList, L"가운데", vc::ZoneCenter);
     ComboAdd(st.zoneList, L"숨김", vc::ZoneHidden);
 
+    // v1.0.42 — 메모 표시 ON/OFF · 메모 위치(탭 / 오른쪽 / 왼쪽 / 아래)
+    st.memoShow = Check(hwnd, ID_SET_MEMO_SHOW, L"메모 표시", fieldX, yMemo + Dp(6),
+                        Dp(88), Dp(24), g_app.st.showMemo);
+    Label(hwnd, L"위치", fieldX + Dp(98), yMemo + Dp(9), Dp(34), Dp(20));
+    st.memoPos = Combo(hwnd, ID_SET_MEMO_POS, fieldX + Dp(134), yMemo, Dp(172), Dp(240));
+    ComboAdd(st.memoPos, L"할 일 패널 탭 (기본)", vc::MemoPosTab);
+    ComboAdd(st.memoPos, L"오른쪽 별도 칸", vc::MemoPosRight);
+    ComboAdd(st.memoPos, L"왼쪽", vc::MemoPosLeft);
+    ComboAdd(st.memoPos, L"아래쪽", vc::MemoPosBottom);
+    SendMessageW(st.memoPos, CB_SETCURSEL,
+                 static_cast<WPARAM>(ComboIndexById(
+                     st.memoPos, vc::MemoPositionFromKey(g_app.st.memoPosition, vc::MemoPosTab))),
+                 0);
+    EnableWindow(st.memoPos, g_app.st.showMemo ? TRUE : FALSE);
+
     // (경계는 화면에서 경계선을 끌어 조절한다 — 지금 배치는 위 콤보에 그대로 보인다.)
 
     // ── 창 ──────────────────────────────────────────
@@ -4215,7 +4294,7 @@ bool DialogSettings(HWND owner) {
     EnableWindow(st.click, vc::ClickThroughAllowed(g_app.st.mode) ? TRUE : FALSE);
     // (v1.0.20 — 할 일 패널의 켜짐은 아래 '화면 배치'의 자리 콤보가 맡는다: '숨김' = 끔)
 
-    Label(hwnd, L"일정·할 일은 이 PC 와 Supabase(secretary_state)에 함께 저장됩니다.\n로그인한 다른 앱(일정수첩·일정관리·할일관리)과 같은 목록을 씁니다.\n추가한 폰트는 이 PC 의 설정 폴더(fonts)에 보관됩니다 — 지우면 목록에서도 빠집니다.",
+    Label(hwnd, L"일정·할 일은 이 PC 와 Supabase(secretary_state)에 함께 저장됩니다.\n로그인한 다른 앱(일정수첩·일정관리·할일관리·메모관리)과 같은 목록을 씁니다.\n추가한 폰트는 이 PC 의 설정 폴더(fonts)에 보관됩니다 — 지우면 목록에서도 빠집니다.",
           pad, yNote, W - pad * 2, Dp(62));
 
     Button(hwnd, ID_SET_CLOSE, L"닫기", RECT{W - pad - Dp(92), yBtn, W - pad, yBtn + btnH},
@@ -4869,4 +4948,701 @@ bool DialogEventSearch(HWND owner, std::string* eventId, dc::Date* date) {
     g_search = nullptr;
     PutUi(outer);
     return picked;
+}
+
+// ══════════════════════════════════════════════════════════
+// v1.0.42 — 메모: 보기·수정 · 검색(실시간) · 보관함(memoTrash)
+//   문서 모양은 일정수첩(웹) · 메모관리(폰) 와 같다 — memos · memoTrash · memoKinds.
+// ══════════════════════════════════════════════════════════
+namespace {
+
+const wchar_t* kUiClassMemoEdit = L"DesktopCalendarUiMemoEditW142";
+const wchar_t* kUiClassMemoSearch = L"DesktopCalendarUiMemoSearchW142";
+const wchar_t* kUiClassMemoTrash = L"DesktopCalendarUiMemoTrashW142";
+
+void CopyTextToClipboard(HWND hwnd, const std::wstring& text) {
+    if (!OpenClipboard(hwnd)) return;
+    EmptyClipboard();
+    const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    if (mem) {
+        void* p = GlobalLock(mem);
+        if (p) {
+            memcpy(p, text.c_str(), bytes);
+            GlobalUnlock(mem);
+        }
+        SetClipboardData(CF_UNICODETEXT, mem);
+    }
+    CloseClipboard();
+}
+
+enum MemoEditId {
+    ID_ME_TITLE = 9001,
+    ID_ME_BODY,
+    ID_ME_PIN,
+    ID_ME_COPY,
+    ID_ME_DELETE,
+    ID_ME_OK,
+    ID_ME_CANCEL,
+};
+
+struct MemoEditState {
+    HWND hwnd = nullptr;
+    HWND title = nullptr, body = nullptr, pin = nullptr, copy = nullptr;
+    std::string editId;
+    bool saved = false, deleted = false, done = false;
+};
+
+MemoEditState* g_memoEdit = nullptr;
+
+std::wstring MemoEditComposedText() {
+    if (!g_memoEdit) return std::wstring();
+    const std::wstring t = TextOf(g_memoEdit->title);
+    const std::wstring b = TextOf(g_memoEdit->body);
+    if (b.empty()) return t;
+    if (t.empty()) return b;
+    return t + L"\n" + b;
+}
+
+void MemoEditCommit() {
+    if (!g_memoEdit) return;
+    dc::MemoInput in;
+    in.title = WideToUtf8(TextOf(g_memoEdit->title));
+    in.body = WideToUtf8(TextOf(g_memoEdit->body));
+    in.pinned = Checked(g_memoEdit->pin);
+    std::string error;
+    const std::string now = dc::NowIso();
+    bool ok = false;
+    if (g_memoEdit->editId.empty()) {
+        ok = dc::AddMemoToDoc(&g_app.doc, in, now, &error);
+    } else {
+        ok = dc::UpdateMemoInDoc(&g_app.doc, g_memoEdit->editId, in, now, &error);
+    }
+    if (!ok) {
+        MessageBoxW(g_memoEdit->hwnd, Utf8ToWide(error.empty() ? "저장하지 못했습니다" : error).c_str(),
+                    L"메모", MB_OK | MB_ICONWARNING);
+        return;
+    }
+    StoreSaveDoc();
+    g_app.memoDirty = true;
+    g_app.docRevision += 1;
+    LogLine(L"메모 %s: %s", g_memoEdit->editId.empty() ? L"추가" : L"수정",
+            Utf8ToWide(in.title.empty() ? in.body.substr(0, 40) : in.title).c_str());
+    g_memoEdit->saved = true;
+    g_memoEdit->done = true;
+    DestroyWindow(g_memoEdit->hwnd);
+}
+
+LRESULT CALLBACK MemoEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_COMMAND: {
+            const int id = LOWORD(wParam);
+            if (id == ID_ME_OK || id == IDOK) {
+                MemoEditCommit();
+            } else if (id == ID_ME_CANCEL || id == IDCANCEL) {
+                if (g_memoEdit) g_memoEdit->done = true;
+                DestroyWindow(hwnd);
+            } else if (id == ID_ME_COPY) {
+                if (g_memoEdit) {
+                    const std::wstring text = MemoEditComposedText();
+                    CopyTextToClipboard(hwnd, text);
+                    if (g_memoEdit->copy) SetWindowTextW(g_memoEdit->copy, L"복사됨");
+                    LogLine(L"메모 복사: %d자", static_cast<int>(text.size()));
+                }
+            } else if (id == ID_ME_DELETE) {
+                if (g_memoEdit && !g_memoEdit->editId.empty() &&
+                    MessageBoxW(hwnd, L"이 메모를 보관함으로 옮길까요?\n보관함에서 다시 복구할 수 있습니다.",
+                                L"메모 삭제", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+                    if (dc::MoveMemoToTrash(&g_app.doc, g_memoEdit->editId, dc::NowIso())) {
+                        StoreSaveDoc();
+                        g_app.memoDirty = true;
+                        g_app.docRevision += 1;
+                        LogLine(L"메모 삭제(보관함으로): %s", Utf8ToWide(g_memoEdit->editId).c_str());
+                        g_memoEdit->deleted = true;
+                        g_memoEdit->saved = true;
+                        g_memoEdit->done = true;
+                        DestroyWindow(hwnd);
+                    }
+                }
+            }
+            return 0;
+        }
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE) {
+                if (g_memoEdit) g_memoEdit->done = true;
+                DestroyWindow(hwnd);
+                return 0;
+            }
+            if (wParam == VK_RETURN && g_memoEdit && GetFocus() != g_memoEdit->body) {
+                MemoEditCommit();
+                return 0;
+            }
+            break;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX:
+            return HandleCtlColor(msg, wParam);
+        case WM_DRAWITEM:
+            DrawOwnButton(reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
+            return TRUE;
+        case WM_ERASEBKGND: {
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            FillRect(reinterpret_cast<HDC>(wParam), &rc, g_brushBg);
+            return 1;
+        }
+        case WM_PAINT:
+            PaintDialogBackground(hwnd);
+            return 0;
+        case WM_CLOSE:
+            if (g_memoEdit) g_memoEdit->done = true;
+            DestroyWindow(hwnd);
+            return 0;
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+}  // namespace
+
+bool DialogMemoEdit(HWND owner, const std::string& memoId) {
+    if (!RegisterDialogClass(kUiClassMemoEdit, MemoEditProc)) return false;
+    UiState outer = TakeUi();
+    InitTheme();
+    MakeBrushes();
+
+    dc::MemoItem editing;
+    bool hasEditing = false;
+    if (!memoId.empty()) {
+        for (const auto& m : dc::MemoItemsOf(g_app.doc)) {
+            if (m.id == memoId) {
+                editing = m;
+                hasEditing = true;
+                break;
+            }
+        }
+        if (!hasEditing) return false;
+    }
+
+    const int W = Dp(470);
+    const int pad = Dp(18);
+    HFONT font = UiFont(false);
+    const int titleH = Dp(36);
+    const int bodyH = Dp(208);
+    const int btnH = Dp(34);
+    int y = pad;
+    const int yTitleLbl = y;
+    y += Dp(22);
+    const int yTitle = y;
+    y += titleH + Dp(10);
+    const int yBodyLbl = y;
+    y += Dp(22);
+    const int yBody = y;
+    y += bodyH + Dp(8);
+    const int yHint = y;
+    y += Dp(18) + Dp(8);
+    const int yPin = y;
+    y += Dp(28) + Dp(12);
+    const int yBtn = y;
+    y += btnH + pad;
+    const int clientH = y;
+
+    int ow = W, oh = clientH;
+    ClientToOuterSize(&ow, &oh);
+    HWND hwnd = CreateWindowExW(WS_EX_DLGMODALFRAME, kUiClassMemoEdit,
+                                hasEditing ? L"메모 보기·수정" : L"새 메모",
+                                WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT,
+                                ow, oh, owner, nullptr, g_app.inst, nullptr);
+    if (!hwnd) {
+        PutUi(outer);
+        return false;
+    }
+    StyleDialogChrome(hwnd);
+    (void)font;
+
+    MemoEditState st;
+    g_memoEdit = &st;
+    st.hwnd = hwnd;
+    st.editId = hasEditing ? editing.id : std::string();
+
+    Label(hwnd, L"제목", pad, yTitleLbl, W - pad * 2, Dp(20), true);
+    {
+        RECT f{pad, yTitle, W - pad, yTitle + titleH};
+        g_fields.push_back(FieldRect{f, true});
+        st.title = Edit(hwnd, ID_ME_TITLE, hasEditing ? Utf8ToWide(editing.title).c_str() : L"", f);
+        SendMessageW(st.title, EM_SETLIMITTEXT, 120, 0);
+    }
+    Label(hwnd, L"본문", pad, yBodyLbl, W - pad * 2, Dp(20), true);
+    {
+        RECT f{pad, yBody, W - pad, yBody + bodyH};
+        g_fields.push_back(FieldRect{f, true});
+        st.body = Edit(hwnd, ID_ME_BODY, hasEditing ? Utf8ToWide(editing.body).c_str() : L"", f, 0, true);
+    }
+    Label(hwnd, L"제목·본문 합계 300자까지 저장됩니다 — 폰·웹 메모와 같은 한도예요.", pad, yHint,
+          W - pad * 2, Dp(18));
+    st.pin = Check(hwnd, ID_ME_PIN, L"고정 (목록 맨 위에 표시)", pad, yPin,
+                   CheckWidth(L"고정 (목록 맨 위에 표시)"), Dp(26), hasEditing && editing.pinned);
+
+    {
+        const int bw = hasEditing ? Dp(76) : Dp(78);
+        RECT cancel{W - pad - bw, yBtn, W - pad, yBtn + btnH};
+        RECT ok{cancel.left - Dp(8) - bw, yBtn, cancel.left - Dp(8), yBtn + btnH};
+        Button(hwnd, ID_ME_CANCEL, L"닫기", cancel, BtnSecondary);
+        Button(hwnd, ID_ME_OK, hasEditing ? L"저장" : L"추가", ok, BtnPrimary);
+        st.copy = Button(hwnd, ID_ME_COPY, L"복사",
+                         RECT{pad, yBtn, pad + Dp(72), yBtn + btnH}, BtnSecondary);
+        if (hasEditing) {
+            Button(hwnd, ID_ME_DELETE, L"삭제",
+                   RECT{pad + Dp(78), yBtn, pad + Dp(78) + Dp(72), yBtn + btnH}, BtnSecondary);
+        }
+    }
+
+    CenterOn(hwnd, owner, ow, oh);
+    SetFocus(hasEditing ? st.body : st.title);
+    RunModal(hwnd, owner);
+
+    const bool saved = st.saved;
+    g_memoEdit = nullptr;
+    PutUi(outer);
+    return saved;
+}
+
+// ── 메모 검색 — 실시간(칠 때마다) 목록 거르기, 고르면 그 id 를 돌려준다 ──
+namespace {
+
+enum MemoSearchId { ID_MS_EDIT = 9101, ID_MS_LIST, ID_MS_OPEN, ID_MS_CLOSE };
+
+struct MemoSearchState {
+    HWND hwnd = nullptr, edit = nullptr, list = nullptr, open = nullptr;
+    std::vector<dc::MemoItem> hits;
+    std::string picked;
+    bool done = false;
+};
+
+MemoSearchState* g_memoSearch = nullptr;
+
+std::string LowerAsciiStr(std::string s) {
+    for (char& c : s) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    return s;
+}
+
+std::string MemoSearchHaystack(const dc::MemoItem& m) {
+    return LowerAsciiStr(m.title + "\n" + m.body + "\n" + m.text + "\n" + m.displayTitle() +
+                         "\n" + m.summary());
+}
+
+void MemoSearchRefresh() {
+    if (!g_memoSearch || !g_memoSearch->edit || !g_memoSearch->list) return;
+    const std::string query = WideToUtf8(TextOf(g_memoSearch->edit));
+    std::vector<std::string> tokens;
+    {
+        std::string cur;
+        for (char c : query) {
+            if (c == ' ' || c == '\t' || c == '\n') {
+                if (!cur.empty()) {
+                    tokens.push_back(LowerAsciiStr(cur));
+                    cur.clear();
+                }
+            } else {
+                cur.push_back(c);
+            }
+        }
+        if (!cur.empty()) tokens.push_back(LowerAsciiStr(cur));
+    }
+    g_memoSearch->hits.clear();
+    for (const auto& m : dc::MemoItemsOf(g_app.doc)) {
+        const std::string hay = MemoSearchHaystack(m);
+        bool all = true;
+        for (const auto& t : tokens) {
+            if (hay.find(t) == std::string::npos) {
+                all = false;
+                break;
+            }
+        }
+        if (all) g_memoSearch->hits.push_back(m);
+    }
+    SendMessageW(g_memoSearch->list, LB_RESETCONTENT, 0, 0);
+    for (const auto& m : g_memoSearch->hits) {
+        std::string line = m.displayTitle();
+        if (line.empty()) line = "(빈 메모)";
+        std::string sum = m.summary();
+        for (char& ch : sum) {
+            if (ch == '\n' || ch == '\r' || ch == '\t') ch = ' ';
+        }
+        if (!sum.empty()) line += "  ·  " + sum;
+        if (m.pinned) line = "★ " + line;
+        SendMessageW(g_memoSearch->list, LB_ADDSTRING, 0,
+                     reinterpret_cast<LPARAM>(Utf8ToWide(line).c_str()));
+    }
+    if (!g_memoSearch->hits.empty()) {
+        SendMessageW(g_memoSearch->list, LB_SETCURSEL, 0, 0);
+    }
+    if (g_memoSearch->open) {
+        EnableWindow(g_memoSearch->open, g_memoSearch->hits.empty() ? FALSE : TRUE);
+    }
+}
+
+void MemoSearchOpenPicked() {
+    if (!g_memoSearch) return;
+    const int sel = static_cast<int>(SendMessageW(g_memoSearch->list, LB_GETCURSEL, 0, 0));
+    if (sel < 0 || sel >= static_cast<int>(g_memoSearch->hits.size())) return;
+    g_memoSearch->picked = g_memoSearch->hits[static_cast<size_t>(sel)].id;
+    g_memoSearch->done = true;
+    DestroyWindow(g_memoSearch->hwnd);
+}
+
+LRESULT CALLBACK MemoSearchProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_COMMAND: {
+            const int id = LOWORD(wParam);
+            const int code = HIWORD(wParam);
+            if (id == ID_MS_CLOSE || id == IDCANCEL) {
+                if (g_memoSearch) g_memoSearch->done = true;
+                DestroyWindow(hwnd);
+            } else if (id == ID_MS_EDIT && code == EN_CHANGE) {
+                MemoSearchRefresh();
+            } else if (id == ID_MS_LIST && code == LBN_DBLCLK) {
+                MemoSearchOpenPicked();
+            } else if (id == ID_MS_OPEN) {
+                MemoSearchOpenPicked();
+            }
+            return 0;
+        }
+        case WM_ACTIVATE:
+            if (LOWORD(wParam) != WA_INACTIVE && g_memoSearch && g_memoSearch->edit) {
+                SetFocus(g_memoSearch->edit);
+            }
+            return 0;
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE) {
+                if (g_memoSearch) g_memoSearch->done = true;
+                DestroyWindow(hwnd);
+                return 0;
+            }
+            if (wParam == VK_RETURN && g_memoSearch && GetFocus() != g_memoSearch->edit) {
+                MemoSearchOpenPicked();
+                return 0;
+            }
+            break;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX:
+            return HandleCtlColor(msg, wParam);
+        case WM_DRAWITEM:
+            DrawOwnButton(reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
+            return TRUE;
+        case WM_ERASEBKGND: {
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            FillRect(reinterpret_cast<HDC>(wParam), &rc, g_brushBg);
+            return 1;
+        }
+        case WM_PAINT:
+            PaintDialogBackground(hwnd);
+            return 0;
+        case WM_CLOSE:
+            if (g_memoSearch) g_memoSearch->done = true;
+            DestroyWindow(hwnd);
+            return 0;
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+}  // namespace
+
+bool DialogMemoSearch(HWND owner, std::string* memoId) {
+    if (!RegisterDialogClass(kUiClassMemoSearch, MemoSearchProc)) return false;
+    UiState outer = TakeUi();
+    InitTheme();
+    MakeBrushes();
+
+    const int W = Dp(450);
+    const int pad = Dp(18);
+    const int editH = Dp(38);
+    const int listH = Dp(320);
+    const int btnH = Dp(34);
+    int y = pad;
+    const int yEdit = y;
+    y += editH + Dp(10);
+    const int yList = y;
+    y += listH + Dp(12);
+    const int yBtn = y;
+    y += btnH + pad;
+    const int clientH = y;
+    int ow = W, oh = clientH;
+    ClientToOuterSize(&ow, &oh);
+
+    HWND hwnd = CreateWindowExW(WS_EX_DLGMODALFRAME, kUiClassMemoSearch, L"메모 검색",
+                                WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT,
+                                ow, oh, owner, nullptr, g_app.inst, nullptr);
+    if (!hwnd) {
+        PutUi(outer);
+        return false;
+    }
+    StyleDialogChrome(hwnd);
+
+    MemoSearchState st;
+    g_memoSearch = &st;
+    st.hwnd = hwnd;
+    g_fields.push_back(FieldRect{RECT{pad, yEdit, W - pad, yEdit + editH}, true});
+    st.edit = Edit(hwnd, ID_MS_EDIT, L"", RECT{pad, yEdit, W - pad, yEdit + editH}, ES_AUTOHSCROLL);
+    SetWindowTextW(st.edit, L"");
+    st.list = CreateWindowExW(0, L"LISTBOX", nullptr,
+                              WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY |
+                                  LBS_NOINTEGRALHEIGHT,
+                              pad, yList, W - pad * 2, listH, hwnd,
+                              reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_MS_LIST)), g_app.inst,
+                              nullptr);
+    ApplyUiFont(st.list);
+    ThemeCommonControl(st.list, L"DarkMode_Explorer");
+
+    st.open = Button(hwnd, ID_MS_OPEN, L"열기",
+                     RECT{W - pad - Dp(86) - Dp(8) - Dp(86), yBtn, W - pad - Dp(8) - Dp(86),
+                          yBtn + btnH},
+                     BtnPrimary);
+    Button(hwnd, ID_MS_CLOSE, L"닫기", RECT{W - pad - Dp(86), yBtn, W - pad, yBtn + btnH},
+           BtnSecondary);
+
+    MemoSearchRefresh();
+    CenterOn(hwnd, owner, ow, oh);
+    SetFocus(st.edit);
+    RunModal(hwnd, owner);
+
+    const std::string picked = st.picked;
+    LogLine(L"메모 검색 창 닫힘 — 고름=%d (결과 %d건)", picked.empty() ? 0 : 1,
+            static_cast<int>(st.hits.size()));
+    g_memoSearch = nullptr;
+    PutUi(outer);
+    if (picked.empty()) return false;
+    if (memoId) *memoId = picked;
+    return true;
+}
+
+// ── 메모 보관함(memoTrash) — 복구 · 영구 삭제 · 전체 비우기 ──
+namespace {
+
+enum MemoTrashId {
+    ID_MT_LIST = 9201,
+    ID_MT_RESTORE,
+    ID_MT_PURGE,
+    ID_MT_PURGE_ALL,
+    ID_MT_CLOSE,
+};
+
+struct MemoTrashState {
+    HWND hwnd = nullptr, list = nullptr, restore = nullptr, purge = nullptr, purgeAll = nullptr;
+    HWND emptyNote = nullptr;
+    std::vector<dc::Json> entries;
+    bool changed = false;
+    bool done = false;
+};
+
+MemoTrashState* g_memoTrash = nullptr;
+
+void MemoTrashUpdateButtons() {
+    if (!g_memoTrash) return;
+    const int sel = static_cast<int>(SendMessageW(g_memoTrash->list, LB_GETCURSEL, 0, 0));
+    const bool hasSel = sel >= 0 && sel < static_cast<int>(g_memoTrash->entries.size());
+    EnableWindow(g_memoTrash->restore, hasSel ? TRUE : FALSE);
+    EnableWindow(g_memoTrash->purge, hasSel ? TRUE : FALSE);
+    EnableWindow(g_memoTrash->purgeAll, !g_memoTrash->entries.empty() ? TRUE : FALSE);
+}
+
+void MemoTrashRefreshList() {
+    if (!g_memoTrash || !g_memoTrash->list) return;
+    g_memoTrash->entries = dc::MemoTrashEntriesOf(g_app.doc);
+    SendMessageW(g_memoTrash->list, LB_RESETCONTENT, 0, 0);
+    for (const auto& e : g_memoTrash->entries) {
+        dc::MemoItem m;
+        std::string title = "(빈 메모)";
+        if (dc::MemoFromJson(e, &m)) {
+            title = m.displayTitle();
+            if (title.empty()) title = "(빈 메모)";
+        }
+        const std::wstring line = Utf8ToWide(title) + L"  ·  " + TrashDeletedLabel(e["deletedAt"].asString());
+        SendMessageW(g_memoTrash->list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(line.c_str()));
+    }
+    if (g_memoTrash->emptyNote) {
+        ShowWindow(g_memoTrash->emptyNote, g_memoTrash->entries.empty() ? SW_SHOW : SW_HIDE);
+    }
+    MemoTrashUpdateButtons();
+    InvalidateRect(g_memoTrash->hwnd, nullptr, TRUE);
+}
+
+void MemoTrashMarkChanged(const wchar_t* what) {
+    StoreSaveDoc();
+    g_app.memoDirty = true;
+    g_app.docRevision += 1;
+    if (g_memoTrash) g_memoTrash->changed = true;
+    NativeRefreshEvents();
+    WindowRepaint();
+    LogLine(L"메모 보관함: %s", what);
+}
+
+LRESULT CALLBACK MemoTrashProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_COMMAND: {
+            const int id = LOWORD(wParam);
+            const int code = HIWORD(wParam);
+            if (id == ID_MT_CLOSE || id == IDCANCEL) {
+                if (g_memoTrash) g_memoTrash->done = true;
+                DestroyWindow(hwnd);
+            } else if (id == ID_MT_LIST && code == LBN_SELCHANGE) {
+                MemoTrashUpdateButtons();
+            } else if (id == ID_MT_RESTORE) {
+                if (g_memoTrash) {
+                    const int sel = static_cast<int>(SendMessageW(g_memoTrash->list, LB_GETCURSEL, 0, 0));
+                    if (sel < 0 || sel >= static_cast<int>(g_memoTrash->entries.size())) return 0;
+                    const std::string memoId = g_memoTrash->entries[static_cast<size_t>(sel)]["id"].asString();
+                    if (dc::RestoreMemoFromTrash(&g_app.doc, memoId, dc::NowIso())) {
+                        MemoTrashMarkChanged(L"메모를 복구했습니다");
+                        MemoTrashRefreshList();
+                    } else {
+                        MessageBoxW(hwnd, L"목록이 가득 차 복구하지 못했어요. 하나 지운 뒤 다시 해 보세요.",
+                                    L"메모 보관함", MB_OK | MB_ICONINFORMATION);
+                    }
+                }
+            } else if (id == ID_MT_PURGE) {
+                if (g_memoTrash) {
+                    const int sel = static_cast<int>(SendMessageW(g_memoTrash->list, LB_GETCURSEL, 0, 0));
+                    if (sel < 0 || sel >= static_cast<int>(g_memoTrash->entries.size())) return 0;
+                    if (MessageBoxW(hwnd,
+                                    L"이 메모를 영구 삭제할까요?\n보관함에서도 완전히 지워지고 되돌릴 수 없어요.\n"
+                                    L"다른 기기와 폰 앱에서도 함께 사라집니다.",
+                                    L"영구 삭제", MB_YESNO | MB_ICONQUESTION) != IDYES) {
+                        return 0;
+                    }
+                    const std::string memoId = g_memoTrash->entries[static_cast<size_t>(sel)]["id"].asString();
+                    if (dc::PurgeMemoFromTrash(&g_app.doc, memoId, dc::NowIso())) {
+                        MemoTrashMarkChanged(L"메모를 영구 삭제했습니다");
+                        MemoTrashRefreshList();
+                    }
+                }
+            } else if (id == ID_MT_PURGE_ALL) {
+                if (g_memoTrash) {
+                    const int n = static_cast<int>(g_memoTrash->entries.size());
+                    if (n <= 0) return 0;
+                    wchar_t ask[128];
+                    swprintf(ask, 128, L"메모 보관함을 모두 비울까요? (%d개)\n비운 항목은 되돌릴 수 없습니다.", n);
+                    if (MessageBoxW(hwnd, ask, L"전체 비우기", MB_YESNO | MB_ICONQUESTION) != IDYES) return 0;
+                    if (dc::PurgeAllMemoTrash(&g_app.doc, dc::NowIso()) > 0) {
+                        MemoTrashMarkChanged(L"보관함을 비웠습니다");
+                        MemoTrashRefreshList();
+                    }
+                }
+            }
+            return 0;
+        }
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE) {
+                if (g_memoTrash) g_memoTrash->done = true;
+                DestroyWindow(hwnd);
+                return 0;
+            }
+            break;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX:
+            return HandleCtlColor(msg, wParam);
+        case WM_DRAWITEM:
+            DrawOwnButton(reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
+            return TRUE;
+        case WM_ERASEBKGND: {
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            FillRect(reinterpret_cast<HDC>(wParam), &rc, g_brushBg);
+            return 1;
+        }
+        case WM_PAINT:
+            PaintDialogBackground(hwnd);
+            return 0;
+        case WM_CLOSE:
+            if (g_memoTrash) g_memoTrash->done = true;
+            DestroyWindow(hwnd);
+            return 0;
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+}  // namespace
+
+bool DialogMemoTrash(HWND owner) {
+    if (!RegisterDialogClass(kUiClassMemoTrash, MemoTrashProc)) return false;
+    UiState outer = TakeUi();
+    InitTheme();
+    MakeBrushes();
+
+    const int W = Dp(470);
+    const int pad = Dp(18);
+    const int listH = Dp(260);
+    const int btnH = Dp(34);
+    int y = pad;
+    const int yNote = y;
+    y += Dp(44);
+    const int yList = y;
+    y += listH + Dp(12);
+    const int yBtn = y;
+    y += btnH + pad;
+    int ow = W, oh = y;
+    ClientToOuterSize(&ow, &oh);
+
+    HWND hwnd = CreateWindowExW(WS_EX_DLGMODALFRAME, kUiClassMemoTrash, L"메모 보관함",
+                                WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT,
+                                ow, oh, owner, nullptr, g_app.inst, nullptr);
+    if (!hwnd) {
+        PutUi(outer);
+        return false;
+    }
+    StyleDialogChrome(hwnd);
+
+    MemoTrashState st;
+    g_memoTrash = &st;
+    st.hwnd = hwnd;
+
+    Label(hwnd, L"지운 메모는 여기 보관됩니다. 복구하면 원래 목록으로 돌아가고, 영구 삭제하면 되돌릴 수 없어요.\n"
+                L"폰·웹 앱(메모관리·일정수첩)과 같은 보관함(memoTrash)을 씁니다.",
+          pad, yNote, W - pad * 2, Dp(40));
+
+    st.list = CreateWindowExW(0, L"LISTBOX", nullptr,
+                              WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY |
+                                  LBS_NOINTEGRALHEIGHT,
+                              pad, yList, W - pad * 2, listH, hwnd,
+                              reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_MT_LIST)), g_app.inst,
+                              nullptr);
+    ApplyUiFont(st.list);
+    ThemeCommonControl(st.list, L"DarkMode_Explorer");
+
+    st.emptyNote = Label(hwnd, L"보관함이 비어 있어요", pad + Dp(14), yList + Dp(12), Dp(200), Dp(22));
+
+    const int bw1 = Dp(76), bw2 = Dp(92), bw3 = Dp(104);
+    st.restore = Button(hwnd, ID_MT_RESTORE, L"복구",
+                        RECT{pad, yBtn, pad + bw1, yBtn + btnH}, BtnPrimary);
+    st.purge = Button(hwnd, ID_MT_PURGE, L"영구 삭제",
+                      RECT{pad + bw1 + Dp(6), yBtn, pad + bw1 + Dp(6) + bw2, yBtn + btnH},
+                      BtnSecondary);
+    st.purgeAll = Button(hwnd, ID_MT_PURGE_ALL, L"전체 비우기",
+                         RECT{pad + bw1 + bw2 + Dp(12), yBtn,
+                              pad + bw1 + bw2 + Dp(12) + bw3, yBtn + btnH},
+                         BtnSecondary);
+    Button(hwnd, ID_MT_CLOSE, L"닫기", RECT{W - pad - Dp(86), yBtn, W - pad, yBtn + btnH},
+           BtnSecondary);
+
+    MemoTrashRefreshList();
+    CenterOn(hwnd, owner, ow, oh);
+    RunModal(hwnd, owner);
+
+    const bool changed = st.changed;
+    g_memoTrash = nullptr;
+    PutUi(outer);
+    return changed;
 }

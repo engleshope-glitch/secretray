@@ -65,9 +65,9 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.41"
+#define DC_APP_VERSION L"1.0.42"
 #define DC_APP_NAME L"바탕화면 달력"
-#define DC_CONFIG_VERSION 129
+#define DC_CONFIG_VERSION 130
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준
 static_assert(DC_VISIBLE_RESET_VERSION == stc::kVisibleResetVersion, "일회성 복구 기준은 settings_core.h 와 같아야 한다");
 
@@ -129,10 +129,13 @@ struct Settings {
     bool clickThrough = false;
     std::string eventFilter = "all";   // v1.0.15: 상단 분류 칩("all" 또는 분류 id)
     bool todoPanel = false;            // v1.0.16: 할 일 패널 켜기/끄기(settings.ini 에 기억)
+    // v1.0.42 — 메모 표시(기본 켜짐) · 메모 위치(tab/right/left/bottom). 꺼도 서버의 memos 는 지우지 않는다.
+    bool showMemo = true;
+    std::string memoPosition = "tab";
     // v1.0.20 — 세 패널(달력·할 일·일정 목록)의 **자리**와 경계 너비.
     //   panelZone[0]=달력 · [1]=할 일 · [2]=일정 목록 (vc::PanelZone 값)
     //   splitL/splitR/splitB = 왼쪽/오른쪽/아래 경계에서 잡은 너비(px, 96dpi 기준)
-    int panelZone[3] = {0, 2, 3};      // 달력 가운데 · 할 일 오른쪽 · 일정 목록 아래(기본값)
+    int panelZone[4] = {0, 2, 3, 0};   // 달력 가운데 · 할 일 오른쪽 · 일정 목록 아래 · 메모 숨김(기본값)
     int splitL = 0, splitR = 0, splitB = 0;   // 0 = 자동(기본값으로 계산)
     int configVersion = DC_CONFIG_VERSION;
     bool migrated105 = false;
@@ -176,6 +179,12 @@ enum NativeAction {
     NA_TOAST_DISMISS,    // v1.0.31: 안내 토스트를 눌렀다 → 그 자리에서 닫는다(밑의 칩은 눌리지 않는다)
     NA_SEARCH,           // v1.0.32: 머리말 🔍 — 일정 검색 창
     NA_TODO_TRASH,       // v1.0.38: 할 일 패널 🗑 — todoTrash 보관함(복구·영구 삭제)
+    // v1.0.42 — 메모 탭·패널
+    NA_PANEL_TAB,        // 패널 머리 탭 (param 0 할 일 · 1 메모)
+    NA_MEMO_ADD,         // + 메모
+    NA_MEMO_EDIT,        // 메모 줄 클릭 → 보기·수정 (id)
+    NA_MEMO_TRASH,       // 🗑 메모 보관함(memoTrash)
+    NA_MEMO_SEARCH,      // 🔍 메모 검색 창
 };
 
 struct AppState {
@@ -228,6 +237,8 @@ struct AppState {
     DWORD highlightUntil = 0;
     int todoScroll = 0;             // v1.0.16: 할 일 패널 스크롤(줄 단위)
     std::string todoFilter = "all"; // v1.0.16: 패널 분류 칩(켜 둔 동안만)
+    int memoScroll = 0;             // v1.0.42: 메모 패널 스크롤
+    int panelTab = 1;               // v1.0.42: 공유 패널 탭 (0 할 일 · 1 메모 — 새 기능이라 메모부터)
 
     // 알림(잠깐 뜨는 한 줄)
     std::wstring toast;
@@ -238,6 +249,7 @@ struct AppState {
     bool docLoaded = false;
     bool docDirty = false;          // events 영역에 아직 못 올린 변경이 있는가
     bool todoDirty = false;         // v1.0.16: todos 영역에 아직 못 올린 변경이 있는가
+    bool memoDirty = false;         // v1.0.42: memos/memoTrash 에 아직 못 올린 변경이 있는가
     int docRevision = 0;            // 이 PC 에서 바꾼 횟수 — 동기화 도중 바뀌었는지 판단
     std::string localStamp;         // meta.domains.events — 마지막으로 반영/올린 시각
     std::vector<std::string> changedEventIds;   // v1.0.23: 이 PC 에서 고친 일정 id(올릴 때 이김)
@@ -433,6 +445,10 @@ bool DialogManageTodoCategories(HWND owner);                    // v1.0.19 — t
 bool DialogEventSearch(HWND owner, std::string* eventId, dc::Date* date);
 // v1.0.38 — 할 일 보관함(todoTrash) — 복구·영구 삭제·전체 비우기. 바뀐 것이 있으면 true.
 bool DialogTodoTrash(HWND owner);
+// v1.0.42 — 메모 보기·수정(빈 id 면 새 메모) · 메모 검색(고른 id 를 돌려준다) · 메모 보관함(memoTrash)
+bool DialogMemoEdit(HWND owner, const std::string& memoId);
+bool DialogMemoSearch(HWND owner, std::string* memoId);
+bool DialogMemoTrash(HWND owner);
 
 // notify.cpp — v1.0.38 Windows 알림(일정·할 일)
 void NotifyInit();
@@ -445,10 +461,12 @@ struct SyncOutcome {
     bool adopted = false;
     bool eventsPushed = false;     // v1.0.16: 이번에 올린 영역
     bool todosPushed = false;
+    bool memosPushed = false;       // v1.0.42
     int dropped = 0;
     int revision = 0;               // 동기화를 시작할 때의 docRevision
     std::string eventsAtStart;      // v1.0.17: 동기화 중에 그 영역이 바뀌었는지 따로 본다
     std::string todosAtStart;
+    std::string memosAtStart;
     bool changed = false;           // v1.0.17: 서버에서 받은 내용이 화면과 달랐는가
     bool clearChanged = false;      // v1.0.23: 올리기/받기 뒤 '이 PC 에서 고친 id' 기록을 비운다
     std::string rowUpdatedAt;       // v1.0.37: 이번에 올린 행의 updated_at — 실시간 에코를 거르는 데 쓴다
@@ -471,7 +489,7 @@ std::string LocalNowIso();
 //   설정(settings.ini)에 있는 값을 vc::PanelLayout 으로 옮기고, 규칙에 맞게 바로잡는다.
 inline vc::PanelLayout CurrentPanelLayout() {
     vc::PanelLayout L;
-    for (int i = 0; i < 3; i++) L.zone[i] = g_app.st.panelZone[i];
+    for (int i = 0; i < vc::kPanelCount; i++) L.zone[i] = g_app.st.panelZone[i];
     L.splitL = g_app.st.splitL;
     L.splitR = g_app.st.splitR;
     L.splitB = g_app.st.splitB;
@@ -481,7 +499,7 @@ inline vc::PanelLayout CurrentPanelLayout() {
 // 배치를 바꾸고 설정에 남긴다(규칙에 맞게 바로잡은 값을 돌려준다).
 inline vc::PanelLayout ApplyPanelLayout(const vc::PanelLayout& want) {
     vc::PanelLayout L = vc::NormalizeLayout(want);
-    for (int i = 0; i < 3; i++) g_app.st.panelZone[i] = L.zone[i];
+    for (int i = 0; i < vc::kPanelCount; i++) g_app.st.panelZone[i] = L.zone[i];
     g_app.st.todoPanel = (L.zone[vc::kPanelTodo] != vc::ZoneHidden);   // ☑ 토글과 같은 뜻
     g_app.st.splitL = L.splitL;
     g_app.st.splitR = L.splitR;

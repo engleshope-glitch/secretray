@@ -23,10 +23,12 @@ struct SyncJobCtx {
     dc::Json doc;
     bool dirty = false;
     bool todosDirty = false;
+    bool memoDirty = false;               // v1.0.42 — 메모 영역에 아직 못 올린 변경
     bool manual = false;
     int revision = 0;
     std::string eventsAtStart;
     std::string todosAtStart;
+    std::string memosAtStart;
     std::vector<std::string> changedIds;   // v1.0.23 — 이 PC 에서 고친 일정 id
     std::string knownRowUpdatedAt;         // v1.0.41 — 지난번에 본 행의 updated_at(가벼운 확인용)
 };
@@ -37,6 +39,7 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
     out->revision = ctx->revision;
     out->eventsAtStart = ctx->eventsAtStart;
     out->todosAtStart = ctx->todosAtStart;
+    out->memosAtStart = ctx->memosAtStart;
     dc::Session session = ctx->session;
 
     auto finish = [&](bool ok, const std::string& message) {
@@ -65,7 +68,8 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
     // v1.0.41 — 가벼운 확인(select=updated_at · 수십 바이트). 지난번과 같은 시각이면 전체 data 를 받지 않는다.
     //   실시간이 붙어 있어도 20초마다 전체 JSON 을 내려받아 Supabase Egress 가 커지던 것(2026-12-22)을 줄인다.
     //   수동 동기화 · 올리지 못한 로컬 변경 · 아직 한 번도 못 본 상태에서는 건너뛰지 않는다.
-    if (!ctx->manual && !ctx->dirty && !ctx->todosDirty && !ctx->knownRowUpdatedAt.empty()) {
+    if (!ctx->manual && !ctx->dirty && !ctx->todosDirty && !ctx->memoDirty &&
+        !ctx->knownRowUpdatedAt.empty()) {
         bool probeHasRow = false;
         std::string probeUpdatedAt, probeError;
         if (dc::PullUpdatedAt(session, &probeHasRow, &probeUpdatedAt, &probeError) && probeHasRow) {
@@ -133,8 +137,33 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
         dc::DecideSyncPlan(hasRow, localTodoStamp, remoteTodoStamp, ctx->todosDirty,
                            dc::HasTodos(ctx->doc), hasRow && dc::HasTodos(remote));
 
+    // v1.0.42 — 메모(memos) 영역도 따로 판단한다.
+    //   · 이 PC 에 못 올린 메모 변경(memoDirty)이 있으면 **언제나 올리기(병합)** — 서버가 더 새로워도
+    //     id 기준 LWW + tombstone 병합이라 폰·웹에서 고친 메모를 덮어쓰지 않는다.
+    //   · 그 밖에는 일정·할 일과 같은 규칙(더 새로운 쪽 · 같으면 내용 비교).
+    const std::string localMemoStamp = dc::DomainCompareStamp(ctx->doc, "memos");
+    const std::string remoteMemoStamp = hasRow ? dc::DomainCompareStamp(remote, "memos") : "";
+    dc::SyncPlan memoPlan;
+    if (!hasRow || ctx->memoDirty) {
+        memoPlan = dc::SYNC_PUSH;
+    } else {
+        memoPlan = dc::DecideSyncPlan(hasRow, localMemoStamp, remoteMemoStamp, false,
+                                      dc::HasMemos(ctx->doc), hasRow && dc::HasMemos(remote),
+                                      hasRow && dc::SameMemosContent(ctx->doc, remote));
+    }
+    {
+        const wchar_t* what = memoPlan == dc::SYNC_PUSH ? L"올리기"
+                             : memoPlan == dc::SYNC_ADOPT ? L"받기"
+                                                          : L"그대로";
+        LogLine(L"동기화 판단(메모): 이 PC memos=%s · 서버 memos=%s · 내용 %s → %s",
+                Utf8ToWide(localMemoStamp.empty() ? "(없음)" : localMemoStamp).c_str(),
+                Utf8ToWide(remoteMemoStamp.empty() ? "(없음)" : remoteMemoStamp).c_str(),
+                hasRow && dc::SameMemosContent(ctx->doc, remote) ? L"같음" : L"다름", what);
+    }
+
     const bool pushEvents = (plan == dc::SYNC_PUSH);
     bool pushTodos = (todoPlan == dc::SYNC_PUSH);
+    const bool pushMemos = (memoPlan == dc::SYNC_PUSH);
     // v1.0.18 — 이 PC 의 할 일이 통째로 비었는데 서버에 할 일이 있으면, 그 올리기로 서버 목록을
     //   지우지 않는다(새 PC·설정 초기화 직후 서버의 할 일이 사라지던 위험). 이 경우 다음 동기화에서
     //   서버 것을 받아 온다(이 PC 목록이 비었으므로 판단은 자동으로 '받기'가 된다).
@@ -148,8 +177,9 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
         LogLine(L"이 PC 에 할 일이 없어 서버의 할 일을 지우지 않았습니다(받아 옵니다)");
     }
 
-    if (!pushEvents && !pushTodos && hasRow) {
-        if (plan == dc::SYNC_NOTHING && todoPlan == dc::SYNC_NOTHING) {
+    if (!pushEvents && !pushTodos && !pushMemos && hasRow) {
+        if (plan == dc::SYNC_NOTHING && todoPlan == dc::SYNC_NOTHING &&
+            memoPlan == dc::SYNC_NOTHING) {
             out->doc = ctx->doc;
             out->stamp = localStamp.empty() ? remoteStamp : localStamp;
             out->rowUpdatedAt = rowUpdatedAt;   // v1.0.41 — 다음 가벼운 확인의 기준
@@ -184,7 +214,8 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
         // v1.0.17 — 서버가 더 새 것을 받았는데 화면 내용이 달라졌으면 한 줄로 알려 준다.
         //   (설정 창만 보고 있으면 바뀐 것이 없어 보이던 문제)
         out->changed = (dc::EventsStamp(out->doc) != dc::EventsStamp(ctx->doc)) ||
-                       (dc::TodosStamp(out->doc) != dc::TodosStamp(ctx->doc));
+                       (dc::TodosStamp(out->doc) != dc::TodosStamp(ctx->doc)) ||
+                       (dc::MemosStamp(out->doc) != dc::MemosStamp(ctx->doc));
         return finish(true, "서버 문서를 받았습니다");
     }
 
@@ -192,9 +223,14 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
     dc::DomainPush push;
     push.events = pushEvents;
     push.todos = pushTodos;
+    push.memos = pushMemos;
     const std::string stamp = dc::NowIso();
     if (pushEvents) push.eventsStamp = stamp;
     if (pushTodos) push.todosStamp = stamp;
+    if (pushMemos) push.memosStamp = stamp;
+    // 메모 병합의 '최신 영역 쪽' — 이 PC 메모 시각이 서버보다 새롭거나, 못 올린 변경이 있고 서버보다 앞서지 않을 때.
+    push.memosLocalNewer = dc::StampCompare(localMemoStamp, remoteMemoStamp) > 0 ||
+                           (ctx->memoDirty && dc::StampCompare(localMemoStamp, remoteMemoStamp) >= 0);
     dc::EventMergeStat stat;
     dc::EventMergeOptions opt;
     // 이 PC 시각이 서버보다 뒤(더 최근)면 예전처럼 이 PC 것이 이긴다. 그렇지 않으면 이 PC 에서
@@ -207,12 +243,14 @@ DWORD WINAPI SyncThreadProc(LPVOID param) {
     out->pushed = true;
     out->eventsPushed = pushEvents;
     out->todosPushed = pushTodos;
+    out->memosPushed = pushMemos;
     out->clearChanged = pushEvents;
     out->stamp = pushEvents ? stamp : dc::EventsStamp(merged);
-    LogLine(L"서버에 올렸습니다 (events %d건 · 서버에서 %d건 유지 · 서버 내용으로 맞춘 %d건 · 이 PC 것 %d건 · todos %d건 · 올린 영역: %s%s)",
+    LogLine(L"서버에 올렸습니다 (events %d건 · 서버에서 %d건 유지 · 서버 내용으로 맞춘 %d건 · 이 PC 것 %d건 · todos %d건 · memos %d건 · 올린 영역: %s%s%s)",
             static_cast<int>(merged["events"].size()), stat.keptRemoteOnly, stat.tookRemoteNewer,
             stat.keptLocalSameId, static_cast<int>(merged["todos"].size()),
-            pushEvents ? L"일정" : L"", pushTodos ? L"할 일" : L"");
+            static_cast<int>(merged["memos"].size()),
+            pushEvents ? L"일정" : L"", pushTodos ? L"할 일" : L"", pushMemos ? L" 메모" : L"");
     if (pushEvents && stat.keptRemoteOnly > 0) {
         LogLine(L"서버에만 있던 일정 %d건을 지우지 않고 함께 두었습니다", stat.keptRemoteOnly);
     }
@@ -262,10 +300,12 @@ void SyncStart(bool manual) {
     ctx->doc = g_app.doc;
     ctx->dirty = g_app.docDirty;
     ctx->todosDirty = g_app.todoDirty;
+    ctx->memoDirty = g_app.memoDirty;
     ctx->manual = manual;
     ctx->revision = g_app.docRevision;
     ctx->eventsAtStart = dc::DomainCompareStamp(g_app.doc, "events");
     ctx->todosAtStart = dc::DomainCompareStamp(g_app.doc, "todos");
+    ctx->memosAtStart = dc::DomainCompareStamp(g_app.doc, "memos");
 
     ctx->changedIds = g_app.changedEventIds;
     ctx->knownRowUpdatedAt = g_app.lastRowUpdatedAt;
@@ -316,13 +356,17 @@ void SyncHandleOutcome(SyncOutcome* outcome) {
         dc::DomainCompareStamp(g_app.doc, "events") != outcome->eventsAtStart;
     const bool todosChanged =
         dc::DomainCompareStamp(g_app.doc, "todos") != outcome->todosAtStart;
-    const bool localChanged = eventsChanged || todosChanged;
+    const bool memosChanged =
+        dc::DomainCompareStamp(g_app.doc, "memos") != outcome->memosAtStart;
+    const bool localChanged = eventsChanged || todosChanged || memosChanged;
     if (localChanged) {
         // 동기화하는 동안 이 PC 에서 고친 영역만 다시 올린다(방금 넣은 것이 사라지면 안 된다).
         if (eventsChanged) g_app.docDirty = true;
         if (todosChanged) g_app.todoDirty = true;
-        LogLine(L"동기화 중에 문서가 바뀌었습니다(일정 %s · 할 일 %s) — 그 영역은 다음 동기화에서 올립니다",
-                eventsChanged ? L"바뀜" : L"그대로", todosChanged ? L"바뀜" : L"그대로");
+        if (memosChanged) g_app.memoDirty = true;
+        LogLine(L"동기화 중에 문서가 바뀌었습니다(일정 %s · 할 일 %s · 메모 %s) — 그 영역은 다음 동기화에서 올립니다",
+                eventsChanged ? L"바뀜" : L"그대로", todosChanged ? L"바뀜" : L"그대로",
+                memosChanged ? L"바뀜" : L"그대로");
     } else if (outcome->doc.isObject()) {
         if (outcome->adopted) {
             StoreApplyRemote(outcome->doc, outcome->dropped > 0);
@@ -332,6 +376,7 @@ void SyncHandleOutcome(SyncOutcome* outcome) {
             g_app.localStamp = outcome->stamp;
             if (outcome->eventsPushed) g_app.docDirty = false;
             if (outcome->todosPushed) g_app.todoDirty = false;
+            if (outcome->memosPushed) g_app.memoDirty = false;
             if (outcome->clearChanged) EventChangesClear();
             if (outcome->pushed) StoreSaveDoc();
             NativeRefreshEvents();

@@ -498,6 +498,8 @@ enum PanelZone {
 constexpr int kPanelCalendar = 0;
 constexpr int kPanelTodo = 1;
 constexpr int kPanelList = 2;
+constexpr int kPanelMemo = 3;      // v1.0.42 — 메모 패널(별도 자리일 때)
+constexpr int kPanelCount = 4;
 
 // 아래에서 정의하는 값·함수를 먼저 알려 둔다(자리 계산이 칩 폭·기본 너비를 쓴다).
 inline int MeasureTextPx(const std::wstring& s, int px);
@@ -520,42 +522,88 @@ inline bool IsPanelZone(int z) {
 }
 
 struct PanelLayout {
-    int zone[3] = {ZoneCenter, ZoneRight, ZoneBottom};
+    int zone[kPanelCount] = {ZoneCenter, ZoneRight, ZoneBottom, ZoneHidden};
     int splitL = 0, splitR = 0, splitB = 0;   // 0 = 자동
 };
+
+// ── v1.0.42: 메모 위치 ─────────────────────────────────
+//   0 탭     — 할 일 패널 안의 탭 (기본 · 오른쪽 패널의 `할 일 | 메모`)
+//   1 오른쪽 — 별도 메모 패널, 오른쪽 기둥
+//   2 왼쪽   — 별도 메모 패널, 왼쪽 기둥
+//   3 아래   — 별도 메모 패널, 아래 줄
+enum MemoPosition {
+    MemoPosTab = 0,
+    MemoPosRight = 1,
+    MemoPosLeft = 2,
+    MemoPosBottom = 3,
+    MemoPosCount = 4,
+};
+
+inline bool IsMemoPosition(int p) { return p >= 0 && p < MemoPosCount; }
+
+inline int NormalizeMemoPosition(int p) { return IsMemoPosition(p) ? p : MemoPosTab; }
+
+inline const char* MemoPositionKey(int p) {
+    switch (NormalizeMemoPosition(p)) {
+        case MemoPosRight: return "right";
+        case MemoPosLeft: return "left";
+        case MemoPosBottom: return "bottom";
+        default: return "tab";
+    }
+}
+
+inline int MemoPositionFromKey(const std::string& key, int fallback = MemoPosTab) {
+    if (key == "tab") return MemoPosTab;
+    if (key == "right") return MemoPosRight;
+    if (key == "left") return MemoPosLeft;
+    if (key == "bottom") return MemoPosBottom;
+    return NormalizeMemoPosition(fallback);
+}
+
+inline const wchar_t* MemoPositionLabel(int p) {
+    switch (NormalizeMemoPosition(p)) {
+        case MemoPosRight: return L"오른쪽 별도 칸";
+        case MemoPosLeft: return L"왼쪽";
+        case MemoPosBottom: return L"아래쪽";
+        default: return L"할 일 패널 탭";
+    }
+}
+
+// 메모 위치 → 차지하는 칸(탭이면 숨김 = 별도 칸 없음)
+inline int MemoPositionZone(int p) {
+    switch (NormalizeMemoPosition(p)) {
+        case MemoPosRight: return ZoneRight;
+        case MemoPosLeft: return ZoneLeft;
+        case MemoPosBottom: return ZoneBottom;
+        default: return ZoneHidden;
+    }
+}
 
 // 규칙에 맞게 바로잡는다 — 앱·설정 창·미리보기·테스트가 **같은 함수**를 쓴다.
 //   ① 달력은 숨길 수 없다(달력이 없는 달력 프로그램은 뜻이 없다)
 //   ② 가운데는 정확히 하나 — 없으면 마지막 패널이 가운데로 온다
 //   ③ 같은 자리를 둘이 차지할 수 없다 — 앞 순서(달력 → 할 일 → 일정 목록)가 이긴다
 inline PanelLayout NormalizeLayout(PanelLayout L) {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < kPanelCount; i++) {
         if (!IsPanelZone(L.zone[i])) L.zone[i] = ZoneHidden;
     }
-    if (L.zone[kPanelCalendar] == ZoneHidden) L.zone[kPanelCalendar] = ZoneCenter;
-    // 가운데가 없으면 첫 번째(달력)를 가운데로 — 달력이 이미 다른 칸이면 그 칸을 비운다.
-    if (L.zone[kPanelCalendar] != ZoneCenter && L.zone[kPanelTodo] != ZoneCenter &&
-        L.zone[kPanelList] != ZoneCenter) {
-        L.zone[kPanelCalendar] = ZoneCenter;
-    }
+    // ① 달력은 숨길 수 없다 — 늘 가운데.
+    L.zone[kPanelCalendar] = ZoneCenter;
+    // ② 가운데는 달력 하나 — 다른 패널은 가운데를 차지할 수 없다.
     bool used[5] = {false, false, false, false, false};
-    for (int i = 0; i < 3; i++) {
+    used[ZoneCenter] = true;
+    // ③ 같은 자리를 둘이 쓸 수 없다. 메모(명시한 자리) → 할 일 → 일정 목록 순.
+    //    (v1.0.42 — 메모를 별도 자리로 고르면 그 자리를 먼저 잡고, 그 자리에 있던 패널은 숨는다)
+    const int order[kPanelCount] = {kPanelMemo, kPanelTodo, kPanelList};
+    for (int k = 0; k < 3; k++) {
+        const int i = order[k];
         const int z = L.zone[i];
         if (z == ZoneHidden) continue;
-        if (used[z]) {
-            // 이미 남이 차지한 칸 — 숨긴다(달력은 아래에서 다시 가운데로 돌아온다)
+        if (z == ZoneCenter || used[z]) {
             L.zone[i] = ZoneHidden;
-            if (i == kPanelCalendar) L.zone[i] = ZoneCenter;
-            if (used[L.zone[i]]) L.zone[i] = ZoneHidden;
+            continue;
         }
-        used[L.zone[i]] = true;
-    }
-    if (L.zone[kPanelCalendar] == ZoneHidden) {
-        // 달력이 밀려났다면 가운데를 비켜 준다(가운데는 달력의 자리다).
-        for (int i = 1; i < 3; i++) {
-            if (L.zone[i] == ZoneCenter) L.zone[i] = ZoneHidden;
-        }
-        L.zone[kPanelCalendar] = ZoneCenter;
+        used[z] = true;
     }
     if (L.splitL < 0) L.splitL = 0;
     if (L.splitR < 0) L.splitR = 0;
@@ -625,7 +673,8 @@ inline int PresetOfLayout(const PanelLayout& L) {
     for (int i = 0; i < PresetCount; i++) {
         const PanelLayout p = PresetLayout(i);
         if (p.zone[kPanelCalendar] == L.zone[kPanelCalendar] &&
-            p.zone[kPanelTodo] == L.zone[kPanelTodo] && p.zone[kPanelList] == L.zone[kPanelList]) {
+            p.zone[kPanelTodo] == L.zone[kPanelTodo] && p.zone[kPanelList] == L.zone[kPanelList] &&
+            p.zone[kPanelMemo] == L.zone[kPanelMemo]) {
             return i;
         }
     }
@@ -656,8 +705,8 @@ inline int SplitterBand(int dpi) { return DpAt(5, dpi); }
 struct ZoneBoxes {
     VRect left, right, bottom, center;
     VRect splitL, splitR, splitB;   // 빈 사각형 = 그 경계가 없다
-    VRect panelBox[3];              // 패널별(달력·할 일·일정 목록) 실제 자리
-    int zone[3] = {ZoneCenter, ZoneRight, ZoneBottom};   // 밀려나 숨은 패널은 ZoneHidden
+    VRect panelBox[kPanelCount];              // 패널별(달력·할 일·일정 목록·메모) 실제 자리
+    int zone[kPanelCount] = {ZoneCenter, ZoneRight, ZoneBottom, ZoneHidden};   // 밀려나 숨은 패널은 ZoneHidden
     int gap = 0;
 };
 
@@ -673,18 +722,18 @@ inline ZoneBoxes ComputeZones(const VRect& content, int dpi, PanelLayout L, int 
     ZoneBoxes out;
     out.gap = 12;
     const int gap = DpAt(out.gap, dpi);
-    for (int i = 0; i < 3; i++) out.zone[i] = L.zone[i];
+    for (int i = 0; i < kPanelCount; i++) out.zone[i] = L.zone[i];
 
     const int cw = content.w();
     const int ch = content.h();
     if (cw <= 0 || ch <= 0) {
-        for (int i = 0; i < 3; i++) out.zone[i] = ZoneHidden;
+        for (int i = 0; i < kPanelCount; i++) out.zone[i] = ZoneHidden;
         out.center = content;
         return out;
     }
 
     int leftPanel = -1, rightPanel = -1, bottomPanel = -1;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < kPanelCount; i++) {
         if (out.zone[i] == ZoneLeft) leftPanel = i;
         if (out.zone[i] == ZoneRight) rightPanel = i;
         if (out.zone[i] == ZoneBottom) bottomPanel = i;
@@ -694,7 +743,7 @@ inline ZoneBoxes ComputeZones(const VRect& content, int dpi, PanelLayout L, int 
     //   할 일 패널의 기본 폭은 **창 폭의 30%**(208~352) — v1.0.16 부터 쓰던 값 그대로.
     const int W = winW > 0 ? winW : cw;
     auto autoWidth = [&](int panel) {
-        if (panel == kPanelTodo) return TodoPanelAutoWidth(W, dpi);
+        if (panel == kPanelTodo || panel == kPanelMemo) return TodoPanelAutoWidth(W, dpi);
         if (panel == kPanelList) return DpAt(300, dpi);
         return DpAt(320, dpi);   // 달력
     };
@@ -702,7 +751,8 @@ inline ZoneBoxes ComputeZones(const VRect& content, int dpi, PanelLayout L, int 
     //   낮은 창(560)에서 196px 를 주면 달력 칸에 일정 막대가 한 줄도 서지 못한다.
     const int H = winH > 0 ? winH : content.h();
     auto autoHeight = [&](int panel) {
-        if (panel == kPanelTodo) return H < DpAt(620, dpi) ? DpAt(200, dpi) : DpAt(280, dpi);
+        if (panel == kPanelTodo || panel == kPanelMemo)
+            return H < DpAt(620, dpi) ? DpAt(200, dpi) : DpAt(280, dpi);
         //   달력이 아래 줄에 오면 **칸마다 막대 한 줄은 서는 높이**를 기본으로 준다(v1.0.20).
         if (panel == kPanelCalendar) return CalendarMinHeight(dpi) + DpAt(24, dpi);
         if (H < DpAt(620, dpi)) return DpAt(140, dpi);
@@ -760,7 +810,7 @@ inline ZoneBoxes ComputeZones(const VRect& content, int dpi, PanelLayout L, int 
     //   ③ 그다음에야 단단한 하한까지 줄인다(달력을 납작하게 만들기 전에 숨기는 편이 낫다).
     auto dropDock = [&]() {
         int pick = -1;
-        for (int cand : {kPanelTodo, kPanelList}) {
+        for (int cand : {kPanelTodo, kPanelMemo, kPanelList}) {
             if (out.zone[cand] == ZoneLeft || out.zone[cand] == ZoneRight) {
                 pick = cand;
                 break;
@@ -808,7 +858,7 @@ inline ZoneBoxes ComputeZones(const VRect& content, int dpi, PanelLayout L, int 
     };
     auto dropBottom = [&]() {
         int pick = -1;
-        for (int cand : {kPanelTodo, kPanelList}) {
+        for (int cand : {kPanelTodo, kPanelMemo, kPanelList}) {
             if (out.zone[cand] == ZoneBottom) {
                 pick = cand;
                 break;
@@ -864,7 +914,7 @@ inline ZoneBoxes ComputeZones(const VRect& content, int dpi, PanelLayout L, int 
     out.center = VRect{cl, ct, cr, cb};
 
     // 패널 번호별 자리 — 가운데/왼쪽/오른쪽/아래 중 자기 칸을 받는다.
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < kPanelCount; i++) {
         out.panelBox[i] = VRect{};
         switch (out.zone[i]) {
             case ZoneCenter: out.panelBox[i] = out.center; break;
@@ -1268,6 +1318,21 @@ struct TodoRow {
     bool overdue = false;   // 마감일이 오늘보다 앞 — 붉게
 };
 
+// v1.0.42 — 메모 패널의 한 줄(제목·미리보기·고정·수정 시각)
+struct MemoRow {
+    VRect rc;
+    VRect pin;
+    VRect title;
+    VRect preview;
+    VRect stamp;
+    std::wstring titleText;
+    std::wstring previewText;
+    std::wstring stampText;
+    std::string id;
+    std::string stampIso;
+    bool pinned = false;
+};
+
 struct Frame {
     int w = 0, h = 0, dpi = 96, fontScale = 100;
     VRect card, header, catRow, week, grid, footer, footerTitle, list, addBtn;
@@ -1304,7 +1369,7 @@ struct Frame {
     int hiddenByFilter = 0;               // v1.0.23 — 분류 때문에 목록에서 숨은 그 날 일정 수
 
     // ── v1.0.20: 세 패널의 자리 ─────────────────────
-    int layoutZone[3] = {ZoneCenter, ZoneRight, ZoneBottom};
+    int layoutZone[kPanelCount] = {ZoneCenter, ZoneRight, ZoneBottom, ZoneHidden};
     VRect calPanel;                // 달력 패널(요일 줄 + 격자)
     VRect todoPanel;               // 할 일 패널
     VRect listPanel;               // 일정 목록 패널
@@ -1314,8 +1379,19 @@ struct Frame {
     int leftColW = 0, rightColW = 0, bottomRowH = 0;
     bool calShown = true, listShown = true;
 
-    // ── 오른쪽 `할 일` 패널 (v1.0.16) ────────────────
-    bool todoShown = false;
+    // ── 오른쪽 `할 일` 패널 (v1.0.16) — v1.0.42: `할 일 | 메모` 탭 · 메모 패널 ──
+    bool todoShown = false;        // 이 패널 상자(panel)가 보이는가(할 일 또는 메모 탭)
+    bool sideTabs = false;         // v1.0.42 — 머리에 `할 일 | 메모` 탭이 있는가
+    bool panelTabMemo = false;     // v1.0.42 — 지금 패널에 메모가 보이는가
+    VRect panelTabTodoRc, panelTabMemoRc;   // 탭을 누르는 자리
+    VRect panelSearch;             // v1.0.42 — 메모 검색 단추(메모 머리의 🗑 옆)
+    bool memoShown = false;        // v1.0.42 — 메모 목록(패널 또는 별도 칸)이 보이는가
+    bool memoSeparate = false;     // v1.0.42 — 별도 메모 칸(탭이 아닌 자리)
+    VRect memoBox;                 // 메모 패널 전체 상자
+    VRect memoHead, memoTitleRc, memoAdd, memoTrash, memoSearch, memoList;
+    int memoRowH = 0, memoVisible = 0, memoTotal = 0, memoScroll = 0;
+    std::wstring memoCountText;
+    std::vector<MemoRow> memoRows;
     VRect panel, panelHead, panelTitle, panelAdd, panelChips, panelList;
     VRect panelTrash;              // v1.0.38 — 할 일 보관함(todoTrash) 단추 (머리말 ＋ 옆)
     VRect panelChipsManage;        // v1.0.19 — 할 일 분류 칩 줄 끝의 분류 단추 (v1.0.22 — ＋)
@@ -1523,6 +1599,11 @@ struct FrameInput {
     bool showTodos = false;            // v1.0.16: 할 일 패널
     int todoScroll = 0;
     std::string todoFilter = "all";
+    // v1.0.42 — 메모 표시(기본 false: 예전 호출·시험은 그대로) · 메모 위치 · 탭 상태 · 스크롤
+    bool showMemo = false;
+    std::string memoPosition = "tab";  // tab · right · left · bottom
+    int panelTab = 1;                  // 0 할 일 · 1 메모
+    int memoScroll = 0;
     bool clickThrough = false;         // v1.0.19: 마우스 클릭 통과 → 아래에 단축키 안내
     PanelLayout layout;                // v1.0.20: 세 패널의 자리·경계 너비
     std::string highlightId;           // v1.0.32: 검색에서 찾은 일정(목록에서 잠깐 강조)
@@ -1798,18 +1879,23 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
     f.filter = filter;
     f.filterCount = static_cast<int>(FilterKinds(filter).size());   // v1.0.27 — 몇 개 분류를 보는가
 
-    // ── 세 패널의 자리 (v1.0.20) ──────────────────────
+    // ── 패널의 자리 (v1.0.20 → v1.0.42 메모) ─────────────
+    //   · 메모 표시 ON/OFF · 메모 위치(탭 / 오른쪽 / 왼쪽 / 아래)를 여기서 자리로 옮긴다.
+    //   · 탭이면 메모는 할 일 패널 상자 안에 함께 산다(할 일을 꺼 두었어도 메모 탭이 있으면 상자는 보인다).
+    //   · 별도 칸이면 그 자리를 먼저 잡고, 같은 자리에 있던 패널은 규칙(NormalizeLayout)에 따라 숨는다.
+    const int memoPos = NormalizeMemoPosition(MemoPositionFromKey(in.memoPosition, MemoPosTab));
+    const bool memoOn = in.showMemo;
+    const bool memoInTab = memoOn && memoPos == MemoPosTab;
+    const bool memoWantsDock = memoOn && memoPos != MemoPosTab;
+    const bool todoBoxWanted = in.showTodos || memoInTab;
     PanelLayout lay = NormalizeLayout(in.layout);
-    if (!in.showTodos && lay.zone[kPanelTodo] != ZoneHidden) {
-        // 할 일 패널을 껐으면(머리말 ☑) 자리도 비운다 — 켤 때는 저장해 둔 자리로 돌아온다.
-        lay.zone[kPanelTodo] = ZoneHidden;
-        if (lay.zone[kPanelCalendar] != ZoneCenter && lay.zone[kPanelList] != ZoneCenter) {
-            lay.zone[kPanelCalendar] = ZoneCenter;
-        }
-    }
+    if (!todoBoxWanted) lay.zone[kPanelTodo] = ZoneHidden;
+    lay.zone[kPanelMemo] = memoWantsDock ? MemoPositionZone(memoPos) : ZoneHidden;
+    lay = NormalizeLayout(lay);
     f.layoutZone[kPanelCalendar] = lay.zone[kPanelCalendar];
     f.layoutZone[kPanelTodo] = lay.zone[kPanelTodo];
     f.layoutZone[kPanelList] = lay.zone[kPanelList];
+    f.layoutZone[kPanelMemo] = lay.zone[kPanelMemo];
 
     // ── 칩 배치 (v1.0.19 — 실제 글자 폭·두 줄 접기·＋ 단추 자리) ──────
     const int catRowTop = f.header.b + Dp(4);
@@ -1908,9 +1994,11 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
     f.calPanel = zones.panelBox[kPanelCalendar];
     f.todoPanel = zones.panelBox[kPanelTodo];
     f.listPanel = zones.panelBox[kPanelList];
+    const VRect memoDockBox = zones.panelBox[kPanelMemo];
     f.layoutZone[kPanelCalendar] = zones.zone[kPanelCalendar];
     f.layoutZone[kPanelTodo] = zones.zone[kPanelTodo];
     f.layoutZone[kPanelList] = zones.zone[kPanelList];
+    f.layoutZone[kPanelMemo] = zones.zone[kPanelMemo];
     f.splitL = zones.splitL;
     f.splitR = zones.splitR;
     f.splitB = zones.splitB;
@@ -1987,8 +2075,12 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
     f.yearW = MeasureTextPx(L"0000", Dps(11));
     f.todayNum = in.today.valid() ? in.today.d : 0;
 
-    // ── 할 일 패널의 틀 ─────────────────────────────
-    if (zones.zone[kPanelTodo] != ZoneHidden && !f.todoPanel.empty()) {
+    // ── 할 일 / 메모 패널의 틀 ─────────────────────────────
+    //   (v1.0.42) 메모가 탭이면 할 일 패널 상자를 같이 쓰고, 별도 칸이면 memoBox 를 따로 잡는다.
+    const bool todoBoxShown = (zones.zone[kPanelTodo] != ZoneHidden) && !f.todoPanel.empty();
+    const bool memoSepShown = memoWantsDock && (zones.zone[kPanelMemo] != ZoneHidden) &&
+                              !memoDockBox.empty();
+    if (todoBoxShown) {
         f.todoShown = true;
         f.panel = f.todoPanel;
         f.panelHead = VRect{f.panel.l + Dp(12), f.panel.t + Dp(9), f.panel.r - Dp(12),
@@ -1996,17 +2088,75 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
         const int addW = f.panel.w() < Dp(240) ? Dp(30) : Dp(66);
         f.panelAdd = VRect{f.panel.r - Dp(12) - addW, f.panel.t + Dp(9), f.panel.r - Dp(12),
                            f.panel.t + Dp(9) + Dp(26)};
-        // v1.0.38 — 보관함(🗑) 단추를 ＋ 왼쪽에 둔다.
         const int trashW = Dp(28);
         f.panelTrash = VRect{f.panelAdd.l - Dp(6) - trashW, f.panel.t + Dp(9), f.panelAdd.l - Dp(6),
                              f.panel.t + Dp(9) + Dp(26)};
+        f.panelSearch = VRect{f.panelTrash.l - Dp(4) - trashW, f.panel.t + Dp(9),
+                              f.panelTrash.l - Dp(4), f.panel.t + Dp(9) + Dp(26)};
         f.panelTitle = VRect{f.panelHead.l, f.panelHead.t, f.panelTrash.l - Dp(6), f.panelHead.b};
+        // 탭 — 메모 표시 ON · 탭 위치 · 할 일 패널도 켜져 있을 때 `할 일 | 메모`
+        f.sideTabs = memoOn && memoInTab && in.showTodos;
+        if (f.sideTabs) {
+            const int avail = f.panelTitle.w();
+            int tw = Dp(72);
+            if (avail < tw * 2 + Dp(4)) tw = std::max(Dp(30), (avail - Dp(4)) / 2);
+            f.panelTabTodoRc = VRect{f.panelTitle.l, f.panelHead.t, f.panelTitle.l + tw,
+                                     f.panelHead.b};
+            f.panelTabMemoRc = VRect{f.panelTabTodoRc.r + Dp(4), f.panelHead.t,
+                                     std::min(f.panelTitle.r, f.panelTabTodoRc.r + Dp(4) + tw),
+                                     f.panelHead.b};
+            f.panelTabMemo = (in.panelTab == 1);
+        } else {
+            f.panelTabMemo = memoOn && memoInTab;   // 할 일을 꺼 둔 메모 전용 상자
+        }
         f.panelChips = VRect{f.panel.l + Dp(8), f.panelHead.b + Dp(4), f.panel.r - Dp(8),
                              f.panelHead.b + Dp(4) + Dp(24)};
         f.panelList = VRect{f.panel.l + Dp(6), f.panelChips.b + Dp(8), f.panel.r - Dp(6),
                             f.panel.b - Dp(8)};
         f.todoTitle = L"할 일";
         f.todoRowH = Dp(42);
+    }
+    if (memoSepShown) {
+        f.memoSeparate = true;
+        f.memoBox = memoDockBox;
+    }
+    // 메모가 보이는 상자 — 탭이면 할 일 패널 상자, 별도 칸이면 memoBox.
+    VRect memoViewBox;
+    bool memoHasTabs = false;
+    if (memoOn) {
+        if (memoWantsDock && memoSepShown) {
+            memoViewBox = memoDockBox;
+        } else if (todoBoxShown && memoInTab && (!in.showTodos || in.panelTab == 1)) {
+            memoViewBox = f.panel;
+            memoHasTabs = f.sideTabs;
+        }
+    }
+    if (!memoViewBox.empty()) {
+        f.memoShown = true;
+        f.memoBox = memoViewBox;
+        f.memoHead = VRect{memoViewBox.l + Dp(12), memoViewBox.t + Dp(9), memoViewBox.r - Dp(12),
+                           memoViewBox.t + Dp(9) + Dp(28)};
+        const int addW = memoViewBox.w() < Dp(240) ? Dp(30) : Dp(66);
+        f.memoAdd = VRect{memoViewBox.r - Dp(12) - addW, memoViewBox.t + Dp(9),
+                          memoViewBox.r - Dp(12), memoViewBox.t + Dp(9) + Dp(26)};
+        const int sW = Dp(28);
+        f.memoTrash = VRect{f.memoAdd.l - Dp(6) - sW, memoViewBox.t + Dp(9), f.memoAdd.l - Dp(6),
+                            memoViewBox.t + Dp(9) + Dp(26)};
+        f.memoSearch = VRect{f.memoTrash.l - Dp(4) - sW, memoViewBox.t + Dp(9),
+                             f.memoTrash.l - Dp(4), memoViewBox.t + Dp(9) + Dp(26)};
+        const int titleL = memoHasTabs ? (f.panelTabMemoRc.r + Dp(6)) : (memoViewBox.l + Dp(12));
+        f.memoTitleRc = VRect{titleL, memoViewBox.t + Dp(9),
+                              std::max(titleL, f.memoSearch.l - Dp(6)),
+                              memoViewBox.t + Dp(9) + Dp(28)};
+        const int listTop = f.memoHead.b + Dp(6);
+        f.memoList = VRect{memoViewBox.l + Dp(6), listTop, memoViewBox.r - Dp(6),
+                           memoViewBox.b - Dp(8)};
+        // 탭이 있는 상자에서 메모가 보일 때는 할 일 칩 목록을 쓰지 않는다.
+        if (todoBoxShown && memoViewBox.l == f.panel.l && memoViewBox.t == f.panel.t) {
+            f.panelChips = VRect{};
+            f.panelList = f.memoList;
+        }
+        f.memoRowH = Dp(58);
     }
 
     // ── 칸 크기 ─────────────────────────────────────
@@ -2447,7 +2597,7 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
     }
 
     // ── 할 일 패널의 내용 ─────────────────────────────
-    if (f.todoShown && in.doc) {
+    if (f.todoShown && !f.panelTabMemo && in.doc) {
         const std::vector<dc::TodoItem> items = dc::TodoItemsOf(*in.doc);
         std::vector<dc::TodoCategory> cats2 = dc::TodoCategoriesWithUsed(*in.doc);
         // v1.0.40 — 직접 고른 #RRGGBB 할 일 분류 색도 문서 순서의 커스텀 칸에 맞춘다.
@@ -2578,6 +2728,42 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
                 if (c.id == t.kind) r.colorIndex = c.colorIndex;
             }
             f.todoRows.push_back(r);
+        }
+    }
+
+    // ── v1.0.42: 메모 목록의 내용 ───────────────────────
+    if (f.memoShown && in.doc) {
+        const std::vector<dc::MemoItem> items = dc::MemoItemsOf(*in.doc);
+        f.memoTotal = static_cast<int>(items.size());
+        f.memoCountText = std::to_wstring(items.size());
+        f.memoVisible = std::max(1, f.memoList.h() / f.memoRowH);
+        const int maxScrollM = std::max(0, f.memoTotal - f.memoVisible);
+        f.memoScroll = std::min(std::max(0, in.memoScroll), maxScrollM);
+        for (int i = 0; i < f.memoVisible; i++) {
+            const int index = f.memoScroll + i;
+            if (index >= f.memoTotal) break;
+            const dc::MemoItem& m = items[static_cast<size_t>(index)];
+            MemoRow r;
+            r.rc = VRect{f.memoList.l, f.memoList.t + i * f.memoRowH, f.memoList.r,
+                         f.memoList.t + (i + 1) * f.memoRowH};
+            r.id = m.id;
+            r.pinned = m.pinned;
+            const int padL = r.rc.l + Dp(8);
+            r.pin = VRect{padL, r.rc.t + Dp(7), padL + Dp(16), r.rc.t + Dp(23)};
+            const int textL = padL + (m.pinned ? Dp(20) : 0);
+            r.stamp = VRect{r.rc.r - Dp(62), r.rc.t + Dp(6), r.rc.r - Dp(8), r.rc.t + Dp(24)};
+            r.title = VRect{textL, r.rc.t + Dp(5), r.stamp.l - Dp(4), r.rc.t + Dp(25)};
+            r.preview = VRect{textL, r.rc.t + Dp(25), r.rc.r - Dp(10), r.rc.t + Dp(44)};
+            std::string t = m.displayTitle();
+            if (t.empty()) t = "(빈 메모)";
+            r.titleText = Utf8ToWidePure(t);
+            std::string pv = m.summary();
+            for (char& ch : pv) {
+                if (ch == '\n' || ch == '\r' || ch == '\t') ch = ' ';
+            }
+            r.previewText = Utf8ToWidePure(pv);
+            r.stampIso = m.updatedAt;
+            f.memoRows.push_back(r);
         }
     }
 

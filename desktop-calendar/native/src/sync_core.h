@@ -19,6 +19,7 @@
 
 #include "core.h"
 #include "json.h"
+#include "memo_core.h"
 #include "todo_core.h"
 
 namespace dc {
@@ -718,8 +719,11 @@ inline Json MergeEventsIntoRemote(const Json& remote, const Json& local, const s
 struct DomainPush {
     bool events = false;
     bool todos = false;
+    bool memos = false;            // v1.0.42 — 메모(memos·memoTrash·memoKinds)
     std::string eventsStamp;
     std::string todosStamp;
+    std::string memosStamp;
+    bool memosLocalNewer = true;   // v1.0.42 — 메모 영역 시각이 이 PC 쪽이 더 새롭거나 같음
 };
 
 // ── v1.0.17: 분류 목록 합치기 ─────────────────────────────
@@ -852,6 +856,195 @@ inline Json MergeCategoryList(const Json& localList, const Json& remoteList) {
     return MergeEventCategories(localList, remoteList);
 }
 
+// ── v1.0.42: 메모 영역 합치기 ───────────────────────────────
+//   일정수첩(웹) · 메모관리(폰) 와 같은 문서 모양(`memos` · `memoTrash` · `memoKinds`)을
+//   **id 기준 양방향 병합**한다. 다른 앱이 고친 메모를 이 PC 의 낡은 사본이 덮어쓰지 않게.
+//     · 같은 id → `updatedAt` 이 더 새 쪽(Last-Write-Wins). 같으면 최신 영역 쪽.
+//     · 지운 메모는 `memoTrash` tombstone(deletedAt)으로 — 살아 있는 사본보다 새로 지운 것이면 이긴다.
+//     · 최신 영역 쪽에 그 id 가 살아 있으면(되살리기·복구) tombstone 보다 산 쪽이 이긴다.
+//     · 보관함은 id 로 합집합, 같은 id 는 더 늦게 지운 쪽.
+//     · 모르는 필드는 고른 객체를 통째로 쓰므로 그대로 보존된다.
+struct MemoMergeStat {
+    int local = 0;
+    int remoteOnly = 0;
+    int tookRemoteNewer = 0;
+    int keptLocalSameId = 0;
+    int droppedDeleted = 0;
+    int restored = 0;
+    int trashed = 0;
+};
+
+inline void MergeMemoDomainInto(Json* base, const Json& local, const Json& remote,
+                                bool localSideNewer, const std::string& stamp,
+                                MemoMergeStat* stat = nullptr) {
+    if (!base) return;
+    struct Entry {
+        std::string id;
+        Json value;
+    };
+    auto collect = [](const Json& doc, const char* key) {
+        std::vector<Entry> out;
+        const Json& arr = doc[key];
+        if (!arr.isArray()) return out;
+        for (const auto& v : arr.items()) {
+            if (!MemoFromJson(v, nullptr)) continue;
+            const std::string id = v["id"].asString();
+            bool dup = false;
+            for (const auto& e : out) {
+                if (e.id == id) dup = true;
+            }
+            if (dup) continue;
+            out.push_back(Entry{id, v});
+            if (out.size() >= kMemoMax) break;
+        }
+        return out;
+    };
+    auto findIn = [](const std::vector<Entry>& list, const std::string& id) -> const Json* {
+        for (const auto& e : list) {
+            if (e.id == id) return &e.value;
+        }
+        return nullptr;
+    };
+    const std::vector<Entry> lLive = collect(local, "memos");
+    const std::vector<Entry> rLive = collect(remote, "memos");
+    const std::vector<Entry> lTrash = collect(local, kMemoTrashKey);
+    const std::vector<Entry> rTrash = collect(remote, kMemoTrashKey);
+
+    // 살아 있는 id 순서 — 이 PC 목록 먼저, 서버에만 있는 것 뒤에.
+    std::vector<std::string> order;
+    for (const auto& e : lLive) order.push_back(e.id);
+    for (const auto& e : rLive) {
+        if (std::find(order.begin(), order.end(), e.id) == order.end()) order.push_back(e.id);
+    }
+
+    Json liveOut = Json::Array();
+    std::vector<std::string> liveIds;
+    auto trashPick = [&](const std::string& id) -> const Json* {
+        const Json* lt = findIn(lTrash, id);
+        const Json* rt = findIn(rTrash, id);
+        if (!lt) return rt;
+        if (!rt) return lt;
+        const int c = StampCompare((*lt)["deletedAt"].asString(), (*rt)["deletedAt"].asString());
+        if (c > 0) return lt;
+        if (c < 0) return rt;
+        return localSideNewer ? lt : rt;
+    };
+    for (const auto& id : order) {
+        const Json* ll = findIn(lLive, id);
+        const Json* rl = findIn(rLive, id);
+        const Json* chosen = nullptr;
+        if (ll && rl) {
+            const int c = StampCompare((*ll)["updatedAt"].asString(), (*rl)["updatedAt"].asString());
+            if (c > 0) {
+                chosen = ll;
+                if (stat) stat->keptLocalSameId++;
+            } else if (c < 0) {
+                chosen = rl;
+                if (stat) stat->tookRemoteNewer++;
+            } else {
+                chosen = localSideNewer ? ll : rl;
+                if (stat) {
+                    if (localSideNewer) stat->keptLocalSameId++;
+                    else stat->tookRemoteNewer++;
+                }
+            }
+        } else if (ll) {
+            chosen = ll;
+            if (stat) stat->local++;
+        } else if (rl) {
+            chosen = rl;
+            if (stat) stat->remoteOnly++;
+        }
+        if (!chosen) continue;
+        const Json* tomb = trashPick(id);
+        bool keepLive = true;
+        if (tomb) {
+            const bool liveOnNewerSide = localSideNewer ? (ll != nullptr) : (rl != nullptr);
+            if (liveOnNewerSide) {
+                if (stat) stat->restored++;          // 최신 쪽에서 되살린 메모 — tombstone 을 걷는다
+            } else if (StampCompare((*tomb)["deletedAt"].asString(),
+                                    (*chosen)["updatedAt"].asString()) >= 0) {
+                keepLive = false;                    // 지운 것이 더 새롭다 — 지운 표시가 이긴다
+                if (stat) stat->droppedDeleted++;
+            } else {
+                if (stat) stat->restored++;
+            }
+        }
+        if (!keepLive) continue;
+        if (liveOut.size() >= kMemoMax) continue;
+        liveOut.push(*chosen);
+        liveIds.push_back(id);
+    }
+
+    // 보관함 — 살아 있는 id 는 빼고, id 로 합쳐 더 늦게 지운 것을 남긴다.
+    std::vector<std::string> trashOrder;
+    for (const auto& e : lTrash) trashOrder.push_back(e.id);
+    for (const auto& e : rTrash) {
+        if (std::find(trashOrder.begin(), trashOrder.end(), e.id) == trashOrder.end()) {
+            trashOrder.push_back(e.id);
+        }
+    }
+    std::vector<Entry> trashOut;
+    for (const auto& id : trashOrder) {
+        if (std::find(liveIds.begin(), liveIds.end(), id) != liveIds.end()) continue;
+        const Json* t = trashPick(id);
+        if (!t) continue;
+        trashOut.push_back(Entry{id, *t});
+        if (trashOut.size() >= kMemoTrashMax) break;
+    }
+    std::stable_sort(trashOut.begin(), trashOut.end(), [](const Entry& a, const Entry& b) {
+        const int c = StampCompare(a.value["deletedAt"].asString(), b.value["deletedAt"].asString());
+        if (c != 0) return c > 0;
+        return a.id > b.id;
+    });
+    if (stat) stat->trashed = static_cast<int>(trashOut.size());
+
+    const bool hasMemosKey = local.has("memos") || remote.has("memos") || liveOut.size() > 0;
+    if (hasMemosKey) base->set("memos", liveOut);
+    const bool hasTrashKey = local.has(kMemoTrashKey) || remote.has(kMemoTrashKey) ||
+                             !trashOut.empty();
+    if (hasTrashKey) {
+        Json trashArr = Json::Array();
+        for (const auto& e : trashOut) trashArr.push(e.value);
+        base->set(kMemoTrashKey, trashArr);
+    }
+    if (local.has("memoKinds") || remote.has("memoKinds")) {
+        base->set("memoKinds", MergeCategoryList(local["memoKinds"], remote["memoKinds"]));
+    }
+    if (!stamp.empty()) TouchMemos(base, stamp);
+}
+
+inline std::string MemosContentText(const Json& doc) {
+    std::vector<std::string> lines;
+    const Json& arr = doc["memos"];
+    if (arr.isArray()) {
+        for (const auto& m : arr.items()) {
+            if (!MemoFromJson(m, nullptr)) continue;
+            lines.push_back("m|" + m["id"].asString() + "|" + m["updatedAt"].asString() + "|" +
+                            m["text"].asString() + "|" + m["title"].asString() + "|" +
+                            m["body"].asString() + "|" + (m["pinned"].asBool() ? "1" : "0"));
+        }
+    }
+    const Json& tr = doc[kMemoTrashKey];
+    if (tr.isArray()) {
+        for (const auto& t : tr.items()) {
+            if (!MemoFromJson(t, nullptr)) continue;
+            lines.push_back("t|" + t["id"].asString() + "|" + t["deletedAt"].asString());
+        }
+    }
+    std::sort(lines.begin(), lines.end());
+    std::string out;
+    for (const auto& l : lines) {
+        out += l;
+        out.push_back('\n');
+    }
+    return out;
+}
+
+inline bool SameMemosContent(const Json& a, const Json& b) {
+    return MemosContentText(a) == MemosContentText(b);
+}
+
 inline Json MergeDomainsIntoRemote(const Json& remote, const Json& local, const DomainPush& push,
                                    EventMergeStat* stat = nullptr,
                                    const EventMergeOptions& opt = EventMergeOptions()) {
@@ -888,6 +1081,10 @@ inline Json MergeDomainsIntoRemote(const Json& remote, const Json& local, const 
                      MergeCategoryList(local["todoCategories"], remote["todoCategories"]));
         }
         TouchTodos(&base, push.todosStamp);
+    }
+    if (push.memos) {
+        // v1.0.42 — id 기준 LWW + tombstone 양방향 병합. 다른 앱(폰·웹)이 고친 메모를 덮어쓰지 않는다.
+        MergeMemoDomainInto(&base, local, remote, push.memosLocalNewer, push.memosStamp);
     }
     if (!base.has("version")) base.set("version", Json("1.16"));
     return base;
@@ -945,6 +1142,14 @@ inline int AdoptRemoteDoc(Json* local, const Json& remote) {
     // v1.0.38 — 보관함(todoTrash). 원격이 키를 갖고 있으면 원격 보관함을 따르고,
     //   원격이 이 기능을 모르는 문서(키 없음)면 이 PC 보관함을 목록과 겹치지 않게 살린다.
     AdoptTodoTrashFromRemote(local, remote);
+    // v1.0.42 — 메모: 원격이 키를 갖고 있으면 그대로 받고, 키가 없으면(모르는 앱이 떨어뜨림) 이 PC 것을 지킨다.
+    if (remote.has("memos")) {
+        local->set("memos", remote["memos"]);
+    }
+    if (remote.has("memoKinds") || local->has("memoKinds")) {
+        local->set("memoKinds", MergeCategoryList((*local)["memoKinds"], remote["memoKinds"]));
+    }
+    AdoptMemoTrashFromRemote(local, remote);
     if (remote.has("meta")) local->set("meta", remote["meta"]);
     return dropped;
 }
