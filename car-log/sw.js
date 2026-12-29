@@ -1,5 +1,5 @@
-/* 🚗 차계부 웹앱 v1.1.4 — 오프라인 캐시 서비스 워커 (뒤로가기 2번 종료 가드) */
-const CACHE = 'car-log-v1.1.4';
+/* 🚗 차계부 웹앱 v1.1.5 — 오프라인 캐시 서비스 워커 (부분 주유 합산 실연비) */
+const CACHE = 'car-log-v1.1.5';
 const ASSETS = [
   './',
   './index.html',

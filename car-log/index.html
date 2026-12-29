@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 /* ============================================================
+   🚗 차계부 v1.1.5 — 부분 주유 합산 실연비: 가득 → (부분 주유…) → 가득 구간은 주유량을 합산(full-to-full) · 부분 주유 '가득 시 합산' 배지 · 월별 통계 동일 적용
    🚗 차계부 v1.1.4 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
    🚗 차계부 v1.1.3 — 뒤로가기 2번 종료 가드(열린 시트 먼저 닫기 · 첫 뒤로가기 안내 토스트 · 2초 안 한 번 더 → 종료)
    🚗 차계부 v1.1.2 — 모바일 키보드가 열릴 때 시트가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤
@@ -438,7 +439,7 @@ a{color:var(--brand);text-decoration:none}
 </head>
 <body>
 <header class="top" id="top">
-  <div class="brand">🚗 차계부<span class="ver">v1.1.4</span></div>
+  <div class="brand">🚗 차계부<span class="ver">v1.1.5</span></div>
   <div class="top-actions">
     <button type="button" class="sync-chip" id="syncChip" data-s="local" title="클라우드 동기화 상태">
       <span class="dot"></span><span id="syncText">로컬</span>
@@ -482,9 +483,9 @@ a{color:var(--brand);text-decoration:none}
 <script>
 "use strict";
 /* ============================================================
-   🚗 차계부 v1.1.4 — 공용 상수·유틸·데이터 모델
+   🚗 차계부 v1.1.5 — 공용 상수·유틸·데이터 모델
    ============================================================ */
-var APP = { name: '차계부', version: '1.1.4', domain: 'carLog' };
+var APP = { name: '차계부', version: '1.1.5', domain: 'carLog' };
 
 /* 일정수첩·가계부와 같은 Supabase 프로젝트의 public.secretary_state 한 줄을 함께 쓴다. */
 var SUPABASE = {
@@ -764,21 +765,47 @@ function sortFuel(logs){
   });
 }
 /* 주유 기록별 구간 주행거리·실연비 + 전체 누적 연비.
-   - 구간 실연비는 '직전 주유와 이번 주유가 모두 가득 주유'일 때만 계산한다(표준 full-to-full).
+   - 구간 실연비는 표준 full-to-full: 직전 '가득 주유'(기준점)에서 이번 '가득 주유'까지의 거리 ÷
+     그 사이 주유량 합(기준 이후 부분 주유량 + 이번 가득 주유량). 사이에 부분 주유가 있어도 합산한다.
+   - 부분 주유는 다음 가득 주유에 합산되므로 pendingFull=true, kmPerL=null.
+   - 기준이 되는 가득 주유가 아직 없으면(첫 기록이 부분 주유 등) 계산하지 않는다.
    - 누적 연비 = (마지막 주행거리 − 첫 주행거리) ÷ (첫 주유를 뺀 주유량 합). */
 function fuelStats(fuelLogs){
   var list = sortFuel(fuelLogs);
   var rows = [], byId = {};
+  var anchorOdo = null, pendingLiters = 0, partialCount = 0;
   for (var i = 0; i < list.length; i++){
     var it = list[i];
     var prev = i > 0 ? list[i - 1] : null;
     var dist = prev ? (num(it.odometer) - num(prev.odometer)) : null;
-    var valid = !!(prev && it.full === true && prev.full === true && dist != null && dist > 0 && num(it.liters) > 0);
     var row = {
       id: it.id, date: it.date, odometer: num(it.odometer),
       liters: num(it.liters), amount: num(it.amount), pricePerL: num(it.pricePerL),
-      full: it.full === true, distance: dist, kmPerL: valid ? dist / num(it.liters) : null, valid: valid
+      full: it.full === true, distance: dist, kmPerL: null, valid: false,
+      aggregated: false, partialCount: 0, aggLiters: null, aggDistance: null, pendingFull: false
     };
+    if (it.full === true){
+      var odo = num(it.odometer);
+      if (anchorOdo != null){
+        var segDist = odo - anchorOdo;
+        var segLiters = pendingLiters + num(it.liters);
+        if (segDist > 0 && segLiters > 0){
+          row.kmPerL = segDist / segLiters;
+          row.valid = true;
+          row.aggregated = partialCount > 0;
+          row.partialCount = partialCount;
+          row.aggLiters = segLiters;
+          row.aggDistance = segDist;
+        }
+      }
+      /* 이번 가득 주유가 다음 구간의 기준점 — 부분 주유 누적은 여기서 비운다. */
+      anchorOdo = odo; pendingLiters = 0; partialCount = 0;
+    } else if (anchorOdo != null){
+      /* 기준 가득 이후의 부분 주유 — 다음 가득 주유에 합산되기를 기다린다. */
+      pendingLiters += num(it.liters);
+      partialCount += 1;
+      row.pendingFull = true;
+    }
     rows.push(row); byId[row.id] = row;
   }
   var total = { count: list.length, amount: 0, liters: 0, distance: 0, kmPerL: null, costPerKm: null, firstOdo: null, lastOdo: null };
@@ -796,7 +823,9 @@ function fuelStats(fuelLogs){
 }
 /* 월별 주유 통계 — [{ym, count, amount, liters, distance, kmPerL, avgPrice}] (최근 달부터)
    구간 거리는 '이번 주유가 속한 달'에 넣는다. 한 달의 첫 주유도 직전 달 주유와의
-   구간 거리를 그 달 주행거리로 세므로, 달마다 첫 주유를 빼먹지 않는다. */
+   구간 거리를 그 달 주행거리로 세므로, 달마다 첫 주유를 빼먹지 않는다.
+   실연비는 fuelStats 와 같은 full-to-full 합산: 직전 가득 주유(기준점) ~ 이번 가득 주유의
+   거리 ÷ 그 사이 주유량 합(부분 주유 포함)을 이번 가득 주유가 속한 달에 넣는다. */
 function fuelMonthlyDetail(fuelLogs){
   var list = sortFuel(fuelLogs);
   var map = {}, order = [];
@@ -804,6 +833,7 @@ function fuelMonthlyDetail(fuelLogs){
     if (!map[ym]){ map[ym] = { ym: ym, count: 0, amount: 0, liters: 0, distance: 0, segDistance: 0, segLiters: 0 }; order.push(ym); }
     return map[ym];
   }
+  var anchorOdo = null, pendingLiters = 0;
   for (var i = 0; i < list.length; i++){
     var it = list[i], s = slot(monthKey(it.date));
     var prev = i > 0 ? list[i - 1] : null;
@@ -812,13 +842,21 @@ function fuelMonthlyDetail(fuelLogs){
     s.liters += num(it.liters);
     if (prev){
       var dist = num(it.odometer) - num(prev.odometer);
-      if (dist > 0){
-        s.distance += dist;
-        if (it.full === true && prev.full === true && num(it.liters) > 0){
-          s.segDistance += dist;
-          s.segLiters += num(it.liters);
+      if (dist > 0) s.distance += dist;
+    }
+    if (it.full === true){
+      var odo = num(it.odometer);
+      if (anchorOdo != null){
+        var segDist = odo - anchorOdo;
+        var segLiters = pendingLiters + num(it.liters);
+        if (segDist > 0 && segLiters > 0){
+          s.segDistance += segDist;
+          s.segLiters += segLiters;
         }
       }
+      anchorOdo = odo; pendingLiters = 0;
+    } else if (anchorOdo != null){
+      pendingLiters += num(it.liters);
     }
   }
   return order.sort().reverse().map(function(ym){
@@ -1046,7 +1084,8 @@ function ledgerRows(data){
   return rows.sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
 }
 /* 전체 기록 CSV — 주유·정비·기타를 날짜 순 한 표로. 엑셀에서 바로 열린다(UTF-8 BOM).
-   숫자 칸(주행거리·주유량·단가·금액·연비)은 쉼표 없이 넣어 엑셀이 합계·평균을 낼 수 있게 한다. */
+   숫자 칸(주행거리·주유량·단가·금액·연비)은 쉼표 없이 넣어 엑셀이 합계·평균을 낼 수 있게 한다.
+   구간연비는 fuelStats 와 같은 full-to-full 합산(부분 주유 포함)을 쓴다. */
 function recordsCsv(data, opts){
   var o = opts || {};
   var vId = o.vehicleId || '';
@@ -1707,17 +1746,43 @@ function renderFuel(){
     } else {
       html += '<div class="card"><div class="card-b"><div class="list">' + shown.map(function(l){
         var row = st.byId[l.id] || {};
-        var kplTxt = row.kmPerL != null ? (fmtNum(row.kmPerL, 1) + 'km/L') : (row.distance ? '연비 계산 불가' : '첫 기록');
-        var kplCls = row.kmPerL != null ? kplBand(row.kmPerL, st.total.kmPerL) : 'plain';
-        var kplTitle = row.kmPerL != null && st.total.kmPerL != null
-          ? ('이 차 누적 연비 ' + fmtNum(st.total.kmPerL, 1) + 'km/L 와 비교한 구간 연비') : (row.kmPerL != null ? '구간 실연비' : (row.distance ? '가득 주유가 아니거나 직전 기록이 없어 계산하지 않았어요' : '첫 주유 기록'));
+        var kplTxt = '첫 기록', kplCls = 'plain', kplTitle = '첫 주유 기록', kplSub = '';
+        if (row.kmPerL != null){
+          kplTxt = fmtNum(row.kmPerL, 1) + 'km/L';
+          kplCls = kplBand(row.kmPerL, st.total.kmPerL);
+          var cmpTxt = st.total.kmPerL != null
+            ? ('이 차 누적 연비 ' + fmtNum(st.total.kmPerL, 1) + 'km/L 와 비교한 구간 연비') : '구간 실연비';
+          if (row.aggregated){
+            kplSub = '부분 ' + row.partialCount + '회 합산';
+            kplTitle = '부분 주유 ' + row.partialCount + '회 포함 합산 (거리 ' + fmtInt(row.aggDistance) + 'km ÷ 총주유량 ' + fmtNum(row.aggLiters, 2) + 'L = ' + fmtNum(row.kmPerL, 1) + 'km/L) · ' + cmpTxt;
+          } else {
+            kplTitle = '가득 주유 사이 구간 실연비 (' + fmtInt(row.aggDistance) + 'km ÷ ' + fmtNum(row.aggLiters, 2) + 'L) · ' + cmpTxt;
+          }
+        } else if (row.pendingFull){
+          kplTxt = '가득 시 합산';
+          kplCls = 'plain';
+          kplTitle = '부분 주유예요. 이 주유량(' + fmtNum(row.liters, 2) + 'L)은 다음 가득 주유에 합산되어 그 구간 실연비에 반영돼요.';
+        } else if (row.distance == null){
+          kplTitle = '첫 주유 기록';
+        } else if (row.distance <= 0){
+          kplTxt = '연비 계산 불가';
+          kplTitle = '주행거리가 늘지 않아 구간을 계산하지 않았어요';
+        } else if (row.full === false){
+          kplTxt = '연비 계산 불가';
+          kplTitle = '기준이 되는 가득 주유가 아직 없어 계산하지 않았어요. 다음 가득 주유가 기준점이 돼요.';
+        } else {
+          kplTxt = '연비 계산 불가';
+          kplTitle = '직전 가득 주유와의 거리·주유량이 없어 계산하지 않았어요';
+        }
         return '<div class="row tap" role="button" tabindex="0" data-act="open-record" data-type="fuel" data-id="' + esc(l.id) + '">' +
           '<div class="ico fuel">⛽</div>' +
           '<div class="l"><div class="t">' + esc(l.station || '주유') + (l.full ? ' <span class="tag">가득</span>' : '') + '</div>' +
           '<div class="m">' + dayLabel(l.date) + ' · ' + fmtNum(l.liters, 2) + 'L · ' + fmtInt(l.pricePerL) + '원/L</div>' +
           '<div class="m">주행거리 ' + fmtInt(l.odometer) + 'km</div></div>' +
           '<div class="r"><div class="amt">' + fmtInt(l.amount) + '<small>원</small></div>' +
-          '<div class="sub2"><span class="badge ' + kplCls + '" title="' + esc(kplTitle) + '">' + kplTxt + '</span></div></div></div>';
+          '<div class="sub2"><span class="badge ' + kplCls + '" title="' + esc(kplTitle) + '">' + esc(kplTxt) + '</span></div>' +
+          (kplSub ? '<div class="sub2" style="font-size:10.5px;font-weight:700;margin-top:2px;color:var(--sub)" title="' + esc(kplTitle) + '">' + esc(kplSub) + '</div>' : '') +
+          '</div></div>';
       }).join('') + '</div></div></div>';
     }
   }
@@ -1907,7 +1972,7 @@ function renderStats(){
         '<td>' + (r.kmPerL != null ? fmtNum(r.kmPerL, 1) : '-') + '</td></tr>';
     }).join('') +
     '</tbody><tfoot><tr><td>합계</td><td>' + fmtInt(tot.fuel) + '</td><td>' + fmtInt(tot.maint) + '</td><td>' + fmtInt(tot.other) + '</td><td>' + fmtInt(tot.total) + '</td><td>' + fmtInt(tot.distance) + 'km</td><td>-</td></tr></tfoot></table></div>' +
-    '<div class="field help" style="margin-top:10px">단위: 원 · 주행거리 km · 연비 km/L. 주행거리와 연비는 가득 주유 사이 구간으로 계산해 그 주유가 있는 달에 넣습니다. 달마다 가득 주유가 한 번뿐이면 연비는 비어 있어요.</div></div></div>';
+    '<div class="field help" style="margin-top:10px">단위: 원 · 주행거리 km · 연비 km/L. 연비는 직전 가득 주유에서 이번 가득 주유까지의 거리 ÷ 그 사이 주유량 합(부분 주유 포함)이고, 이번 가득 주유가 있는 달에 넣습니다. 달 안에 완료된 가득 구간이 없으면 연비는 비어 있어요.</div></div></div>';
 
   /* 작년 같은 기간 — 공정하게 같은 날짜끼리 비교한다. */
   var yoy = yoySummary(state.data, { vehicleId: scopeId, today: todayKey() });
@@ -2072,7 +2137,7 @@ function openFuelSheet(existing, presetVehicleId){
   '</div>';
   body += '<div class="calc none" id="f-calc"></div>';
   body += '<label class="switch" style="margin-bottom:6px"><input type="checkbox" id="f-full"' + (f.full ? ' checked' : '') + '><span class="tr"></span> 가득 주유했어요</label>';
-  body += '<div class="field help" style="margin:-2px 0 12px 2px">가득 주유를 두 번 연속 기록해야 그 구간 실연비가 계산돼요.</div>';
+  body += '<div class="field help" style="margin:-2px 0 12px 2px">가득 주유를 기록하면 직전 가득 주유 이후의 주유량(부분 주유 포함)을 합산해 구간 실연비를 계산해요. 부분 주유는 다음 가득 주유에 합산돼요.</div>';
   body += '<div class="frow">' +
     fieldHtml('주유소', '<input type="text" id="f-station" list="f-station-list" value="' + esc(f.station || '') + '" placeholder="선택">' +
       (stationList.length ? '<datalist id="f-station-list">' + stationList.map(function(s){ return '<option value="' + esc(s) + '"></option>'; }).join('') + '</datalist>' : '')) +
@@ -2147,16 +2212,32 @@ function openFuelSheet(existing, presetVehicleId){
           lines.push('주유량 <b>' + fmtNum(liters, 2) + 'L</b> · 단가 <b>' + fmtInt(price) + '원/L</b>' + (isFinite(amount) ? ' · 금액 <b>' + fmtInt(amount) + '원</b>' : ''));
         }
         if (isFinite(odo) && veh){
-          var prevList = sortFuel(fuelOf(vid).filter(function(x){ return String(x.id) !== String(isEdit ? existing.id : ''); }))
-            .filter(function(x){ return num(x.odometer) < odo; });
+          var others = sortFuel(fuelOf(vid).filter(function(x){ return String(x.id) !== String(isEdit ? existing.id : ''); }));
+          var prevList = others.filter(function(x){ return num(x.odometer) < odo; });
           var prev = prevList.length ? prevList[prevList.length - 1] : null;
           if (prev){
             var dist = odo - num(prev.odometer);
             var line = '직전 ' + fmtInt(prev.odometer) + 'km 대비 <b>' + fmtInt(dist) + 'km</b>';
-            if (prev.full === true && $('#f-full').checked && isFinite(liters) && liters > 0 && dist > 0){
-              line += ' · 이 구간 실연비 <b>' + fmtNum(dist / liters, 1) + 'km/L</b>';
-            } else if (!prev.full || !$('#f-full').checked){
-              line += ' · <small>가득 주유가 아니라 구간 연비는 계산하지 않아요</small>';
+            /* 실제 저장과 같은 공식(fuelStats)으로 이 기록을 넣었을 때를 미리 계산한다. */
+            var isFullNow = $('#f-full').checked;
+            var hasLiters = isFinite(liters) && liters > 0;
+            var candLogs = others.slice();
+            candLogs.push({
+              id: '__cand__', date: $('#f-date').value || todayKey(), odometer: odo,
+              liters: hasLiters ? liters : 0, amount: isFinite(amount) ? amount : 0, full: isFullNow
+            });
+            var crow = fuelStats(candLogs).byId['__cand__'] || {};
+            if (!isFullNow){
+              line += crow.pendingFull
+                ? ' · <small>부분 주유는 다음 가득 주유에 합산돼 그때 실연비가 계산돼요</small>'
+                : ' · <small>가득 주유가 아니면 구간 연비는 계산하지 않아요</small>';
+            } else if (!hasLiters){
+              line += ' · <small>주유량을 입력하면 이 구간 실연비를 계산해요</small>';
+            } else if (crow.kmPerL != null){
+              line += ' · 이 구간 실연비 <b>' + fmtNum(crow.kmPerL, 1) + 'km/L</b>';
+              if (crow.aggregated) line += ' <small>(부분 주유 ' + crow.partialCount + '회 포함 합산 · ' + fmtInt(crow.aggDistance) + 'km ÷ ' + fmtNum(crow.aggLiters, 2) + 'L)</small>';
+            } else {
+              line += ' · <small>기준으로 삼을 직전 가득 주유가 없어 다음 가득 주유부터 계산돼요</small>';
             }
             lines.push(line);
           } else if (!decreasing){
@@ -2720,7 +2801,7 @@ function openSettings(focus){
     '<div class="set-row"><div class="l"><div class="t">JSON 복원</div><div class="d">백업 파일로 되돌리기(기존 기록 대체)</div></div><button type="button" class="btn sm ghost" data-set="restore">복원</button></div>' +
     '<div class="set-row"><div class="l"><div class="t">가계부 호환 JSON</div><div class="d">가계부 앱이 읽는 필드로 내보내기</div></div><button type="button" class="btn sm ghost" data-set="ledger-json">내보내기</button></div>' +
     '<div class="set-row"><div class="l"><div class="t">가계부 호환 CSV</div><div class="d">엑셀에서 바로 열리는 CSV</div></div><button type="button" class="btn sm ghost" data-set="ledger-csv">내보내기</button></div>' +
-    '<div class="set-row"><div class="l"><div class="t">전체 기록 CSV</div><div class="d">주유·정비·기타를 날짜 순 한 표로 (엑셀 합계용)</div></div><button type="button" class="btn sm ghost" data-set="records-csv">내보내기</button></div>' +
+    '<div class="set-row" title="구간연비는 직전 가득 주유에서 이번 가득 주유까지의 거리 ÷ 그 사이 주유량 합(부분 주유 포함)입니다"><div class="l"><div class="t">전체 기록 CSV</div><div class="d">주유·정비·기타를 날짜 순 한 표로 (엑셀 합계용 · 구간연비는 부분 주유 합산)</div></div><button type="button" class="btn sm ghost" data-set="records-csv">내보내기</button></div>' +
     '<div class="set-row" id="backupAgeRow"><div class="l"><div class="t">마지막 백업</div><div class="d">' + esc(backupAgeText()) + '</div></div></div>' +
     '</div>';
   body += '<div class="set-sec"><h4>앱</h4>' +
