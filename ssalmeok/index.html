@@ -645,12 +645,13 @@ a.yt-ch.is-muted .nm{color:var(--text-2)}
 
 /* ---------- v1.4.0 조회수 모아보기 (그룹 정리) ---------- */
 .views-card .card-head{margin-bottom:12px}
-.views-hero{background:var(--surface-2);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;min-width:0}
-.views-hero .vh-lbl{display:block;font-size:11px;font-weight:600;color:var(--muted);line-height:1.3}
-.views-hero .vh-total{display:flex;align-items:baseline;gap:3px;margin:4px 0 0;line-height:1}
-.views-hero .vh-total b{font-size:28px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.05}
-.views-hero .vh-total span{font-size:11.5px;font-weight:600;color:var(--muted)}
-.views-hero .vh-split{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.views-hero{background:var(--surface-2);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px;display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;min-width:0}
+.views-hero .vh-main{display:flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap}
+.views-hero .vh-lbl{display:inline;font-size:11px;font-weight:600;color:var(--muted);line-height:1.35}
+.views-hero .vh-total{display:inline-flex;align-items:baseline;gap:2px;margin:0;line-height:1.1}
+.views-hero .vh-total b{font-size:17px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
+.views-hero .vh-total span{font-size:10.5px;font-weight:600;color:var(--muted)}
+.views-hero .vh-split{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:2px 10px;font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .views-hero .vh-split b{color:var(--text-2);font-weight:700}
 #views-grid{display:flex;flex-direction:column;gap:16px}
 .v-group{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -661,8 +662,8 @@ a.yt-ch.is-muted .nm{color:var(--text-2)}
 @media (min-width:640px){
   .v-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .v-grid.social{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .views-hero{padding:14px 16px}
-  .views-hero .vh-total b{font-size:30px}
+  .views-hero{padding:10px 14px}
+  .views-hero .vh-total b{font-size:18px}
 }
 
 /* ---------- 부수입 차트 ---------- */
@@ -4570,15 +4571,14 @@ var SsalmeokSyncPure = (function(){
     if(note) note.textContent = approvals.note || APPROVALS_DEFAULT_NOTE;
     if(badge){
       badge.className = 'ap-badge ' + (c.pending > 0 ? 'warn' : 'ok');
-      badge.textContent = c.pending > 0 ? `승인 대기 ${c.pending}건` : '승인 대기 0건 · 확인 완료';
+      badge.textContent = c.pending > 0 ? `승인 대기 ${c.pending}건` : '승인 대기 없음';
     }
     if(sub){
       const bits = [];
-      bits.push(c.pending > 0 ? '확인하면 이 기기에서 바로 차감돼요' : '모든 항목을 확인했어요');
       if(c.approved) bits.push(`확인 완료 ${c.approved}`);
       if(c.deferred) bits.push(`보류 ${c.deferred}`);
       if(approvals.updatedAt) bits.push(`${approvals.updatedAt.slice(5, 10).replace('-', '/')} 기준`);
-      sub.textContent = bits.join(' · ');
+      sub.textContent = bits.length ? bits.join(' · ') : '불러왔어요';
     }
     if(list){
       let html = '';
