@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.4.1 — 대화창·입력창 확장: 데스크톱 풀폭(좌우 16px 여백 카드) · 말풍선 최대 960px · 모바일 2줄 입력줄(전체 폭 입력칸) · 입력칸 자동 확장 260px
+/* v1.4.2 — 모바일 말풍선 전체 폭 확장(아바타 이름 줄 인라인 · 시각/답장/메뉴 메타 줄) · 데스크톱 v1.4.0(860px 가운데 카드) 원복
+   v1.4.1 — 모바일 2줄 입력줄(전체 폭 입력칸) · 입력칸 자동 확장 220px · --composer-h 동기화
    v1.4.0 — 호출·역할 규칙 패널(📋) · 작업중 상태 표시(프레즌스) · 승인·결정 카드(승인/보류/반려) · 상단 고정 핀 + 업무현황판 카드 보내기
    v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼: 맨 아래에서 180px 이상 위로 스크롤하면 우하단에 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지
    v1.3.18 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
@@ -138,9 +139,10 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.4.1
+   🥒 피클 단톡방 v1.4.2
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
-   v1.4.1 — 대화창·입력창 확장(데스크톱 풀폭 카드 · 모바일 전체 폭 입력칸 · 입력칸 기본 54~56px·최대 220~260px 자동 확장)
+   v1.4.2 — 모바일 말풍선 전체 폭(아바타 이름 줄 인라인 · 메타/액션 줄 분리) · 데스크톱 v1.4.0 860px 카드 원복
+   v1.4.1 — 모바일 2줄 입력줄(전체 폭 입력칸) · 입력칸 자동 확장 220px · --composer-h 동기화
    v1.4.0 — 호출·역할 규칙 패널 · 작업중 상태 표시 · 승인·결정 카드 · 상단 고정 핀 + 업무현황판 카드 보내기
    v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼(맨 아래에서 180px 이상 위로 스크롤 시 우하단 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지)
    v1.3.18 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit) · Android 앱(PickleChatAndroid)은 가드 비활성
@@ -392,17 +394,13 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .app{
   display:flex;flex-direction:column;
   height:100vh;height:100dvh;height:var(--vvh,100dvh);
-  max-width:none;margin:0 auto;background:var(--surface);
+  max-width:860px;margin:0 auto;background:var(--surface);
   position:relative;overflow:hidden;
   border-inline:1px solid var(--line);
 }
-/* v1.4.1 — 데스크톱 860px 기둥 제한을 없애고 화면 전체를 쓰는 카드(좌우 16px 여백)로 */
 @media (min-width:861px){
-  body{padding:12px 16px;background:var(--page-bg)}
-  .app{
-    width:100%;height:calc(100dvh - 24px);height:calc(var(--vvh,100dvh) - 24px);
-    border:1px solid var(--line);border-radius:20px;box-shadow:var(--app-shadow);
-  }
+  body{padding:0;background:var(--page-bg)}
+  .app{height:100dvh;height:var(--vvh,100dvh);box-shadow:var(--app-shadow)}
 }
 @media (max-width:860px){
   .app{border-inline:0;max-width:none}
@@ -413,7 +411,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
    Android 앱은 상태 바만큼 네이티브로 내린 뒤 --safe-t 를 0 으로 넘겨 이중 여백이 없다. */
 .top{
   display:flex;align-items:center;gap:12px;
-  padding:calc(5px + var(--safe-t)) 12px 5px;
+  padding:calc(6px + var(--safe-t)) 12px 6px;
   background:var(--surface);border-bottom:1px solid var(--line);
   flex:0 0 auto;z-index:20;
 }
@@ -493,7 +491,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 /* ---------- 멘션 필터 ---------- */
 .filters{
   display:flex;gap:8px;align-items:center;overflow-x:auto;
-  padding:6px 12px;flex:0 0 auto;
+  padding:8px 12px;flex:0 0 auto;
   border-bottom:1px solid var(--line-2);background:var(--surface);
   scrollbar-width:none;
   -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);
@@ -564,6 +562,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
   padding:1px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .row2{display:flex;align-items:flex-end;gap:8px;max-width:100%;min-width:0}
+.msg-meta{display:contents}
 .bubble{
   font-size:14px;line-height:1.5;letter-spacing:-.1px;
   padding:8px 12px;border-radius:14px;border-top-left-radius:5px;
@@ -635,6 +634,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .msg.me{flex-direction:row-reverse;justify-content:flex-start}
 .msg.me .msg-b{align-items:flex-end}
 .msg.me .row2{flex-direction:row-reverse}
+.msg.me .msg-meta{flex-direction:row-reverse}
 .msg.me .bubble{
   background:var(--brand);border-color:var(--brand);color:#fff;
   border-top-left-radius:14px;border-top-right-radius:5px;
@@ -662,7 +662,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 /* ---------- 새 메시지 버튼 ---------- */
 .jump{
   position:absolute;left:50%;transform:translateX(-50%);
-  bottom:calc(var(--composer-h, 76px) + 24px);z-index:15;
+  bottom:calc(84px + var(--safe-b));z-index:15;
   display:inline-flex;align-items:center;gap:8px;
   height:40px;padding:0 12px;border-radius:999px;
   background:var(--surface);border:1px solid var(--line);
@@ -674,7 +674,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
 /* ---------- 맨 아래로 이동 버튼 (v1.3.19) ---------- */
 .to-bottom{
-  position:absolute;right:16px;bottom:calc(var(--composer-h, 76px) + 12px);z-index:16;
+  position:absolute;right:12px;bottom:calc(70px + var(--safe-b));z-index:16;
   width:46px;height:46px;border-radius:999px;
   display:grid;place-items:center;
   background:var(--surface);border:1px solid var(--line-strong);
@@ -739,25 +739,26 @@ button{cursor:pointer;border:0;background:none;padding:0}
 mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .msg.me mark.hl{background:var(--mark-me-bg);color:var(--mark-me-ink)}
 
-/* ---------- 입력줄 (v1.4.1 — 모바일 2줄: [보내는 사람] … [📷][✅] / [전체 폭 입력칸][보내기]) ---------- */
+/* ---------- 입력줄 (v1.3.0 — 사진·입력칸·보내기가 360px에서도 한 줄) ---------- */
 .composer{
-  flex:0 0 auto;display:flex;flex-direction:column;gap:6px;min-width:0;
-  padding:8px 12px calc(8px + var(--safe-b));
+  flex:0 0 auto;display:flex;flex-direction:column;gap:8px;min-width:0;
+  padding:9px 12px calc(9px + var(--safe-b));
   background:var(--surface);border-top:1px solid var(--line);z-index:20;
 }
-.bar{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;width:100%}
-.bar-tools{display:flex;align-items:center;gap:8px;min-width:0}
-.bar-tools #btn-img{margin-left:auto}
-.bar-main{display:flex;align-items:flex-end;gap:8px;min-width:0}
+/* 입력 한 줄: [보내는 사람] [📷] [입력칸] [보내기] — 절대 줄바꿈 없음 */
+.bar{display:flex;align-items:flex-end;gap:8px;min-width:0;width:100%;flex-wrap:nowrap}
+/* v1.4.2 — 모바일 2줄 입력줄용 묶음. 561px 이상에서는 기존(v1.4.0) 한 줄과 똑같이 보인다 */
+.bar-tools{display:flex;align-items:center;gap:8px;min-width:0;flex:0 0 auto}
+.bar-main{display:flex;align-items:flex-end;gap:8px;min-width:0;flex:1 1 0}
 .sender{
-  display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;
-  height:36px;padding:0 8px 0 6px;border-radius:11px;
+  display:inline-flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;
+  height:40px;padding:0 8px 0 8px;border-radius:12px;
   background:var(--surface-2);border:1px solid var(--line);
-  max-width:150px;transition:background .12s ease;
+  max-width:132px;transition:background .12s ease;
 }
 .attach{
-  width:36px;height:36px;border-radius:11px;flex:0 0 auto;
-  display:grid;place-items:center;font-size:16px;line-height:1;
+  width:40px;height:40px;border-radius:12px;flex:0 0 auto;
+  display:grid;place-items:center;font-size:17px;line-height:1;
   background:var(--surface-2);border:1px solid var(--line);
   transition:background .12s ease,border-color .12s ease,transform .1s ease;
 }
@@ -766,7 +767,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .attach[data-on="1"]{background:var(--brand-soft);border-color:var(--brand-line)}
 .sender:hover{background:var(--surface-3)}
 .sender .av{
-  width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:13px;
+  width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:14px;
   background:color-mix(in srgb, var(--c, #85948C) 14%, var(--av-mix));
   border:1px solid color-mix(in srgb, var(--c, #85948C) 26%, var(--av-mix));
   flex:0 0 auto;
@@ -776,14 +777,14 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .input-wrap{flex:1 1 0;min-width:0;width:1px;position:relative}
 #input{
   display:block;width:100%;resize:none;border:1px solid var(--line);
-  background:var(--surface-2);border-radius:14px;
-  padding:12px 13px;font-size:16px;line-height:1.45;min-height:54px;
-  max-height:220px;overflow-y:auto;letter-spacing:-.1px;
+  background:var(--surface-2);border-radius:12px;
+  padding:12px 12px;font-size:14px;line-height:1.45;
+  max-height:120px;overflow-y:auto;letter-spacing:-.1px;
 }
 #input::placeholder{color:var(--placeholder)}
 #input:focus{outline:none;border-color:var(--brand-line);background:var(--surface);box-shadow:0 0 0 3px var(--focus-ring)}
 .send{
-  width:46px;height:46px;border-radius:14px;flex:0 0 auto;
+  width:40px;height:40px;border-radius:12px;flex:0 0 auto;
   display:grid;place-items:center;background:var(--brand);color:#fff;
   transition:background .12s ease,transform .1s ease;
 }
@@ -887,15 +888,6 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .zoom-btn{height:38px;padding:0 14px;border-radius:999px;background:var(--zoom-x-bg);color:var(--zoom-x-ink);border:1px solid var(--zoom-x-line);font-size:12.5px;font-weight:800;white-space:nowrap}
 .zoom-btn:active{transform:scale(.97)}
 
-@media (max-width:400px){
-  .composer{padding:8px 10px calc(8px + var(--safe-b));gap:6px}
-  .bar{gap:6px}
-  .bar-tools{gap:6px}
-  .sender{max-width:120px;height:36px;padding:0 8px 0 5px}
-  .sender .caret{display:none}
-  .attach{width:36px;height:36px;border-radius:11px;font-size:16px}
-  .send{width:44px;height:44px;border-radius:13px}
-}
 .send svg{width:18px;height:18px}
 
 /* 멘션 자동완성 */
@@ -1092,14 +1084,14 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .pin-bar[hidden]{display:none}
 .pin-main{
   position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;
-  height:34px;padding:0 2px;text-align:left;
+  height:36px;padding:0 2px;text-align:left;
   font-size:12px;font-weight:700;color:var(--amber-title);
 }
 .pin-main::after{content:"";position:absolute;inset:-4px 0;border-radius:10px}
 .pin-main .pk{flex:0 0 auto;font-size:13px;line-height:1}
 .pin-main .pt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pin-all{
-  position:relative;flex:0 0 auto;min-width:44px;height:32px;padding:0 10px;border-radius:9px;
+  position:relative;flex:0 0 auto;min-width:44px;height:34px;padding:0 10px;border-radius:9px;
   background:var(--surface);border:1px solid var(--amber-chip-line);
   font-size:11.5px;font-weight:800;color:var(--amber-ink);white-space:nowrap;
 }
@@ -1108,7 +1100,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 
 /* 작업중 상태(프레즌스) 슬림 스트립 — 활성 상태가 있을 때만 높이를 가진다 */
 .presence{
-  display:flex;align-items:center;gap:6px;padding:4px 12px;flex:0 0 auto;
+  display:flex;align-items:center;gap:6px;padding:5px 12px;flex:0 0 auto;
   overflow-x:auto;scrollbar-width:none;
   background:var(--brand-soft);border-bottom:1px solid var(--brand-line-2);
   animation:slidein .18s ease both;
@@ -1117,7 +1109,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .presence[hidden]{display:none}
 .pr-chip{
   display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;max-width:100%;
-  height:26px;padding:0 10px;border-radius:999px;
+  height:28px;padding:0 10px;border-radius:999px;
   background:var(--surface);border:1px solid var(--brand-line);
   font-size:11.5px;font-weight:800;color:var(--brand-ink);
 }
@@ -1220,50 +1212,9 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .board-note{margin:2px 4px 0;font-size:11px;line-height:1.55;color:var(--muted);word-break:keep-all}
 .board-note a{color:var(--brand-2);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 
-/* ==========================================================================
-   v1.4.1 — 대화창·입력창 확장 (데스크톱 풀폭 카드 · 넓은 말풍선 · 시원한 입력줄)
-   ========================================================================== */
-@media (max-width:560px){
-  /* 좁은 화면: 툴바 버튼은 보이는 크기 36px 그대로, 손가락 닿는 영역만 44px 로 넓힌다 */
-  .attach::after{inset:-4px;border-radius:15px}
-  .sender{position:relative}
-  .sender::after{content:"";position:absolute;inset:-4px;border-radius:14px}
-}
-/* 561px 이상(태블릿·데스크톱): 입력줄을 한 줄로 — [보내는 사람][📷][✅][ 넓은 입력칸 ][보내기] */
-@media (min-width:561px){
-  .composer{padding:10px 12px calc(10px + var(--safe-b));gap:8px}
-  .bar{flex-direction:row;align-items:flex-end;gap:8px}
-  .bar-tools{gap:8px}
-  .bar-tools #btn-img{margin-left:0}
-  .bar-main{flex:1 1 0;gap:8px}
-  .sender{height:44px;padding:0 10px 0 8px;border-radius:13px;max-width:176px}
-  .sender .av{width:28px;height:28px;border-radius:10px;font-size:14px}
-  .sender-name{font-size:13px}
-  .attach{width:44px;height:44px;border-radius:13px;font-size:18px}
-  #input{padding:13px 15px;font-size:15px;line-height:1.5;min-height:56px;max-height:260px;border-radius:14px}
-  .send{width:44px;height:44px;border-radius:13px}
-  .send svg{width:20px;height:20px}
-}
-/* 861px 이상(데스크톱): 화면 전체를 쓰는 카드 · 좌우 여백 20px · 말풍선 최대 960px */
-@media (min-width:861px){
-  .top{padding:calc(5px + var(--safe-t)) 20px 5px}
-  .filters{padding:6px 20px}
-  .pin-bar{padding:4px 20px}
-  .presence{padding:4px 20px}
-  .searchbar{padding:8px 20px}
-  .search-status{padding:8px 20px}
-  .notice{margin:12px 20px 0}
-  .older-bar{padding:12px 20px 0}
-  .feed-inner{padding:18px 20px 14px}
-  .composer{padding:10px 20px calc(10px + var(--safe-b))}
-  .msg-b{max-width:min(calc(100% - 50px), 960px)}
-  .bubble .bimg{max-width:360px}
-  .to-bottom{right:20px}
-}
 @media (max-width:420px){
   .room-tt h1{font-size:15.5px}
   .status{padding:0 8px}
-  .msg-b{max-width:calc(100% - 46px)}
   .bubble{font-size:13.5px}
 }
 @media (max-width:520px){
@@ -1275,6 +1226,57 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* 헤더에 규칙(📋) 버튼이 늘어난 만큼 좁은 화면에서는 연결 상태를 점 표시만 남긴다 */
   .status #conn-text{display:none}
   .status{padding:0 9px}
+}
+/* ==========================================================================
+   v1.4.2 — 모바일(≤560px) 말풍선 전체 폭 확장
+   · 아바타를 옆 고정 컬럼에서 빼고 이름 줄 왼쪽에 작게 인라인
+   · 시각 · ↩ · ⋯ 는 말풍선 아래 한 줄(메타/액션 바)
+   · 데스크톱(≥861px)·태블릿은 v1.4.0 그대로(860px 가운데 카드 · 한 줄 말풍선+메타)
+   ========================================================================== */
+@media (max-width:560px){
+  .feed-inner{padding:12px 10px 12px}
+  .msg{display:block;position:relative;margin-top:10px}
+  .msg.grouped{margin-top:2px}
+  .msg .av{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;font-size:13px}
+  .av-spacer{display:none}
+  .who{padding-left:30px;min-height:24px}
+  .msg-b{max-width:100%}
+  .row2{flex-direction:column;align-items:flex-start;gap:3px;max-width:100%}
+  .msg.me .row2{flex-direction:column;align-items:flex-end}
+  .row2.wide{align-items:stretch;row-gap:3px;width:100%}
+  .msg.me .row2.wide{align-items:flex-end}
+  .row2.wide .bubble{flex:0 0 auto;width:100%;max-width:100%}
+  .bubble{max-width:100%}
+  .bubble .bimg{max-width:100%}
+  .msg-meta{display:flex;align-items:center;gap:4px;padding:0 2px}
+  .msg.me .msg-meta{flex-direction:row-reverse}
+  .time{padding-bottom:0;font-size:10.5px;line-height:1.2}
+}
+/* v1.4.2 — 모바일(≤560px) 2줄 입력줄 유지: [보내는 사람] … [📷][✅] / [전체 폭 입력칸][보내기] */
+@media (max-width:560px){
+  .composer{gap:6px;padding:8px 10px calc(8px + var(--safe-b))}
+  .bar{flex-direction:column;align-items:stretch;gap:6px}
+  .bar-tools{gap:8px}
+  .bar-tools #btn-img{margin-left:auto}
+  .bar-main{flex:0 0 auto;align-items:flex-end;gap:8px}
+  .sender{position:relative;height:36px;padding:0 8px 0 6px;border-radius:11px;max-width:150px}
+  .sender::after{content:"";position:absolute;inset:-4px;border-radius:14px}
+  .sender .av{width:24px;height:24px;border-radius:8px;font-size:13px}
+  .attach{position:relative;width:36px;height:36px;border-radius:11px;font-size:16px}
+  .attach::after{content:"";position:absolute;inset:-4px;border-radius:15px}
+  #input{padding:12px 13px;font-size:16px;min-height:54px;max-height:220px;border-radius:14px}
+  .send{width:46px;height:46px;border-radius:14px}
+  .to-bottom{right:14px;bottom:calc(var(--composer-h, 76px) + 12px)}
+  .jump{bottom:calc(var(--composer-h, 76px) + 24px)}
+}
+@media (max-width:400px){
+  .composer{gap:6px;padding:8px 10px calc(8px + var(--safe-b))}
+  .bar{gap:6px}
+  .bar-tools{gap:6px}
+  .sender{max-width:120px;height:36px;padding:0 8px 0 5px}
+  .sender .caret{display:none}
+  .attach{width:36px;height:36px;border-radius:11px;font-size:16px}
+  .send{width:44px;height:44px;border-radius:13px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -1708,7 +1710,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.4.1';
+  var VERSION = '1.4.2';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -2801,9 +2803,10 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       av +
       '<div class="msg-b">' + who +
         '<div class="' + rowCls + '"><div class="' + bubbleCls + '">' + quote + img + body + '</div>' +
+        '<div class="msg-meta">' +
         '<span class="time">' + hhmm(m.created_at) + dev + '</span>' +
         '<button class="rb" data-reply="' + m.id + '" data-on="' + (replyOn ? '1' : '0') + '" data-testid="reply" aria-label="답장" title="답장" aria-pressed="' + (replyOn ? 'true' : 'false') + '">↩</button>' +
-        '<button type="button" class="more" data-msg-more="' + m.id + '" data-testid="msg-more" aria-label="메시지 메뉴" title="메시지 메뉴">⋯</button></div>' +
+        '<button type="button" class="more" data-msg-more="' + m.id + '" data-testid="msg-more" aria-label="메시지 메뉴" title="메시지 메뉴">⋯</button></div></div>' +
       '</div></div>';
   }
 
@@ -4607,12 +4610,12 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     toast('이 브라우저는 공유를 지원하지 않아요');
   }
 
-  /* v1.4.1 — 입력칸 최대 높이는 CSS max-height 를 따른다(모바일 220px · PC 260px) */
+  /* v1.4.1~1.4.2 — 입력칸 최대 높이는 CSS max-height 를 따른다(모바일 220px · 데스크톱 120px) */
   function inputMaxH(ta) {
     var mh = parseFloat(window.getComputedStyle(ta).maxHeight);
     return (mh && isFinite(mh) && mh > 0) ? mh : 240;
   }
-  /* v1.4.1 — 입력줄(답장·사진 미리보기 포함) 높이를 --composer-h 로 알려 ↓ 버튼·새 메시지 배너가 입력줄을 가리지 않게 */
+  /* v1.4.1~1.4.2 — 입력줄 높이를 --composer-h 로 동기화해 ↓ 버튼·새 메시지 배너가 입력줄을 가리지 않게 */
   var _composerH = 0;
   function syncComposerH() {
     var c = document.querySelector('.composer');
