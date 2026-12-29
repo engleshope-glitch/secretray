@@ -1,11 +1,12 @@
-/* 실전모의투자(swing-paper) v2.0.2 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+/* 실전모의투자(swing-paper) v2.1.0 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+   · v2.1.0: ETF 스윙 추천 5종·'ETF 추천' 필터 반영에 맞춰 캐시 이름을 올린다.
    · v2.0.2: 뒤로가기 2번 종료 가드(첫 사용자 터치 뒤 설치)에 맞춰 캐시 이름을 올린다.
    · v2.0.1: 뒤로가기 2번 종료 가드 추가에 맞춰 캐시 이름을 올린다.
    · 새 버전을 올리면 새로고침 한 번으로 바로 반영된다(캐시가 옛 화면을 붙잡지 않는다).
    · install → 앱 껍데기를 미리 받아 두고 skipWaiting, activate → 옛 캐시 삭제 + clients.claim.
    · fetch 핸들러가 있어야 Chrome·삼성 인터넷의 '홈 화면에 추가'(PWA 설치) 요건을 통과한다.
    · 모든 GET: 네트워크 우선 → 성공하면 캐시 갱신, 실패(오프라인)하면 캐시로 대신 응답. */
-const CACHE = 'swing-paper-v2.0.2';
+const CACHE = 'swing-paper-v2.1.0';
 const ASSETS = [
   './',
   './index.html',

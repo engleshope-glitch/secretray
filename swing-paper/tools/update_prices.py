@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""실전모의투자(swing-paper) — KRX 시세·SNS 전략 관찰 후보 자동 갱신 스크립트 v2.0.0
+"""실전모의투자(swing-paper) — KRX 시세·SNS 전략 관찰 후보 자동 갱신 스크립트 v2.1.0
 
-· 기본 유니버스 15종목(국내 ETF 6 + 대형주 9)의 **가장 최근 완료된 거래일** 일별 OHLCV를
+· 기본 유니버스 20종목(국내 ETF 11 + 대형주 9)의 **가장 최근 완료된 거래일** 일별 OHLCV를
   네이버 금융 일별 시세(siseJson.naver)에서 가져와 다음을 `swing-paper/prices.json`에 쓴다.
     - 종가/등락률 + `priceType`("CLOSE" | "INTRADAY") + (장중이면) `asOf`(UTC ISO)
     - v2.0.0: 최근 20거래일 일봉 배열 `candles` (`[["YYYY-MM-DD", open, high, low, close, volume], ...]`,
@@ -11,6 +11,8 @@
     - 일봉 OHLCV로 계산한 지표: MA5·MA20·20일선 이격·Wilder RSI(14)·20일 평균 거래량비·
       전일 변동폭·변동성 돌파 참고가(K=0.5)·20일 고가 대비 조정률·20일 평균 거래대금
     - SNS 자동매매·스윙 기준 신호 `signals`(20일선 눌림목/RIS 등) + 전략 설명 `strategies`
+· v2.1.0: **ETF 스윙 추천 5종**(`ETF_PICKS` — 비레버리지·비인버스, 20일 평균 거래대금 100억 이상,
+  1주 30만 원 이하, 역할 분산)을 유니버스에 추가하고 `etfPicks` 메타데이터(선정 이유 1줄)를 내보낸다.
 · **장중 시세(평일 09:00~15:35 KST)**: 네이버 모바일 실시간 시세(polling.finance.naver.com)에서
   현재가를 받아 `priceType: "INTRADAY"`·`asOf`로 저장한다(실패 시 오늘 siseJson 행으로 대체).
   기술 지표(MA·RSI·거래량비·전일 변동폭)는 장중 반나절 거래량에 왜곡되지 않도록
@@ -66,8 +68,24 @@ DEFAULT_WATCHLIST = [
     {"code": "105560", "name": "KB금융", "type": "STOCK"},
     {"code": "055550", "name": "신한지주", "type": "STOCK"},
     {"code": "034020", "name": "두산에너빌리티", "type": "STOCK"},
+    # v2.1.0: ETF 스윙 추천 5종 (모두 국내 상장 비레버리지·비인버스 ETF)
+    {"code": "458730", "name": "TIGER 미국배당다우존스", "type": "ETF"},
+    {"code": "466920", "name": "SOL 조선TOP3플러스", "type": "ETF"},
+    {"code": "487240", "name": "KODEX AI전력핵심설비", "type": "ETF"},
+    {"code": "418670", "name": "TIGER 글로벌AI사이버보안", "type": "ETF"},
+    {"code": "411060", "name": "ACE KRX금현물", "type": "ETF"},
 ]
 DEFAULT_TYPES = {w["code"]: w["type"] for w in DEFAULT_WATCHLIST}
+
+# v2.1.0: ETF 스윙 추천 5종 — 유동성(20일 평균 거래대금 100억 이상) · 1주 30만 원 이하 ·
+# 비레버리지·비인버스 · 역할(배당·섹터·안전자산) 분산. 앱(prices.json)이 이 이유를 카드에 그린다.
+ETF_PICKS = [
+    {"code": "458730", "role": "배당", "reason": "미국 배당성장 대표 기업 분산 — 배당·분기 배당 ETF, 거래대금 200억대"},
+    {"code": "466920", "role": "조선", "reason": "국내 조선 빅3 집중 — 수주 사이클 수혜 섹터, 거래대금 200억대"},
+    {"code": "487240", "role": "AI 전력", "reason": "AI 데이터센터 전력·냉각 핵심 설비 — 거래대금 900억대 고유동성"},
+    {"code": "418670", "role": "AI 보안", "reason": "글로벌 AI 사이버보안 기업 분산 — 최근 3개월 강세 섹터, 거래대금 100억대"},
+    {"code": "411060", "role": "금", "reason": "KRX 금현물 시세 추종 — 시장 조정 방어용 안전자산, 거래대금 100억대"},
+]
 
 # SNS·유튜브에서 널리 쓰는 단기 스윙/자동매매 기준 4가지 + ETF 기본 후보 기준.
 # 앱(prices.json)은 이 문구를 그대로 읽어 '전략 기준' 범례를 그린다.
@@ -101,6 +119,12 @@ STRATEGIES = [
         "name": "고유동성 ETF",
         "formula": "국내 상장 ETF · 20일 평균 거래대금 100억 원 이상 · 1주 30만 원 이하(직전 종가 기준)",
         "explain": "거래세 0%인 국내 ETF 중 체결이 활발하고 30만 원 1회 예산 안에서 1주를 살 수 있는 기본 관찰 후보예요.",
+    },
+    {
+        "id": "etf_swing_pick",
+        "name": "ETF 스윙 추천 5종",
+        "formula": "국내 상장 비레버리지·비인버스 ETF · 20일 평균 거래대금 100억 원 이상 · 1주 30만 원 이하 · 역할(배당·섹터·안전자산) 분산 · 손절 -3% / 익절 +5~7% 기본 스윙 룰",
+        "explain": "거래세 0%인 국내 ETF 중 체결이 활발하고 30만 원 1회 예산에 맞는 5종을 골라 관찰 후보에 추가했어요. 매수 전에 손절가(-3%)·목표가(+5~7%)를 호가단위에 맞춰 확인하세요.",
     },
 ]
 
@@ -464,7 +488,8 @@ def _core(item: dict | None) -> dict:
 
 
 def merge_prices(prev: dict | None, fetched: dict, now_iso: str, types: dict | None = None,
-                 names: dict | None = None, strategies: list | None = None) -> tuple[dict, bool]:
+                 names: dict | None = None, strategies: list | None = None,
+                 etf_picks: list | None = None) -> tuple[dict, bool]:
     """기존 prices.json과 이번 조회 결과를 합친다.
 
     fetched: { code: {ok: bool, data?: {...}, error?: str} }
@@ -520,12 +545,18 @@ def merge_prices(prev: dict | None, fetched: dict, now_iso: str, types: dict | N
     changed = (old_core != new_core) or (prev.get("source") != SOURCE)
     if strategies is not None:
         changed = changed or (prev.get("strategies") != strategies)
+    if etf_picks is not None:
+        changed = changed or (prev.get("etfPicks") != etf_picks)
     updated_at = now_iso if (changed or not prev.get("updatedAt")) else prev["updatedAt"]
     out = {"updatedAt": updated_at, "source": SOURCE}
     if strategies is not None:
         out["strategies"] = strategies
     elif isinstance(prev.get("strategies"), list):
         out["strategies"] = prev["strategies"]
+    if etf_picks is not None:
+        out["etfPicks"] = etf_picks
+    elif isinstance(prev.get("etfPicks"), list):
+        out["etfPicks"] = prev["etfPicks"]
     out["items"] = new_items
     return out, changed
 
@@ -632,7 +663,7 @@ def update(out_path: str, extra_codes: list[str] | None = None, now_utc: datetim
         if code != codes[-1]:
             time.sleep(0.25)  # 연속 요청 예의
 
-    merged, changed = merge_prices(prev, fetched, now_iso, types, names, strategies=STRATEGIES)
+    merged, changed = merge_prices(prev, fetched, now_iso, types, names, strategies=STRATEGIES, etf_picks=ETF_PICKS)
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     tmp = out_path + ".tmp"
@@ -811,12 +842,32 @@ def self_test() -> int:
     m12, _ = merge_prices(m9, {"005930": {"ok": False, "error": "timeout"}}, "2026-12-28T07:40:00Z", strategies=STRATEGIES[:4])
     assert m12["items"]["005930"]["stale"] is True and m12["items"]["005930"]["candles"] == sc, m12["items"]["005930"]["candles"]
 
-    assert len(DEFAULT_WATCHLIST) == 15
-    assert sum(1 for w in DEFAULT_WATCHLIST if w["type"] == "ETF") == 6
+    assert len(DEFAULT_WATCHLIST) == 20
+    assert sum(1 for w in DEFAULT_WATCHLIST if w["type"] == "ETF") == 11
     assert sum(1 for w in DEFAULT_WATCHLIST if w["type"] == "STOCK") == 9
     assert [w["code"] for w in DEFAULT_WATCHLIST[:5]] == ["069500", "229200", "360750", "005930", "000660"]
-    assert len({w["code"] for w in DEFAULT_WATCHLIST}) == 15
-    assert {s["id"] for s in STRATEGIES} >= {"pullback_ma20", "rsi_rebound", "vol_breakout", "vb_watch"}
+    assert len({w["code"] for w in DEFAULT_WATCHLIST}) == 20
+    assert {s["id"] for s in STRATEGIES} >= {"pullback_ma20", "rsi_rebound", "vol_breakout", "vb_watch", "etf_swing_pick"}
+
+    # v2.1.0: ETF 스윙 추천 5종 — 유니버스 ETF · 30만 원 이하 · 비레버리지/비인버스 · 이유 1줄
+    assert len(ETF_PICKS) == 5
+    assert len({p["code"] for p in ETF_PICKS}) == 5
+    by_code = {w["code"]: w for w in DEFAULT_WATCHLIST}
+    assert all(p["code"] in by_code and by_code[p["code"]]["type"] == "ETF" for p in ETF_PICKS), ETF_PICKS
+    assert all(p["reason"] and p["role"] for p in ETF_PICKS)
+    banned = ("레버리지", "인버스", "2X", "3X")
+    assert not any(b in by_code[p["code"]]["name"] for p in ETF_PICKS for b in banned), ETF_PICKS
+    # etfPicks 메타데이터를 merge_prices가 내보내고 변경을 감지한다
+    m13, changed13 = merge_prices(prev, {"005930": {"ok": True, "data": close_data}},
+                                  "2026-12-28T07:45:00Z", strategies=STRATEGIES, etf_picks=ETF_PICKS)
+    assert m13.get("etfPicks") == ETF_PICKS and changed13 is True, m13.get("etfPicks")
+    m14, changed14 = merge_prices(m13, {"005930": {"ok": True, "data": close_data}},
+                                  "2026-12-28T07:50:00Z", strategies=STRATEGIES, etf_picks=ETF_PICKS)
+    assert changed14 is False and m14.get("etfPicks") == ETF_PICKS, m14.get("etfPicks")
+    # etf_picks 인자를 생략하면 기존 etfPicks를 보존한다
+    m15, _ = merge_prices(m13, {"005930": {"ok": True, "data": close_data}},
+                          "2026-12-28T07:55:00Z", strategies=STRATEGIES)
+    assert m15.get("etfPicks") == ETF_PICKS, m15.get("etfPicks")
 
     print("self-test OK")
     return 0

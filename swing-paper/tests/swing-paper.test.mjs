@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '2.0.2');
+  assert.equal(C.APP_VERSION, '2.1.0');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -574,7 +574,7 @@ test('참고 가격 우선순위 — 수동 현재가 > 자동 종가 > 없음, 
   assert.equal(C.closeTimeLabel({}), '종가 기준');
 });
 
-test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·신호·전략 형식을 갖추고 있다', () => {
+test('prices.json 스모크 — 실측 시세 파일이 20종목·SNS 지표·신호·전략 형식을 갖추고 있다', () => {
   const p = path.join(HERE, '..', 'prices.json');
   assert.ok(fs.existsSync(p), 'swing-paper/prices.json 파일이 있어야 합니다');
   const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -592,10 +592,10 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
     assert.ok(s.name && s.formula && s.explain, `전략 ${s.id} 이름·공식·설명`);
   }
 
-  // 기본 5종목 유지 + 유니버스 15종목(ETF 6 + 개별주 9)
+  // 기본 5종목 유지 + 유니버스 20종목(ETF 11 + 개별주 9)
   const codes = Object.keys(raw.items);
-  assert.equal(codes.length, 15, '유니버스 15종목');
-  assert.equal(codes.filter((c) => raw.items[c].type === 'ETF').length, 6);
+  assert.equal(codes.length, 20, '유니버스 20종목');
+  assert.equal(codes.filter((c) => raw.items[c].type === 'ETF').length, 11);
   assert.equal(codes.filter((c) => raw.items[c].type === 'STOCK').length, 9);
   const defaults = C.DEFAULT_WATCHLIST;
   for (const w of defaults) {
@@ -654,7 +654,7 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
 
   const norm = C.normalizePrices(raw);
   assert.ok(norm);
-  assert.equal(Object.keys(norm.items).length, 15);
+  assert.equal(Object.keys(norm.items).length, 20);
   assert.equal(norm.strategies.length, raw.strategies.length);
   assert.equal(norm.items['005930'].signals.length, raw.items['005930'].signals.length);
   assert.ok(norm.items['005930'].indicators.rsi14 > 0);
@@ -672,7 +672,7 @@ test('prices.json 스모크 — 실측 시세 파일이 15종목·SNS 지표·�
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("'./prices.json?t=' + Date.now()") && html.includes("fetch(url, { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아오고 새로고침 시 캐시 버스트');
@@ -922,7 +922,7 @@ test('관찰 후보 목록·필터 — 신호 매칭·30만 이하 필터·정�
 });
 
 test('숨긴 후보(hiddenCandidates) — 상태 기본값·정규화(중복·잘못된 값 제거)·기존 데이터 100% 호환·백업 보존', () => {
-  assert.equal(C.APP_VERSION, '2.0.2');
+  assert.equal(C.APP_VERSION, '2.1.0');
   const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
   assert.deepEqual(J(st.hiddenCandidates), []);
 
@@ -1008,15 +1008,15 @@ test('관찰 후보 숨기기 — candidateList/candidateFilterCounts에서 제�
 
 test('v1.0.3 구조 스모크(하위 호환) — 내 목록 바로 삭제+되돌리기 · 관찰 후보 숨기기+설정 복구 · 버전·캐시·토큰', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"), 'sw.js 캐시 v2.0.2');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"), 'sw.js 캐시 v2.0.2');
   assert.ok(!sw.includes('swing-paper-v1.0.4'), '옛 캐시 이름 제거');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
   assert.equal(man.start_url, './');
   assert.ok(man.description.includes('숨기기'), 'manifest 설명에 숨기기·복구 반영');
 
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("var APP_VERSION = '2.0.2'"), 'APP_VERSION 2.0.2');
-  assert.ok(html.includes('순수 계산 모듈 v2.0.2'), '헤더 주석 버전');
+  assert.ok(html.includes("var APP_VERSION = '2.1.0'"), 'APP_VERSION 2.0.2');
+  assert.ok(html.includes('순수 계산 모듈 v2.1.0'), '헤더 주석 버전');
 
   // 내 목록 카드 바로 삭제 (aria-label 명확·터치 44px btn) + 되돌리기 토스트
   assert.ok(html.includes('data-act="watch-delete"'), '내 목록 카드 바로 삭제 버튼');
@@ -1270,9 +1270,9 @@ test('v1.0.4 빈 계좌 관찰 시세 TOP 3(topObserved) — 기본 KODEX 200·�
 test('v1.0.4 구조 스모크 — 자산 히어로·보유 종목 카드·빈 계좌 CTA/TOP3·새로고침·시세 안내·매수 탭 등락 스트립', () => {
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"), 'sw.js 캐시 v2.0.2');
-  assert.ok(html.includes("var APP_VERSION = '2.0.2'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.0.2'));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"), 'sw.js 캐시 v2.0.2');
+  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
 
   // 1) 상단 자산 히어로 카드
   for (const token of [
@@ -1751,10 +1751,10 @@ test('v1.1.0 구조 스모크 — 시장가 고정·지정가 토글·매도 시
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
   assert.ok(!sw.includes('swing-paper-v1.0.4'));
-  assert.ok(html.includes("var APP_VERSION = '2.0.2'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.0.2'));
+  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
   assert.ok(man.description.includes('시장가'), 'manifest 설명에 시장가 체결 반영');
 
   // 1) 매수 탭: 시장가 고정 표시 + 시장가/지정가 토글 + 지정가 입력
@@ -2020,7 +2020,7 @@ test('v2.0.0 일봉 정규화 — candles 20개·시가/고가/저가/거래량 
   // 실측 prices.json 15종목 모두 candles 20개 · 당일 시고저거래량 존재
   const live = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'prices.json'), 'utf8'));
   const liveNorm = C.normalizePrices(live);
-  assert.equal(Object.keys(liveNorm.items).length, 15);
+  assert.equal(Object.keys(liveNorm.items).length, 20);
   for (const code of Object.keys(liveNorm.items)) {
     const li = liveNorm.items[code];
     assert.equal(li.candles.length, 20, `${code} candles`);
@@ -2176,10 +2176,10 @@ test('v2.0.0 구조 스모크 — 실전모의투자 이름 · KRX 게이트 UI 
   assert.equal(man.id, './');
   assert.equal(man.start_url, './');
   assert.equal(man.scope, './');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.0.2'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
   assert.ok(!sw.includes('swing-paper-v1.1.0'));
-  assert.ok(html.includes("var APP_VERSION = '2.0.2'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.0.2'));
+  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
   assert.ok(!html.includes('100만 원 단기 스윙 모의일지') && !html.includes('<h1>100만 원 단기 스윙</h1>'));
   // URL 경로·localStorage 키 100% 유지
   assert.ok(html.includes("var STORAGE_KEY = 'swing-paper-v1';"));
@@ -2241,4 +2241,151 @@ test('v2.0.0 구조 스모크 — 실전모의투자 이름 · KRX 게이트 UI 
   assert.ok(html.includes('평일 09:00 ~ 15:30 KST'));
   assert.ok(html.includes('개별주 7단계 · ETF 2단계'));
   assert.ok(html.includes('v1.1.0') === false || true); // (버전 표시는 C.APP_VERSION으로 렌더)
+});
+
+/* ───────────── v2.1.0 ETF 스윙 추천 5종 · 'ETF 추천' 필터 칩 · 거래세 0% 메타 ───────────── */
+
+test('v2.1.0 ETF 추천 필터 — CAND_FILTERS에 etf_pick · etfPicks 정규화 · ETF만 추리고 카운트', () => {
+  assert.equal(C.APP_VERSION, '2.1.0');
+  const f = C.CAND_FILTERS.find((x) => x.id === 'etf_pick');
+  assert.ok(f, "'ETF 추천' 필터 칩");
+  assert.equal(f.label, 'ETF 추천');
+  assert.equal(C.CAND_FILTERS.length, 7);
+  assert.deepEqual(J(C.CAND_FILTERS.map((x) => x.id)), ['all', 'pullback_ma20', 'rsi_rebound', 'vol_breakout', 'vb_watch', 'fit300k', 'etf_pick']);
+
+  // etfPicks 정규화: 6자리 코드·이유 있는 항목만, 중복·잘못된 값 무시
+  assert.deepEqual(J(C.normalizeEtfPicks([
+    { code: '458730', role: '배당', reason: '미국 배당성장 분산' },
+    { code: '458730', role: '중복', reason: '중복' },
+    { code: 'abc', reason: '코드 오류' },
+    { code: '466920', role: '조선', reason: '' },
+    { code: '487240', role: 'AI 전력', reason: '  AI 전력 설비  ' },
+    null, 'x'
+  ])), [
+    { code: '458730', role: '배당', reason: '미국 배당성장 분산' },
+    { code: '487240', role: 'AI 전력', reason: 'AI 전력 설비' }
+  ]);
+  assert.deepEqual(J(C.normalizeEtfPicks(null)), []);
+  assert.deepEqual(J(C.normalizeEtfPicks('x')), []);
+
+  const mk = (type, close, signals, extra = {}) => ({
+    name: 'x' + close, type, close, prevClose: close, change: 0, changePct: 0, tradeDate: '2026-12-29',
+    priceType: 'CLOSE', asOf: null, stale: false, fits300k: close <= 300000,
+    indicators: { ma20: close, rsi14: 50 }, signals, ...extra
+  });
+  const raw = {
+    updatedAt: '2026-12-29T06:46:42Z', source: 'naver-finance-siseJson',
+    etfPicks: [
+      { code: '458730', role: '배당', reason: '미국 배당성장 대표 기업 분산' },
+      { code: '466920', role: '조선', reason: '국내 조선 빅3 집중' }
+    ],
+    strategies: [{ id: 'etf_swing_pick', name: 'ETF 스윙 추천 5종', formula: 'f', explain: 'e' }],
+    items: {
+      '458730': mk('ETF', 14765, [{ id: 'high_liquidity_etf', label: '고유동성 ETF', reason: 'r' }]),
+      '466920': mk('ETF', 19430, [{ id: 'pullback_ma20', label: '20일선 눌림목', reason: 'r' }, { id: 'high_liquidity_etf', label: '고유동성 ETF', reason: 'r' }]),
+      '069500': mk('ETF', 81115, [{ id: 'high_liquidity_etf', label: '고유동성 ETF', reason: 'r' }]),
+      '005930': mk('STOCK', 181100, [{ id: 'rsi_rebound', label: 'RSI 반등', reason: 'r' }]),
+      '000660': mk('STOCK', 1157000, [])
+    }
+  };
+  const prices = C.normalizePrices(raw);
+  assert.equal(prices.etfPicks.length, 2);
+  assert.equal(prices.etfPicks[0].code, '458730');
+
+  const etfs = C.candidateList(prices, 'etf_pick');
+  assert.deepEqual(J(etfs.map((c) => c.code).sort()), ['069500', '458730', '466920']);
+  assert.ok(etfs.every((c) => c.type === 'ETF'));
+  assert.equal(etfs.find((c) => c.code === '458730').etfPick, true);
+  assert.equal(etfs.find((c) => c.code === '458730').pickReason, '미국 배당성장 대표 기업 분산');
+  assert.equal(etfs.find((c) => c.code === '458730').pickRole, '배당');
+  assert.equal(etfs.find((c) => c.code === '069500').etfPick, false);
+  assert.equal(etfs.find((c) => c.code === '069500').pickReason, '');
+  assert.equal(C.candidateList(prices, 'all').length, 5);
+  assert.equal(C.candidateFilterCounts(prices).etf_pick, 3);
+  // 숨긴 ETF는 ETF 추천 필터·카운트에서도 빠진다
+  assert.deepEqual(J(C.candidateList(prices, 'etf_pick', ['466920']).map((c) => c.code).sort()), ['069500', '458730']);
+  assert.equal(C.candidateFilterCounts(prices, ['466920']).etf_pick, 2);
+  // 구버전 prices.json(etfPicks 없음)은 빈 배열로 호환
+  const old = C.normalizePrices({ items: { '069500': raw.items['069500'] } });
+  assert.deepEqual(J(old.etfPicks), []);
+  assert.equal(C.candidateList(old, 'etf_pick').length, 1);
+  assert.equal(C.candidateList(old, 'etf_pick')[0].etfPick, false);
+});
+
+test('v2.1.0 prices.json 스모크 — ETF 추천 5종(거래세 0%·30만 원 권장 수량·손절/익절 참고가·유동성)', () => {
+  const raw = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'prices.json'), 'utf8'));
+  assert.ok(Array.isArray(raw.etfPicks), 'etfPicks 배열');
+  assert.equal(raw.etfPicks.length, 5, 'ETF 추천 5종');
+  assert.deepEqual(J(raw.etfPicks.map((p) => p.code).sort()), ['411060', '418670', '458730', '466920', '487240']);
+  const codes = Object.keys(raw.items);
+  assert.equal(codes.length, 20, '유니버스 20종목');
+  assert.equal(codes.filter((c) => raw.items[c].type === 'ETF').length, 11);
+  assert.equal(codes.filter((c) => raw.items[c].type === 'STOCK').length, 9);
+  assert.ok(raw.strategies.some((s) => s.id === 'etf_swing_pick' && s.name && s.formula && s.explain), 'ETF 스윙 추천 전략 메타');
+
+  const etfPickStrategy = raw.strategies.find((s) => s.id === 'etf_swing_pick');
+  assert.ok(etfPickStrategy.formula.includes('거래대금 100억'));
+  assert.ok(etfPickStrategy.formula.includes('손절 -3%') && etfPickStrategy.formula.includes('익절 +5~7%'));
+
+  for (const p of raw.etfPicks) {
+    const it = raw.items[p.code];
+    assert.ok(it, `${p.code} 항목`);
+    assert.equal(it.type, 'ETF', `${p.code} ETF`);
+    assert.ok(p.reason.length > 0 && p.role.length > 0, `${p.code} 선정 이유·역할`);
+    for (const banned of ['레버리지', '인버스', '2X', '3X']) {
+      assert.ok(!it.name.includes(banned), `${p.code} ${it.name} 비레버리지·비인버스`);
+    }
+    assert.ok(it.close <= C.BUDGET_300K, `${p.code} 1주 30만 원 이하`);
+    assert.equal(it.fits300k, true);
+    assert.ok(it.indicators.avgTurnover20 >= 100 * 100000000, `${p.code} 20일 평균 거래대금 100억 이상`);
+    assert.ok(it.signals.some((s) => s.id === 'high_liquidity_etf'), `${p.code} 고유동성 ETF 신호`);
+    // 30만 원 기준 권장 수량과 기본 스윙 룰(손절 -3% · 익절 +5~7%) 참고가
+    const qty = C.suggestQty(it.close, C.BUDGET_300K);
+    assert.ok(qty >= 1, `${p.code} 권장 수량`);
+    assert.ok(it.close * qty <= C.BUDGET_300K, `${p.code} 30만 원 이내`);
+    const sc = C.calcScenario(it.close, qty, 'ETF', 0.01);
+    assert.ok(sc, `${p.code} 시나리오`);
+    assert.equal(sc.stop.price, C.stopLossPrice(it.close, 'ETF'));
+    assert.equal(sc.targets[0].price, C.targetPrice(it.close, 5, 'ETF'));
+    assert.equal(sc.targets[1].price, C.targetPrice(it.close, 7, 'ETF'));
+    assert.equal(sc.roundTrip.tax, 0, `${p.code} ETF 거래세 0%`);
+    assert.ok(sc.stop.price < it.close && sc.targets[0].price > it.close);
+  }
+  // 기존 6종 ETF + 신규 5종 = 11종 모두 고유동성 ETF 후보
+  assert.equal(codes.filter((c) => raw.items[c].type === 'ETF' && raw.items[c].signals.some((s) => s.id === 'high_liquidity_etf')).length, 11);
+  const norm = C.normalizePrices(raw);
+  assert.equal(norm.etfPicks.length, 5);
+  assert.equal(C.candidateList(norm, 'etf_pick').length, 11);
+  assert.equal(C.candidateFilterCounts(norm).etf_pick, 11);
+});
+
+test('v2.1.0 구조 스모크 — ETF 추천 칩·카드 메타(이유·거래세 0%·권장 수량·스윙 룰 참고가)·거래세 표기 일관성·버전/캐시', () => {
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
+  const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
+  assert.ok(!sw.includes('swing-paper-v2.0.2'));
+  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
+  assert.ok(man.description.includes('ETF 스윙 추천 5종'));
+
+  // 후보 탭 'ETF 추천' 필터 칩은 CAND_FILTERS에서 그려진다
+  assert.ok(html.includes("{ id: 'etf_pick', label: 'ETF 추천' }"));
+  assert.ok(html.includes("data-act=\"cand-filter\" data-filter=\"' + f.id + '\""), '필터 칩은 CAND_FILTERS를 돌며 data-filter를 채운다');
+  // 카드 메타: 선정 이유 1줄 · 거래세 0% 배지 · 30만 원 기준 권장 수량 · 기본 스윙 룰 참고가
+  for (const token of [
+    'function candidateEtfMetaHtml', 'cand-etf-badges', 'cand-pick', 'cand-rule',
+    '<b>선정 이유</b>', '<b>기본 스윙 룰</b>', '거래세 0%', '30만 원 기준 ',
+    'C.suggestQty(c.close, C.BUDGET_300K)', 'C.calcScenario(c.close, qty, \'ETF\', state.settings.feePct)',
+    '(-3%)', '(+5%) / ', '(+7%)', 'BEP ', 'candidateEtfMetaHtml(c)'
+  ]) assert.ok(html.includes(token), `v2.1.0 ETF 카드 요소: ${token}`);
+  // 거래세 일관성: 개별주 0.20% · 국내 ETF 0% (0.18% 잔재 없음)
+  assert.ok(html.includes("taxPct: { STOCK: 0.20, ETF: 0 }"));
+  assert.ok(html.includes('개별주 · 매도 거래세 0.20%') && html.includes('ETF · 매도 거래세 0%'));
+  assert.ok(html.includes('국내 상장 ETF 매도') && html.includes('코스피 0.05% + 농어촌특별세 0.15% = 0.20%, 코스닥 0.20% · 국내 상장 ETF 0%'));
+  assert.ok(!html.includes('0.18%'), '0.18% 거래세 잔재 없음');
+  // 설정 안내에 ETF 추천 5종 문구
+  assert.ok(html.includes('ETF 스윙 추천 5종은 국내 상장 비레버리지·비인버스 ETF 중 20일 평균 거래대금 100억 원 이상'));
+  // 기존 5탭 구조 유지
+  assert.equal([...html.matchAll(/data-act="tab" data-tab="/g)].length >= 5, true);
 });

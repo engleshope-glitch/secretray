@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F2F4F7">
-<meta name="description" content="SK증권 02 스마트금융센터 실전모의투자 — KRX 정규장 시간(평일 09:00~15:30) 게이트, KRX 공식 호가단위 자동 적용, 20일 일봉 캔들 차트·시고저거래량, 실제 시장 시세(장중·종가) 기준 시장가 체결, 지정가·익일 시초가 예약 주문, 장중 자동 손절(-3%)/익절(+5%) 체결 알림, 수수료·거래세 자동 차감, [2583] 설정값 복사, SNS 전략 관찰 후보.">
+<meta name="description" content="SK증권 02 스마트금융센터 실전모의투자 — KRX 정규장 시간(평일 09:00~15:30) 게이트, KRX 공식 호가단위 자동 적용, 20일 일봉 캔들 차트·시고저거래량, 실제 시장 시세(장중·종가) 기준 시장가 체결, 지정가·익일 시초가 예약 주문, 장중 자동 손절(-3%)/익절(+5%) 체결 알림, 수수료·거래세 자동 차감, [2583] 설정값 복사, SNS 전략 관찰 후보, ETF 스윙 추천 5종(거래세 0%).">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="실전모의투자">
@@ -510,6 +510,11 @@
   .sig-reason { font-size: 13px; line-height: 1.45; color: var(--text); min-width: 0; }
   .cand-none { margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
   .cand-ind { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .cand-etf-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cand-pick { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+  .cand-pick b { font-weight: 700; color: var(--accent); }
+  .cand-rule { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .cand-rule b { font-weight: 700; color: var(--text); }
   .cand-card .btn-row { margin-top: 12px; }
   .cand-sec .empty { width: 100%; }
 
@@ -902,9 +907,11 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script id="swing-calc">
-/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.0.2
+/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.1.0
    DOM·저장소와 분리되어 있어 Node 단위 테스트가 index.html의 이 블록을 그대로 실행해 검증한다.
    단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다.
+   v2.1.0: ETF 스윙 추천 5종(거래세 0% · 30만 원 기준 권장 수량 · 손절 -3%/익절 +5~7% 참고가 · 선정 이유)
+   + 후보 탭 'ETF 추천' 필터 칩. prices.json `etfPicks` 메타데이터를 읽는다.
    v2.0.2: 뒤로가기 2번 종료 가드 — 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit).
    v2.0.1: 뒤로가기 2번 종료 가드(열린 시트 먼저 닫기 · 첫 뒤로가기 안내 토스트 · 2초 안 한 번 더 → 종료).
    v2.0.0 추가: KRX 정규장 시간 게이트(평일 09:00~15:30 KST · 2026 휴장일), KRX 공식 호가단위,
@@ -912,7 +919,7 @@
 (function (root) {
   'use strict';
 
-  var APP_VERSION = '2.0.2';
+  var APP_VERSION = '2.1.0';
   var STORAGE_KEY = 'swing-paper-v1';
 
   var CAND_FILTERS = [
@@ -921,7 +928,8 @@
     { id: 'rsi_rebound', label: 'RSI 반등' },
     { id: 'vol_breakout', label: '거래량 돌파' },
     { id: 'vb_watch', label: '변동성 돌파' },
-    { id: 'fit300k', label: '30만 이하만' }
+    { id: 'fit300k', label: '30만 이하만' },
+    { id: 'etf_pick', label: 'ETF 추천' }
   ];
   var BUDGET_300K = 300000;
 
@@ -2117,6 +2125,23 @@
   function normalizeIsoUtc(s) {
     return (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(s)) ? s : null;
   }
+  /* v2.1.0: ETF 스윙 추천 메타데이터 — [{code, role, reason}] (잘못된 항목·중복은 버린다) */
+  function normalizeEtfPicks(raw) {
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < raw.length && out.length < 20; i++) {
+      var p = raw[i];
+      if (!p || typeof p !== 'object') continue;
+      var code = String(p.code || '').trim();
+      if (!/^\d{6}$/.test(code) || seen[code]) continue;
+      var reason = String(p.reason || '').trim().slice(0, 160);
+      if (!reason) continue;
+      seen[code] = 1;
+      out.push({ code: code, role: String(p.role || '').trim().slice(0, 20), reason: reason });
+    }
+    return out;
+  }
   function normalizePrices(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     var itemsRaw = raw.items;
@@ -2174,6 +2199,7 @@
       updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
       source: typeof raw.source === 'string' ? raw.source : null,
       strategies: normalizeStrategies(raw.strategies),
+      etfPicks: normalizeEtfPicks(raw.etfPicks),
       items: items
     };
   }
@@ -2196,9 +2222,16 @@
     for (var i = 0; i < list.length; i++) map[list[i]] = 1;
     return map;
   }
+  function etfPickLookup(prices) {
+    var map = {};
+    var picks = (prices && Array.isArray(prices.etfPicks)) ? prices.etfPicks : [];
+    for (var i = 0; i < picks.length; i++) if (picks[i] && picks[i].code) map[picks[i].code] = picks[i];
+    return map;
+  }
   function candidateList(prices, filterId, hidden) {
     if (!prices || !prices.items || typeof prices.items !== 'object') return [];
     var hiddenMap = hiddenLookup(hidden);
+    var pickMap = etfPickLookup(prices);
     var wanted = String(filterId || 'all');
     var validFilter = false;
     for (var f = 0; f < CAND_FILTERS.length; f++) if (CAND_FILTERS[f].id === wanted) validFilter = true;
@@ -2212,7 +2245,8 @@
       var sigs = Array.isArray(it.signals) ? it.signals : [];
       if (!it.indicators && !sigs.length) return; // 구버전 prices.json 항목은 관찰 후보에서 제외
       if (wanted === 'fit300k' && !it.fits300k) return;
-      if (wanted !== 'all' && wanted !== 'fit300k') {
+      if (wanted === 'etf_pick' && it.type !== 'ETF') return;
+      if (wanted !== 'all' && wanted !== 'fit300k' && wanted !== 'etf_pick') {
         var hit = false;
         for (var i = 0; i < sigs.length; i++) if (sigs[i].id === wanted) { hit = true; break; }
         if (!hit) return;
@@ -2233,6 +2267,9 @@
         indicators: it.indicators || null,
         signals: sigs,
         signalCount: sigs.length,
+        etfPick: !!pickMap[code],
+        pickRole: pickMap[code] ? String(pickMap[code].role || '').slice(0, 20) : '',
+        pickReason: pickMap[code] ? String(pickMap[code].reason || '').slice(0, 160) : '',
         _order: order++
       });
     });
@@ -2246,7 +2283,8 @@
         code: c.code, name: c.name, type: c.type, close: c.close, prevClose: c.prevClose,
         change: c.change, changePct: c.changePct, tradeDate: c.tradeDate,
         priceType: c.priceType, asOf: c.asOf, stale: c.stale, fits300k: c.fits300k,
-        indicators: c.indicators, signals: c.signals, signalCount: c.signalCount
+        indicators: c.indicators, signals: c.signals, signalCount: c.signalCount,
+        etfPick: c.etfPick, pickRole: c.pickRole, pickReason: c.pickReason
       };
     });
   }
@@ -2257,6 +2295,7 @@
     counts.all = all.length;
     all.forEach(function (c) {
       if (c.fits300k) counts.fit300k++;
+      if (c.type === 'ETF') counts.etf_pick++;
       c.signals.forEach(function (s) {
         if (counts[s.id] === undefined) counts[s.id] = 0;
         counts[s.id]++;
@@ -2668,6 +2707,7 @@
     effectiveBuyPrice: effectiveBuyPrice,
     positionPrice: positionPrice,
     normalizePrices: normalizePrices,
+    normalizeEtfPicks: normalizeEtfPicks,
     candidateList: candidateList,
     candidateFilterCounts: candidateFilterCounts,
     normalizeHiddenCandidates: normalizeHiddenCandidates,
@@ -3798,11 +3838,27 @@
       '</div>';
     }).join('');
     return '<details class="strat-legend card">' +
-      '<summary><span>SNS 전략 4가지 기준 + ETF 기본</span><span class="lg-state"></span></summary>' +
+      '<summary><span>SNS 전략 4가지 기준 + ETF 스윙 추천</span><span class="lg-state"></span></summary>' +
       '<div class="strat-body">' + items +
         '<p class="hint">과거 지표 기반 관찰 필터예요. 투자 권유·수익 보장이 아니며, 실제 매매 전 공시와 손절 기준을 꼭 확인하세요.</p>' +
       '</div>' +
     '</details>';
+  }
+  /* v2.1.0: ETF 추천 카드 메타 — 거래세 0% 배지 · 30만 원 기준 권장 수량 · 선정 이유 · 기본 스윙 룰 참고가 */
+  function candidateEtfMetaHtml(c) {
+    if (c.type !== 'ETF') return '';
+    var qty = C.suggestQty(c.close, C.BUDGET_300K);
+    var sc = qty > 0 ? C.calcScenario(c.close, qty, 'ETF', state.settings.feePct) : null;
+    var badges = '<div class="cand-etf-badges">' +
+      '<span class="badge etf">거래세 0%</span>' +
+      (c.etfPick ? '<span class="badge etf">ETF 추천' + (c.pickRole ? ' · ' + esc(c.pickRole) : '') + '</span>' : '') +
+      '<span class="badge fit-ok">30만 원 기준 ' + qty + '주</span>' +
+    '</div>';
+    var pick = c.pickReason ? '<p class="cand-pick"><b>선정 이유</b> ' + esc(c.pickReason) + '</p>' : '';
+    var rule = sc
+      ? '<p class="cand-rule"><b>기본 스윙 룰</b> 손절 ' + C.fmtWon(sc.stop.price) + '원 (-3%) · 익절 ' + C.fmtWon(sc.targets[0].price) + '원 (+5%) / ' + C.fmtWon(sc.targets[1].price) + '원 (+7%) · BEP ' + C.fmtWon(sc.bep) + '원</p>'
+      : '';
+    return badges + pick + rule;
   }
   function candidateCardHtml(c) {
     var inWatch = state.watchlist.some(function (w) { return w.code === c.code; });
@@ -3833,8 +3889,9 @@
         '<div class="wl-name"><h3 class="name">' + esc(c.name) + '</h3><span class="badge ' + (c.type === 'ETF' ? 'etf' : 'stock') + '">' + (c.type === 'ETF' ? 'ETF' : '개별주') + '</span></div>' +
         budgetBadge +
       '</div>' +
-      '<p class="cand-code">' + esc(c.code) + ' · ' + (c.type === 'ETF' ? '거래세 0%' : '거래세 0.20%') + (basis ? ' · 지표 ' + basis + ' 종가' : '') + '</p>' +
+      '<p class="cand-code">' + esc(c.code) + (c.type === 'ETF' ? '' : ' · 거래세 0.20%') + (basis ? ' · 지표 ' + basis + ' 종가' : '') + '</p>' +
       '<div class="cand-price"><b class="num">' + C.fmtWon(c.close) + '원</b><span class="pct num ' + pctCls + '">' + C.fmtPct(c.changePct, 2) + '</span>' + priceBadge + '<span class="ctime">' + C.closeTimeLabel(c, nowIso()) + '</span></div>' +
+      candidateEtfMetaHtml(c) +
       sigHtml +
       (indLine ? '<p class="cand-ind">' + indLine + '</p>' : '') +
       '<div class="btn-row">' + buyBtn + addBtn + hideBtn + chartBtn + '</div>' +
@@ -4107,7 +4164,7 @@
         '<div class="card-head"><h2 class="card-title">거래세 (종목 타입 자동)</h2></div>' +
         '<div class="set-row"><span class="set-label">개별주 매도</span><b class="num">0.20%</b></div>' +
         '<div class="set-row"><span class="set-label">국내 상장 ETF 매도</span><b class="num">0%</b></div>' +
-        '<p class="hint">2026-01-02 결제분 기준 · 코스피·코스닥 동일. 매수에는 거래세가 없어요.</p>' +
+        '<p class="hint">2026-01-02 결제분 기준 · 개별주 코스피 0.05% + 농어촌특별세 0.15% = 0.20%, 코스닥 0.20% · 국내 상장 ETF 0%. 매수에는 거래세가 없어요.</p>' +
       '</section>' +
       '<section class="card">' +
         '<div class="card-head"><h2 class="card-title">손절·익절·안전장치</h2></div>' +
@@ -4147,6 +4204,7 @@
         '<div class="card-head"><h2 class="card-title">안내</h2><span class="card-sub">v' + C.APP_VERSION + '</span></div>' +
         '<p class="hint mt-0">이 앱은 모의투자·계산·기록 전용 도구예요. 실제 증권사 주문과 연동되지 않으며, 투자 권유나 수익 보장이 아니에요.</p>' +
         '<p class="hint">관찰 후보는 과거 지표 기반 규칙 필터예요. 투자 권유가 아니며, 실제 매매 전 공시·거래량·손절 기준을 꼭 확인하세요.</p>' +
+        '<p class="hint">ETF 스윙 추천 5종은 국내 상장 비레버리지·비인버스 ETF 중 20일 평균 거래대금 100억 원 이상, 1주 30만 원 이하, 역할(배당·섹터·안전자산) 분산 기준으로 골라 거래세 0%와 30만 원 기준 권장 수량, 손절 -3%·익절 +5~7% 참고가를 함께 보여줘요. 후보 탭의 <b>ETF 추천</b> 칩으로 모아 볼 수 있어요.</p>' +
         '<p class="hint">수수료율은 SK증권 02 스마트금융센터 온라인 기준(기본 0.01% / 평생우대 0.0044%) 가정치이고, 거래세율은 2026-01-02 결제분 기준이에요. 실제 비용은 증권사 정책에 따라 달라질 수 있어요.</p>' +
         '<p class="hint">SK증권은 개인용 공개 주문 API가 없어요. 실제 매수는 주파수3에서 직접 하고, [2583] 주식자동주문으로 손절·익절을 예약하는 반자동 방식을 권장해요.</p>' +
         '<p class="hint">관심종목 시세는 평일 장중 15분(09:00~15:35 KST)과 마감 16:05(KST)에 GitHub Actions가 네이버 금융 시세로 자동 갱신해요(prices.json). MA·RSI·거래량 지표는 직전 완료 거래일 종가까지로 계산해요.</p>' +
