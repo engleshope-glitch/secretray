@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-29 16:02",
+  "updatedAt": "2026-12-29 16:16",
   "totalEarned": 4761,
   "channels": {
     "naverPay": {
@@ -106,7 +106,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 14편 게시 (14호 눈 덮인 돌담 동백꽃 오후 햇살)",
+      "status": "꿀잠노트 리브랜딩 완료 · 15편 게시 (15호 눈 덮인 숲속 아치형 나무 다리와 겨울 시냇물)",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -116,11 +116,11 @@
         ],
         [
           "게시 클립",
-          "14개"
+          "15개"
         ],
         [
           "최근 게시",
-          "2026-12-28 눈 덮인 돌담 동백꽃 오후 햇살"
+          "2026-12-29 눈 덮인 숲속 아치형 나무 다리와 겨울 시냇물"
         ],
         [
           "리브랜딩",
@@ -131,8 +131,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 14,
-      "lastPost": "https://naver.me/FFqD48DK"
+      "videos": 15,
+      "lastPost": "https://naver.me/5MvRGgYB"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1611,6 +1611,14 @@
       "title": "숏폼 14호 게시 — 눈 덮인 숲속 아치형 나무 다리와 반짝이는 겨울 시냇물",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회, DroidPod v1.1.0 run 일괄 실행). AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #겨울시냇물 #나무다리 #힐링 #asmr. 게시 시각 2026-12-29 15:42:12 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7724612424355056902"
+    },
+    {
+      "date": "2026-12-29",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 15호 게시 · 눈 덮인 숲속 아치형 나무 다리와 겨울 시냇물 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/5MvRGgYB · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 15) · 본문 '눈 덮인 숲속 아치형 나무 다리 아래로 맑은 시냇물이 졸졸, 잔잔한 피아노 소리와 함께 잠깐 쉬어가세요 ☀️❄️ / 겨울 낮 햇살이 물결에 부서져 반짝이는 걸 보니, 눈 그친 오후 숲길에서 잠시 멈춰 서던 시간이 떠올라요.' · 해시태그 #꿀잠노트 #겨울시냇물 #나무다리 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep19.mp4 · 화요일 겨울 낮 테마 · 벤치마킹 15건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId C63BE20DF3E36D0D283AADB63450AB4269BA · 수익화 전"
     }
   ]
 }
