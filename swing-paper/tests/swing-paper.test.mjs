@@ -18,7 +18,7 @@ const C = sandbox.module.exports;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 test('기본 상수와 기본 상태 — 100만 원 · 3분할(30/30/40) · 수수료 프리셋 · 거래세 · 워치리스트 5개', () => {
-  assert.equal(C.APP_VERSION, '2.1.0');
+  assert.equal(C.APP_VERSION, '2.2.0');
   assert.equal(C.RULES.stopLossPct, 3);
   assert.deepEqual(J(C.RULES.takeProfitPcts), [5, 7]);
   assert.equal(C.RULES.feePresets.basic, 0.01);
@@ -672,7 +672,7 @@ test('prices.json 스모크 — 실측 시세 파일이 20종목·SNS 지표·�
 
 test('배포 구성 스모크 — 서비스워커 캐시에 prices.json 포함 · GitHub Actions 워크플로 cron/권한', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.2.0'"));
   assert.ok(sw.includes("'./prices.json'"), 'sw.js ASSETS에 prices.json이 있어야 합니다');
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   assert.ok(html.includes("'./prices.json?t=' + Date.now()") && html.includes("fetch(url, { cache: 'no-store' })"), '앱은 prices.json을 no-store로 받아오고 새로고침 시 캐시 버스트');
@@ -922,7 +922,7 @@ test('관찰 후보 목록·필터 — 신호 매칭·30만 이하 필터·정�
 });
 
 test('숨긴 후보(hiddenCandidates) — 상태 기본값·정규화(중복·잘못된 값 제거)·기존 데이터 100% 호환·백업 보존', () => {
-  assert.equal(C.APP_VERSION, '2.1.0');
+  assert.equal(C.APP_VERSION, '2.2.0');
   const st = C.createDefaultState('2026-12-28T00:00:00.000Z', '2026-12-28');
   assert.deepEqual(J(st.hiddenCandidates), []);
 
@@ -1008,15 +1008,15 @@ test('관찰 후보 숨기기 — candidateList/candidateFilterCounts에서 제�
 
 test('v1.0.3 구조 스모크(하위 호환) — 내 목록 바로 삭제+되돌리기 · 관찰 후보 숨기기+설정 복구 · 버전·캐시·토큰', () => {
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"), 'sw.js 캐시 v2.0.2');
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.2.0'"), 'sw.js 캐시 v2.0.2');
   assert.ok(!sw.includes('swing-paper-v1.0.4'), '옛 캐시 이름 제거');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
   assert.equal(man.start_url, './');
   assert.ok(man.description.includes('숨기기'), 'manifest 설명에 숨기기·복구 반영');
 
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("var APP_VERSION = '2.1.0'"), 'APP_VERSION 2.0.2');
-  assert.ok(html.includes('순수 계산 모듈 v2.1.0'), '헤더 주석 버전');
+  assert.ok(html.includes("var APP_VERSION = '2.2.0'"), 'APP_VERSION 2.0.2');
+  assert.ok(html.includes('순수 계산 모듈 v2.2.0'), '헤더 주석 버전');
 
   // 내 목록 카드 바로 삭제 (aria-label 명확·터치 44px btn) + 되돌리기 토스트
   assert.ok(html.includes('data-act="watch-delete"'), '내 목록 카드 바로 삭제 버튼');
@@ -1270,9 +1270,9 @@ test('v1.0.4 빈 계좌 관찰 시세 TOP 3(topObserved) — 기본 KODEX 200·�
 test('v1.0.4 구조 스모크 — 자산 히어로·보유 종목 카드·빈 계좌 CTA/TOP3·새로고침·시세 안내·매수 탭 등락 스트립', () => {
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"), 'sw.js 캐시 v2.0.2');
-  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.2.0'"), 'sw.js 캐시 v2.0.2');
+  assert.ok(html.includes("var APP_VERSION = '2.2.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.2.0'));
 
   // 1) 상단 자산 히어로 카드
   for (const token of [
@@ -1751,10 +1751,10 @@ test('v1.1.0 구조 스모크 — 시장가 고정·지정가 토글·매도 시
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.2.0'"));
   assert.ok(!sw.includes('swing-paper-v1.0.4'));
-  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
+  assert.ok(html.includes("var APP_VERSION = '2.2.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.2.0'));
   assert.ok(man.description.includes('시장가'), 'manifest 설명에 시장가 체결 반영');
 
   // 1) 매수 탭: 시장가 고정 표시 + 시장가/지정가 토글 + 지정가 입력
@@ -2176,10 +2176,10 @@ test('v2.0.0 구조 스모크 — 실전모의투자 이름 · KRX 게이트 UI 
   assert.equal(man.id, './');
   assert.equal(man.start_url, './');
   assert.equal(man.scope, './');
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.2.0'"));
   assert.ok(!sw.includes('swing-paper-v1.1.0'));
-  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
+  assert.ok(html.includes("var APP_VERSION = '2.2.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.2.0'));
   assert.ok(!html.includes('100만 원 단기 스윙 모의일지') && !html.includes('<h1>100만 원 단기 스윙</h1>'));
   // URL 경로·localStorage 키 100% 유지
   assert.ok(html.includes("var STORAGE_KEY = 'swing-paper-v1';"));
@@ -2246,7 +2246,7 @@ test('v2.0.0 구조 스모크 — 실전모의투자 이름 · KRX 게이트 UI 
 /* ───────────── v2.1.0 ETF 스윙 추천 5종 · 'ETF 추천' 필터 칩 · 거래세 0% 메타 ───────────── */
 
 test('v2.1.0 ETF 추천 필터 — CAND_FILTERS에 etf_pick · etfPicks 정규화 · ETF만 추리고 카운트', () => {
-  assert.equal(C.APP_VERSION, '2.1.0');
+  assert.equal(C.APP_VERSION, '2.2.0');
   const f = C.CAND_FILTERS.find((x) => x.id === 'etf_pick');
   assert.ok(f, "'ETF 추천' 필터 칩");
   assert.equal(f.label, 'ETF 추천');
@@ -2363,10 +2363,10 @@ test('v2.1.0 구조 스모크 — ETF 추천 칩·카드 메타(이유·거래�
   const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
   const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
-  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.1.0'"));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.2.0'"));
   assert.ok(!sw.includes('swing-paper-v2.0.2'));
-  assert.ok(html.includes("var APP_VERSION = '2.1.0'"));
-  assert.ok(html.includes('순수 계산 모듈 v2.1.0'));
+  assert.ok(html.includes("var APP_VERSION = '2.2.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.2.0'));
   assert.ok(man.description.includes('ETF 스윙 추천 5종'));
 
   // 후보 탭 'ETF 추천' 필터 칩은 CAND_FILTERS에서 그려진다
@@ -2388,4 +2388,399 @@ test('v2.1.0 구조 스모크 — ETF 추천 칩·카드 메타(이유·거래�
   assert.ok(html.includes('ETF 스윙 추천 5종은 국내 상장 비레버리지·비인버스 ETF 중 20일 평균 거래대금 100억 원 이상'));
   // 기존 5탭 구조 유지
   assert.equal([...html.matchAll(/data-act="tab" data-tab="/g)].length >= 5, true);
+});
+
+
+/* ───────────── v2.2.0 피클 리그(2027-S1 · 각 100만 원) · 1회성 리셋 · 2027 KRX ───────────── */
+
+function mockStorage(init = {}) {
+  const m = new Map(Object.entries(init));
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: (k) => m.delete(k),
+    _map: m
+  };
+}
+
+test('v2.2.0 pickle-league.json 스모크 — 2027-S1 · 2027-01-04 · 각 100만 원 · 5인 전략 확정 · 거래 0건 정직한 출발', () => {
+  const raw = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'pickle-league.json'), 'utf8'));
+  assert.equal(raw.app, 'swing-paper');
+  assert.equal(raw.kind, 'pickle-league');
+  assert.equal(raw.season, '2027-S1');
+  assert.equal(raw.startDate, '2027-01-04');
+  assert.equal(raw.initialCash, 1000000);
+  assert.ok(raw.resetNote.includes('피클 5인 각 100만 원'), raw.resetNote);
+  assert.ok(!isNaN(Date.parse(raw.updatedAt)), 'updatedAt ISO');
+  assert.equal(raw.accounts.length, 5);
+  assert.deepEqual(J(raw.accounts.map((a) => a.id)), ['main_pickle', 'pickle_1', 'pickle_2', 'pickle_3', 'pickle_4']);
+  assert.deepEqual(J(raw.accounts.map((a) => a.name)), ['메인피클', '1번피클', '2번피클', '3번피클', '4번피클']);
+  assert.deepEqual(J(raw.accounts.map((a) => a.shortName)), ['메인', '1번', '2번', '3번', '4번']);
+
+  const strategies = {
+    main_pickle: '국내 ETF 단기 스윙 (거래세 0% · 1회 30만 내외 · 손절 -3% / 익절 +5~7%)',
+    pickle_1: '주도 테마 추세추종+방어 혼합 (반도체·AI·주도 테마 ETF 70% + 금·단기채 ETF 30% · 20일선 위 진입 · 손절 -4% / 익절 +10%)',
+    pickle_2: '미국 S&P500·나스닥100 ETF 60% + 현금 40% 방치형 (매월 첫 거래일 1회 리밸런싱)',
+    pickle_3: '안정형 (국내·미국 지수/배당 ETF 분할·스윙 · 거래 최소화 · 손절 -4% / 익절 +8%)',
+    pickle_4: 'ETF+대형주 혼합 스윙 (3분할 30/30/40 · 손절 -3% / 익절 +6% · 거래세 ETF 0% / 개별주 0.20%)'
+  };
+  for (const a of raw.accounts) {
+    assert.equal(a.strategy, strategies[a.id], `전략 ${a.id}`);
+    assert.ok(/^#[0-9A-Fa-f]{6}$/.test(a.badgeColor), `badgeColor ${a.id}`);
+    assert.equal(a.cash, 1000000, `cash ${a.id}`);
+    assert.deepEqual(J(a.positions), [], `positions ${a.id}`);
+    assert.deepEqual(J(a.trades), [], `trades ${a.id}`);
+    assert.equal(a.realizedPnl, 0);
+    assert.equal(a.wins, 0);
+    assert.equal(a.losses, 0);
+    assert.equal(a.peakEquity, 1000000);
+    assert.equal(a.maxDrawdownPct, 0);
+    assert.equal(typeof a.note, 'string');
+  }
+  // 실제 prices.json으로 평가해도 5인 모두 100만 원 · 0.00% · 공동 1위 (가짜 수익 없음)
+  const prices = C.normalizePrices(JSON.parse(fs.readFileSync(path.join(HERE, '..', 'prices.json'), 'utf8')));
+  const lb = C.leagueLeaderboard(C.normalizeLeague(raw), prices);
+  assert.equal(lb.length, 5);
+  for (const r of lb) {
+    assert.equal(r.equity, 1000000, `equity ${r.id}`);
+    assert.equal(r.totalPnl, 0);
+    assert.equal(r.returnPct, 0);
+    assert.equal(r.rank, 1);
+    assert.equal(r.cashPct, 100);
+    assert.equal(r.positionCount, 0);
+    assert.equal(r.tradeCount, 0);
+    assert.equal(r.winRate, null);
+    assert.equal(r.maxDrawdownPct, 0);
+  }
+  assert.deepEqual(J(lb.map((r) => r.id)), ['main_pickle', 'pickle_1', 'pickle_2', 'pickle_3', 'pickle_4'], '동률이면 메인 → 1~4번 순');
+});
+
+test('v2.2.0 normalizeLeague — 기본 5인 보장·중복/불량 제거·거래 손익 계산(ETF 0% vs 개별주 0.20% + 수수료)', () => {
+  assert.equal(C.normalizeLeague(null), null);
+  assert.equal(C.normalizeLeague({ accounts: 'bad' }), null);
+
+  const empty = C.normalizeLeague({ accounts: [] });
+  assert.equal(empty.accounts.length, 5);
+  assert.equal(empty.season, '2027-S1');
+  assert.equal(empty.startDate, '2027-01-04');
+  assert.equal(empty.initialCash, 1000000);
+  assert.equal(empty.feePct, 0.01);
+
+  const league = C.normalizeLeague({
+    season: '2027-S1', startDate: '2027-01-04', initialCash: 1000000, feePct: 0.01,
+    accounts: [
+      { id: 'main_pickle', cash: 600000,
+        positions: [
+          { code: '069500', name: 'KODEX 200', type: 'ETF', qty: 10, entryPrice: 78000, entryFee: 78, openedDate: '2027-01-04' },
+          { code: 'BAD', qty: 0, entryPrice: 100 }, null
+        ],
+        trades: [
+          { id: 'etf1', code: '069500', name: 'KODEX 200', type: 'ETF', qty: 10, entryPrice: 78000, exitPrice: 81000, openedDate: '2027-01-04', closedDate: '2027-01-06', reason: 'auto_take' },
+          { id: 'stk1', code: '005930', name: '삼성전자', type: 'STOCK', qty: 1, entryPrice: 179000, exitPrice: 180000, openedDate: '2027-01-04', closedDate: '2027-01-06', reason: 'manual' },
+          { id: 'bad', qty: 0 }
+        ] },
+      { id: 'main_pickle', cash: 1 }, // 중복 id 무시
+      { id: 'pickle_1', cash: 1000000, strategy: '' }
+    ]
+  });
+  assert.equal(league.accounts.length, 5);
+  const main = league.accounts[0];
+  assert.equal(main.cash, 600000);
+  assert.equal(main.positions.length, 1);
+  assert.equal(main.positions[0].entryPrice, 78000);
+  assert.equal(main.trades.length, 2);
+  // ETF: 매수 수수료 780,000×0.01%=78 · 매도 810,000×0.01%=81 · 거래세 0% → 810,000−81−78,078 = 29,841
+  assert.equal(main.trades[0].entryFee, 78);
+  assert.equal(main.trades[0].sellFee, 81);
+  assert.equal(main.trades[0].sellTax, 0);
+  assert.equal(main.trades[0].netPnl, 29841);
+  assert.ok(Math.abs(main.trades[0].returnPct - 29841 / 780078 * 100) < 1e-9);
+  assert.equal(main.trades[0].reason, 'auto_take');
+  // 개별주: 매도 180,000×0.01%=18 · 거래세 180,000×0.20%=360 → 180,000−18−360−179,018 = 604
+  assert.equal(main.trades[1].entryFee, 18);
+  assert.equal(main.trades[1].sellFee, 18);
+  assert.equal(main.trades[1].sellTax, 360);
+  assert.equal(main.trades[1].netPnl, 604);
+  // realizedPnl·wins·losses를 JSON에 안 적으면 거래에서 계산
+  assert.equal(main.realizedPnl, 29841 + 604);
+  assert.equal(main.wins, 2);
+  assert.equal(main.losses, 0);
+  // 빠진 피클은 기본 전략·100만 원으로 채운다
+  assert.equal(league.accounts[1].strategy, C.LEAGUE_DEFAULT_ACCOUNTS[1].strategy);
+  assert.equal(league.accounts[1].cash, 1000000);
+  assert.equal(league.accounts[2].cash, 1000000);
+
+  // 만든 기본 리그는 정규화를 그대로 통과한다
+  const def = C.createDefaultLeague('2026-12-30T00:00:00Z');
+  assert.equal(C.normalizeLeague(def).accounts.length, 5);
+});
+
+test('v2.2.0 leagueAccountValuation — 총자산·수익률·현금 비중·미실현 손익·ETF 0% vs 개별주 0.20% 매도 비용', () => {
+  const prices = C.normalizePrices({
+    updatedAt: '2026-12-30T00:00:00Z', source: 'test',
+    items: {
+      '069500': { name: 'KODEX 200', type: 'ETF', close: 81000, prevClose: 80000, tradeDate: '2026-12-30' },
+      '005930': { name: '삼성전자', type: 'STOCK', close: 180000, prevClose: 179000, tradeDate: '2026-12-30' }
+    }
+  });
+  const league = C.createDefaultLeague('2026-12-30T00:00:00Z');
+
+  const etf = C.leagueAccountValuation({
+    id: 'main_pickle', name: '메인피클', cash: 220000,
+    positions: [{ code: '069500', name: 'KODEX 200', type: 'ETF', qty: 10, entryPrice: 78000, entryFee: 78 }],
+    trades: [], realizedPnl: 0, wins: 0, losses: 0, peakEquity: 1000000, maxDrawdownPct: 0
+  }, league, prices);
+  assert.equal(etf.equity, 1030000); // 220,000 + 810,000
+  assert.equal(etf.positionsValue, 810000);
+  assert.equal(etf.totalPnl, 30000);
+  assert.ok(Math.abs(etf.returnPct - 3) < 1e-9);
+  assert.equal(etf.unrealizedPnl, 30000);
+  assert.equal(etf.estimatedSellCost, 81); // ETF 거래세 0% · 매도 수수료 81원만
+  assert.equal(etf.netUnrealizedPnl, 29841); // 810,000−81 − (780,000+78)
+  assert.equal(etf.liquidationValue, 1029919);
+  assert.ok(Math.abs(etf.netReturnPct - 2.9919) < 1e-6);
+  assert.ok(Math.abs(etf.cashPct - 220000 / 1030000 * 100) < 1e-9);
+  assert.equal(etf.positionCount, 1);
+  assert.equal(etf.positions[0].currentPrice, 81000);
+  assert.equal(etf.positions[0].hasQuote, true);
+  assert.equal(etf.positions[0].grossPnl, 30000);
+  assert.equal(etf.drawdownPct, 0, '새 고점이면 낙폭 0');
+  assert.equal(etf.peakEquity, 1030000, 'peakEquity가 새 고점으로 올라간다');
+  assert.equal(etf.winRate, null);
+
+  const stock = C.leagueAccountValuation({
+    id: 'pickle_4', name: '4번피클', cash: 800000,
+    positions: [{ code: '005930', name: '삼성전자', type: 'STOCK', qty: 1, entryPrice: 179000, entryFee: 18 }],
+    trades: [], realizedPnl: 0, wins: 1, losses: 2, peakEquity: 1000000, maxDrawdownPct: 0
+  }, league, prices);
+  assert.equal(stock.equity, 980000);
+  assert.equal(stock.totalPnl, -20000);
+  assert.ok(Math.abs(stock.returnPct + 2) < 1e-9);
+  assert.equal(stock.unrealizedPnl, 1000);
+  assert.equal(stock.estimatedSellCost, 18 + 360); // 수수료 18 + 개별주 거래세 0.20% 360
+  assert.equal(stock.netUnrealizedPnl, 604);
+  assert.equal(stock.liquidationValue, 980000 - 378);
+  assert.equal(stock.winRate, 1 / 3 * 100);
+  assert.ok(Math.abs(stock.drawdownPct - 2) < 1e-9); // 고점 1,000,000 → 980,000
+  assert.equal(stock.maxDrawdownPct, 2);
+
+  // 시세가 없는 종목은 매수가로 평가하고 표시
+  const noQuote = C.leagueAccountValuation({
+    id: 'pickle_2', cash: 900000,
+    positions: [{ code: '999999', name: '없는종목', type: 'ETF', qty: 10, entryPrice: 10000 }]
+  }, league, prices);
+  assert.equal(noQuote.equity, 1000000);
+  assert.equal(noQuote.positions[0].hasQuote, false);
+  assert.equal(noQuote.positions[0].currentPrice, 10000);
+  assert.equal(noQuote.returnPct, 0);
+});
+
+test('v2.2.0 리더보드 정렬·공동 순위·MDD·승률', () => {
+  const league = C.createDefaultLeague('2026-12-30T00:00:00Z');
+  league.accounts[0].cash = 1050000; // 메인 +5%
+  league.accounts[1].cash = 850000;  // 1번 -15%
+  league.accounts[2].cash = 1000000; // 2번 0%
+  league.accounts[3].cash = 1050000; // 3번 +5% (동률 → 메인 뒤)
+  league.accounts[4].cash = 1000000; // 4번 0% (동률 → 2번 뒤)
+  const lb = C.leagueLeaderboard(league, null);
+  assert.deepEqual(J(lb.map((r) => r.id)), ['main_pickle', 'pickle_3', 'pickle_2', 'pickle_4', 'pickle_1']);
+  assert.deepEqual(J(lb.map((r) => r.rank)), [1, 1, 3, 3, 5]);
+  assert.ok(Math.abs(lb[0].returnPct - 5) < 1e-9);
+  assert.ok(Math.abs(lb[4].returnPct + 15) < 1e-9);
+
+  // 최대낙폭: 고점 1,100,000 → 저점 900,000 = 18.1818%
+  const mdd = C.leagueMaxDrawdown([1000000, 1100000, 990000, 1050000, 900000]);
+  assert.ok(Math.abs(mdd - (1100000 - 900000) / 1100000 * 100) < 1e-9, String(mdd));
+  assert.equal(C.leagueMaxDrawdown([1000000, 1010000, 1020000]), 0);
+  assert.equal(C.leagueMaxDrawdown([]), 0);
+  assert.equal(C.leagueMaxDrawdown(null), 0);
+  // 계정에 기록된 maxDrawdownPct가 더 크면 그대로 유지
+  const acc = { id: 'pickle_1', cash: 1050000, peakEquity: 1100000, maxDrawdownPct: 12.5 };
+  const v = C.leagueAccountValuation(acc, league, null);
+  assert.equal(v.maxDrawdownPct, 12.5);
+  assert.ok(Math.abs(v.drawdownPct - (1100000 - 1050000) / 1100000 * 100) < 1e-9);
+
+  // 승률
+  assert.equal(C.leagueWinRate(3, 1), 75);
+  assert.equal(C.leagueWinRate(2, 0), 100);
+  assert.equal(C.leagueWinRate(0, 4), 0);
+  assert.equal(C.leagueWinRate(0, 0), null);
+});
+
+test('v2.2.0 1회성 리셋(applyLeagueReset) — 옛 개인 기록 삭제 · 테마/설정 유지 · 원본 백업 · 두 번째 로드는 유지', () => {
+  const base = C.createDefaultState('2026-12-29T00:00:00.000Z', '2026-12-29');
+  const oldState = {
+    ...base,
+    settings: { ...base.settings, theme: 'dark', feePct: 0.0044, feeMode: 'prime', circuitLimit: 40000, ignoreMarketHours: true },
+    positions: [{ id: 'p1', code: '069500', name: 'KODEX 200', type: 'ETF', entryPrice: 80000, qty: 3, entryAmount: 240000, entryFee: 24, currentPrice: 81000, openedAt: '2026-12-28T01:00:00Z', openedDate: '2026-12-28' }],
+    trades: [{ id: 't1', code: '069500', name: 'KODEX 200', type: 'ETF', entryPrice: 78000, exitPrice: 81000, qty: 3, entryFee: 23, sellFee: 24, sellTax: 0, openedAt: '2026-12-28T01:00:00Z', closedAt: '2026-12-29T01:00:00Z', openedDate: '2026-12-28', closedDate: '2026-12-29', reason: 'manual', memo: '' }]
+  };
+  assert.ok(C.normalizeState(oldState, { now: '2026-12-29T00:00:00.000Z', today: '2026-12-29' }), '테스트 픽스처가 정규화를 통과해야 한다');
+  const oldRaw = JSON.stringify(oldState);
+  const st = mockStorage({ 'swing-paper-v1': oldRaw, 'swing-paper-ui-v1': JSON.stringify({ lastStock: 'w1' }) });
+
+  const r1 = C.applyLeagueReset(st, '2026-12-30T00:00:00.000Z', '2026-12-30');
+  assert.equal(r1.reset, true);
+  assert.equal(r1.removedPositions, 1);
+  assert.equal(r1.removedTrades, 1);
+  assert.equal(r1.backupSaved, true);
+  assert.equal(r1.theme, 'dark');
+  assert.equal(st.getItem(C.LEAGUE_RESET_FLAG), '1');
+  assert.ok(C.LEAGUE_RESET_FLAG.includes('v2.2.0_league_reset_done'));
+  assert.equal(st.getItem(C.LEAGUE_BACKUP_KEY), oldRaw, '리셋 전 원본을 그대로 백업');
+  const after = JSON.parse(st.getItem('swing-paper-v1'));
+  assert.deepEqual(after.positions, []);
+  assert.deepEqual(after.trades, []);
+  assert.deepEqual(after.pendingOrders, []);
+  assert.deepEqual(after.autoEvents, []);
+  assert.equal(after.settings.capital, 1000000, '100만 원에서 다시 출발');
+  assert.equal(after.settings.theme, 'dark', '테마 유지');
+  assert.equal(after.settings.feePct, 0.0044, '수수료율 설정 유지');
+  assert.equal(after.settings.feeMode, 'prime');
+  assert.equal(after.settings.circuitLimit, 40000);
+  assert.equal(after.settings.ignoreMarketHours, true);
+  assert.ok(after.leagueResetAt, '리셋 시각 기록');
+  assert.equal(st.getItem('swing-paper-ui-v1'), JSON.stringify({ lastStock: 'w1' }), 'UI 기억 키는 건드리지 않는다');
+  assert.equal(C.normalizeState(after, { now: '2026-12-30T00:00:00.000Z', today: '2026-12-30' }).settings.theme, 'dark');
+
+  // 두 번째 로드: 이미 리셋했으면 아무것도 지우지 않는다 (그 뒤에 쌓은 기록 보존)
+  after.positions.push({ id: 'p2', code: '005930', name: '삼성전자', type: 'STOCK', entryPrice: 180000, qty: 1, entryAmount: 180000, entryFee: 18, currentPrice: 180000, openedAt: '2027-01-04T01:00:00Z', openedDate: '2027-01-04' });
+  const editedRaw = JSON.stringify(after);
+  st.setItem('swing-paper-v1', editedRaw);
+  const r2 = C.applyLeagueReset(st, '2027-01-05T00:00:00.000Z', '2027-01-05');
+  assert.equal(r2.reset, false);
+  assert.equal(r2.reason, 'already-done');
+  assert.equal(st.getItem('swing-paper-v1'), editedRaw, '두 번째 호출은 상태를 바꾸지 않는다');
+  assert.equal(st.getItem(C.LEAGUE_BACKUP_KEY), oldRaw, '백업도 덮어쓰지 않는다');
+
+  // 처음부터 기록이 없던 기기: 기본 상태로 시작 + 플래그
+  const freshSt = mockStorage();
+  const r3 = C.applyLeagueReset(freshSt, '2026-12-30T00:00:00.000Z', '2026-12-30');
+  assert.equal(r3.reset, true);
+  assert.equal(r3.backupSaved, false);
+  assert.equal(r3.removedPositions, 0);
+  const freshState = JSON.parse(freshSt.getItem('swing-paper-v1'));
+  assert.equal(freshState.settings.capital, 1000000);
+  assert.deepEqual(freshState.positions, []);
+  assert.equal(freshSt.getItem(C.LEAGUE_RESET_FLAG), '1');
+  assert.equal(freshSt.getItem(C.LEAGUE_BACKUP_KEY), null);
+  // 저장소가 없으면 조용히 실패
+  assert.equal(C.applyLeagueReset(null).reset, false);
+});
+
+test('v2.2.0 2027 KRX — 2026-12-30 마지막 거래일 · 12-31 연말 휴장 · 01-01 신정 · 01-04(월) 첫 거래일 10:00 개장', () => {
+  const dt = (s) => new Date(s);
+  assert.equal(Object.keys(C.KRX_HOLIDAYS).filter((k) => k.startsWith('2027-')).length, 16, '2027 휴장일 16일');
+  const holidays2027 = ['2027-01-01', '2027-02-08', '2027-02-09', '2027-03-01', '2027-05-03', '2027-05-05', '2027-05-13', '2027-07-19', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-04', '2027-10-11', '2027-12-27', '2027-12-31'];
+  for (const d of holidays2027) {
+    assert.equal(C.isTradingDay(d), false, `2027 휴장일 ${d}`);
+    assert.ok(C.krxHolidayName(d).length > 0, `2027 휴장일 이름 ${d}`);
+  }
+  assert.equal(C.isTradingDay('2026-12-30'), true, '2026 마지막 거래일');
+  assert.equal(C.krxHolidayName('2026-12-31'), '연말 휴장일');
+  assert.equal(C.krxHolidayName('2027-01-01'), '신정');
+  assert.equal(C.isTradingDay('2027-01-02'), false, '토');
+  assert.equal(C.isTradingDay('2027-01-03'), false, '일');
+  assert.equal(C.isTradingDay('2027-01-04'), true, '2027 첫 거래일');
+  assert.equal(C.isTradingDay('2027-01-05'), true);
+  assert.equal(C.nextTradingDateFrom('2026-12-30', false), '2027-01-04');
+  assert.equal(C.nextTradingDateFrom('2027-12-30', false), '2028-01-03');
+
+  // 2026-12-30 마감 뒤 → 다음 정규장은 1/4(월) 10:00
+  const after2026 = C.marketSession(dt('2026-12-30T15:30:00+09:00'));
+  assert.equal(after2026.open, false);
+  assert.equal(after2026.phase, 'AFTERCLOSE');
+  assert.equal(after2026.nextSessionDate, '2027-01-04');
+  assert.equal(after2026.nextSessionLabel, '1/4(월) 10:00');
+  assert.equal(C.sessionDateLabel('2027-01-04'), '1/4(월) 10:00');
+  assert.equal(C.sessionDateLabel('2027-01-05'), '1/5(화) 09:00');
+
+  // 2027-01-04 연초 개장식 — 정규장 10:00~15:30 (개장만 1시간 연기, 마감 동일)
+  const r = C.krxOpenRule('2027-01-04');
+  assert.equal(r.openLabel, '10:00');
+  assert.equal(r.late, true);
+  const pre = C.marketSession(dt('2027-01-04T09:30:00+09:00'));
+  assert.equal(pre.open, false);
+  assert.equal(pre.phase, 'PREOPEN');
+  assert.ok(pre.notice.includes('정규장(10:00~15:30) 시작 전'), pre.notice);
+  assert.ok(pre.notice.includes('연초 개장식'), pre.notice);
+  assert.equal(C.marketSession(dt('2027-01-04T09:59:59+09:00')).phase, 'PREOPEN');
+  assert.equal(C.nextSessionDate(dt('2027-01-04T09:30:00+09:00')), '2027-01-04', '개장 전이면 오늘이 다음 세션');
+  const open1000 = C.marketSession(dt('2027-01-04T10:00:00+09:00'));
+  assert.equal(open1000.open, true);
+  assert.equal(open1000.phase, 'OPEN');
+  assert.equal(open1000.openLabel, '10:00');
+  assert.equal(C.marketSession(dt('2027-01-04T15:29:00+09:00')).open, true);
+  const after0104 = C.marketSession(dt('2027-01-04T15:30:00+09:00'));
+  assert.equal(after0104.open, false);
+  assert.equal(after0104.phase, 'AFTERCLOSE');
+  assert.equal(after0104.notice, '정규장(10:00~15:30)이 끝나서 지금은 예약 주문만 가능해요');
+  const gate = C.marketGate(dt('2027-01-04T09:59:00+09:00'), false);
+  assert.equal(gate.canMarketOrder, false);
+  assert.equal(C.marketGate(dt('2027-01-04T10:00:00+09:00'), false).canMarketOrder, true);
+
+  // 다음 거래일 01-05(화)는 평소대로 09:00 개장
+  const normal = C.marketSession(dt('2027-01-05T09:00:00+09:00'));
+  assert.equal(normal.open, true);
+  assert.equal(normal.openLabel, '09:00');
+  assert.equal(C.marketSession(dt('2027-01-05T08:59:00+09:00')).phase, 'PREOPEN');
+  assert.equal(C.krxOpenRule('2026-12-30').late, false);
+  // 휴장일은 10:00에도 열지 않는다
+  assert.equal(C.marketSession(dt('2027-01-01T10:30:00+09:00')).phase, 'HOLIDAY');
+  assert.equal(C.marketSession(dt('2026-12-31T10:30:00+09:00')).phase, 'HOLIDAY');
+});
+
+test('v2.2.0 구조 스모크 — 피클 리그 6탭·리더보드·상세·리셋 배너·pickle-league.json 캐시·버전', () => {
+  const html = fs.readFileSync(path.join(HERE, '..', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(HERE, '..', 'sw.js'), 'utf8');
+  const man = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'manifest.webmanifest'), 'utf8'));
+  assert.equal(C.APP_VERSION, '2.2.0');
+  assert.ok(html.includes("var APP_VERSION = '2.2.0'"));
+  assert.ok(html.includes('순수 계산 모듈 v2.2.0'));
+  assert.ok(sw.includes("const CACHE = 'swing-paper-v2.2.0'"));
+  assert.ok(sw.includes("'./pickle-league.json'"), '서비스워커 캐시 자산에 pickle-league.json');
+  assert.ok(man.description.includes('피클 5인 리그'));
+
+  for (const token of [
+    "LEAGUE_RESET_FLAG = 'swing-paper-v2.2.0_league_reset_done'",
+    "var LEAGUE_RESET_FLAG = 'swing-paper-v2.2.0_league_reset_done'",
+    '기존 개인 모의투자 기록을 리셋하고 피클 5인 리그(각 100만 원)로 전환했어요',
+    'C.applyLeagueReset(window.localStorage',
+    'function applyLeagueReset',
+    'function leagueSectionHtml',
+    'function leagueLeaderboardHtml',
+    'function leagueDetailHtml',
+    'function leagueAccountValuation',
+    'function leagueLeaderboard',
+    "id: 'all', label: '전체 비교'",
+    "id: 'main_pickle', label: '메인'",
+    "id: 'pickle_1', label: '1번'",
+    "id: 'pickle_2', label: '2번'",
+    "id: 'pickle_3', label: '3번'",
+    "id: 'pickle_4', label: '4번'",
+    'data-act="league-tab"',
+    'id="leagueCard"',
+    'id="leagueLeaderboard"',
+    'id="leagueDetail"',
+    'id="leagueResetNote"',
+    'data-league-row="',
+    "fetch('./pickle-league.json?t='",
+    'C.leagueLeaderboard(league, market)',
+    'C.leagueAccountValuation(acc, league, market)',
+    'C.LEAGUE_STORAGE_KEY',
+    'krxOpenRule',
+    'KRX_LATE_OPEN',
+    "'2027-01-04': { openMinutes: 10 * 60, openLabel: '10:00'"
+  ]) assert.ok(html.includes(token), `v2.2.0 피클 리그 요소: ${token}`);
+
+  // 리셋은 상태를 읽기 전에 실행돼야 한다
+  const iReset = html.indexOf('C.applyLeagueReset(window.localStorage');
+  const iLoad = html.indexOf('var state = loadState();');
+  assert.ok(iReset > 0 && iLoad > 0 && iReset < iLoad, '리셋 → loadState 순서');
+  // 리그 섹션이 요약 탭 히어로보다 위에 붙는다
+  assert.ok(html.includes("autoBannerHtml() +\n      leagueSectionHtml() +\n      '<section class=\"card hero-card\""));
+  // 요약 탭 밖의 기존 5탭·도구는 그대로
+  assert.equal([...html.matchAll(/data-act="tab" data-tab="/g)].length >= 5, true);
+  assert.ok(html.includes('ETF 추천'));
+  assert.ok(html.includes('기록 초기화'));
 });
