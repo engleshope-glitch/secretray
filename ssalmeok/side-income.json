@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-29 11:20",
+  "updatedAt": "2026-12-29 14:22",
   "totalEarned": 4761,
   "channels": {
     "naverPay": {
@@ -35,7 +35,7 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 28,
+      "videos": 29,
       "estimated": 0,
       "actual": 0,
       "status": "로파이 EP.08 공개됨"
@@ -1555,6 +1555,14 @@
       "title": "5호 정보성 글 발행 — 한 해를 조용히 접는 밤, 잠들기 전 비우기 루틴",
       "amount": 0,
       "note": "S23 네이버 블로그 앱에서 전체 공개 발행. 제목 '한 해를 조용히 접는 밤, 잠들기 전 비우기 루틴' · 본문 1,069자(공백 포함, 제미나이 초안 → 해요체 4문단으로 다듬음, 의료 효능 단정 없음) · 썸네일 이미지 1장(images 생성: 연말 겨울밤 침실·스탠드 조명·노트/펜·머그잔·수면 양말) · 해시태그 5개(#꿀잠노트 #연말루틴 #잠들기전 #생각비우기 #수면습관) · 본문 하단 네이버 클립 링크(https://naver.me/FFqD48DK, 12-28 14호 눈 덮인 돌담 동백꽃) · RSS·모바일 페이지에서 공개 등록 확인. 글: https://blog.naver.com/danjam_lab/224535081951"
+    },
+    {
+      "date": "2026-12-29",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "빗소리 수면 EP.06 30분 풀영상 공개 (심야 다락방 천창 빗소리)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=wELeg_B9QlU · 공개(Public) 확인(비로그인 oEmbed 200) · 30:00 1280×720 15fps HEVC QP36 + AAC 64k 스테레오 44.1kHz · 23,107,747B(23.11MB) · CC0 실제 빗소리 3레이어 −19 LUFS · 썸네일·태그 20개(160/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어 적용 · 검토 완료(알림 —) · 쿠팡 파트너스 간접조명 무드등 링크·대가성 문구 포함 · 수익화 전"
     }
   ]
 }
