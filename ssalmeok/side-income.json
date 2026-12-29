@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-29 17:05",
+  "updatedAt": "2026-12-29 17:15",
   "totalEarned": 4761,
   "channels": {
     "naverPay": {
@@ -1634,7 +1634,7 @@
       "source": "유튜브",
       "title": "빗소리 수면 실험 ① 공개 (3시간 검은화면 · No Ads)",
       "amount": 0,
-      "note": "https://www.youtube.com/watch?v=0n5pkwffTcc · 공개(Public) · 비로그인 oEmbed 200 · 3:00:00(Studio 표시 3:00:01) 1280×720 15fps HEVC QP36 + AAC 129.4k 스테레오 44.1kHz · 194,078,203B(194.08MB) · MD5 b2d1d1b3bd0d647f891b6abd8c321337 · CC0 실제 빗소리 3레이어 −19.2 LUFS(LRA 1.1 LU·TP −2.1 dBFS) · 0:00–5:00 밤 침실 창가 → 5:00–3:00:00 완전 검은화면 · 경로: gofile(https://gofile.io/d/WIl0gufH)→S23 DroidPod v1.2.0 Samsung Internet 다운로드→YouTube 앱 빗소리 수면 Deep Rain Sleep 채널 업로드→웹 Studio에서 썸네일·태그 20개(162/500)·언어 한국어 보정 · AI 사용 고지 예·아동용 아님·카테고리 음악·유료 프로모션 아니요 · 썸네일 ytimg maxresdefault 일치 · 쿠팡 파트너스 LED 무드등 링크·대가성 문구 포함 · 수익화 전 · Studio 상태: SD 처리 중·공개 대기(17:04 기준)"
+      "note": "https://www.youtube.com/watch?v=0n5pkwffTcc · 공개(Public) · 비로그인 oEmbed 200 · 3:00:00(Studio 표시 3:00:01) 1280×720 15fps HEVC QP36 + AAC 129.4k 스테레오 44.1kHz · 194,078,203B(194.08MB) · MD5 b2d1d1b3bd0d647f891b6abd8c321337 · CC0 실제 빗소리 3레이어 −19.2 LUFS(LRA 1.1 LU·TP −2.1 dBFS) · 0:00–5:00 밤 침실 창가 → 5:00–3:00:00 완전 검은화면 · 경로: gofile(https://gofile.io/d/WIl0gufH)→S23 DroidPod v1.2.0 Samsung Internet 다운로드→YouTube 앱 빗소리 수면 Deep Rain Sleep 채널 업로드→웹 Studio에서 썸네일·태그 20개(162/500)·언어 한국어 보정 · AI 사용 고지 예·아동용 아님·카테고리 음악·유료 프로모션 아니요 · 썸네일 ytimg maxresdefault 일치 · 쿠팡 파트너스 LED 무드등 링크·대가성 문구 포함 · 수익화 전 · 검토 완료(알림 —, 17:15 기준)"
     }
   ]
 }
