@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.3.18 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
+/* v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼: 맨 아래에서 180px 이상 위로 스크롤하면 우하단에 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지
+   v1.3.18 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
    v1.3.17 — 멤버 역할(role)을 말풍선 이름 옆·멤버 목록에 작은 태그(pill)로 표시 · 폴백 SEED 역할을 #2601 기준으로 맞춤
    v1.3.15 — 새 메시지 버튼 클릭 시 안읽음 시작 지점(여기까지 읽으셨어요)으로 이동 · 맨 아래 새 메시지 확인 시 자동 해제
    v1.3.14 — PC 사진 붙여넣기(Ctrl+V)·드래그 앤 드롭 · 미리보기 줄 [바로 전송] 버튼
@@ -135,8 +136,9 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.18
+   🥒 피클 단톡방 v1.3.19
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼(맨 아래에서 180px 이상 위로 스크롤 시 우하단 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지)
    v1.3.18 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit) · Android 앱(PickleChatAndroid)은 가드 비활성
    v1.3.17 — 멤버 역할(role)을 말풍선 이름 옆·멤버 목록에 작은 태그(pill)로 표시(긴 역할은 말줄임) · 폴백 SEED 역할을 DB(#2601: 총괄 · 브리핑/조율 등)와 맞춤
    v1.3.16 — 폴백 멤버 목록을 실제 DB 와 맞춤(pickle4 = 3번피클 · pickle_4 = 4번피클 추가 · 메인피클/1·2번피클 이름) · 멤버 아이디 입력 예시를 pickle_4 로 · 모바일 키보드가 열릴 때 모달·입력줄이 가리지 않게(visualViewport)
@@ -662,6 +664,27 @@ button{cursor:pointer;border:0;background:none;padding:0}
 @keyframes risein{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translateX(-50%)}}
 .jump b{background:var(--brand);color:#fff;border-radius:999px;padding:0 8px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center}
 
+/* ---------- 맨 아래로 이동 버튼 (v1.3.19) ---------- */
+.to-bottom{
+  position:absolute;right:12px;bottom:calc(70px + var(--safe-b));z-index:16;
+  width:46px;height:46px;border-radius:999px;
+  display:grid;place-items:center;
+  background:var(--surface);border:1px solid var(--line-strong);
+  box-shadow:var(--shadow-2);color:var(--brand-2);
+  font-size:19px;font-weight:800;line-height:1;
+  transition:background .12s ease,border-color .12s ease,transform .1s ease;
+  animation:sb-in .16s ease;
+}
+@keyframes sb-in{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+.to-bottom:hover,.to-bottom:focus-visible{background:var(--brand-soft);border-color:var(--brand-line)}
+.to-bottom:active{transform:scale(.94);background:var(--brand-soft)}
+.to-bottom .tb-n{
+  position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;
+  border-radius:999px;display:grid;place-items:center;
+  background:var(--brand);color:#fff;font-size:10.5px;font-weight:800;line-height:1;
+  border:2px solid var(--surface);font-variant-numeric:tabular-nums;
+}
+
 /* ---------- 이전 대화 불러오기 (v1.3.8) ---------- */
 .older-bar{display:flex;justify-content:center;align-items:center;padding:12px 12px 0;flex:0 0 auto}
 .older-bar[hidden]{display:none}
@@ -1105,6 +1128,10 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   </main>
 
   <button class="jump" id="jump" data-testid="jump" hidden>새 메시지 <b id="jump-n">0</b></button>
+  <button type="button" class="to-bottom" id="to-bottom" data-testid="to-bottom" hidden aria-label="맨 아래로 이동" title="맨 아래로 이동 (End)">
+    <span aria-hidden="true">↓</span>
+    <span class="tb-n" id="to-bottom-n" data-testid="to-bottom-n" hidden></span>
+  </button>
 
   <footer class="composer">
     <div class="reply-bar" id="reply-bar" data-testid="reply-bar" hidden>
@@ -1309,7 +1336,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.18';
+  var VERSION = '1.3.19';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -2485,6 +2512,34 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     if (st.unread > 0) { $('jump-n').textContent = st.unread; j.hidden = false; }
     else j.hidden = true;
     updateTitle();
+    updateScrollBtn();
+  }
+  /* v1.3.19 — 맨 아래로 이동(↓) 버튼: 맨 아래에서 180px 이상 위로 스크롤하면 우하단에 띄운다.
+     입력줄(답장·사진 미리보기 포함) 높이만큼 위에 자리 잡아 키보드·안전영역이 달라져도 겹치지 않는다. */
+  var SCROLL_BTN_GAP = 180;
+  function updateScrollBtn() {
+    var btn = $('to-bottom');
+    if (!btn) return;
+    var f = $('feed'), app = $('app');
+    if (!f || !app) return;
+    var appR = app.getBoundingClientRect();
+    var feedR = f.getBoundingClientRect();
+    var bottom = Math.max(12, Math.round(appR.bottom - feedR.bottom) + 12);
+    if (btn.style.bottom !== bottom + 'px') btn.style.bottom = bottom + 'px';
+    var dist = f.scrollHeight - f.scrollTop - f.clientHeight;
+    var show = dist >= SCROLL_BTN_GAP;
+    if (btn.hidden === show) btn.hidden = !show;
+    var n = Number(st.unread) || 0;
+    var nb = $('to-bottom-n');
+    if (nb) {
+      if (n > 0) {
+        var txt = n > 99 ? '99+' : String(n);
+        if (nb.textContent !== txt) nb.textContent = txt;
+        if (nb.hidden) nb.hidden = false;
+      } else if (!nb.hidden) {
+        nb.hidden = true;
+      }
+    }
   }
 
   /* ---------- 이전 대화 불러오기 (v1.3.8) ---------- */
@@ -3923,6 +3978,16 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
         if (e.key === 'ArrowLeft') { zoomStep(-1); return; }
         if (e.key === 'ArrowRight') { zoomStep(1); return; }
       }
+      if (e.key === 'End' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.isComposing) {
+        /* v1.3.19 — 입력창에 포커스가 없을 때 End 키로도 맨 아래로 이동 */
+        var ae = document.activeElement;
+        var tag = ae && ae.tagName ? String(ae.tagName).toUpperCase() : '';
+        var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(ae && ae.isContentEditable);
+        if (!typing && $('zoom').hidden && !openStack.length) {
+          e.preventDefault();
+          scrollToBottom(true);
+        }
+      }
       if (e.key === 'Escape') {
         if (openStack.length) { closeAll(); return; }
         if (!$('reply-bar').hidden) { clearReply(); return; }
@@ -4051,6 +4116,16 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     });
 
     $('jump').addEventListener('click', function () { jumpToUnread(0); });
+    $('to-bottom').addEventListener('click', function () { scrollToBottom(true); });
+    if (typeof ResizeObserver === 'function') {
+      try {
+        var ro = new ResizeObserver(function () { updateScrollBtn(); });
+        ro.observe($('feed'));
+        var comp = document.querySelector('.composer');
+        if (comp) ro.observe(comp);
+      } catch (e) { /* 무시 */ }
+    }
+    window.addEventListener('resize', updateScrollBtn, { passive: true });
     $('btn-info-sync').addEventListener('click', function () {
       if (st.local) { connect(); toast('다시 확인하는 중…'); }
       else { tick(); toast('동기화했어요'); }
@@ -4216,6 +4291,8 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     markRead: markRead,
     renderContent: renderContent,
     applyTheme: applyTheme,
+    scrollToBottom: scrollToBottom,
+    updateScrollBtn: updateScrollBtn,
     theme: function () {
       return {
         mode: st.theme,
@@ -4245,6 +4322,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     if (!vv) return;
     root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
     root.style.setProperty('--vvt', Math.round(vv.offsetTop || 0) + 'px');
+    try { if (window.__pickleChat && window.__pickleChat.updateScrollBtn) window.__pickleChat.updateScrollBtn(); } catch (e) {}
     var el = document.activeElement;
     if (el && el.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.closest && el.closest('.modal')) {
       var r = el.getBoundingClientRect();
