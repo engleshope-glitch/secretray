@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼: 맨 아래에서 180px 이상 위로 스크롤하면 우하단에 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지
+/* v1.4.0 — 호출·역할 규칙 패널(📋) · 작업중 상태 표시(프레즌스) · 승인·결정 카드(승인/보류/반려) · 상단 고정 핀 + 업무현황판 카드 보내기
+   v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼: 맨 아래에서 180px 이상 위로 스크롤하면 우하단에 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지
    v1.3.18 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit)
    v1.3.17 — 멤버 역할(role)을 말풍선 이름 옆·멤버 목록에 작은 태그(pill)로 표시 · 폴백 SEED 역할을 #2601 기준으로 맞춤
    v1.3.15 — 새 메시지 버튼 클릭 시 안읽음 시작 지점(여기까지 읽으셨어요)으로 이동 · 맨 아래 새 메시지 확인 시 자동 해제
@@ -136,8 +137,9 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.3.19
+   🥒 피클 단톡방 v1.4.0
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.4.0 — 호출·역할 규칙 패널 · 작업중 상태 표시 · 승인·결정 카드 · 상단 고정 핀 + 업무현황판 카드 보내기
    v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼(맨 아래에서 180px 이상 위로 스크롤 시 우하단 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지)
    v1.3.18 — 뒤로가기 2번 종료 가드: 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit) · Android 앱(PickleChatAndroid)은 가드 비활성
    v1.3.17 — 멤버 역할(role)을 말풍선 이름 옆·멤버 목록에 작은 태그(pill)로 표시(긴 역할은 말줄임) · 폴백 SEED 역할을 DB(#2601: 총괄 · 브리핑/조율 등)와 맞춤
@@ -1065,6 +1067,150 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translateX(-50%)}}
 .toast[hidden]{display:none}
 
+/* ==========================================================================
+   v1.4.0 — 벤치마킹 4종: 고정 핀 · 작업중 상태 · 승인 카드 · 규칙 패널 · 메시지 액션
+   ========================================================================== */
+/* 보이는 크기는 그대로 두고 손가락이 닿는 영역만 44px 이상으로 넓히는 공통 보정 */
+.icon-btn,.attach,.send,.btn{position:relative}
+.icon-btn::after,.attach::after,.send::after{content:"";position:absolute;inset:-2px;border-radius:14px}
+.btn::after{content:"";position:absolute;inset:-3px -1px;border-radius:14px}
+/* 상단 고정(핀) 슬림 배너 — 고정 메시지가 있을 때만 표시 */
+.pin-bar{
+  display:flex;align-items:center;gap:6px;padding:4px 12px;flex:0 0 auto;
+  background:var(--amber-bg-2);border-bottom:1px solid var(--amber-line);
+  animation:slidein .18s ease both;
+}
+.pin-bar[hidden]{display:none}
+.pin-main{
+  position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;
+  height:36px;padding:0 2px;text-align:left;
+  font-size:12px;font-weight:700;color:var(--amber-title);
+}
+.pin-main::after{content:"";position:absolute;inset:-4px 0;border-radius:10px}
+.pin-main .pk{flex:0 0 auto;font-size:13px;line-height:1}
+.pin-main .pt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin-all{
+  position:relative;flex:0 0 auto;min-width:44px;height:34px;padding:0 10px;border-radius:9px;
+  background:var(--surface);border:1px solid var(--amber-chip-line);
+  font-size:11.5px;font-weight:800;color:var(--amber-ink);white-space:nowrap;
+}
+.pin-all::after{content:"";position:absolute;inset:-5px -2px;border-radius:11px}
+.pin-all[hidden]{display:none}
+
+/* 작업중 상태(프레즌스) 슬림 스트립 — 활성 상태가 있을 때만 높이를 가진다 */
+.presence{
+  display:flex;align-items:center;gap:6px;padding:5px 12px;flex:0 0 auto;
+  overflow-x:auto;scrollbar-width:none;
+  background:var(--brand-soft);border-bottom:1px solid var(--brand-line-2);
+  animation:slidein .18s ease both;
+}
+.presence::-webkit-scrollbar{display:none}
+.presence[hidden]{display:none}
+.pr-chip{
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;max-width:100%;
+  height:28px;padding:0 10px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--brand-line);
+  font-size:11.5px;font-weight:800;color:var(--brand-ink);
+}
+.pr-chip .pr-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-dot{width:7px;height:7px;border-radius:50%;background:var(--brand);flex:0 0 auto;animation:pulse 1.2s infinite}
+.pr-chip[data-state="error"]{border-color:var(--red-line);color:var(--red-ink);background:var(--red-bg)}
+.pr-chip[data-state="error"] .pr-dot{background:var(--red);animation:none}
+
+/* 메시지 더보기(⋯) 버튼 — 답장 버튼 옆에 컴팩트하게 */
+.more{
+  position:relative;width:36px;height:36px;border-radius:12px;flex:0 0 auto;
+  display:grid;place-items:center;font-size:16px;font-weight:800;line-height:1;padding:0 0 5px;
+  color:var(--ink-2);background:var(--surface);border:1px solid var(--line);
+  box-shadow:var(--shadow-1);opacity:.92;
+  transition:opacity .12s ease,background .12s ease,border-color .12s ease,transform .1s ease;
+}
+.more::after{content:"";position:absolute;inset:-4px;border-radius:14px}
+.more:hover,.more:focus-visible{opacity:1;background:var(--brand-soft);border-color:var(--brand-line)}
+.more:active{transform:scale(.94);background:var(--brand-soft);border-color:var(--brand-line)}
+@media (hover:none){.more{opacity:1}}
+
+/* 승인 카드 — 카드가 들어간 말풍선은 한 줄 전체 폭을 쓴다 */
+.row2.wide{flex-wrap:wrap;row-gap:2px;align-items:center}
+.row2.wide .bubble{flex:1 1 100%;max-width:100%}
+.row2.wide .time{padding-bottom:0}
+.bubble.has-card{padding:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);white-space:normal}
+.msg.me .bubble.has-card{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.approval-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 11px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line)}
+.ap-hd{display:flex;align-items:center;gap:6px}
+.ap-badge{font-size:10.5px;font-weight:800;color:var(--brand-ink);background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:999px;padding:2px 8px}
+.ap-state{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--amber-ink);background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.approval-card[data-state="decided"] .ap-state{color:var(--brand-ink);background:var(--brand-soft);border-color:var(--brand-line)}
+.ap-title{font-size:14px;font-weight:800;line-height:1.4;letter-spacing:-.2px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.ap-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--ink-2)}
+.ap-meta b{font-weight:800;color:var(--ink);word-break:break-word}
+.ap-body{font-size:13px;line-height:1.5;color:var(--ink-2);word-break:break-word;overflow-wrap:anywhere}
+.ap-body:empty{display:none}
+.ap-opts{display:flex;gap:6px}
+.ap-opt{
+  flex:1 1 0;min-width:0;height:44px;border-radius:10px;
+  font-size:13px;font-weight:800;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--line-strong);
+  transition:background .12s ease,border-color .12s ease,transform .1s ease;
+}
+.ap-opt:hover:not([disabled]){background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-ink)}
+.ap-opt:active:not([disabled]){transform:scale(.97)}
+.ap-opt[data-on="1"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.ap-opt[disabled]{opacity:.55;cursor:default}
+.ap-opt[data-on="1"][disabled]{opacity:1}
+.ap-ft{display:flex;align-items:center;gap:8px;min-height:20px}
+.ap-dec{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:700;color:var(--brand-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-change{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:9px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--ink-2)}
+.ap-change:active{transform:scale(.97)}
+.ap-change[disabled]{opacity:.5}
+
+/* 호출·역할 규칙 패널 */
+.rules-sheet .modal-card{max-height:52dvh;max-height:calc(var(--vvh,100dvh) * 0.52)}
+.rule-sync{margin:0 4px 10px;font-size:11px;line-height:1.5;color:var(--muted);word-break:keep-all}
+.rule-sync b{color:var(--ink-2)}
+.rule-members{display:flex;flex-wrap:wrap;gap:5px;margin:0 4px 10px}
+.rm-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;font-size:10.5px;font-weight:700;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 8px}
+.rm-chip .rm-name{font-weight:800;color:var(--ink);white-space:nowrap}
+.rm-chip .rm-role{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.rule-row{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:0 0 8px}
+.rule-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.rule-call{font-size:13px;font-weight:800;color:var(--brand-2);letter-spacing:-.2px}
+.rule-target{font-size:10.5px;font-weight:700;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule-acts{margin-left:auto;display:flex;gap:6px}
+.rule-btn{position:relative;min-width:44px;height:32px;padding:0 8px;border-radius:8px;font-size:11.5px;font-weight:800;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line)}
+.rule-btn::after{content:"";position:absolute;inset:-6px -1px;border-radius:10px}
+.rule-btn.del{color:var(--red-ink);border-color:var(--red-line);background:var(--red-bg)}
+.rule-detail{margin:5px 0 0;font-size:12px;line-height:1.55;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
+.rule-form{margin:0 0 10px;padding:10px;border:1px solid var(--brand-line);border-radius:12px;background:var(--brand-soft)}
+.form textarea,.form select{
+  width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);
+  padding:10px 12px;font-size:13.5px;font-weight:600;letter-spacing:-.1px;font-family:inherit;line-height:1.5;
+}
+.form select{height:38px;padding:0 12px}
+.form textarea{resize:vertical;min-height:66px}
+.form textarea:focus,.form select:focus{outline:none;border-color:var(--brand-line);background:var(--surface);box-shadow:0 0 0 3px var(--focus-ring)}
+
+/* 메시지 액션 시트 */
+.ma-preview{margin:0 4px 10px;padding:9px 11px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--ink-2);word-break:break-word;overflow-wrap:anywhere;max-height:96px;overflow:hidden}
+.ma-preview b{display:block;margin-bottom:2px;font-size:11.5px;font-weight:800;color:var(--ink)}
+.ma-list{display:flex;flex-direction:column;gap:8px;padding:0 12px calc(12px + var(--safe-b))}
+.ma-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);text-align:left;font-size:13px;font-weight:800;color:var(--ink)}
+.ma-btn .ico{flex:0 0 auto;font-size:16px;line-height:1}
+.ma-btn:active{transform:scale(.99);background:var(--surface-3)}
+.ma-btn.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-ink)}
+
+/* 고정 메시지 목록 시트 */
+.pins-bd{padding:0 16px calc(8px + var(--safe-b))}
+.pin-row{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.pin-row:last-child{border-bottom:0}
+.pin-row .pin-body{flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;text-align:left}
+.pin-row .pin-body b{display:block;margin-bottom:2px;font-size:11px;font-weight:700;color:var(--muted)}
+.pin-row .pin-body span{font-size:12.5px;line-height:1.45;color:var(--ink);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;overflow-wrap:anywhere}
+.pin-row .pin-go,.pin-row .pin-off{flex:0 0 auto;min-height:44px;padding:0 10px;border-radius:9px;font-size:11.5px;font-weight:800;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2)}
+.pin-row .pin-off{color:var(--red-ink);border-color:var(--red-line);background:var(--red-bg)}
+.board-note{margin:2px 4px 0;font-size:11px;line-height:1.55;color:var(--muted);word-break:keep-all}
+.board-note a{color:var(--brand-2);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+
 @media (max-width:420px){
   .room-tt h1{font-size:15.5px}
   .status{padding:0 8px}
@@ -1074,7 +1220,12 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 @media (max-width:520px){
   #input{font-size:16px}
   #search-input{font-size:16px}
-  .form input[type="text"],.form input:not([type]){font-size:16px}
+  .form input[type="text"],.form input:not([type]),.form textarea,.form select{font-size:16px}
+}
+@media (max-width:430px){
+  /* 헤더에 규칙(📋) 버튼이 늘어난 만큼 좁은 화면에서는 연결 상태를 점 표시만 남긴다 */
+  .status #conn-text{display:none}
+  .status{padding:0 9px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -1095,10 +1246,20 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       <button class="status" id="conn" data-kind="connecting" data-testid="conn" title="연결 상태">
         <span class="dot" aria-hidden="true"></span><span id="conn-text">연결 중</span>
       </button>
+      <button class="icon-btn" id="btn-rules" data-open-rules="1" data-testid="btn-rules" aria-label="호출·역할 규칙" title="호출·역할 규칙">📋</button>
       <button class="icon-btn" id="btn-search" data-testid="btn-search" aria-label="메시지 검색" title="메시지 검색" aria-expanded="false">🔍</button>
       <button class="icon-btn" id="btn-members" data-testid="btn-members" aria-label="멤버 관리" title="멤버 관리">👥</button>
     </div>
   </header>
+
+  <!-- v1.4.0 — 상단 고정(핀) 배너 · 작업중 상태 스트립 (활성 항목이 있을 때만 높이를 차지) -->
+  <div class="pin-bar" id="pin-bar" data-testid="pin-bar" hidden>
+    <button type="button" class="pin-main" id="pin-main" data-pin-goto="" data-testid="pin-main" aria-label="고정 메시지로 이동">
+      <span class="pk" aria-hidden="true">📌</span><span class="pt" id="pin-text" data-testid="pin-text"></span>
+    </button>
+    <button type="button" class="pin-all" id="pin-all" data-open-pins="1" data-testid="pin-all" hidden>고정 2</button>
+  </div>
+  <div class="presence" id="presence" data-testid="presence" hidden></div>
 
   <div class="searchbar" id="searchbar" data-testid="searchbar" hidden>
     <span class="sb-ico" aria-hidden="true">🔎</span>
@@ -1157,6 +1318,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
         <span class="caret" aria-hidden="true">▼</span>
       </button>
       <button class="attach" id="btn-img" data-testid="attach" data-on="0" aria-label="사진 첨부" title="사진 첨부">📷</button>
+      <button class="attach" id="btn-approval" data-testid="btn-approval" aria-label="승인 카드 작성" title="승인 카드 작성">✅</button>
       <div class="input-wrap">
         <textarea id="input" data-testid="input" rows="1" placeholder="메시지 입력 (@로 멘션)" enterkeyhint="send" autocomplete="off"></textarea>
         <div class="mentions" id="mentions" hidden></div>
@@ -1188,6 +1350,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     <div class="modal-bd" id="member-list" data-testid="member-list"></div>
     <div class="modal-ft">
       <button class="btn primary" id="btn-add-member" data-testid="btn-add-member">+ 새 멤버</button>
+      <button class="btn" id="btn-rules-from-members" data-open-rules="1" data-testid="btn-rules-members">📋 규칙</button>
       <span class="spacer"></span>
       <button class="btn ghost" data-close>닫기</button>
     </div>
@@ -1298,6 +1461,162 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   </div>
 </div>
 
+<!-- ============ v1.4.0 호출·역할 규칙 ============ -->
+<div class="modal sheet rules-sheet" id="m-rules" data-testid="m-rules" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-rules-t">
+    <div class="sheet-hd">
+      <h2 id="m-rules-t">📋 호출·역할 규칙</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-bd" id="rules-bd">
+      <p class="rule-sync" id="rules-sync" data-testid="rules-sync"></p>
+      <div class="rule-members" id="rules-members" data-testid="rules-members"></div>
+      <div class="rule-form" id="rule-form" data-testid="rule-form" hidden>
+        <div class="form" style="padding:2px 0 4px;gap:10px">
+          <label>호출
+            <input type="text" id="rf-call" data-testid="rf-call" maxlength="30" placeholder="예: @4번피클" autocomplete="off">
+          </label>
+          <label>대상 · 역할
+            <input type="text" id="rf-target" data-testid="rf-target" maxlength="60" placeholder="예: 모노웍스 · 웹앱/대시보드" autocomplete="off">
+          </label>
+          <label>규칙 · 주의사항
+            <textarea id="rf-detail" data-testid="rf-detail" rows="3" maxlength="300" placeholder="언제 답하고 무엇을 주의할지 적어 주세요"></textarea>
+          </label>
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn primary" id="btn-rule-save" data-testid="btn-rule-save">저장</button>
+            <button type="button" class="btn ghost" id="btn-rule-cancel" data-testid="btn-rule-cancel">취소</button>
+          </div>
+        </div>
+      </div>
+      <div id="rules-list" data-testid="rules-list"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn primary" id="btn-rule-add" data-testid="btn-rule-add">+ 규칙 추가</button>
+      <button class="btn ghost" id="btn-rule-reset" data-testid="btn-rule-reset">기본값</button>
+      <button class="btn ghost" id="btn-rule-copy-sql" data-rule-copy-sql="1" data-testid="btn-rule-copy-sql" hidden>SQL 복사</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ v1.4.0 승인 카드 작성 ============ -->
+<div class="modal sheet" id="m-approval" data-testid="m-approval" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-approval-t">
+    <div class="sheet-hd">
+      <h2 id="m-approval-t">✅ 승인 카드 작성</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="form">
+        <label>제목 *
+          <input type="text" id="ap-title" data-testid="ap-title" maxlength="100" placeholder="예: 모노웍스 크몽 상품 가격 인하" autocomplete="off">
+        </label>
+        <label>내용
+          <textarea id="ap-body" data-testid="ap-body" rows="3" maxlength="1000" placeholder="무엇을 승인받으려는지 간단히 적어 주세요"></textarea>
+        </label>
+        <div class="row">
+          <label>금액 (선택)
+            <input type="text" id="ap-amount" data-testid="ap-amount" maxlength="40" placeholder="예: 50,000원" autocomplete="off">
+          </label>
+          <label>대상 · 링크 (선택)
+            <input type="text" id="ap-target" data-testid="ap-target" maxlength="120" placeholder="예: secretray PR #30" autocomplete="off">
+          </label>
+        </div>
+        <p class="hint">버튼은 <b>승인 · 보류 · 반려</b> 3개로 만들어요. 실제 결제·발송은 김진현님이 고른 결정을 담당 피클이 보고 이어서 진행해요.</p>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>취소</button>
+      <button class="btn primary" id="btn-approval-send" data-testid="btn-approval-send">카드 보내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ v1.4.0 메시지 액션 시트 ============ -->
+<div class="modal sheet" id="m-msg-act" data-testid="m-msg-act" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-msg-act-t">
+    <div class="sheet-hd">
+      <h2 id="m-msg-act-t">메시지</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-bd" style="padding-bottom:4px">
+      <div class="ma-preview" id="ma-preview" data-testid="ma-preview"></div>
+    </div>
+    <div class="ma-list" id="ma-list" data-testid="ma-list">
+      <button type="button" class="ma-btn" data-msg-act="reply" data-testid="ma-reply"><span class="ico" aria-hidden="true">↩</span><span>답장하기</span></button>
+      <button type="button" class="ma-btn" data-msg-act="pin" id="ma-pin" data-testid="ma-pin"><span class="ico" aria-hidden="true">📌</span><span id="ma-pin-label">상단 고정</span></button>
+      <button type="button" class="ma-btn" data-msg-act="board" data-testid="ma-board"><span class="ico" aria-hidden="true">📋</span><span>업무현황판 카드로 보내기</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ v1.4.0 업무현황판 카드 보내기 ============ -->
+<div class="modal sheet" id="m-board" data-testid="m-board" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-board-t">
+    <div class="sheet-hd">
+      <h2 id="m-board-t">📋 업무현황판 카드 보내기</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="form">
+        <label>제목 *
+          <input type="text" id="bd-title" data-testid="bd-title" maxlength="120" autocomplete="off">
+        </label>
+        <div class="row">
+          <label>담당
+            <select id="bd-owner" data-testid="bd-owner">
+              <option value="메인피클">메인피클</option>
+              <option value="1번피클">1번피클</option>
+              <option value="2번피클">2번피클</option>
+              <option value="3번피클">3번피클</option>
+              <option value="4번피클">4번피클</option>
+              <option value="제미나이">제미나이</option>
+              <option value="공통">공통</option>
+            </select>
+          </label>
+          <label>상태
+            <select id="bd-status" data-testid="bd-status">
+              <option value="in_progress">진행 중</option>
+              <option value="routine">정기 루틴</option>
+              <option value="done">완료</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>분류
+            <input type="text" id="bd-category" data-testid="bd-category" maxlength="30" placeholder="예: 모노웍스" autocomplete="off">
+          </label>
+          <label>링크
+            <input type="text" id="bd-link" data-testid="bd-link" maxlength="300" placeholder="https://" autocomplete="off">
+          </label>
+        </div>
+        <label>요약
+          <textarea id="bd-summary" data-testid="bd-summary" rows="3" maxlength="2000"></textarea>
+        </label>
+        <p class="board-note">업무현황판의 <b>pickle_tasks</b>에 카드로 등록돼요. <a href="../work-board/" target="_blank" rel="noopener noreferrer">현황판 열기</a></p>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close>취소</button>
+      <button class="btn primary" id="btn-board-send" data-testid="btn-board-send">현황판에 보내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ v1.4.0 고정 메시지 목록 ============ -->
+<div class="modal sheet" id="m-pins" data-testid="m-pins" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-pins-t">
+    <div class="sheet-hd">
+      <h2 id="m-pins-t">📌 고정 메시지</h2>
+      <button class="icon-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="pins-bd" id="pins-list" data-testid="pins-list"></div>
+  </div>
+</div>
+
 <!-- ============ 드래그 앤 드롭 오버레이 (v1.3.14) ============ -->
 <div class="drop-ov" id="drop-ov" data-testid="drop-ov" aria-hidden="true" hidden>
   <div class="drop-box">
@@ -1336,13 +1655,17 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.3.19';
+  var VERSION = '1.4.0';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
     KEY: 'sb_publishable_1O-0pNy8_vOFMr51HHgxxg_qkt8d4wm',
     T_MEMBERS: 'pickle_chat_members',
     T_MESSAGES: 'pickle_chat_messages',
+    T_TASKS: 'pickle_tasks',              /* 업무현황판 — 이미 쓰는 테이블 (현황판 카드 보내기) */
+    T_RULES: 'pickle_chat_rules',         /* v1.4.0 선택 테이블 — 없으면 localStorage */
+    PRESENCE_TTL_MS: 15 * 60 * 1000,      /* 작업중 상태 15분 자동 만료 */
+    PRESENCE_POLL_MS: 9000,               /* 작업중 상태 원격 조회 간격 */
     BUCKET: 'pickle-chat-images',
     IMG_MAX: 1280,       /* 사진 긴 변 최대 길이(px) */
     IMG_Q: 0.8,          /* JPEG 품질 */
@@ -1357,7 +1680,9 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     members: 'picklechat.local.members.v1',
     msgs: 'picklechat.local.messages.v1',
     lastRead: 'picklechat.lastRead.v1',
-    theme: 'picklechat.theme.v1'
+    theme: 'picklechat.theme.v1',
+    rules: 'picklechat.rules.v1',
+    presence: 'picklechat.presence.v1'
   };
   var PALETTE = ['#12945A', '#2F6FEB', '#7C5CFF', '#F59E0B', '#0EA5A5', '#E0559B', '#8A6A4B', '#5B7083', '#C4342F', '#0B7285', '#6D8B2E', '#9A6BD4'];
 
@@ -1373,6 +1698,20 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     { id: 'pickle4',    name: '3번피클',   role: '경품 · 스레드 · AI스톡',  emoji: '🌿', color: '#10B981', is_ai: true },
     { id: 'pickle_4',   name: '4번피클',   role: '모노웍스 · 웹앱/대시보드', emoji: '🍀', color: '#16A34A', is_ai: true },
     { id: 'gemini',     name: '제미나이',  role: '보조 AI · 분석/요약',     emoji: '✨', color: '#4285F4', is_ai: true }
+  ];
+
+  /* v1.4.0 — 호출·역할 규칙 기본값 (현재 운영 중인 실제 규칙 기준)
+     · localStorage 'picklechat.rules.v1' 에 저장. Supabase pickle_chat_rules 테이블이 있으면 모든 기기 동기화. */
+  var DEFAULT_RULES = [
+    { id: 'r-all',    call: '@전체',            target: '모든 피클',                detail: '메인피클이 먼저 흐름을 정리·분배하고, 각 피클은 자기 담당 영역만 짧게 보고해요. 같은 내용을 여러 피클이 반복하지 않아요.' },
+    { id: 'r-main',   call: '@메인피클',        target: '총괄 · 브리핑/조율',       detail: '전체 요약·분배와 승인 창구를 맡아요. 결제·발송·삭제처럼 되돌리기 어려운 일은 하기 전에 확인을 받아요.' },
+    { id: 'r-1',      call: '@1번피클',         target: 'S23 · 꿀잠노트/유튜브',    detail: '지정한 피클만 답장하고 다른 피클은 기다려요. 중복 답장은 하지 않아요.' },
+    { id: 'r-2',      call: '@2번피클',         target: '잇다 · APK 개발',          detail: '지정한 피클만 답장하고 다른 피클은 기다려요. 중복 답장은 하지 않아요.' },
+    { id: 'r-3',      call: '@3번피클',         target: '경품 · 스레드 · AI스톡',   detail: '지정한 피클만 답장하고 다른 피클은 기다려요. 중복 답장은 하지 않아요.' },
+    { id: 'r-4',      call: '@4번피클',         target: '모노웍스 · 웹앱/대시보드', detail: '지정한 피클만 답장하고 다른 피클은 기다려요. 중복 답장은 하지 않아요.' },
+    { id: 'r-gemini', call: '@제미나이',        target: '보조 AI · 분석/요약',      detail: '분석·요약이 필요할 때 불러요. 자동 응답(Edge Function)으로 답해요.' },
+    { id: 'r-free',   call: '지목 없는 글',     target: '담당 피클',                detail: '이름을 찍지 않은 글은 5개 롱폴링 슬롯이 찾아 깨워요. 담당 피클이 답장하고 나머지는 중복으로 달려들지 않아요.' },
+    { id: 'r-approve',call: '@김진현 · @파르웬', target: '사람',                    detail: '부르는 대상이 아니라 보내는 사람이에요. 결제·발송·삭제 전에는 승인 카드로 결정을 받은 뒤 실행해요.' }
   ];
 
   /* =====================================================================
@@ -1423,7 +1762,21 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     mentionItems: [],
     sqlCache: '',
     localSeq: 0,
-    theme: 'auto'            /* auto | light | dark (localStorage 유지) */
+    theme: 'auto',           /* auto | light | dark (localStorage 유지) */
+    rules: [],               /* v1.4.0 호출·역할 규칙 */
+    rulesRemote: false,      /* pickle_chat_rules 테이블 사용 가능 여부 */
+    rulesProbed: false,      /* 규칙 패널을 열어 원격 테이블을 한 번 확인했는지 */
+    rulesProbing: false,
+    ruleEditId: '',          /* 규칙 편집 중 id (신규면 '__new__') */
+    presence: [],            /* v1.4.0 원격 작업중 상태 행 (메시지 meta.kind='presence' 규약) */
+    presenceRemote: null,    /* null=아직 모름 · true/false */
+    presenceAt: 0,
+    approvalEdit: {},        /* 승인 카드 변경 모드 { msgId: true } */
+    approvalBusy: {},
+    pinBusy: {},
+    actMsgId: 0,
+    boardMsgId: 0,
+    boardSending: false
   };
 
   function $(id) { return document.getElementById(id); }
@@ -1467,7 +1820,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   function recountUnread() {
     var lr = Number(st.lastReadId) || 0;
     var n = 0;
-    st.msgs.forEach(function (m) { if (!m.local && (Number(m.id) || 0) > lr) n++; });
+    st.msgs.forEach(function (m) { if (!m.local && (Number(m.id) || 0) > lr && !isHiddenMsg(m)) n++; });
     st.unread = n;
     updateJump();
   }
@@ -1475,7 +1828,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     var lr = Number(st.lastReadId) || 0;
     for (var i = 0; i < st.msgs.length; i++) {
       var m = st.msgs[i];
-      if (m && !m.local && (Number(m.id) || 0) > lr) return Number(m.id);
+      if (m && !m.local && (Number(m.id) || 0) > lr && !isHiddenMsg(m)) return Number(m.id);
     }
     return 0;
   }
@@ -1734,6 +2087,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
           startRealtime();
           setConn('poll', '동기화 중');
           maybeSenderHint();
+          fetchPresenceRemote(true);
           return true;
         });
       });
@@ -1762,6 +2116,10 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   function enterLocal(reason) {
     st.ready = false;
     st.local = true;
+    st.rulesRemote = false;
+    st.rulesProbed = false;
+    st.presenceRemote = false;
+    st.presence = [];
     st.reason = reason;
     stopPolling();
     closeRealtime();
@@ -1830,6 +2188,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       if (added) { afterIncoming(added, fresh); }
       if (st.mode !== 'live') setConn(st.sockOn ? 'live' : 'poll');
       if (st.tickN % 3 === 0) refreshMembers();
+      fetchPresenceRemote();
     });
   }
 
@@ -1852,7 +2211,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     } else {
       recountUnread();
     }
-    notifyIncoming(fresh);
+    notifyIncoming((fresh || []).filter(function (m) { return !isHiddenMsg(m); }));
     updateOlderBar();
   }
 
@@ -2086,6 +2445,8 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
      ===================================================================== */
   function renderAll() {
     renderHeader();
+    renderPinBar();
+    renderPresence();
     renderFilters();
     renderFeed(true);
     renderSenderChip();
@@ -2132,7 +2493,8 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 
   function mentionsMember(msg, mem) {
     if (!msg || !mem) return false;
-    var text = String(msg.content || '');
+    if (isHiddenMsg(msg)) return false;
+    var text = cleanContent(msg);
     if (text.indexOf('@') < 0) return false;
     var parts = text.split(/(@[^\s@,.;:!?()\[\]{}'"<>]{1,24})/g);
     for (var i = 0; i < parts.length; i++) {
@@ -2359,7 +2721,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     if (m.reply_to && byId[m.reply_to]) {
       var src = byId[m.reply_to];
       var srcMem = memberOf(src.member_id) || { name: src.sender_name || '' };
-      var q = String(src.content || '').replace(/\s+/g, ' ').slice(0, 60);
+      var q = cleanContent(src).replace(/\s+/g, ' ').slice(0, 60);
       quote = '<div class="quote" data-goto="' + esc(String(src.id)) + '">↩ <span class="q-who">' +
         esc(srcMem.name || '') + '</span> ' + esc(q) + '</div>';
     }
@@ -2367,15 +2729,28 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     var img = m.image_url
       ? '<img class="bimg" src="' + esc(m.image_url) + '" alt="사진" data-zoom="' + esc(m.image_url) + '" loading="lazy" decoding="async">'
       : '';
-    var body = (m.image_url && m.content)
-      ? '<div class="btxt">' + renderContent(m.content) + '</div>'
-      : renderContent(m.content);
-    return '<div class="msg' + (mine ? ' me' : '') + (grouped ? ' grouped' : '') + '" data-id="' + m.id + '" data-testid="msg">' +
+    /* v1.4.0 — 승인 카드(meta.kind='approval' 또는 본문 <!-- approval:{...} --> 마커)는 전용 카드로 그린다 */
+    var ap = approvalOf(m);
+    var text = cleanContent(m);
+    var body;
+    if (ap) {
+      body = approvalHtml(m, ap);
+    } else if (m.image_url && text) {
+      body = '<div class="btxt">' + renderContent(text) + '</div>';
+    } else {
+      body = renderContent(text);
+    }
+    var bubbleCls = 'bubble' + (m.image_url ? ' has-img' : '') + (ap ? ' has-card' : '');
+    var rowCls = 'row2' + (ap ? ' wide' : '');
+    var pinned = isPinned(m);
+    var replyOn = !!(st.replyTo && String(st.replyTo.id) === String(m.id));
+    return '<div class="msg' + (mine ? ' me' : '') + (grouped ? ' grouped' : '') + '" data-id="' + m.id + '" data-testid="msg"' + (pinned ? ' data-pinned="1"' : '') + '>' +
       av +
       '<div class="msg-b">' + who +
-        '<div class="row2"><div class="bubble' + (m.image_url ? ' has-img' : '') + '">' + quote + img + body + '</div>' +
+        '<div class="' + rowCls + '"><div class="' + bubbleCls + '">' + quote + img + body + '</div>' +
         '<span class="time">' + hhmm(m.created_at) + dev + '</span>' +
-        '<button class="rb" data-reply="' + m.id + '" data-on="' + (st.replyTo && String(st.replyTo.id) === String(m.id) ? '1' : '0') + '" data-testid="reply" aria-label="답장" title="답장" aria-pressed="' + (st.replyTo && String(st.replyTo.id) === String(m.id) ? 'true' : 'false') + '">↩</button></div>' +
+        '<button class="rb" data-reply="' + m.id + '" data-on="' + (replyOn ? '1' : '0') + '" data-testid="reply" aria-label="답장" title="답장" aria-pressed="' + (replyOn ? 'true' : 'false') + '">↩</button>' +
+        '<button type="button" class="more" data-msg-more="' + m.id + '" data-testid="msg-more" aria-label="메시지 메뉴" title="메시지 메뉴">⋯</button></div>' +
       '</div></div>';
   }
 
@@ -2418,6 +2793,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     var unreadLr = Number(st.lastReadId) || 0;
     var drewUnreadDiv = false;
     list.forEach(function (m) {
+      if (isHiddenMsg(m)) return;   /* v1.4.0 — 특수 메타(presence/rules)는 대화에 그리지 않는다 */
       var dk = dayKey(m.created_at);
       if (dk !== lastDay) {
         html += '<div class="day"><span>' + esc(dayLabel(m.created_at)) + '</span></div>';
@@ -2629,7 +3005,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   function localSearchHits(q) {
     var low = String(q || '').toLowerCase();
     if (!low) return [];
-    return st.msgs.filter(function (m) { return String(m.content || '').toLowerCase().indexOf(low) >= 0; });
+    return st.msgs.filter(function (m) { return !isHiddenMsg(m) && cleanContent(m).toLowerCase().indexOf(low) >= 0; });
   }
   function searchList() {
     var q = st.search;
@@ -2638,10 +3014,10 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     var seen = {};
     var out = [];
     st.msgs.forEach(function (m) {
-      if (String(m.content || '').toLowerCase().indexOf(low) >= 0 && !seen[m.id]) { seen[m.id] = 1; out.push(m); }
+      if (!isHiddenMsg(m) && cleanContent(m).toLowerCase().indexOf(low) >= 0 && !seen[m.id]) { seen[m.id] = 1; out.push(m); }
     });
     st.searchRemote.forEach(function (m) {
-      if (!seen[m.id]) { seen[m.id] = 1; out.push(m); }
+      if (!isHiddenMsg(m) && !seen[m.id]) { seen[m.id] = 1; out.push(m); }
     });
     out.sort(function (a, b) { return a.id - b.id; });
     return out;
@@ -2739,7 +3115,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       st.searchRemote.forEach(function (m) { seen[m.id] = 1; });
       rows.forEach(function (x) {
         var m = normMsg(x);
-        if (!m.id || seen[m.id]) return;
+        if (!m.id || seen[m.id] || isHiddenMsg(m)) return;
         seen[m.id] = 1;
         st.searchRemote.push(m);
       });
@@ -3043,10 +3419,19 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     });
   }
 
-  /** 한 줄을 실제로 보낸다(이 기기 모드 / Supabase). 성공하면 입력칸·답장·사진을 비운다. */
-  function postRow(row) {
+  /** 한 줄을 실제로 보낸다(이 기기 모드 / Supabase). 성공하면 입력칸·답장·사진을 비운다.
+     v1.4.0 — opts 로 승인 카드처럼 입력줄을 건드리지 않는 전송도 지원한다. */
+  function postRow(row, opts) {
+    opts = opts || {};
     var input = $('input');
     var btn = $('btn-send');
+    var done = function (ok) {
+      if (typeof opts.onDone === 'function') { try { opts.onDone(!!ok); } catch (e) { /* 무시 */ } }
+    };
+    var clearComposer = function () {
+      if (opts.keepInput) return;
+      input.value = ''; autoGrow(); clearReply(); clearImage();
+    };
 
     if (st.local) {
       var list = localMsgs();
@@ -3061,10 +3446,11 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       st.ids[lm.id] = 1;
       st.msgs.push(normMsg(lm));
       st.msgs.sort(function (a, b) { return a.id - b.id; });
-      input.value = ''; autoGrow(); clearReply(); clearImage();
+      clearComposer();
       renderAll(); scrollToBottom(true);
-      toast('이 기기에만 저장했어요');
-      setSendBusy(false);
+      if (!opts.noToast) toast('이 기기에만 저장했어요');
+      if (!opts.noBusy) setSendBusy(false);
+      done(true);
       return;
     }
 
@@ -3073,20 +3459,671 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       prefer: 'return=representation',
       body: row
     }).then(function (r) {
-      setSendBusy(false);
+      if (!opts.noBusy) setSendBusy(false);
       if (!r.ok) {
         var kind = kindOf(r);
         if (kind === 'missing' || kind === 'auth') { failed(r); }
         else toast('보내지 못했어요 · ' + (kind === 'offline' ? '인터넷 연결을 확인해 주세요' : (errText(r) || '잠시 뒤 다시')));
+        done(false);
         return;
       }
       var saved = Array.isArray(r.data) ? r.data : (r.data ? [r.data] : []);
       if (mergeMsgs(saved)) {
         st.lastSync = Date.now();
-        input.value = ''; autoGrow(); clearReply(); clearImage();
+        clearComposer();
         renderAll(); scrollToBottom(true);
       } else {
-        input.value = ''; autoGrow(); clearReply(); clearImage();
+        clearComposer();
+      }
+      done(true);
+    });
+  }
+
+  /* =====================================================================
+     9-c. v1.4.0 벤치마킹 4종
+          ① 호출·역할 규칙 ② 작업중 상태 ③ 승인·결정 카드 ④ 고정 핀 + 현황판 카드
+     ===================================================================== */
+  function memberName(id) { var m = memberOf(id); return m ? m.name : String(id || ''); }
+  function myName() { return memberName(st.sender) || '김진현'; }
+  function nowIso() { return new Date().toISOString(); }
+  function shortTime(iso) { var d = new Date(iso); if (isNaN(d.getTime())) return ''; var h = d.getHours(), mi = d.getMinutes(); return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi; }
+  function oneLine(text, max) {
+    var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    max = max || 80;
+    if (s.length <= max) return s;
+    var cut = s.slice(0, max - 1);
+    if (cut.charCodeAt(cut.length - 1) >= 0xD800 && cut.charCodeAt(cut.length - 1) <= 0xDBFF) cut = cut.slice(0, -1);
+    return cut + '…';
+  }
+  function firstUrl(text) {
+    var m = String(text || '').match(/https?:\/\/[^\s<>"')]+/);
+    if (!m) return '';
+    var u = m[0];
+    while (u.length > 8 && '.,;:!?'.indexOf(u.charAt(u.length - 1)) >= 0) u = u.slice(0, -1);
+    return u;
+  }
+
+  /* ---------- ③ 승인·결정 카드 ---------- */
+  var APPROVAL_MARKER_RE = /<!--\s*approval\s*:\s*([\s\S]*?)-->/i;
+  function isHiddenMsg(m) {
+    var k = m && m.meta && m.meta.kind;
+    return k === 'presence' || k === 'rules';
+  }
+  function cleanContent(m) {
+    var c = String((m && m.content) || '');
+    if (c.indexOf('<!--') >= 0) c = c.replace(APPROVAL_MARKER_RE, '');
+    return c.replace(/^\s+|\s+$/g, '');
+  }
+  function approvalOf(m) {
+    if (!m || isHiddenMsg(m)) return null;
+    var a = (m.meta && m.meta.approval && typeof m.meta.approval === 'object') ? m.meta.approval : null;
+    if (!a) {
+      var mm = String(m.content || '').match(APPROVAL_MARKER_RE);
+      if (mm) {
+        try { var parsed = JSON.parse(mm[1]); if (parsed && typeof parsed === 'object') a = parsed; }
+        catch (e) { a = null; }
+      }
+    }
+    if (!a) return null;
+    var opts = [];
+    if (Array.isArray(a.options)) {
+      a.options.forEach(function (o) { var s = String(o == null ? '' : o).trim(); if (s && opts.length < 4 && opts.indexOf(s) < 0) opts.push(s); });
+    }
+    if (!opts.length) opts = ['승인', '보류', '반려'];
+    var body = a.body == null ? cleanContent(m) : String(a.body);
+    return {
+      id: String(a.id || ('ap-' + m.id)),
+      title: String(a.title || '승인 요청'),
+      body: body,
+      amount: a.amount == null ? '' : String(a.amount),
+      target: a.target == null ? '' : String(a.target),
+      options: opts
+    };
+  }
+  function approvalDecisionOf(m) {
+    if (!m || !m.meta) return null;
+    var d = m.meta.approval_decision || (m.meta.approval && m.meta.approval.decision) || null;
+    if (!d || !d.option) return null;
+    return d;
+  }
+  function decidedLabel(option) {
+    var o = String(option || '');
+    if (o === '승인') return '승인됨';
+    if (o === '보류') return '보류됨';
+    if (o === '반려') return '반려됨';
+    return o + ' 결정';
+  }
+  function approvalHtml(m, ap) {
+    var dec = approvalDecisionOf(m);
+    var key = String(m.id);
+    var editing = !!st.approvalEdit[key];
+    var busy = !!st.approvalBusy[key];
+    var decided = !!dec && !editing;
+    var state = dec ? (editing ? '변경 중' : decidedLabel(dec.option)) : '대기 중';
+    var h = '<div class="approval-card" data-state="' + (dec && !editing ? 'decided' : 'pending') + '" data-approval-msg="' + m.id + '" data-testid="approval-card">';
+    h += '<div class="ap-hd"><span class="ap-badge">승인 요청</span><span class="ap-state" data-testid="approval-state">' + esc(state) + '</span></div>';
+    h += '<div class="ap-title" data-testid="approval-title">' + esc(ap.title) + '</div>';
+    if (ap.amount || ap.target) {
+      h += '<div class="ap-meta">';
+      if (ap.amount) h += '<span>금액 <b>' + esc(ap.amount) + '</b></span>';
+      if (ap.target) h += '<span>대상 <b>' + esc(ap.target) + '</b></span>';
+      h += '</div>';
+    }
+    if (ap.body) h += '<div class="ap-body">' + renderContent(ap.body) + '</div>';
+    h += '<div class="ap-opts">';
+    ap.options.forEach(function (o) {
+      var on = dec && String(dec.option) === String(o);
+      h += '<button type="button" class="ap-opt" data-approval-opt="' + esc(o) + '" data-msg="' + m.id + '" data-on="' + (on ? '1' : '0') + '"' +
+        (decided || busy ? ' disabled' : '') + ' data-testid="approval-opt">' + esc(o) + '</button>';
+    });
+    h += '</div>';
+    if (dec) {
+      h += '<div class="ap-ft">';
+      if (editing) {
+        h += '<span class="ap-dec">바꿀 결정을 골라 주세요</span>';
+        h += '<button type="button" class="ap-change" data-approval-cancel="' + m.id + '" data-testid="approval-cancel"' + (busy ? ' disabled' : '') + '>취소</button>';
+      } else {
+        h += '<span class="ap-dec" data-testid="approval-decision">' + esc(decidedLabel(dec.option)) + ' · ' + esc(dec.by_name || memberName(dec.by) || '') + ' · ' + esc(shortTime(dec.at)) + '</span>';
+        h += '<button type="button" class="ap-change" data-approval-change="' + m.id + '" data-testid="approval-change"' + (busy ? ' disabled' : '') + '>변경</button>';
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function decideApproval(msgId, option) {
+    var m = findMsg(msgId);
+    if (!m) return;
+    var ap = approvalOf(m);
+    if (!ap) return;
+    var key = String(m.id);
+    if (st.approvalBusy[key]) return;
+    var prev = approvalDecisionOf(m);
+    if (prev && String(prev.option) === String(option)) {
+      /* 이미 같은 결정이면 다시 저장하지 않고 변경 모드만 닫는다 */
+      if (st.approvalEdit[key]) { st.approvalEdit[key] = false; renderFeed(true); }
+      return;
+    }
+    if (ap.options.indexOf(String(option)) < 0) return;
+    var decision = { option: String(option), by: st.sender || '', by_name: myName(), at: nowIso(), approval_id: ap.id };
+    var prevMeta = m.meta ? JSON.parse(JSON.stringify(m.meta)) : {};
+    var newMeta = m.meta ? JSON.parse(JSON.stringify(m.meta)) : {};
+    newMeta.approval_decision = decision;
+    st.approvalBusy[key] = 1;
+    st.approvalEdit[key] = false;
+    m.meta = newMeta;
+    renderFeed(true);
+
+    if (st.local) {
+      var list = localMsgs();
+      list.forEach(function (x) { if (String(x.id) === key) x.meta = newMeta; });
+      var rep = {
+        id: list.reduce(function (a, x) { return Math.max(a, Number(x.id) || 0); }, 0) + 1,
+        member_id: st.sender || 'kimjinhyun', sender_name: myName(),
+        content: '[' + decision.option + '] ' + ap.title,
+        reply_to: Number(m.id) || null, image_url: null,
+        meta: { from: 'web', client_id: uid(), kind: 'decision', approval_id: ap.id, option: decision.option },
+        created_at: nowIso(), local: true
+      };
+      list.push(rep); saveLocalMsgs(list);
+      st.ids[rep.id] = 1; st.msgs.push(normMsg(rep));
+      st.msgs.sort(function (a, b) { return a.id - b.id; });
+      delete st.approvalBusy[key];
+      renderAll();
+      toast(decidedLabel(decision.option) + '으로 기록했어요');
+      return;
+    }
+
+    api('/rest/v1/' + CFG.T_MESSAGES + '?id=eq.' + encodeURIComponent(key), {
+      method: 'PATCH', prefer: 'return=representation', body: { meta: newMeta }
+    }).then(function (r) {
+      if (!r.ok) {
+        delete st.approvalBusy[key];
+        m.meta = prevMeta;
+        renderFeed(true);
+        toast('결정을 저장하지 못했어요 · ' + (kindOf(r) === 'offline' ? '인터넷 연결을 확인해 주세요' : (errText(r) || '잠시 뒤 다시')));
+        return;
+      }
+      /* 결정을 메시지로도 남겨 담당 피클이 롱폴링에서 바로 본다 */
+      var row = {
+        member_id: st.sender || 'kimjinhyun', sender_name: myName(),
+        content: '[' + decision.option + '] ' + ap.title,
+        reply_to: Number(m.id) || null,
+        meta: { from: 'web', client_id: uid(), kind: 'decision', approval_id: ap.id, option: decision.option }
+      };
+      return api('/rest/v1/' + CFG.T_MESSAGES, { method: 'POST', prefer: 'return=representation', body: row }).then(function (r2) {
+        delete st.approvalBusy[key];
+        if (r2 && r2.ok) {
+          var saved = Array.isArray(r2.data) ? r2.data : (r2.data ? [r2.data] : []);
+          mergeMsgs(saved);
+          renderAll();
+          toast(decidedLabel(decision.option) + '으로 기록했어요');
+        } else {
+          renderAll();
+          toast('결정은 저장됐어요 · 알림 메시지는 못 보냈어요');
+        }
+      });
+    });
+  }
+  function openApprovalCompose() {
+    var draft = String($('input').value || '').trim();
+    $('ap-title').value = draft ? oneLine(draft, 80) : '';
+    $('ap-body').value = '';
+    $('ap-amount').value = '';
+    $('ap-target').value = '';
+    openModal('m-approval');
+    setTimeout(function () { try { $('ap-title').focus(); } catch (e) { /* 무시 */ } }, 80);
+  }
+  function sendApprovalCard() {
+    var title = String($('ap-title').value || '').trim();
+    if (!title) { toast('제목을 입력해 주세요'); $('ap-title').focus(); return; }
+    var btn = $('btn-approval-send');
+    if (btn.disabled) return;
+    var body = String($('ap-body').value || '').trim();
+    var amount = String($('ap-amount').value || '').trim();
+    var target = String($('ap-target').value || '').trim();
+    var mem = memberOf(st.sender);
+    if (!mem || mem.is_ai) {
+      st.sender = defaultSender();
+      mem = memberOf(st.sender);
+      renderSenderChip();
+    }
+    if (!mem) { toast('먼저 보내는 사람을 골라 주세요'); return; }
+    btn.disabled = true; btn.textContent = '보내는 중…';
+    var row = {
+      member_id: mem.id, sender_name: mem.name,
+      content: body, reply_to: null,
+      meta: {
+        client_id: uid(), from: 'web', kind: 'approval',
+        approval: { id: 'ap-' + uid(), title: title, body: body, amount: amount, target: target, options: ['승인', '보류', '반려'] }
+      }
+    };
+    postRow(row, {
+      keepInput: true, noBusy: true, noToast: true,
+      onDone: function (ok) {
+        btn.disabled = false; btn.textContent = '카드 보내기';
+        if (ok) {
+          if (openStack.length && openStack[openStack.length - 1] === 'm-approval') closeModal();
+          toast(st.local ? '승인 카드를 보냈어요 (이 기기에만)' : '승인 카드를 보냈어요');
+        }
+      }
+    });
+  }
+
+  /* ---------- ④ 상단 고정(핀) + 업무현황판 카드 ---------- */
+  function isPinned(m) { return !!(m && m.meta && m.meta.pinned); }
+  function pinnedList() {
+    var out = [];
+    st.msgs.forEach(function (m) { if (isPinned(m) && !isHiddenMsg(m)) out.push(m); });
+    out.sort(function (a, b) {
+      var ta = ts(a.meta.pinned.at || a.created_at), tb = ts(b.meta.pinned.at || b.created_at);
+      if (tb !== ta) return tb - ta;
+      return b.id - a.id;
+    });
+    return out;
+  }
+  function renderPinBar() {
+    var bar = $('pin-bar');
+    if (!bar) return;
+    var pins = pinnedList();
+    if (!pins.length) { if (!bar.hidden) bar.hidden = true; return; }
+    var top = pins[0];
+    var txt = cleanContent(top) || (approvalOf(top) ? approvalOf(top).title : '') || '고정 메시지';
+    var flat = txt.replace(/\s+/g, ' ');
+    $('pin-text').textContent = flat.length > 110 ? flat.slice(0, 109) + '…' : flat;
+    $('pin-text').setAttribute('title', flat.slice(0, 300));
+    $('pin-main').setAttribute('data-pin-goto', String(top.id));
+    var cnt = $('pin-all');
+    if (cnt) {
+      if (pins.length > 1) { cnt.hidden = false; cnt.textContent = '고정 ' + pins.length; }
+      else { cnt.hidden = true; }
+    }
+    bar.hidden = false;
+  }
+  function renderPinsSheet() {
+    var box = $('pins-list');
+    if (!box) return;
+    var pins = pinnedList();
+    var html = '';
+    if (!pins.length) html = '<p class="hint" style="padding:12px 2px 16px">아직 고정한 메시지가 없어요.</p>';
+    pins.forEach(function (m) {
+      var mem = memberOf(m.member_id) || { name: m.sender_name || '' };
+      var txt = cleanContent(m) || (approvalOf(m) ? approvalOf(m).title : '') || '고정 메시지';
+      html += '<div class="pin-row" data-testid="pin-row">' +
+        '<button type="button" class="pin-body" data-pin-jump="' + m.id + '" data-testid="pin-jump"><b>' + esc((mem.name || '') + ' · ' + hhmm(m.created_at)) + '</b><span>' + esc(txt.replace(/\s+/g, ' ')) + '</span></button>' +
+        '<button type="button" class="pin-go" data-pin-jump="' + m.id + '" data-testid="pin-go">보기</button>' +
+        '<button type="button" class="pin-off" data-pin-off="' + m.id + '" data-testid="pin-off">해제</button>' +
+        '</div>';
+    });
+    box.innerHTML = html;
+  }
+  function openPins() { renderPinsSheet(); openModal('m-pins'); }
+  function togglePin(msgId) {
+    var m = findMsg(msgId);
+    if (!m) return;
+    var key = String(m.id);
+    if (st.pinBusy[key]) return;
+    var prevMeta = m.meta ? JSON.parse(JSON.stringify(m.meta)) : {};
+    var newMeta = m.meta ? JSON.parse(JSON.stringify(m.meta)) : {};
+    var was = !!newMeta.pinned;
+    if (was) delete newMeta.pinned;
+    else newMeta.pinned = { by: st.sender || '', by_name: myName(), at: nowIso() };
+    st.pinBusy[key] = 1;
+    m.meta = newMeta;
+    renderAll();
+    if (!$('m-pins').hidden) renderPinsSheet();
+
+    var finish = function (ok) {
+      delete st.pinBusy[key];
+      if (!ok) {
+        m.meta = prevMeta;
+        renderAll();
+        if (!$('m-pins').hidden) renderPinsSheet();
+      }
+    };
+    if (st.local) {
+      var list = localMsgs();
+      list.forEach(function (x) { if (String(x.id) === key) x.meta = newMeta; });
+      saveLocalMsgs(list);
+      finish(true);
+      toast(was ? '고정을 해제했어요' : '상단에 고정했어요');
+      return;
+    }
+    api('/rest/v1/' + CFG.T_MESSAGES + '?id=eq.' + encodeURIComponent(key), {
+      method: 'PATCH', prefer: 'return=minimal', body: { meta: newMeta }
+    }).then(function (r) {
+      if (!r.ok) {
+        finish(false);
+        toast('고정을 저장하지 못했어요 · ' + (kindOf(r) === 'offline' ? '인터넷 연결을 확인해 주세요' : (errText(r) || '잠시 뒤 다시')));
+        return;
+      }
+      finish(true);
+      renderAll();
+      if (!$('m-pins').hidden) renderPinsSheet();
+      toast(was ? '고정을 해제했어요' : '상단에 고정했어요');
+    });
+  }
+  function openMsgActions(msgId) {
+    var m = findMsg(msgId);
+    if (!m) return;
+    st.actMsgId = m.id;
+    var mem = memberOf(m.member_id) || { name: m.sender_name || '' };
+    var txt = cleanContent(m) || (approvalOf(m) ? approvalOf(m).title : '') || (m.image_url ? '📷 사진' : '메시지');
+    $('ma-preview').innerHTML = '<b>' + esc((mem.name || '') + ' · ' + hhmm(m.created_at)) + '</b>' + esc(txt.replace(/\s+/g, ' ').slice(0, 220));
+    var pinLabel = $('ma-pin-label');
+    if (pinLabel) pinLabel.textContent = isPinned(m) ? '상단 고정 해제' : '상단 고정';
+    var pinBtn = $('ma-pin');
+    if (pinBtn) pinBtn.classList.toggle('on', isPinned(m));
+    openModal('m-msg-act');
+  }
+  function doMsgAction(act) {
+    var m = findMsg(st.actMsgId);
+    if (!m) { closeModal(); return; }
+    if (act === 'reply') { closeModal(); startReply(m.id); return; }
+    if (act === 'pin') { closeModal(); togglePin(m.id); return; }
+    if (act === 'board') { closeModal(); openBoardModal(m.id); return; }
+  }
+  function ownerForMsg(m) {
+    var mem = memberOf(m.member_id);
+    if (mem && mem.is_ai) {
+      var names = ['메인피클', '1번피클', '2번피클', '3번피클', '4번피클', '제미나이'];
+      if (names.indexOf(mem.name) >= 0) return mem.name;
+    }
+    return '공통';
+  }
+  function openBoardModal(msgId) {
+    var m = findMsg(msgId);
+    if (!m) return;
+    st.boardMsgId = m.id;
+    var txt = cleanContent(m);
+    if (!txt) { var ap = approvalOf(m); if (ap) txt = ap.title + (ap.body ? '\n' + ap.body : ''); }
+    var title = oneLine(txt.replace(/[#>*`|]/g, ' '), 120);
+    $('bd-title').value = title;
+    $('bd-owner').value = ownerForMsg(m);
+    $('bd-status').value = 'in_progress';
+    $('bd-category').value = '';
+    $('bd-link').value = firstUrl(txt);
+    $('bd-summary').value = String(txt).slice(0, 1500);
+    openModal('m-board');
+    setTimeout(function () { try { $('bd-title').focus(); } catch (e) { /* 무시 */ } }, 80);
+  }
+  function sendBoardCard() {
+    var title = String($('bd-title').value || '').trim();
+    if (!title) { toast('제목을 입력해 주세요'); $('bd-title').focus(); return; }
+    if (st.local || !st.ready) { toast('Supabase에 연결된 뒤에 보낼 수 있어요'); return; }
+    var btn = $('btn-board-send');
+    if (btn.disabled || st.boardSending) return;
+    st.boardSending = true;
+    btn.disabled = true; btn.textContent = '보내는 중…';
+    /* 업무현황판(work-board)이 쓰는 pickle_tasks 컬럼과 100% 호환되는 값만 보낸다 */
+    var payload = {
+      title: title,
+      status: String($('bd-status').value || 'in_progress'),
+      owner: String($('bd-owner').value || '공통'),
+      category: String($('bd-category').value || '').trim() || '단톡방',
+      schedule_text: '',
+      summary: String($('bd-summary').value || '').trim(),
+      link: String($('bd-link').value || '').trim(),
+      priority: 0,
+      updated_at: nowIso()
+    };
+    api('/rest/v1/' + CFG.T_TASKS, { method: 'POST', prefer: 'return=representation', body: payload }).then(function (r) {
+      st.boardSending = false;
+      btn.disabled = false; btn.textContent = '현황판에 보내기';
+      if (!r.ok) {
+        var kind = kindOf(r);
+        toast('현황판에 보내지 못했어요 · ' + (kind === 'offline' ? '인터넷 연결을 확인해 주세요' : (kind === 'missing' ? 'pickle_tasks 테이블을 확인해 주세요' : (errText(r) || '잠시 뒤 다시'))));
+        return;
+      }
+      closeModal();
+      toast('업무현황판에 카드를 보냈어요');
+    });
+  }
+
+  /* ---------- ① 호출·역할 규칙 ---------- */
+  function cloneRules(list) { return JSON.parse(JSON.stringify(list || [])); }
+  function normRule(r) {
+    r = r || {};
+    return {
+      id: String(r.id || ('r-' + uid())),
+      call: String(r.call || '').trim(),
+      target: String(r.target || '').trim(),
+      detail: String(r.detail || '').trim(),
+      sort: Number(r.sort) || 0
+    };
+  }
+  function loadRules() {
+    var list = readJSON(LS.rules, null);
+    if (!Array.isArray(list) || !list.length) st.rules = cloneRules(DEFAULT_RULES).map(normRule);
+    else st.rules = list.map(normRule).filter(function (r) { return r.call || r.detail; });
+    if (!st.rules.length) st.rules = cloneRules(DEFAULT_RULES).map(normRule);
+  }
+  function saveRulesLocal() { writeJSON(LS.rules, st.rules); }
+  function ruleMemberFor(rule) {
+    var call = String(rule && rule.call || '').trim();
+    if (!call || call.charAt(0) !== '@') return null;
+    var tok = call.slice(1).split(/[\s,~·/]/)[0];
+    if (!tok) return null;
+    return memberByToken(tok);
+  }
+  function renderRulesPanel() {
+    if (!$('rules-list')) return;
+    $('rules-sync').innerHTML = st.rulesRemote
+      ? '<b>모든 기기와 동기화돼요</b> · Supabase <code>pickle_chat_rules</code>에 저장됩니다.'
+      : '<b>이 기기에만 저장돼요</b> · 선택 SQL(<code>migrations/v1.4.0_optional.sql</code>)을 실행하면 모든 기기에서 공유돼요.';
+    var sqlBtn = $('btn-rule-copy-sql');
+    if (sqlBtn) sqlBtn.hidden = !!st.rulesRemote;
+    var memHtml = '';
+    st.members.forEach(function (m) {
+      if (!m || !m.name) return;
+      memHtml += '<span class="rm-chip" title="' + esc(m.role || '') + '">' + esc(m.emoji || '') + ' <span class="rm-name">' + esc(m.name) + '</span>' +
+        (m.role ? ' <span class="rm-role">' + esc(m.role) + '</span>' : '') + '</span>';
+    });
+    $('rules-members').innerHTML = memHtml;
+    var html = '';
+    st.rules.forEach(function (r) {
+      var mem = ruleMemberFor(r);
+      var target = (mem && mem.role) ? mem.role : r.target;
+      html += '<div class="rule-row" data-rule-row="' + esc(r.id) + '" data-testid="rule-row">';
+      html += '<div class="rule-top"><span class="rule-call">' + esc(r.call || '(호출 없음)') + '</span>';
+      if (target) html += '<span class="rule-target" data-testid="rule-target" title="' + esc(target) + '">' + esc(target) + '</span>';
+      html += '<span class="rule-acts">' +
+        '<button type="button" class="rule-btn" data-rule-edit="' + esc(r.id) + '" data-testid="rule-edit">수정</button>' +
+        '<button type="button" class="rule-btn del" data-rule-del="' + esc(r.id) + '" data-testid="rule-del">삭제</button>' +
+        '</span></div>';
+      if (r.detail) html += '<p class="rule-detail">' + esc(r.detail) + '</p>';
+      html += '</div>';
+    });
+    if (!st.rules.length) html = '<p class="hint" style="padding:9px 2px">아직 규칙이 없어요. [+ 규칙 추가]로 첫 규칙을 만들어 보세요.</p>';
+    $('rules-list').innerHTML = html;
+  }
+  function openRules() { renderRulesPanel(); openModal('m-rules'); probeRulesRemote(); }
+  function openRuleForm(id) {
+    var r = null;
+    if (id) r = st.rules.filter(function (x) { return x.id === id; })[0] || null;
+    st.ruleEditId = r ? r.id : '__new__';
+    $('rf-call').value = r ? r.call : '';
+    $('rf-target').value = r ? r.target : '';
+    $('rf-detail').value = r ? r.detail : '';
+    $('rule-form').hidden = false;
+    $('rules-list').hidden = true;
+    $('btn-rule-add').hidden = true;
+    setTimeout(function () { try { $('rf-call').focus(); } catch (e) { /* 무시 */ } }, 60);
+  }
+  function closeRuleForm() {
+    st.ruleEditId = '';
+    $('rule-form').hidden = true;
+    $('rules-list').hidden = false;
+    $('btn-rule-add').hidden = false;
+  }
+  function syncRulesAll(cb) {
+    api('/rest/v1/' + CFG.T_RULES + '?on_conflict=id', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=representation', body: st.rules
+    }).then(function (r) { if (typeof cb === 'function') cb(!!r.ok); });
+  }
+  function saveRuleForm() {
+    var call = String($('rf-call').value || '').trim();
+    var target = String($('rf-target').value || '').trim();
+    var detail = String($('rf-detail').value || '').trim();
+    if (!call && !detail) { toast('호출이나 규칙 내용을 적어 주세요'); return; }
+    var editing = !!(st.ruleEditId && st.ruleEditId !== '__new__');
+    var prev = cloneRules(st.rules);
+    var id = editing ? st.ruleEditId : ('r-' + uid());
+    var found = false;
+    st.rules.forEach(function (r) {
+      if (r.id === id) { r.call = call; r.target = target; r.detail = detail; found = true; }
+    });
+    if (!found) st.rules.push(normRule({ id: id, call: call, target: target, detail: detail, sort: st.rules.length }));
+    saveRulesLocal();
+    renderRulesPanel();
+    closeRuleForm();
+    var okMsg = editing ? '규칙을 고쳤어요' : '규칙을 추가했어요';
+    if (!st.rulesRemote) { toast(okMsg); return; }
+    syncRulesAll(function (ok) {
+      if (!ok) { st.rules = prev; saveRulesLocal(); renderRulesPanel(); toast('규칙을 저장하지 못했어요 · 잠시 뒤 다시'); }
+      else toast(okMsg);
+    });
+  }
+  function deleteRule(id) {
+    var idx = -1;
+    st.rules.forEach(function (r, i) { if (r.id === id) idx = i; });
+    if (idx < 0) return;
+    var prev = cloneRules(st.rules);
+    st.rules.splice(idx, 1);
+    saveRulesLocal();
+    renderRulesPanel();
+    if (!st.rulesRemote) { toast('규칙을 지웠어요'); return; }
+    api('/rest/v1/' + CFG.T_RULES + '?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }).then(function (r) {
+      if (!r.ok) { st.rules = prev; saveRulesLocal(); renderRulesPanel(); toast('규칙을 지우지 못했어요 · 잠시 뒤 다시'); }
+      else toast('규칙을 지웠어요');
+    });
+  }
+  function resetRules() {
+    var prev = cloneRules(st.rules);
+    st.rules = cloneRules(DEFAULT_RULES).map(normRule);
+    saveRulesLocal();
+    renderRulesPanel();
+    if (!st.rulesRemote) { toast('기본 규칙으로 되돌렸어요'); return; }
+    api('/rest/v1/' + CFG.T_RULES + '?id=not.is.null', { method: 'DELETE' }).then(function (rd) {
+      if (!rd.ok) return Promise.reject(new Error('del'));
+      return api('/rest/v1/' + CFG.T_RULES, { method: 'POST', prefer: 'return=representation', body: st.rules });
+    }).then(function (ri) {
+      if (!ri || !ri.ok) return Promise.reject(new Error('ins'));
+      toast('기본 규칙으로 되돌렸어요');
+    }).catch(function () {
+      st.rules = prev; saveRulesLocal(); renderRulesPanel();
+      toast('기본값으로 되돌리지 못했어요 · 잠시 뒤 다시');
+    });
+  }
+  /* 규칙 패널을 열 때만 선택 테이블(pickle_chat_rules)을 한 번 확인한다.
+     · 테이블이 없으면(404) 이 기기(localStorage) 모드로 두고, 기본 화면은 404 요청을 만들지 않는다.
+     · 있는데 비어 있으면 기본 규칙을 보여 주고, 첫 수정 때 전체 규칙을 그 표로 올린다. */
+  function probeRulesRemote() {
+    if (st.rulesProbed || st.rulesProbing || st.local || !st.ready) return;
+    st.rulesProbing = true;
+    api('/rest/v1/' + CFG.T_RULES + '?select=*&order=sort.asc,created_at.asc&limit=100').then(function (r) {
+      st.rulesProbing = false;
+      if (r.ok && Array.isArray(r.data)) {
+        st.rulesProbed = true;
+        st.rulesRemote = true;
+        var rows = r.data.map(normRule).filter(function (x) { return x.call || x.detail; });
+        if (rows.length) { st.rules = rows; saveRulesLocal(); }
+      } else if (kindOf(r) === 'missing') {
+        st.rulesProbed = true;
+        st.rulesRemote = false;
+      }
+      if (!$('m-rules').hidden) renderRulesPanel();
+    });
+  }
+  function copyRulesSql() {
+    fetch('./migrations/v1.4.0_optional.sql', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('x');
+      return r.text();
+    }).then(function (txt) {
+      return copyText(txt).then(function (ok) {
+        toast(ok ? '선택 SQL을 복사했어요 · Supabase SQL Editor에 붙여넣으세요' : 'SQL을 복사하지 못했어요');
+      });
+    }).catch(function () { toast('SQL 파일을 불러오지 못했어요'); });
+  }
+
+  /* ---------- ② 작업중 상태(프레즌스) ---------- */
+  function readLocalPresence() {
+    var list = readJSON(LS.presence, []);
+    return Array.isArray(list) ? list : [];
+  }
+  function activePresence(now) {
+    now = now || Date.now();
+    var latest = {};
+    function add(row, pri) {
+      if (!row || !row.member_id) return;
+      var t = ts(row.updated_at);
+      if (!t) return;
+      var state = String(row.state || 'working').toLowerCase();
+      var cur = latest[row.member_id];
+      if (cur && (t < cur._t || (t === cur._t && pri <= cur._pri))) return;
+      latest[row.member_id] = { member_id: String(row.member_id), state: state, label: String(row.label || ''), msg_id: row.msg_id || null, updated_at: row.updated_at, _pri: pri, _t: t };
+    }
+    readLocalPresence().forEach(function (r) { add(r, 1); });
+    (st.presence || []).forEach(function (r) { add(r, 2); });
+    var out = [];
+    Object.keys(latest).forEach(function (k) {
+      var p = latest[k];
+      if (now - p._t > CFG.PRESENCE_TTL_MS) return;          /* 15분 TTL 만료 */
+      if (p.state === 'idle' || p.state === 'done' || p.state === 'off') return;  /* 최신 상태가 완료/해제면 내림 */
+      out.push(p);
+    });
+    out.sort(function (a, b) { return b._t - a._t; });
+    return out;
+  }
+  function renderPresence() {
+    var box = $('presence');
+    if (!box) return;
+    var list = activePresence();
+    if (!list.length) {
+      if (!box.hidden) box.hidden = true;
+      if (box.innerHTML) box.innerHTML = '';
+      return;
+    }
+    var html = '';
+    list.slice(0, 6).forEach(function (p) {
+      var m = memberOf(p.member_id);
+      var label = m ? m.name : p.member_id;
+      var em = m && m.emoji ? m.emoji + ' ' : '';
+      html += '<span class="pr-chip" data-state="' + esc(p.state) + '" data-member="' + esc(p.member_id) + '" data-testid="presence-chip">' +
+        '<span class="pr-dot" aria-hidden="true"></span>' +
+        '<span class="pr-txt" data-testid="presence-text">' + esc(em + label + (p.label ? ' · ' + p.label : '')) + '</span></span>';
+    });
+    box.innerHTML = html;
+    box.hidden = false;
+  }
+  function setLocalPresence(memberId, state, label) {
+    var list = readLocalPresence().filter(function (r) { return String(r.member_id) !== String(memberId); });
+    var stt = String(state || 'working').toLowerCase();
+    if (stt !== 'off' && stt !== 'idle' && stt !== 'done') {
+      list.push({ member_id: String(memberId), state: stt, label: String(label || ''), updated_at: nowIso() });
+    }
+    writeJSON(LS.presence, list);
+    renderPresence();
+    return list.length;
+  }
+  /* 작업중 상태 규약(새 테이블 불필요) — 기존 pickle_chat_messages 에 특수 메타 행을 쓴다:
+       { member_id: 'pickle_4', content: '', meta: { kind: 'presence', state: 'working', label: 'PR 빌드 중' } }
+     · 앱은 이 행을 대화(feed)에 그리지 않고, 최근 15분 안의 최신 상태만 상단 스트립에 표시한다.
+     · state 가 'done'/'idle' 인 새 행을 쓰면 그 멤버 표시가 바로 내려간다.
+     · 이 GET 은 기존 테이블을 읽기만 하므로 테이블이 없어도 404 가 나지 않는다. */
+  function fetchPresenceRemote(force) {
+    if (!st.ready || st.local) return;
+    var now = Date.now();
+    if (!force && st.presenceAt && now - st.presenceAt < CFG.PRESENCE_POLL_MS) return;
+    st.presenceAt = now;
+    api('/rest/v1/' + CFG.T_MESSAGES + '?select=id,member_id,meta,created_at&meta->>kind=eq.presence&order=id.desc&limit=40').then(function (r) {
+      if (r.ok && Array.isArray(r.data)) {
+        st.presenceRemote = true;
+        st.presence = r.data.map(function (x) {
+          var meta = (x && x.meta && typeof x.meta === 'object') ? x.meta : {};
+          return { member_id: String((x && x.member_id) || ''), state: String(meta.state || 'working'), label: String(meta.label || ''), msg_id: (x && x.id) || null, updated_at: (x && x.created_at) || '' };
+        });
+        renderPresence();
       }
     });
   }
@@ -3795,6 +4832,8 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     if (id === 'm-info') renderInfo();
     if (id === 'm-members') renderMemberList();
     if (id === 'm-sender') renderSenderList();
+    if (id === 'm-rules') renderRulesPanel();
+    if (id === 'm-pins') renderPinsSheet();
   }
   function closeModal() {
     var id = openStack.pop();
@@ -3850,6 +4889,14 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     $('btn-sender').addEventListener('click', function () { openModal('m-sender'); });
     $('btn-img').addEventListener('click', pickImage);
     $('img-pick').addEventListener('change', onPick);
+    /* v1.4.0 — 승인 카드 작성 · 규칙 패널 · 현황판 보내기 */
+    if ($('btn-approval')) $('btn-approval').addEventListener('click', openApprovalCompose);
+    if ($('btn-approval-send')) $('btn-approval-send').addEventListener('click', sendApprovalCard);
+    if ($('btn-rule-add')) $('btn-rule-add').addEventListener('click', function () { openRuleForm(null); });
+    if ($('btn-rule-save')) $('btn-rule-save').addEventListener('click', saveRuleForm);
+    if ($('btn-rule-cancel')) $('btn-rule-cancel').addEventListener('click', closeRuleForm);
+    if ($('btn-rule-reset')) $('btn-rule-reset').addEventListener('click', resetRules);
+    if ($('btn-board-send')) $('btn-board-send').addEventListener('click', sendBoardCard);
     /* v1.3.14 — PC 사진 붙여넣기·드래그 앤 드롭·[바로 전송] */
     if ($('btn-img-send')) $('btn-img-send').addEventListener('click', send);
     document.addEventListener('paste', onPaste);
@@ -4009,6 +5056,38 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
         applyTheme(th.getAttribute('data-theme-mode'), true);
         return;
       }
+
+      /* v1.4.0 — 규칙·승인 카드·고정 핀·메시지 액션 */
+      var orules = t.closest && t.closest('[data-open-rules]');
+      if (orules) { openRules(); return; }
+      var mmore = t.closest && t.closest('[data-msg-more]');
+      if (mmore) { openMsgActions(mmore.getAttribute('data-msg-more')); return; }
+      var mact = t.closest && t.closest('[data-msg-act]');
+      if (mact) { doMsgAction(mact.getAttribute('data-msg-act')); return; }
+      var popt = t.closest && t.closest('[data-approval-opt]');
+      if (popt) { decideApproval(popt.getAttribute('data-msg'), popt.getAttribute('data-approval-opt')); return; }
+      var pchg = t.closest && t.closest('[data-approval-change]');
+      if (pchg) {
+        var cid = pchg.getAttribute('data-approval-change');
+        if (!st.approvalBusy[String(cid)]) { st.approvalEdit[String(cid)] = true; renderFeed(true); }
+        return;
+      }
+      var pcan = t.closest && t.closest('[data-approval-cancel]');
+      if (pcan) { st.approvalEdit[String(pcan.getAttribute('data-approval-cancel'))] = false; renderFeed(true); return; }
+      var pgoto = t.closest && t.closest('[data-pin-goto]');
+      if (pgoto) { var pid = pgoto.getAttribute('data-pin-goto'); if (pid) gotoMsg(pid); return; }
+      var openp = t.closest && t.closest('[data-open-pins]');
+      if (openp) { openPins(); return; }
+      var pjump = t.closest && t.closest('[data-pin-jump]');
+      if (pjump) { var jid = pjump.getAttribute('data-pin-jump'); closeModal(); gotoMsg(jid); return; }
+      var poff = t.closest && t.closest('[data-pin-off]');
+      if (poff) { togglePin(poff.getAttribute('data-pin-off')); return; }
+      var redit = t.closest && t.closest('[data-rule-edit]');
+      if (redit) { openRuleForm(redit.getAttribute('data-rule-edit')); return; }
+      var rdel = t.closest && t.closest('[data-rule-del]');
+      if (rdel) { deleteRule(rdel.getAttribute('data-rule-del')); return; }
+      var rsql = t.closest && t.closest('[data-rule-copy-sql]');
+      if (rsql) { copyRulesSql(); return; }
 
       var all = t.closest && t.closest('[data-mention-all]');
       if (all) { insertAllMention(); return; }
@@ -4259,8 +5338,11 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     initTheme();
     fitInputPlaceholder();
     autoGrow();
+    loadRules();
     st.sender = defaultSender() || '';
     renderSenderChip();
+    renderPinBar();
+    renderPresence();
     renderFilters();
     renderMemberList();
     renderSenderList();
@@ -4268,6 +5350,8 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     registerSw();
     connect();
     setInterval(updateJump, 1200);
+    /* 작업중 상태 15분 TTL 만료 반영 */
+    setInterval(function () { renderPresence(); }, 20000);
     /* 읽음 동기화: 탭을 떠나거나 닫기 직전에 남은 신호를 바로 내려보낸다(keepalive). */
     document.addEventListener('visibilitychange', function () { if (document.hidden) flushReadSync(); });
     window.addEventListener('pagehide', flushReadSync);
@@ -4281,6 +5365,10 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     version: VERSION,
     state: st,
     connect: connect,
+    setLocalPresence: setLocalPresence,
+    renderPresence: renderPresence,
+    pinnedList: function () { return pinnedList().map(function (m) { return m.id; }); },
+    rules: function () { return st.rules.slice(); },
     members: function () { return st.members.slice(); },
     messages: function () { return st.msgs.slice(); },
     image: function () { return st.img ? { w: st.img.w, h: st.img.h, bytes: st.img.bytes, mime: st.img.mime } : null; },
