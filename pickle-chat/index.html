@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.4.3 — 모바일 말풍선 좌우 비대칭 여백 복구(받은 왼쪽·보낸 오른쪽, 최대 86% · 반대쪽 44~54px 여백) · 꼬리 모서리 4px
+/* v1.4.4 — 모바일 입력창 슬림화(composer 113→85px · 도구 32px · 입력칸 40px · 보내기 40px · 자동 확장 최대 200px)
+   v1.4.3 — 모바일 말풍선 좌우 비대칭 여백 복구(받은 왼쪽·보낸 오른쪽, 최대 86% · 반대쪽 44~54px 여백) · 꼬리 모서리 4px
    v1.4.2 — 모바일 말풍선 전체 폭 확장(아바타 이름 줄 인라인 · 시각/답장/메뉴 메타 줄) · 데스크톱 v1.4.0(860px 가운데 카드) 원복
    v1.4.1 — 모바일 2줄 입력줄(전체 폭 입력칸) · 입력칸 자동 확장 220px · --composer-h 동기화
    v1.4.0 — 호출·역할 규칙 패널(📋) · 작업중 상태 표시(프레즌스) · 승인·결정 카드(승인/보류/반려) · 상단 고정 핀 + 업무현황판 카드 보내기
@@ -140,7 +141,7 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.4.3
+   🥒 피클 단톡방 v1.4.4
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
    v1.4.3 — 모바일 말풍선 좌우 비대칭 여백 복구(최대 86% · 받은 왼쪽/보낸 오른쪽 · 꼬리 모서리 4px)
    v1.4.2 — 모바일 말풍선 전체 폭(아바타 이름 줄 인라인 · 메타/액션 줄 분리) · 데스크톱 v1.4.0 860px 카드 원복
@@ -1260,31 +1261,35 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   .msg.me .msg-meta{flex-direction:row-reverse}
   .time{padding-bottom:0;font-size:10.5px;line-height:1.2}
 }
-/* v1.4.2 — 모바일(≤560px) 2줄 입력줄 유지: [보내는 사람] … [📷][✅] / [전체 폭 입력칸][보내기] */
+/* v1.4.4 — 모바일(≤560px) 2줄 입력줄 슬림화: [보내는 사람] … [📷][✅] 32px / 입력칸 40px · 보내기 40px
+   · composer 113px → 85px(패딩 4px · 줄 간격 4px · 도구 32px · 입력칸 40px)
+   · 버튼은 32px 로 줄이되 ::after 히트박스로 터치 영역 44px 유지, 입력칸 자동 확장 최대 200px */
 @media (max-width:560px){
-  .composer{gap:6px;padding:8px 10px calc(8px + var(--safe-b))}
-  .bar{flex-direction:column;align-items:stretch;gap:6px}
-  .bar-tools{gap:8px}
+  .composer{gap:4px;padding:4px 10px calc(4px + var(--safe-b))}
+  .bar{flex-direction:column;align-items:stretch;gap:4px}
+  .bar-tools{gap:12px}
   .bar-tools #btn-img{margin-left:auto}
-  .bar-main{flex:0 0 auto;align-items:flex-end;gap:8px}
-  .sender{position:relative;height:36px;padding:0 8px 0 6px;border-radius:11px;max-width:150px}
-  .sender::after{content:"";position:absolute;inset:-4px;border-radius:14px}
-  .sender .av{width:24px;height:24px;border-radius:8px;font-size:13px}
-  .attach{position:relative;width:36px;height:36px;border-radius:11px;font-size:16px}
-  .attach::after{content:"";position:absolute;inset:-4px;border-radius:15px}
-  #input{padding:12px 13px;font-size:16px;min-height:54px;max-height:220px;border-radius:14px}
-  .send{width:46px;height:46px;border-radius:14px}
+  .bar-main{flex:0 0 auto;align-items:flex-end;gap:6px}
+  .sender{position:relative;height:32px;padding:0 8px 0 5px;border-radius:10px;max-width:150px;gap:6px}
+  .sender::after{content:"";position:absolute;inset:-7px;border-radius:14px}
+  .sender .av{width:22px;height:22px;border-radius:7px;font-size:12px}
+  .sender-name{font-size:12px}
+  .attach{position:relative;width:32px;height:32px;border-radius:10px;font-size:15px}
+  .attach::after{content:"";position:absolute;inset:-7px;border-radius:14px}
+  #input{padding:8px 12px;font-size:16px;line-height:22px;min-height:40px;max-height:200px;border-radius:13px}
+  .send{position:relative;width:40px;height:40px;border-radius:12px}
+  .send::after{content:"";position:absolute;inset:-2px;border-radius:14px}
   .to-bottom{right:14px;bottom:calc(var(--composer-h, 76px) + 12px)}
   .jump{bottom:calc(var(--composer-h, 76px) + 24px)}
 }
 @media (max-width:400px){
-  .composer{gap:6px;padding:8px 10px calc(8px + var(--safe-b))}
-  .bar{gap:6px}
-  .bar-tools{gap:6px}
-  .sender{max-width:120px;height:36px;padding:0 8px 0 5px}
+  .composer{gap:4px;padding:4px 10px calc(4px + var(--safe-b))}
+  .bar{gap:4px}
+  .bar-tools{gap:12px}
+  .sender{max-width:120px;height:32px;padding:0 8px 0 5px}
   .sender .caret{display:none}
-  .attach{width:36px;height:36px;border-radius:11px;font-size:16px}
-  .send{width:44px;height:44px;border-radius:13px}
+  .attach{width:32px;height:32px;border-radius:10px;font-size:15px}
+  .send{width:40px;height:40px;border-radius:12px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
@@ -1718,7 +1723,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.4.3';
+  var VERSION = '1.4.4';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -4618,7 +4623,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     toast('이 브라우저는 공유를 지원하지 않아요');
   }
 
-  /* v1.4.1~1.4.2 — 입력칸 최대 높이는 CSS max-height 를 따른다(모바일 220px · 데스크톱 120px) */
+  /* v1.4.1~1.4.4 — 입력칸 최대 높이는 CSS max-height 를 따른다(모바일 200px · 데스크톱 120px) */
   function inputMaxH(ta) {
     var mh = parseFloat(window.getComputedStyle(ta).maxHeight);
     return (mh && isFinite(mh) && mh > 0) ? mh : 240;
