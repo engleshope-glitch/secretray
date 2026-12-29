@@ -3,7 +3,7 @@
  "kind": "social-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2026-12-29 07:30",
+ "updatedAt": "2026-12-29 16:03",
  "date": "2026-12-29",
  "platforms": [
   {
@@ -23,22 +23,31 @@
    "name": "인스타그램",
    "handle": "@gguljam_note",
    "url": "https://www.instagram.com/gguljam_note/",
-   "views": null,
-   "posts": null,
+   "views": 300,
+   "posts": 14,
    "delta_views": null,
-   "first_record": false,
-   "note": "공개 조회수 비공개 (로그인 필요)"
+   "first_record": true,
+   "note": "S23 앱 직접 실측 (14편 합 300회 · 평균 21.4 · 중간값 7 · 대시보드 30일 297회)",
+   "followers": 0,
+   "source": "s23-app",
+   "measuredAt": "2026-12-29 15:59"
   },
   {
    "key": "tiktok",
    "name": "틱톡",
    "handle": "@danjam_lab",
    "url": "https://www.tiktok.com/@danjam_lab",
-   "error": "HTTPError: HTTP Error 429: Too Many Requests",
-   "views": null,
-   "posts": null,
-   "delta_views": null,
-   "first_record": false
+   "views": 783,
+   "posts": 14,
+   "delta_views": 65,
+   "first_record": false,
+   "followers": 3,
+   "likes": 26,
+   "prev_date": "2026-12-28",
+   "prev_views": 718,
+   "source": "s23-app",
+   "measuredAt": "2026-12-29 15:59",
+   "note": "S23 앱 직접 실측 (07:30 웹 429 보완 · 14편 합 783회 · 평균 55.9 · 중간값 55.5)"
   },
   {
    "key": "pinterest",
@@ -53,9 +62,9 @@
   }
  ],
  "totals": {
-  "views": 61,
-  "posts": 14,
-  "platforms_counted": 1,
+  "views": 1144,
+  "posts": 42,
+  "platforms_counted": 3,
   "platforms_total": 4
  },
  "history": {
@@ -258,26 +267,26 @@
    "totalViews": 771
   },
   "2026-12-29": {
-   "updatedAt": "2026-12-29 07:30",
+   "updatedAt": "2026-12-29 16:03",
    "platforms": {
     "naver_clip": {
      "views": 61,
      "posts": 14
     },
     "instagram": {
-     "views": null,
-     "posts": null
+     "views": 300,
+     "posts": 14
     },
     "tiktok": {
-     "views": null,
-     "posts": null
+     "views": 783,
+     "posts": 14
     },
     "pinterest": {
      "views": null,
      "posts": null
     }
    },
-   "totalViews": 61
+   "totalViews": 1144
   }
  },
  "tiktokVideos": {
@@ -295,5 +304,111 @@
    "7720531797943045382": 37,
    "7720456428560960774": 84
   }
+ },
+ "s23Measured": {
+  "measuredAt": "2026-12-29 15:55~15:59",
+  "sourceCommit": "7b0a0b4",
+  "instagram": {
+   "views": 300,
+   "posts": 14,
+   "followers": 0,
+   "dashboard30d": 297,
+   "avg": 21.4,
+   "median": 7
+  },
+  "tiktok": {
+   "views": 783,
+   "posts": 14,
+   "followers": 3,
+   "likes": 26,
+   "avg": 55.9,
+   "median": 55.5
+  },
+  "episodes": [
+   {
+    "ep": 14,
+    "theme": "숲속 나무 다리·겨울 시냇물",
+    "instagram": 0,
+    "tiktok": 0
+   },
+   {
+    "ep": 13,
+    "theme": "돌담 붉은 동백꽃",
+    "instagram": 9,
+    "tiktok": 39
+   },
+   {
+    "ep": 12,
+    "theme": "한옥 처마·고드름",
+    "instagram": 7,
+    "tiktok": 55
+   },
+   {
+    "ep": 11,
+    "theme": "겨울 유리 온실",
+    "instagram": 21,
+    "tiktok": 56
+   },
+   {
+    "ep": 10,
+    "theme": "크리스마스 가로등 골목",
+    "instagram": 5,
+    "tiktok": 45
+   },
+   {
+    "ep": 9,
+    "theme": "크리스마스 통창 거실·벽난로",
+    "instagram": 7,
+    "tiktok": 50
+   },
+   {
+    "ep": 8,
+    "theme": "크리스마스 이브 카페 창가",
+    "instagram": 15,
+    "tiktok": 53
+   },
+   {
+    "ep": 7,
+    "theme": "눈 내리는 크리스마스 트리",
+    "instagram": 4,
+    "tiktok": 60
+   },
+   {
+    "ep": 6,
+    "theme": "서리 낀 대나무 숲",
+    "instagram": 3,
+    "tiktok": 65
+   },
+   {
+    "ep": 5,
+    "theme": "눈 덮인 자작나무 숲",
+    "instagram": 7,
+    "tiktok": 69
+   },
+   {
+    "ep": 4,
+    "theme": "아침 햇살 숲속 폭포",
+    "instagram": 45,
+    "tiktok": 65
+   },
+   {
+    "ep": 3,
+    "theme": "눈 내리는 소나무 숲",
+    "instagram": 124,
+    "tiktok": 105
+   },
+   {
+    "ep": 2,
+    "theme": "노을 바다 파도소리",
+    "instagram": 1,
+    "tiktok": 37
+   },
+   {
+    "ep": 1,
+    "theme": "초록빛 숲·시냇물",
+    "instagram": 52,
+    "tiktok": 84
+   }
+  ]
  }
 }
