@@ -121,8 +121,9 @@ bool StoreLoadDoc() {
     g_app.docLoaded = true;
     NativeRefreshEvents();
     size_t count = g_app.doc["events"].size();
-    LogLine(L"일정 %d건 · 다른 영역: %s", static_cast<int>(count),
-            g_app.doc.has("todos") || g_app.doc.has("memos") ? L"보존 중" : L"없음");
+    LogLine(L"일정 %d건 · 다른 영역: %s · 메모 %d건", static_cast<int>(count),
+            g_app.doc.has("todos") || g_app.doc.has("memos") ? L"보존 중" : L"없음",
+            static_cast<int>(dc::MemoItemsOf(g_app.doc).size()));
     // v1.0.23 — "그 일정이 왜 화면에 없나"를 로그만 보고 알 수 있게 문서 전체를 진단해 남긴다.
     const dc::DocDiag diag = dc::DiagnoseDoc(g_app.doc);
     LogLine(L"문서 진단: %s", Utf8ToWide(dc::DocDiagText(diag)).c_str());
@@ -168,12 +169,14 @@ void StoreApplyRemote(const dc::Json& remote, bool dropped) {
     g_app.localStamp = dc::EventsStamp(g_app.doc);
     g_app.docDirty = false;
     g_app.todoDirty = false;
+    g_app.memoDirty = false;
     EventChangesClear();   // 서버 문서를 받았으니 '이 PC 에서 고친 id' 기록은 끝났다
     StoreSaveDoc();
     NativeRefreshEvents();
-    LogLine(L"서버 문서를 받았습니다: 일정 %d건 · 할 일 %d건%s",
+    LogLine(L"서버 문서를 받았습니다: 일정 %d건 · 할 일 %d건 · 메모 %d건%s",
             static_cast<int>(g_app.doc["events"].size()),
             static_cast<int>(g_app.doc["todos"].size()),
+            static_cast<int>(dc::MemoItemsOf(g_app.doc).size()),
             droppedCount > 0 ? L" (지운 일정이 되살아나지 않게 걸러 냄)" : L"");
     const dc::DocDiag diag = dc::DiagnoseDoc(g_app.doc);
     LogLine(L"서버 문서 진단: %s", Utf8ToWide(dc::DocDiagText(diag)).c_str());

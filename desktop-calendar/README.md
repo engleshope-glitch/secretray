@@ -1,6 +1,8 @@
-# 🖥️ 바탕화면 달력 (DesktopCalendar) v1.0.41
+# 🖥️ 바탕화면 달력 (DesktopCalendar) v1.0.42
 
 Windows 10/11 (64비트) 바탕화면 **달력·일정·할 일 위젯** — **단일 실행 파일 7.9MB**, .NET/VC++ 런타임·설치 없음.
+
+**v1.0.42 (2026-12-29)** — **메모 탭(목록·검색·추가·수정·삭제·복사)** 과 `secretary_state`의 **`memos`/`memoTrash` 안전한 양방향 동기화 병합**(일정수첩 웹·메모관리 폰과 같은 문서 모양·LWW·tombstone). 설정(⚙)에 **`메모 표시` ON/OFF** 와 **`메모 위치`**(할 일 패널 탭 / 오른쪽 별도 칸 / 왼쪽 / 아래쪽)를 더했고, 꺼 두어도 서버 메모 데이터는 지우지 않고 그대로 보존합니다. 자세한 내용은 `변경사항-v1.0.42.md`.
 
 **v1.0.41 (2026-12-22)** — **동기화 트래픽 절감**: 20초 백업 동기화가 매번 `secretary_state` 전체 `data`(수십 KB)를 내려받던 것을, 먼저 `select=updated_at` 한 칸만 확인해 지난번과 같으면 전체 `data` 를 받지 않도록 바꿨습니다(바뀐 경우에만 내려받기 · Supabase 무료 Egress 절감). 자세한 내용은 `변경사항-v1.0.41.md`.
 
@@ -185,8 +187,9 @@ v1.0.32 는 2026-12-11 김진현 님 피클 요청 두 건을 담은 판입니�
 | `window.cpp` | 창·입력(경계 끌기·테두리 크기 조절) · 메뉴(**화면 배치**, **웹 일정수첩 열기**, **자동 실행 상태**) · 트레이 · 단축키 · 부팅 재시도 |
 | `startup_core.h` · `startup.cpp` | **자동 실행(부팅 시 시작)** — 등록 판정(경로·`--startup`·Windows 시작 앱)은 순수 함수, 레지스트리 입출력·다시 읽어 확인·진단 로그 |
 | `settings.cpp` | `settings.ini` — 창 사각형·투명도·테마·글자색·글자 크기·세 패널의 자리·경계 너비 |
+| `memo_core.h` | **v1.0.42 메모(memos·memoTrash) 순수 계산** — 제목·본문·`text` 합성(300자), 추가·수정(모르는 필드 보존)·고정·삭제·복구·영구 삭제, 정렬 |
 | `todo_core.h` · `event_cat_core.h` | 할 일 · 일정 분류의 순수 계산(추가·수정·순서·tombstone, **v1.0.28 표시 우선순위 top/normal/bottom · v1.0.30 하단고정 bottomFixed**, 색 이름 검사는 `palette_core.h`) |
-| `sync_core.h` · `sync.cpp` · `sync_job.cpp` | Supabase 인증/내려받기/올리기 — **영역별로 따로 판단**, **기념일 매년 펼침** |
+| `sync_core.h` · `sync.cpp` · `sync_job.cpp` | Supabase 인증/내려받기/올리기 — **영역별로 따로 판단**(events · todos · **memos**), **기념일 매년 펼침**, 메모는 id 기준 `updatedAt` LWW + `memoTrash` tombstone 양방향 병합 |
 | `realtime_core.h` · `realtime.cpp` · `realtime.h` | **v1.0.37 실시간(WebSocket) 수신** — Supabase Realtime `postgres_changes`(WinHTTP WebSocket · 25초 하트비트 · 에코 무시 · 재연결 백오프) → 메인 창 `WM_DC_RT_SYNC` → 즉시 pull. 규칙 계산은 `realtime_core.h`(Win32 비의존) |
 | `search_core.h` | **v1.0.32 일정 검색(Win32 비의존)** — 제목·메모·분류·날짜·시각 매칭, 띄어 쓴 말 AND, 점수·차례, **가장 가까운 회차**, 검색 창 자리·줄 계산 |
 | `store.cpp` · `json.cpp` | `document.json` 보관 · 손실 없는 작은 JSON |

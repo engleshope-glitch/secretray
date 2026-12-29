@@ -138,8 +138,12 @@ int g_frameTodoScroll = 0;
 std::string g_frameTodoFilter;
 bool g_frameClickThrough = false;   // v1.0.19 — 단축키 안내 줄(켜짐/꺼짐)
 std::string g_frameHighlight;       // v1.0.32 — 강조 중인 일정 id(바뀌면 다시 배치)
-int g_frameZone[3] = {-1, -1, -1};  // v1.0.20 — 세 패널의 자리
+int g_frameZone[4] = {-1, -1, -1, -1};  // v1.0.20 — 패널의 자리(v1.0.42 메모 포함)
 int g_frameSplit[3] = {-1, -1, -1}; // v1.0.20 — 경계 너비
+bool g_frameMemo = false;           // v1.0.42 — 메모 표시
+std::string g_frameMemoPos;         // v1.0.42 — 메모 위치
+int g_framePanelTab = -1;           // v1.0.42 — 패널 탭
+int g_frameMemoScroll = -1;         // v1.0.42 — 메모 스크롤
 
 dc::Date Today() {
     SYSTEMTIME st;
@@ -164,8 +168,11 @@ void EnsureLayout(int w, int h) {
         g_frameClickThrough == g_app.st.clickThrough &&
         g_frameHighlight == g_app.highlightId &&
         g_frameZone[0] == g_app.st.panelZone[0] && g_frameZone[1] == g_app.st.panelZone[1] &&
-        g_frameZone[2] == g_app.st.panelZone[2] && g_frameSplit[0] == g_app.st.splitL &&
-        g_frameSplit[1] == g_app.st.splitR && g_frameSplit[2] == g_app.st.splitB) {
+        g_frameZone[2] == g_app.st.panelZone[2] && g_frameZone[3] == g_app.st.panelZone[3] &&
+        g_frameSplit[0] == g_app.st.splitL &&
+        g_frameSplit[1] == g_app.st.splitR && g_frameSplit[2] == g_app.st.splitB &&
+        g_frameMemo == g_app.st.showMemo && g_frameMemoPos == g_app.st.memoPosition &&
+        g_framePanelTab == g_app.panelTab && g_frameMemoScroll == g_app.memoScroll) {
         return;
     }
 
@@ -185,6 +192,10 @@ void EnsureLayout(int w, int h) {
     in.showTodos = g_app.st.todoPanel;
     in.todoScroll = g_app.todoScroll;
     in.todoFilter = g_app.todoFilter;
+    in.showMemo = g_app.st.showMemo;
+    in.memoPosition = g_app.st.memoPosition;
+    in.panelTab = g_app.panelTab;
+    in.memoScroll = g_app.memoScroll;
     in.clickThrough = g_app.st.clickThrough;
     in.highlightId = g_app.highlightId;   // v1.0.32 — 검색에서 찾은 일정 강조
     in.layout = CurrentPanelLayout();   // v1.0.20 — 세 패널의 자리·경계 너비
@@ -204,9 +215,13 @@ void EnsureLayout(int w, int h) {
     g_frameTodos = g_app.st.todoPanel;
     g_frameTodoScroll = g_app.todoScroll;
     g_frameTodoFilter = g_app.todoFilter;
+    g_frameMemo = g_app.st.showMemo;
+    g_frameMemoPos = g_app.st.memoPosition;
+    g_framePanelTab = g_app.panelTab;
+    g_frameMemoScroll = g_app.memoScroll;
     g_frameClickThrough = g_app.st.clickThrough;
     g_frameHighlight = g_app.highlightId;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         g_frameZone[i] = g_app.st.panelZone[i];
     }
     g_frameSplit[0] = g_app.st.splitL;
@@ -219,6 +234,7 @@ void EnsureLayout(int w, int h) {
     g_app.listScroll = g_frame.listScroll;
     g_app.todoScroll = g_frame.todoScroll;
     g_app.todoFilter = g_frame.todoFilter;
+    g_app.memoScroll = g_frame.memoScroll;
 
     // 누를 곳 — 뒤에 넣은 것(막대·×)이 칸보다 먼저 잡히도록 히트테스트는 역순으로 본다.
     g_app.hots.clear();
@@ -270,8 +286,17 @@ void EnsureLayout(int w, int h) {
         g_app.hots.push_back(HotRect{RECT{r.del.l, r.del.t, r.del.r, r.del.b}, NA_DELETE, r.id,
                                      0});
     }
+    // v1.0.42 — 패널 머리 탭(`할 일 | 메모`)
+    if (g_frame.sideTabs) {
+        g_app.hots.push_back(HotRect{RECT{g_frame.panelTabTodoRc.l, g_frame.panelTabTodoRc.t,
+                                          g_frame.panelTabTodoRc.r, g_frame.panelTabTodoRc.b},
+                                     NA_PANEL_TAB, "", 0});
+        g_app.hots.push_back(HotRect{RECT{g_frame.panelTabMemoRc.l, g_frame.panelTabMemoRc.t,
+                                          g_frame.panelTabMemoRc.r, g_frame.panelTabMemoRc.b},
+                                     NA_PANEL_TAB, "", 1});
+    }
     // 오른쪽 할 일 패널 — 줄(수정)을 먼저 넣고 체크·별·× 를 뒤에 넣어 작은 버튼이 먼저 잡히게
-    if (g_frame.todoShown) {
+    if (g_frame.todoShown && !g_frame.panelTabMemo) {
         g_app.hots.push_back(HotRect{RECT{g_frame.panelAdd.l, g_frame.panelAdd.t,
                                           g_frame.panelAdd.r, g_frame.panelAdd.b}, NA_TODO_ADD, "",
                                      0});
@@ -299,6 +324,22 @@ void EnsureLayout(int w, int h) {
                                          NA_TODO_STAR, r.id, 0});
             g_app.hots.push_back(HotRect{RECT{r.del.l, r.del.t, r.del.r, r.del.b}, NA_TODO_DELETE,
                                          r.id, 0});
+        }
+    }
+    // v1.0.42 — 메모 패널(탭 또는 별도 칸)
+    if (g_frame.memoShown) {
+        g_app.hots.push_back(HotRect{RECT{g_frame.memoAdd.l, g_frame.memoAdd.t,
+                                          g_frame.memoAdd.r, g_frame.memoAdd.b},
+                                     NA_MEMO_ADD, "", 0});
+        g_app.hots.push_back(HotRect{RECT{g_frame.memoTrash.l, g_frame.memoTrash.t,
+                                          g_frame.memoTrash.r, g_frame.memoTrash.b},
+                                     NA_MEMO_TRASH, "", 0});
+        g_app.hots.push_back(HotRect{RECT{g_frame.memoSearch.l, g_frame.memoSearch.t,
+                                          g_frame.memoSearch.r, g_frame.memoSearch.b},
+                                     NA_MEMO_SEARCH, "", 0});
+        for (const auto& r : g_frame.memoRows) {
+            g_app.hots.push_back(HotRect{RECT{r.rc.l, r.rc.t, r.rc.r, r.rc.b}, NA_MEMO_EDIT, r.id,
+                                         0});
         }
     }
 }
@@ -968,40 +1009,42 @@ void DrawHint(dc::Canvas& cv, const vc::Frame& L) {
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 175, true);
 }
 
-// ── 오른쪽 `할 일` 패널 (v1.0.16) ────────────────────
-//   문서의 todos·todoCategories 만 읽어 그린다. 완료는 **취소선 + 흐림**, 미완료가 위.
-void DrawTodoPanel(dc::Canvas& cv, const vc::Frame& L) {
-    if (!L.todoShown) return;
+// ── v1.0.42: 메모 머리의 수정 시각 — 이 PC 시각 `오늘 14:03` · `어제 14:03` · `12.28 14:03` ──
+std::wstring MemoStampLabel(const std::string& isoUtc) {
+    const long long ms = dc::IsoStampToMillis(isoUtc);
+    if (ms <= 0) return std::wstring();
+    ULARGE_INTEGER u;
+    u.QuadPart = static_cast<ULONGLONG>(ms + 11644473600000LL) * 10000ULL;
+    FILETIME ft;
+    ft.dwLowDateTime = u.LowPart;
+    ft.dwHighDateTime = u.HighPart;
+    FILETIME lft;
+    SYSTEMTIME st{};
+    if (!FileTimeToLocalFileTime(&ft, &lft) || !FileTimeToSystemTime(&lft, &st)) return std::wstring();
+    SYSTEMTIME nows;
+    GetLocalTime(&nows);
+    const int days = dc::DaysBetween(dc::Date{st.wYear, st.wMonth, st.wDay},
+                                     dc::Date{nows.wYear, nows.wMonth, nows.wDay});
+    wchar_t hm[16];
+    swprintf(hm, 16, L"%02d:%02d", st.wHour, st.wMinute);
+    if (days <= 0) return hm;
+    wchar_t md[32];
+    if (days == 1) swprintf(md, 32, L"어제 %s", hm);
+    else swprintf(md, 32, L"%d.%02d", st.wMonth, st.wDay);
+    return md;
+}
+
+// 메모 머리의 작은 단추들 — ＋ / 🗑 / 🔍
+void DrawMemoButtons(dc::Canvas& cv, const vc::Frame& L) {
     const vc::Palette& p = g_pal;
-    const int a8 = g_app.st.opacity * 255 / 100;
-
-    // 판 — 카드와 살짝 다른 톤. 배경이 투명하면 판도 같이 사라진다(글씨만 남는다).
-    cv.FillRoundRectC(L.panel.l, L.panel.t, L.panel.w(), L.panel.h(), Dp(14), ToC(p.panel),
-                      a8 * 86 / 100);
-    if (a8 > 0) {
-        cv.StrokeRoundRectC(L.panel.l, L.panel.t, L.panel.w(), L.panel.h(), Dp(14), ToC(p.line),
-                            std::max(10, a8 / 6), std::max(1, Dp(1)));
-    }
-    // (v1.0.20 — 달력과의 경계선은 스플리터가 그린다. 패널이 왼쪽/아래로 가도 같은 결.)
-
-    // 머리 — "할 일" + 남은 수 + [＋ 할 일]
-    DrawTxt(cv, L.todoTitle, L.panelTitle, ToC(p.text), g_fonts.list,
-            DT_LEFT | DT_VCENTER | DT_SINGLELINE, 255, true);
-    {
-        const int titleW = cv.MeasureText(L.todoTitle, g_fonts.list);
-        VRect cnt{L.panelTitle.l + titleW + Dp(6), L.panelTitle.t, L.panelTitle.r,
-                  L.panelTitle.b};
-        DrawTxtTnum(cv, L.todoCount, cnt, ToC(p.muted), g_fonts.chipN,
-                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, 230, true);
-    }
-    cv.FillRoundRectC(L.panelAdd.l, L.panelAdd.t, L.panelAdd.w(), L.panelAdd.h(),
-                      std::min(Dp(9), L.panelAdd.h() / 2), ToC(p.addBtn), 250);
-    DrawTxt(cv, L.panelAdd.w() < Dp(52) ? L"+" : L"+ 할 일", L.panelAdd, ToC(p.onAddBtn),
+    cv.FillRoundRectC(L.memoAdd.l, L.memoAdd.t, L.memoAdd.w(), L.memoAdd.h(),
+                      std::min(Dp(9), L.memoAdd.h() / 2), ToC(p.addBtn), 250);
+    DrawTxt(cv, L.memoAdd.w() < Dp(52) ? L"+" : L"+ 메모", L.memoAdd, ToC(p.onAddBtn),
             g_fonts.small, DT_CENTER | DT_VCENTER | DT_SINGLELINE, 255, false);
 
-    // v1.0.38 — 보관함(🗑) 단추 — 글꼴에 이모지가 없어도 같은 모양이 나오게 도형으로 그린다.
+    // 🗑 보관함
     {
-        const VRect& r = L.panelTrash;
+        const VRect& r = L.memoTrash;
         const int cx = r.cx();
         const int top = r.t + Dp(7);
         const int bw = Dp(12), bh = Dp(13);
@@ -1012,125 +1055,257 @@ void DrawTodoPanel(dc::Canvas& cv, const vc::Frame& L) {
         cv.FillRectC(cx - Dp(3), top - Dp(2), Dp(6), std::max(1, Dp(2)), ToC(p.muted), 200);
         cv.VLine(cx - Dp(2), top + Dp(6), bh - Dp(5), ToC(p.muted), 140);
         cv.VLine(cx + Dp(2), top + Dp(6), bh - Dp(5), ToC(p.muted), 140);
-        // 보관함에 지운 할 일이 있으면 작은 점으로 알린다.
-        if (dc::TodoTrashCount(g_app.doc) > 0) {
+        if (dc::MemoTrashCount(g_app.doc) > 0) {
             cv.FillCircleC(r.r - Dp(3), r.t + Dp(5), Dp(2), ToC(p.accent), 235);
         }
     }
-
-    // 분류 칩 — 이벤트 칩과 같은 규칙(색은 todoCategories.color)
-    for (const auto& c : L.todoChips) {
-        const int rad = c.rc.h() / 2;
-        if (c.on) {
-            if (c.isAll) {
-                cv.FillRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad, ToC(p.accentSoft),
-                                  p.dark ? 64 : 38);
-            } else {
-                cv.FillRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad,
-                                  ToC(p.barSoft[c.colorIndex % vc::kPaletteCount]), p.dark ? 150 : 120);
-                cv.FillRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad,
-                                  ToC(p.bar[c.colorIndex % vc::kPaletteCount]), p.dark ? 46 : 34);
-            }
-        } else {
-            cv.StrokeRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad, ToC(p.line),
-                                p.dark ? 90 : 70, std::max(1, Dp(1)));
-        }
-        const dc::Color nameColor =
-            c.on ? (c.isAll ? ToC(p.accent) : ToC(p.barFg[c.colorIndex % vc::kPaletteCount])) : ToC(p.muted);
-        int x = c.rc.l + Dp(8);
-        if (!c.isAll) {
-            cv.FillCircleC(x + Dp(2), c.rc.cy(), Dp(2),
-                           c.on ? ToC(p.bar[c.colorIndex % vc::kPaletteCount]) : ToC(p.barFg[c.colorIndex % vc::kPaletteCount]),
-                           c.on ? 255 : 190);
-            x += Dp(8);
-        }
-        wchar_t nb[16];
-        swprintf(nb, 16, L"%d", c.count);
-        const int countW = MeasureTnum(cv, nb, g_fonts.chipN);
-        VRect nameRc{x, c.rc.t, c.rc.r - Dp(8) - countW - Dp(4), c.rc.b};
-        if (nameRc.r <= nameRc.l) nameRc.r = nameRc.l + Dp(4);
-        DrawTxt(cv, c.name, nameRc, nameColor, g_fonts.chipN,
-                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 240, false);
-        VRect nRc{c.rc.r - Dp(8) - countW, c.rc.t, c.rc.r - Dp(8), c.rc.b};
-        DrawTxtTnum(cv, nb, nRc, c.on ? nameColor : ToC(p.muted), g_fonts.chipN,
-                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, c.on ? 230 : 185, false);
+    // 🔍 검색 — 돋보기 도형
+    {
+        const VRect& r = L.memoSearch;
+        const int cx = r.cx() - Dp(1);
+        const int cy = r.cy() - Dp(1);
+        const int th = std::max(1, Dp(1));
+        cv.StrokeCircleC(cx, cy, Dp(5), th, ToC(p.muted), 200);
+        cv.VLine(cx + Dp(4), cy + Dp(4), Dp(5), ToC(p.muted), 200);
     }
-    if (L.todoChipsHidden > 0) {
-        // `…` 도 ＋ 단추를 침범하지 않는다(첫 줄이면 단추 왼쪽까지만) — v1.0.22.
-        const bool firstRow = L.todoChips.empty() || L.todoChips.back().row == 0;
-        const int lim = (firstRow && !L.panelChipsManage.empty()) ? (L.panelChipsManage.l - Dp(2))
-                                                                 : L.panelChips.r;
-        VRect last = L.todoChips.empty()
-                         ? VRect{L.panelChips.l, L.panelChips.t, L.panelChips.l + Dp(18),
-                                 L.panelChips.t + Dp(24)}
-                         : VRect{L.todoChips.back().rc.r + Dp(4), L.todoChips.back().rc.t,
-                                 std::min(L.panelChips.r, L.todoChips.back().rc.r + Dp(20)),
-                                 L.todoChips.back().rc.b};
-        if (last.r > lim) last.r = lim;
-        if (last.r > last.l) {
-            DrawTxt(cv, L"…", last, ToC(p.muted), g_fonts.chipN,
-                    DT_CENTER | DT_VCENTER | DT_SINGLELINE, 185, false);
-        }
-    }
-    // v1.0.19 — 할 일 분류 칩 줄 끝의 분류 단추 (v1.0.22 — 글리프는 ＋)
-    DrawChipManage(cv, L.panelChipsManage);
+}
 
-    if (L.todoRows.empty()) {
-        VRect er{L.panelList.l + Dp(8), L.panelList.t + Dp(10), L.panelList.r - Dp(6),
-                 L.panelList.t + Dp(34)};
-        const wchar_t* msg = (L.todoFilter == "all")
-                                 ? L"할 일이 없습니다 — 위 '＋ 할 일'로 추가"
-                                 : L"이 분류에 남은 할 일이 없습니다";
-        DrawTxt(cv, msg, er, ToC(p.muted), g_fonts.small,
+// 메모 목록 내용(제목·머리 단추·줄들) — 탭이면 공유 패널 상자, 별도 칸이면 memoBox 위에 그린다.
+void DrawMemoContent(dc::Canvas& cv, const vc::Frame& L) {
+    const vc::Palette& p = g_pal;
+    // 머리 — 탭이 아니면 "메모", 탭이면 지금 고른 `메모` 탭 표시는 DrawPanelTabs 가 그린다.
+    if (!L.sideTabs) {
+        DrawTxt(cv, L"메모", L.memoTitleRc, ToC(p.text), g_fonts.list,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE, 255, true);
+        const int titleW = cv.MeasureText(L"메모", g_fonts.list);
+        VRect cnt{L.memoTitleRc.l + titleW + Dp(6), L.memoTitleRc.t,
+                  std::min(L.memoTitleRc.r, L.memoTitleRc.l + titleW + Dp(64)), L.memoTitleRc.b};
+        DrawTxtTnum(cv, L.memoCountText, cnt, ToC(p.muted), g_fonts.chipN,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, 230, true);
+    } else {
+        DrawTxtTnum(cv, L.memoCountText, L.memoTitleRc, ToC(p.muted), g_fonts.chipN,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, 230, true);
+    }
+    DrawMemoButtons(cv, L);
+
+    if (L.memoRows.empty()) {
+        VRect er{L.memoList.l + Dp(8), L.memoList.t + Dp(10), L.memoList.r - Dp(6),
+                 L.memoList.t + Dp(34)};
+        DrawTxt(cv, L"메모가 없습니다 — 위 '＋ 메모'로 추가", er, ToC(p.muted), g_fonts.small,
                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 195, true);
         return;
     }
-
-    for (const auto& r : L.todoRows) {
-        // 행 배경 — 살짝 띄우지 않고 구분선만(깔끔한 목록)
+    for (const auto& r : L.memoRows) {
         cv.HLine(r.rc.l + Dp(2), r.rc.b - 1, r.rc.w() - Dp(4), ToC(p.divider),
                  p.dark ? 20 : 16);
+        if (r.pinned) {
+            // 압정 — 머리(동그라미) + 바늘
+            const int cx = r.pin.l + Dp(7);
+            cv.FillCircleC(cx, r.pin.t + Dp(5), Dp(3), ToC(p.accent), 230);
+            cv.VLine(cx, r.pin.t + Dp(8), Dp(6), ToC(p.accent), 220);
+        }
+        DrawTxt(cv, r.titleText, r.title, ToC(p.text), g_fonts.list,
+                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 250, true);
+        if (!r.previewText.empty()) {
+            DrawTxt(cv, r.previewText, r.preview, ToC(p.muted), g_fonts.chipN,
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 205, true);
+        }
+        const std::wstring stamp = MemoStampLabel(r.stampIso);
+        if (!stamp.empty()) {
+            DrawTxtTnum(cv, stamp, r.stamp, ToC(p.muted), g_fonts.chipN,
+                        DT_RIGHT | DT_VCENTER | DT_SINGLELINE, 185, true);
+        }
+    }
+    if (L.memoTotal > L.memoVisible) {
+        const int trackH = L.memoList.h();
+        const int barH = std::max(Dp(16), trackH * L.memoVisible / L.memoTotal);
+        const int y = L.memoList.t + (trackH - barH) * L.memoScroll /
+                                          std::max(1, L.memoTotal - L.memoVisible);
+        cv.FillRoundRectC(L.memoList.r - Dp(3), y, Dp(3), barH, Dp(2), ToC(p.muted), 80);
+    }
+}
 
-        // 완료 상자
-        if (r.done) {
-            cv.FillRoundRectC(r.box.l, r.box.t, r.box.w(), r.box.h(), Dp(4), ToC(p.accent), 235);
-            DrawTodoCheck(cv, r.box, ToC(p.onAddBtn), 255);
+// 패널 머리의 `할 일 | 메모` 탭
+void DrawPanelTabs(dc::Canvas& cv, const vc::Frame& L) {
+    if (!L.sideTabs) return;
+    const vc::Palette& p = g_pal;
+    auto tab = [&](const VRect& rc, const wchar_t* text, bool on) {
+        const int rad = Dp(9);
+        if (on) {
+            cv.FillRoundRectC(rc.l, rc.t, rc.w(), rc.h(), rad, ToC(p.accentSoft),
+                              p.dark ? 72 : 44);
+        }
+        DrawTxt(cv, text, rc, on ? ToC(p.accent) : ToC(p.muted), g_fonts.small,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE, on ? 250 : 190, true);
+    };
+    tab(L.panelTabTodoRc, L"할 일", !L.panelTabMemo);
+    tab(L.panelTabMemoRc, L"메모", L.panelTabMemo);
+}
+
+void DrawPanelPlate(dc::Canvas& cv, const VRect& box) {
+    const vc::Palette& p = g_pal;
+    const int a8 = g_app.st.opacity * 255 / 100;
+    cv.FillRoundRectC(box.l, box.t, box.w(), box.h(), Dp(14), ToC(p.panel), a8 * 86 / 100);
+    if (a8 > 0) {
+        cv.StrokeRoundRectC(box.l, box.t, box.w(), box.h(), Dp(14), ToC(p.line),
+                            std::max(10, a8 / 6), std::max(1, Dp(1)));
+    }
+}
+
+// ── 오른쪽 `할 일` / `메모` 패널 (v1.0.16 → v1.0.42) ──────────
+//   문서의 todos·todoCategories(또는 memos·memoTrash) 만 읽어 그린다.
+void DrawTodoPanel(dc::Canvas& cv, const vc::Frame& L) {
+    const vc::Palette& p = g_pal;
+
+    if (L.todoShown) {
+        DrawPanelPlate(cv, L.panel);
+        DrawPanelTabs(cv, L);
+        if (L.panelTabMemo) {
+            DrawMemoContent(cv, L);
         } else {
-            cv.StrokeRoundRectC(r.box.l, r.box.t, r.box.w(), r.box.h(), Dp(4), ToC(p.line),
-                                r.pinned ? 200 : 150, std::max(1, Dp(1)));
+            // 머리 — "할 일" + 남은 수 + [＋ 할 일] (탭이 있으면 제목 대신 탭이 있다)
+            if (L.sideTabs) {
+                VRect cnt{L.panelTabMemoRc.r + Dp(6), L.panelHead.t,
+                          std::max(L.panelTabMemoRc.r + Dp(6), L.panelTitle.r), L.panelHead.b};
+                DrawTxtTnum(cv, L.todoCount, cnt, ToC(p.muted), g_fonts.chipN,
+                            DT_LEFT | DT_VCENTER | DT_SINGLELINE, 230, true);
+            } else {
+                DrawTxt(cv, L.todoTitle, L.panelTitle, ToC(p.text), g_fonts.list,
+                        DT_LEFT | DT_VCENTER | DT_SINGLELINE, 255, true);
+                const int titleW = cv.MeasureText(L.todoTitle, g_fonts.list);
+                VRect cnt{L.panelTitle.l + titleW + Dp(6), L.panelTitle.t, L.panelTitle.r,
+                          L.panelTitle.b};
+                DrawTxtTnum(cv, L.todoCount, cnt, ToC(p.muted), g_fonts.chipN,
+                            DT_LEFT | DT_VCENTER | DT_SINGLELINE, 230, true);
+            }
+            cv.FillRoundRectC(L.panelAdd.l, L.panelAdd.t, L.panelAdd.w(), L.panelAdd.h(),
+                              std::min(Dp(9), L.panelAdd.h() / 2), ToC(p.addBtn), 250);
+            DrawTxt(cv, L.panelAdd.w() < Dp(52) ? L"+" : L"+ 할 일", L.panelAdd, ToC(p.onAddBtn),
+                    g_fonts.small, DT_CENTER | DT_VCENTER | DT_SINGLELINE, 255, false);
+
+            // 🗑 보관함 — 글꼴에 이모지가 없어도 같은 모양이 나오게 도형으로 그린다.
+            {
+                const VRect& r = L.panelTrash;
+                const int cx = r.cx();
+                const int top = r.t + Dp(7);
+                const int bw = Dp(12), bh = Dp(13);
+                const int bx = cx - bw / 2;
+                const int th = std::max(1, Dp(1));
+                cv.StrokeRoundRectC(bx, top + Dp(3), bw, bh, Dp(2), ToC(p.muted), 190, th);
+                cv.FillRectC(bx - Dp(2), top + Dp(1), bw + Dp(4), std::max(1, Dp(2)), ToC(p.muted), 200);
+                cv.FillRectC(cx - Dp(3), top - Dp(2), Dp(6), std::max(1, Dp(2)), ToC(p.muted), 200);
+                cv.VLine(cx - Dp(2), top + Dp(6), bh - Dp(5), ToC(p.muted), 140);
+                cv.VLine(cx + Dp(2), top + Dp(6), bh - Dp(5), ToC(p.muted), 140);
+                if (dc::TodoTrashCount(g_app.doc) > 0) {
+                    cv.FillCircleC(r.r - Dp(3), r.t + Dp(5), Dp(2), ToC(p.accent), 235);
+                }
+            }
+
+            // 분류 칩 — 이벤트 칩과 같은 규칙(색은 todoCategories.color)
+            for (const auto& c : L.todoChips) {
+                const int rad = c.rc.h() / 2;
+                if (c.on) {
+                    if (c.isAll) {
+                        cv.FillRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad, ToC(p.accentSoft),
+                                          p.dark ? 64 : 38);
+                    } else {
+                        cv.FillRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad,
+                                          ToC(p.barSoft[c.colorIndex % vc::kPaletteCount]), p.dark ? 150 : 120);
+                        cv.FillRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad,
+                                          ToC(p.bar[c.colorIndex % vc::kPaletteCount]), p.dark ? 46 : 34);
+                    }
+                } else {
+                    cv.StrokeRoundRectC(c.rc.l, c.rc.t, c.rc.w(), c.rc.h(), rad, ToC(p.line),
+                                        p.dark ? 90 : 70, std::max(1, Dp(1)));
+                }
+                const dc::Color nameColor =
+                    c.on ? (c.isAll ? ToC(p.accent) : ToC(p.barFg[c.colorIndex % vc::kPaletteCount])) : ToC(p.muted);
+                int x = c.rc.l + Dp(8);
+                if (!c.isAll) {
+                    cv.FillCircleC(x + Dp(2), c.rc.cy(), Dp(2),
+                                   c.on ? ToC(p.bar[c.colorIndex % vc::kPaletteCount]) : ToC(p.barFg[c.colorIndex % vc::kPaletteCount]),
+                                   c.on ? 255 : 190);
+                    x += Dp(8);
+                }
+                wchar_t nb[16];
+                swprintf(nb, 16, L"%d", c.count);
+                const int countW = MeasureTnum(cv, nb, g_fonts.chipN);
+                VRect nameRc{x, c.rc.t, c.rc.r - Dp(8) - countW - Dp(4), c.rc.b};
+                if (nameRc.r <= nameRc.l) nameRc.r = nameRc.l + Dp(4);
+                DrawTxt(cv, c.name, nameRc, nameColor, g_fonts.chipN,
+                        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 240, false);
+                VRect nRc{c.rc.r - Dp(8) - countW, c.rc.t, c.rc.r - Dp(8), c.rc.b};
+                DrawTxtTnum(cv, nb, nRc, c.on ? nameColor : ToC(p.muted), g_fonts.chipN,
+                            DT_LEFT | DT_VCENTER | DT_SINGLELINE, c.on ? 230 : 185, false);
+            }
+            if (L.todoChipsHidden > 0) {
+                const bool firstRow = L.todoChips.empty() || L.todoChips.back().row == 0;
+                const int lim = (firstRow && !L.panelChipsManage.empty()) ? (L.panelChipsManage.l - Dp(2))
+                                                                         : L.panelChips.r;
+                VRect last = L.todoChips.empty()
+                                 ? VRect{L.panelChips.l, L.panelChips.t, L.panelChips.l + Dp(18),
+                                         L.panelChips.t + Dp(24)}
+                                 : VRect{L.todoChips.back().rc.r + Dp(4), L.todoChips.back().rc.t,
+                                         std::min(L.panelChips.r, L.todoChips.back().rc.r + Dp(20)),
+                                         L.todoChips.back().rc.b};
+                if (last.r > lim) last.r = lim;
+                if (last.r > last.l) {
+                    DrawTxt(cv, L"…", last, ToC(p.muted), g_fonts.chipN,
+                            DT_CENTER | DT_VCENTER | DT_SINGLELINE, 185, false);
+                }
+            }
+            DrawChipManage(cv, L.panelChipsManage);
+
+            if (L.todoRows.empty()) {
+                VRect er{L.panelList.l + Dp(8), L.panelList.t + Dp(10), L.panelList.r - Dp(6),
+                         L.panelList.t + Dp(34)};
+                const wchar_t* msg = (L.todoFilter == "all")
+                                         ? L"할 일이 없습니다 — 위 '＋ 할 일'로 추가"
+                                         : L"이 분류에 남은 할 일이 없습니다";
+                DrawTxt(cv, msg, er, ToC(p.muted), g_fonts.small,
+                        DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, 195, true);
+            } else {
+                for (const auto& r : L.todoRows) {
+                    cv.HLine(r.rc.l + Dp(2), r.rc.b - 1, r.rc.w() - Dp(4), ToC(p.divider),
+                             p.dark ? 20 : 16);
+                    if (r.done) {
+                        cv.FillRoundRectC(r.box.l, r.box.t, r.box.w(), r.box.h(), Dp(4), ToC(p.accent), 235);
+                        DrawTodoCheck(cv, r.box, ToC(p.onAddBtn), 255);
+                    } else {
+                        cv.StrokeRoundRectC(r.box.l, r.box.t, r.box.w(), r.box.h(), Dp(4), ToC(p.line),
+                                            r.pinned ? 200 : 150, std::max(1, Dp(1)));
+                    }
+                    DrawTxt(cv, r.text, r.title, ToC(p.text), g_fonts.list,
+                            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, r.done ? 120 : 250, true);
+                    if (r.done) {
+                        DrawStrike(cv, r.text, g_fonts.list, r.title,
+                                   DT_LEFT | DT_VCENTER | DT_SINGLELINE, ToC(p.muted), 195);
+                    }
+                    cv.FillCircleC(r.meta.l + Dp(2), r.meta.cy(), Dp(2),
+                                   ToC(p.barFg[r.colorIndex % vc::kPaletteCount]), r.done ? 100 : 205);
+                    VRect metaRc{r.meta.l + Dp(8), r.meta.t, r.meta.r, r.meta.b};
+                    DrawTxt(cv, r.metaText, metaRc, r.overdue ? ToC(p.sunday) : ToC(p.muted), g_fonts.chipN,
+                            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, r.done ? 110 : 200, true);
+                    DrawStar(cv, r.star, r.pinned ? ToC(p.accent) : ToC(p.muted), r.pinned ? 245 : 120,
+                             r.pinned);
+                    DrawTxt(cv, L"×", r.del, ToC(p.muted), g_fonts.icon,
+                            DT_CENTER | DT_VCENTER | DT_SINGLELINE, 150, true);
+                }
+                if (L.todoTotal > L.todoVisible) {
+                    const int trackH = L.panelList.h();
+                    const int barH = std::max(Dp(16), trackH * L.todoVisible / L.todoTotal);
+                    const int y = L.panelList.t + (trackH - barH) * L.todoScroll /
+                                                      std::max(1, L.todoTotal - L.todoVisible);
+                    cv.FillRoundRectC(L.panelList.r - Dp(3), y, Dp(3), barH, Dp(2), ToC(p.muted), 80);
+                }
+            }
         }
-
-        // 본문 — 완료면 취소선 + 흐림
-        DrawTxt(cv, r.text, r.title, ToC(p.text), g_fonts.list,
-                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, r.done ? 120 : 250, true);
-        if (r.done) {
-            DrawStrike(cv, r.text, g_fonts.list, r.title,
-                       DT_LEFT | DT_VCENTER | DT_SINGLELINE, ToC(p.muted), 195);
-        }
-
-        // 둘째 줄 — 분류 점 + 분류 이름 · 마감일
-        cv.FillCircleC(r.meta.l + Dp(2), r.meta.cy(), Dp(2),
-                       ToC(p.barFg[r.colorIndex % vc::kPaletteCount]), r.done ? 100 : 205);
-        VRect metaRc{r.meta.l + Dp(8), r.meta.t, r.meta.r, r.meta.b};
-        DrawTxt(cv, r.metaText, metaRc, r.overdue ? ToC(p.sunday) : ToC(p.muted), g_fonts.chipN,
-                DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, r.done ? 110 : 200, true);
-
-        // ★ 중요
-        DrawStar(cv, r.star, r.pinned ? ToC(p.accent) : ToC(p.muted), r.pinned ? 245 : 120,
-                 r.pinned);
-
-        // × 삭제
-        DrawTxt(cv, L"×", r.del, ToC(p.muted), g_fonts.icon,
-                DT_CENTER | DT_VCENTER | DT_SINGLELINE, 150, true);
     }
 
-    // 스크롤 표시
-    if (L.todoTotal > L.todoVisible) {
-        const int trackH = L.panelList.h();
-        const int barH = std::max(Dp(16), trackH * L.todoVisible / L.todoTotal);
-        const int y = L.panelList.t + (trackH - barH) * L.todoScroll /
-                                          std::max(1, L.todoTotal - L.todoVisible);
-        cv.FillRoundRectC(L.panelList.r - Dp(3), y, Dp(3), barH, Dp(2), ToC(p.muted), 80);
+    // v1.0.42 — 별도 칸의 메모 패널
+    if (L.memoShown && L.memoSeparate) {
+        DrawPanelPlate(cv, L.memoBox);
+        DrawMemoContent(cv, L);
     }
 }
 
@@ -1343,8 +1518,21 @@ void NativeWheel(int delta) {
     GetCursorPos(&pt);
     ScreenToClient(g_app.hwnd, &pt);
     const int step = delta > 0 ? -1 : 1;
+    // v1.0.42 — 메모 목록 위 — 메모를 스크롤한다
+    if (g_frame.memoShown && pt.x >= g_frame.memoList.l && pt.x < g_frame.memoList.r &&
+        pt.y >= g_frame.memoList.t && pt.y < g_frame.memoList.b) {
+        const int maxScroll = std::max(0, g_frame.memoTotal - g_frame.memoVisible);
+        const int before = g_app.memoScroll;
+        g_app.memoScroll = std::min(std::max(0, g_app.memoScroll + step), maxScroll);
+        if (g_app.memoScroll != before) {
+            NativeRefreshEvents();
+            WindowRepaint();
+        }
+        return;
+    }
     // 할 일 패널 위 — 할 일 목록을 스크롤한다(v1.0.16 · v1.0.20 부터 자리와 무관)
-    if (g_frame.todoShown && pt.x >= g_frame.panelList.l && pt.x < g_frame.panelList.r &&
+    if (g_frame.todoShown && !g_frame.panelTabMemo &&
+        pt.x >= g_frame.panelList.l && pt.x < g_frame.panelList.r &&
         pt.y >= g_frame.panelList.t && pt.y < g_frame.panelList.b) {
         const int maxScroll = std::max(0, g_frame.todoTotal - g_frame.todoVisible);
         const int before = g_app.todoScroll;
@@ -1542,6 +1730,10 @@ const wchar_t* ActionName(int action) {
         case NA_TODO_ADD: return L"할 일 추가 창";
         case NA_TODO_EDIT: return L"할 일 수정 창";
         case NA_TODO_TRASH: return L"할 일 보관함";
+        case NA_MEMO_ADD: return L"메모 추가 창";
+        case NA_MEMO_EDIT: return L"메모 보기·수정 창";
+        case NA_MEMO_TRASH: return L"메모 보관함";
+        case NA_MEMO_SEARCH: return L"메모 검색 창";
         case NA_CAT_MANAGE: return L"분류 관리(일정)";
         case NA_TODO_CAT_MANAGE: return L"분류 관리(할 일)";
         default: return L"";
@@ -1557,6 +1749,13 @@ void NativeActivate(int action, const std::string& id, int param) {
     auto todosChanged = [](const wchar_t* what) {
         StoreSaveDoc();
         g_app.todoDirty = true;
+        g_app.docRevision += 1;
+        SetStatus(what, 2200);
+    };
+    // v1.0.42 — 메모를 바꿨을 때(로컬 저장 · 변경 표시 · 바로 동기화)
+    auto memosChanged = [](const wchar_t* what) {
+        StoreSaveDoc();
+        g_app.memoDirty = true;
         g_app.docRevision += 1;
         SetStatus(what, 2200);
     };
@@ -1795,6 +1994,48 @@ void NativeActivate(int action, const std::string& id, int param) {
             g_app.todoScroll = 0;
             LogLine(L"할 일 분류: %s", Utf8ToWide(g_app.todoFilter).c_str());
             break;
+        case NA_PANEL_TAB: {
+            // v1.0.42 — 패널 머리 탭 전환 (할 일 ↔ 메모)
+            g_app.panelTab = (param == 1) ? 1 : 0;
+            if (g_app.panelTab == 1 && !g_app.st.showMemo) g_app.panelTab = 0;
+            LogLine(L"패널 탭: %s", g_app.panelTab == 1 ? L"메모" : L"할 일");
+            break;
+        }
+        case NA_MEMO_ADD:
+            if (DialogMemoEdit(g_app.hwnd, std::string())) {
+                NativeRefreshEvents();
+                SyncStart(false);
+            }
+            break;
+        case NA_MEMO_EDIT:
+            if (DialogMemoEdit(g_app.hwnd, id)) {
+                NativeRefreshEvents();
+                SyncStart(false);
+            }
+            break;
+        case NA_MEMO_TRASH: {
+            // v1.0.42 — 메모 보관함(memoTrash): 복구 · 영구 삭제 · 전체 비우기
+            const bool dirtyBefore = g_app.memoDirty;
+            DialogMemoTrash(g_app.hwnd);
+            NativeRefreshEvents();
+            if (!dirtyBefore && g_app.memoDirty) {
+                SetStatus(L"메모 보관함을 정리했습니다", 2200);
+                SyncStart(false);
+            }
+            LogLine(L"메모 보관함 열고 닫음");
+            break;
+        }
+        case NA_MEMO_SEARCH: {
+            // v1.0.42 — 메모 검색(실시간) → 고른 메모를 보기·수정 창으로
+            std::string found;
+            if (DialogMemoSearch(g_app.hwnd, &found) && !found.empty()) {
+                if (DialogMemoEdit(g_app.hwnd, found)) {
+                    NativeRefreshEvents();
+                    SyncStart(false);
+                }
+            }
+            break;
+        }
         case NA_CAT_MANAGE: {
             // v1.0.19 — 달력 분류 칩 줄 끝 ⚙ : 일정 분류(eventCategories) 관리
             const bool dirtyBefore = g_app.docDirty;

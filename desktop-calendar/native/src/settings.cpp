@@ -99,6 +99,14 @@ void SettingsLoad() {
         auto ef = m.find("eventFilter");
         s.eventFilter = (ef != m.end() && !ef->second.empty()) ? ef->second : defaults.eventFilter;
     }
+    // v1.0.42 — 메모 표시(기본 켜짐) · 메모 위치(tab/right/left/bottom)
+    s.showMemo = BoolOf(m, "showMemo", defaults.showMemo);
+    {
+        auto mp = m.find("memoPosition");
+        s.memoPosition = (mp != m.end() && !mp->second.empty()) ? mp->second : defaults.memoPosition;
+        const int pos = vc::MemoPositionFromKey(s.memoPosition, vc::MemoPosTab);
+        s.memoPosition = vc::MemoPositionKey(pos);
+    }
     s.configVersion = IntOf(m, "configVersion", 0);
     s.migrated105 = BoolOf(m, "migrated105", false);
     s.syncHintShown = BoolOf(m, "syncHintShown", false);
@@ -224,6 +232,10 @@ void SettingsLoad() {
             L.zone[vc::kPanelTodo] = s.todoPanel ? vc::ZoneRight : vc::ZoneHidden;
             L.zone[vc::kPanelList] = vc::ZoneBottom;
         }
+        // v1.0.42 — 메모 자리: 표시 중이고 위치가 탭이 아니면 그 칸을 쓴다(탭이면 별도 칸 없음).
+        const int mpos = vc::MemoPositionFromKey(s.memoPosition, vc::MemoPosTab);
+        L.zone[vc::kPanelMemo] = (s.showMemo && mpos != vc::MemoPosTab) ? vc::MemoPositionZone(mpos)
+                                                                        : vc::ZoneHidden;
         L.splitL = IntOf(m, "splitL", 0);
         L.splitR = IntOf(m, "splitR", 0);
         L.splitB = IntOf(m, "splitB", 0);
@@ -233,24 +245,25 @@ void SettingsLoad() {
         L = vc::NormalizeLayout(L);
         // 할 일 패널을 껐으면 자리는 숨김으로 둔다(☑ 와 같은 뜻) — 켜면 저장된 자리로 돌아온다.
         if (!s.todoPanel) L.zone[vc::kPanelTodo] = vc::ZoneHidden;
-        for (int i = 0; i < 3; i++) s.panelZone[i] = L.zone[i];
+        for (int i = 0; i < vc::kPanelCount; i++) s.panelZone[i] = L.zone[i];
         s.splitL = L.splitL;
         s.splitR = L.splitR;
         s.splitB = L.splitB;
         s.todoPanel = (L.zone[vc::kPanelTodo] != vc::ZoneHidden);
     }
 
-    LogLine(L"설정 읽음: %dx%d @%d,%d mode=%d(%s) opacity=%d font=%d face=%s(%d) theme=%d text=%d click=%d todo=%d sync=%s",
+    LogLine(L"설정 읽음: %dx%d @%d,%d mode=%d(%s) opacity=%d font=%d face=%s(%d) theme=%d text=%d click=%d todo=%d memo=%d(%s) sync=%s",
             s.w, s.h, s.x, s.y, s.mode, ModeLabel(s.mode), s.opacity, s.fontScale,
             s.faceKey.empty() ? L"(키 없음)" : s.faceKey.c_str(), s.fontFace, s.theme,
             s.textColor, s.clickThrough ? 1 : 0, s.todoPanel ? 1 : 0,
+            s.showMemo ? 1 : 0, Utf8ToWide(s.memoPosition).c_str(),
             s.syncEmail.empty() ? L"없음" : Utf8ToWide(s.syncEmail).c_str());
     if (fc::FaceIsRetiredJua(s.fontFace) && s.faceKey.empty()) {
         LogLine(L"설정의 글씨체가 예전 '주아'(fontFace=2)입니다 — 기본(나눔스퀘어라운드)으로 바꿉니다");
     }
-    LogLine(L"화면 배치: 달력=%s · 할 일=%s · 일정 목록=%s (경계 %d/%d/%d)", vc::ZoneLabel(s.panelZone[0]),
-            vc::ZoneLabel(s.panelZone[1]), vc::ZoneLabel(s.panelZone[2]), s.splitL, s.splitR,
-            s.splitB);
+    LogLine(L"화면 배치: 달력=%s · 할 일=%s · 일정 목록=%s · 메모=%s (경계 %d/%d/%d)", vc::ZoneLabel(s.panelZone[0]),
+            vc::ZoneLabel(s.panelZone[1]), vc::ZoneLabel(s.panelZone[2]),
+            vc::ZoneLabel(s.panelZone[3]), s.splitL, s.splitR, s.splitB);
 }
 
 void SettingsSave() {
@@ -286,10 +299,14 @@ void SettingsSave() {
     put("clickThrough", s.clickThrough ? 1 : 0);
     text += "eventFilter=" + (s.eventFilter.empty() ? std::string("all") : s.eventFilter) + "\n";
     put("todoPanel", s.todoPanel ? 1 : 0);
+    // v1.0.42 — 메모 표시(ON/OFF) · 메모 위치(탭/오른쪽/왼쪽/아래)
+    put("showMemo", s.showMemo ? 1 : 0);
+    text += "memoPosition=" + s.memoPosition + "\n";
     // v1.0.20 — 세 패널의 자리(달력 · 할 일 · 일정 목록)와 경계 너비(96dpi 기준 px)
     put("panelCal", s.panelZone[vc::kPanelCalendar]);
     put("panelTodoZone", s.panelZone[vc::kPanelTodo]);
     put("panelList", s.panelZone[vc::kPanelList]);
+    put("panelMemo", s.panelZone[vc::kPanelMemo]);
     put("splitL", s.splitL);
     put("splitR", s.splitR);
     put("splitB", s.splitB);
