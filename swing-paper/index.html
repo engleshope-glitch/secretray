@@ -833,7 +833,38 @@
   .toggle-row b { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; }
   .toggle-row .hint { margin-top: 2px; font-size: 12px; }
 
+  /* ── v2.2.0 피클 리그 ── */
+  .league-card { display: flex; flex-direction: column; gap: 12px; }
+  .league-card .card-head { margin-bottom: 0; }
+  .league-reset-note { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 12px; line-height: 1.45; }
+  .league-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .league-tabs button { min-height: 44px; padding: 0 6px; border-radius: 12px; background: var(--card-2); color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .league-tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+  .league-body, .league-list, .league-detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .league-row { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--card-2); min-width: 0; }
+  .league-row-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .league-rank { flex: 0 0 auto; padding: 2px 7px; border-radius: 999px; background: var(--card); color: var(--text); font-size: 12px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+  .league-dot { width: 10px; height: 10px; border-radius: 999px; flex: 0 0 auto; }
+  .league-name { font-size: 15px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .league-return { margin-left: auto; flex: 0 0 auto; font-size: 16px; font-weight: 800; white-space: nowrap; }
+  .league-metrics { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .league-metrics b { color: var(--text); font-weight: 700; }
+  .league-strategy { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .league-strat-full { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: 13px; line-height: 1.45; color: var(--text); }
+  .league-strat-full b { font-weight: 800; }
+  .league-subhead { margin: 4px 0 0; font-size: 13px; font-weight: 800; }
+  .league-subhead .count { font-weight: 700; color: var(--muted); }
+  .league-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--card-2); min-width: 0; }
+  .league-item-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .league-item-top b { font-size: 14px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .league-item-pnl { margin-left: auto; flex: 0 0 auto; font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .league-item-meta { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .league-empty { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .league-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .league-foot { margin: 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
+
   @media (min-width: 760px) {
+    .league-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .app { padding-top: 24px; padding-bottom: calc(var(--tab-h) + 40px + env(safe-area-inset-bottom)); }
     .card { padding: 20px; }
     .sheet-foot { padding-left: 20px; padding-right: 20px; }
@@ -907,9 +938,12 @@
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script id="swing-calc">
-/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.1.0
+/* 실전모의투자(swing-paper) — 순수 계산 모듈 v2.2.0
    DOM·저장소와 분리되어 있어 Node 단위 테스트가 index.html의 이 블록을 그대로 실행해 검증한다.
    단위 규칙: 금액은 원(정수), 비율(%)은 0.01 = 0.01% 로 표기한다.
+   v2.2.0: 피클 리그 — pickle-league.json(피클 5인 · 각 100만 원 · 2027-S1) 평가·수익률·승률·MDD·순위 계산,
+   기존 개인 모의매매 기록 1회성 리셋(v2.2.0_league_reset_done · 테마 등 UI 설정 유지 · 원본 백업).
+   2027 KRX 휴장일 16일 + 2027-01-04(월) 연초 개장식 정규장 10:00~15:30 임시 변경.
    v2.1.0: ETF 스윙 추천 5종(거래세 0% · 30만 원 기준 권장 수량 · 손절 -3%/익절 +5~7% 참고가 · 선정 이유)
    + 후보 탭 'ETF 추천' 필터 칩. prices.json `etfPicks` 메타데이터를 읽는다.
    v2.0.2: 뒤로가기 2번 종료 가드 — 첫 사용자 터치 뒤 가드 설치(로드 시 pushState 제거) · 통일 토스트(.db-exit).
@@ -919,8 +953,16 @@
 (function (root) {
   'use strict';
 
-  var APP_VERSION = '2.1.0';
+  var APP_VERSION = '2.2.0';
   var STORAGE_KEY = 'swing-paper-v1';
+  /* v2.2.0: 피클 리그 저장소 키 — 1회성 리셋 플래그 · 리그 캐시 · 리셋 전 원본 백업 */
+  var LEAGUE_RESET_FLAG = 'swing-paper-v2.2.0_league_reset_done';
+  var LEAGUE_STORAGE_KEY = 'swing-paper-league-v1';
+  var LEAGUE_BACKUP_KEY = 'swing-paper-v1-pre-v2.2.0-backup';
+  var LEAGUE_INITIAL_CASH = 1000000;
+  var LEAGUE_SEASON = '2027-S1';
+  var LEAGUE_START_DATE = '2027-01-04';
+  var LEAGUE_RESET_NOTE = '기존 개인 모의투자 기록을 리셋하고 피클 5인 리그(각 100만 원)로 전환했어요';
 
   var CAND_FILTERS = [
     { id: 'all', label: '전체' },
@@ -957,7 +999,7 @@
     closeLabel: '15:30',
     lagThresholdMin: 20           // 장중 시세 지연 표시 기준(분) — GitHub Actions 15분 주기 + 여유
   };
-  /* 2026 KRX 휴장일 — 주말 제외 17일(한국거래소 휴장일 기준) + 2027-01-01 신정. 2027년 이후 상세 휴장일은 추후 갱신한다. */
+  /* 2026 KRX 휴장일 — 주말 제외 17일(한국거래소 휴장일 기준) + 2027년 휴장일 16일(신정·설·삼일절·노동절 대체·어린이날·부처님오신날·제헌절 대체·광복절 대체·추석 3일·개천절 대체·한글날 대체·성탄절 대체·연말). */
   var KRX_HOLIDAYS = {
     '2026-01-01': '신정',
     '2026-02-16': '설날', '2026-02-17': '설날', '2026-02-18': '설날',
@@ -973,8 +1015,29 @@
     '2026-10-09': '한글날',
     '2026-12-25': '성탄절',
     '2026-12-31': '연말 휴장일',
-    '2027-01-01': '신정'
+    '2027-01-01': '신정',
+    '2027-02-08': '설날', '2027-02-09': '설날 대체공휴일',
+    '2027-03-01': '삼일절',
+    '2027-05-03': '근로자의 날 대체공휴일',
+    '2027-05-05': '어린이날',
+    '2027-05-13': '부처님오신날',
+    '2027-07-19': '제헌절 대체공휴일',
+    '2027-08-16': '광복절 대체공휴일',
+    '2027-09-14': '추석', '2027-09-15': '추석', '2027-09-16': '추석',
+    '2027-10-04': '개천절 대체공휴일',
+    '2027-10-11': '한글날 대체공휴일',
+    '2027-12-27': '성탄절 대체공휴일',
+    '2027-12-31': '연말 휴장일'
   };
+  /* 2027-01-04(월) 연초 개장일 — KRX 공지(2026-12-17): 증시 개장식으로 정규장 개장만 1시간 연기(10:00~15:30) */
+  var KRX_LATE_OPEN = {
+    '2027-01-04': { openMinutes: 10 * 60, openLabel: '10:00', note: '연초 개장식 임시 변경 · 정규장 10:00~15:30' }
+  };
+  function krxOpenRule(dateStr) {
+    var late = validDateStr(dateStr) ? KRX_LATE_OPEN[dateStr] : null;
+    if (late) return { openMinutes: late.openMinutes, openLabel: late.openLabel, closeMinutes: MARKET_RULES.closeMinutes, closeLabel: MARKET_RULES.closeLabel, late: true, note: late.note };
+    return { openMinutes: MARKET_RULES.openMinutes, openLabel: MARKET_RULES.openLabel, closeMinutes: MARKET_RULES.closeMinutes, closeLabel: MARKET_RULES.closeLabel, late: false, note: '' };
+  }
 
   var DEFAULT_WATCHLIST = [
     { id: 'w1', code: '069500', name: 'KODEX 200', type: 'ETF' },
@@ -1054,28 +1117,30 @@
   /* 다음 '정규장 세션' 날짜 — 09:00 전이면 오늘, 그 밖(장중·마감 후·주말·휴장)은 다음 거래일 */
   function nextSessionDate(now) {
     var info = kstInfo(now);
-    if (isTradingDay(info.date) && info.minutes < MARKET_RULES.openMinutes) return info.date;
+    if (isTradingDay(info.date) && info.minutes < krxOpenRule(info.date).openMinutes) return info.date;
     return nextTradingDateFrom(addDaysStr(info.date, 1), true);
   }
   function sessionDateLabel(dateStr) {
     if (!validDateStr(dateStr)) return '';
     var p = dateStr.split('-');
-    return Number(p[1]) + '/' + Number(p[2]) + '(' + weekdayKor(dateStr) + ') ' + MARKET_RULES.openLabel;
+    return Number(p[1]) + '/' + Number(p[2]) + '(' + weekdayKor(dateStr) + ') ' + krxOpenRule(dateStr).openLabel;
   }
   function marketSession(now) {
     var info = kstInfo(now);
+    var rule = krxOpenRule(info.date);
     var holiday = krxHolidayName(info.date);
     var weekend = (info.weekday === 0 || info.weekday === 6);
     var phase;
     if (holiday) phase = 'HOLIDAY';
     else if (weekend) phase = 'WEEKEND';
-    else if (info.minutes < MARKET_RULES.openMinutes) phase = 'PREOPEN';
-    else if (info.minutes < MARKET_RULES.closeMinutes) phase = 'OPEN';
+    else if (info.minutes < rule.openMinutes) phase = 'PREOPEN';
+    else if (info.minutes < rule.closeMinutes) phase = 'OPEN';
     else phase = 'AFTERCLOSE';
     var open = phase === 'OPEN';
+    var span = '(' + rule.openLabel + '~' + rule.closeLabel + ')';
     var notice = '';
-    if (phase === 'AFTERCLOSE') notice = '정규장(09:00~15:30)이 끝나서 지금은 예약 주문만 가능해요';
-    else if (phase === 'PREOPEN') notice = '정규장(09:00~15:30) 시작 전이라 지금은 예약 주문만 가능해요';
+    if (phase === 'AFTERCLOSE') notice = rule.late ? ('정규장' + span + '이 끝나서 지금은 예약 주문만 가능해요') : '정규장(09:00~15:30)이 끝나서 지금은 예약 주문만 가능해요';
+    else if (phase === 'PREOPEN') notice = rule.late ? ('정규장' + span + ' 시작 전이라 지금은 예약 주문만 가능해요 · ' + rule.note) : '정규장(09:00~15:30) 시작 전이라 지금은 예약 주문만 가능해요';
     else if (phase === 'WEEKEND') notice = '주말 휴장이라 지금은 예약 주문만 가능해요';
     else if (phase === 'HOLIDAY') notice = '휴장일(' + holiday + ')이라 지금은 예약 주문만 가능해요';
     var nsd = nextSessionDate(now);
@@ -1086,6 +1151,10 @@
       hm: info.hm,
       weekday: info.weekday,
       holidayName: holiday,
+      openLabel: rule.openLabel,
+      closeLabel: rule.closeLabel,
+      lateOpen: rule.late,
+      openNote: rule.note,
       badge: open ? '● 장중' : '장 마감',
       label: open ? '정규장 운영 중' : '장 마감',
       notice: notice,
@@ -1105,6 +1174,10 @@
       date: ms.date,
       hm: ms.hm,
       holidayName: ms.holidayName,
+      openLabel: ms.openLabel,
+      closeLabel: ms.closeLabel,
+      lateOpen: ms.lateOpen,
+      openNote: ms.openNote,
       badge: practice ? '연습 모드' : ms.badge,
       label: practice ? '연습 테스트 모드 · 장 시간 무시' : ms.label,
       realBadge: ms.badge,
@@ -2655,9 +2728,400 @@
     return { ok: true, state: norm };
   }
 
+  /* ───────────── v2.2.0 피클 리그 — pickle-league.json 평가 · 순위 · 1회성 리셋 ───────────── */
+  var LEAGUE_DEFAULT_ACCOUNTS = [
+    { id: 'main_pickle', name: '메인피클', shortName: '메인', badgeColor: '#0F766E',
+      strategy: '국내 ETF 단기 스윙 (거래세 0% · 1회 30만 내외 · 손절 -3% / 익절 +5~7%)' },
+    { id: 'pickle_1', name: '1번피클', shortName: '1번', badgeColor: '#1C5CD6',
+      strategy: '주도 테마 추세추종+방어 혼합 (반도체·AI·주도 테마 ETF 70% + 금·단기채 ETF 30% · 20일선 위 진입 · 손절 -4% / 익절 +10%)' },
+    { id: 'pickle_2', name: '2번피클', shortName: '2번', badgeColor: '#9A5B00',
+      strategy: '미국 S&P500·나스닥100 ETF 60% + 현금 40% 방치형 (매월 첫 거래일 1회 리밸런싱)' },
+    { id: 'pickle_3', name: '3번피클', shortName: '3번', badgeColor: '#6D28D9',
+      strategy: '안정형 (국내·미국 지수/배당 ETF 분할·스윙 · 거래 최소화 · 손절 -4% / 익절 +8%)' },
+    { id: 'pickle_4', name: '4번피클', shortName: '4번', badgeColor: '#C92A2A',
+      strategy: 'ETF+대형주 혼합 스윙 (3분할 30/30/40 · 손절 -3% / 익절 +6% · 거래세 ETF 0% / 개별주 0.20%)' }
+  ];
+  var LEAGUE_DEFAULT_RESET_NOTE = '김진현님 기존 모의투자 기록 리셋 후 피클 5인 각 100만 원 출발';
+
+  function finiteNum(v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+
+  function createDefaultLeague(nowIso) {
+    var now = typeof nowIso === 'string' && nowIso ? nowIso : new Date().toISOString();
+    return {
+      app: 'swing-paper',
+      kind: 'pickle-league',
+      version: 1,
+      season: LEAGUE_SEASON,
+      startDate: LEAGUE_START_DATE,
+      initialCash: LEAGUE_INITIAL_CASH,
+      feePct: RULES.feePresets.basic,
+      resetNote: LEAGUE_DEFAULT_RESET_NOTE,
+      updatedAt: now,
+      accounts: LEAGUE_DEFAULT_ACCOUNTS.map(function (a) {
+        return {
+          id: a.id, name: a.name, shortName: a.shortName, badgeColor: a.badgeColor,
+          strategy: a.strategy, cash: LEAGUE_INITIAL_CASH, positions: [], trades: [],
+          realizedPnl: 0, wins: 0, losses: 0, peakEquity: LEAGUE_INITIAL_CASH,
+          maxDrawdownPct: 0, note: ''
+        };
+      })
+    };
+  }
+
+  function normLeaguePosition(p) {
+    if (!p || typeof p !== 'object') return null;
+    var entryPrice = Math.round(num(p.entryPrice, num(p.avgPrice, 0)));
+    var qty = Math.round(num(p.qty, 0));
+    if (!(entryPrice > 0) || !(qty > 0)) return null;
+    var code = String(p.code == null ? '' : p.code).trim().replace(/[^0-9A-Za-z]/g, '').slice(0, 12);
+    return {
+      code: code,
+      name: String(p.name == null ? '' : p.name).trim().slice(0, 40) || code || '종목',
+      type: p.type === 'ETF' ? 'ETF' : 'STOCK',
+      qty: qty,
+      entryPrice: entryPrice,
+      entryFee: Math.max(0, Math.round(num(p.entryFee, 0))),
+      openedDate: validDateStr(p.openedDate) ? p.openedDate : '',
+      memo: String(p.memo == null ? '' : p.memo).slice(0, 300)
+    };
+  }
+
+  function normLeagueTrade(t, feePct) {
+    if (!t || typeof t !== 'object') return null;
+    var entryPrice = Math.round(num(t.entryPrice, 0));
+    var exitPrice = Math.round(num(t.exitPrice, 0));
+    var qty = Math.round(num(t.qty, 0));
+    if (!(entryPrice > 0) || !(exitPrice > 0) || !(qty > 0)) return null;
+    var type = t.type === 'ETF' ? 'ETF' : 'STOCK';
+    var fee = num(feePct, RULES.feePresets.basic);
+    var entryFeeRaw = finiteNum(t.entryFee);
+    var sellFeeRaw = finiteNum(t.sellFee);
+    var sellTaxRaw = finiteNum(t.sellTax);
+    var entryFee = entryFeeRaw !== null ? Math.max(0, Math.round(entryFeeRaw)) : buyCalc(entryPrice, qty, fee).fee;
+    var sellFee = sellFeeRaw !== null ? Math.max(0, Math.round(sellFeeRaw)) : sellCalc(exitPrice, qty, type, fee).fee;
+    var sellTax = sellTaxRaw !== null ? Math.max(0, Math.round(sellTaxRaw)) : sellCalc(exitPrice, qty, type, fee).tax;
+    var costBasis = entryPrice * qty + entryFee;
+    var netPnl = exitPrice * qty - sellFee - sellTax - costBasis;
+    var code = String(t.code == null ? '' : t.code).trim().replace(/[^0-9A-Za-z]/g, '').slice(0, 12);
+    return {
+      id: t.id ? String(t.id).slice(0, 40) : ('lt-' + code + '-' + entryPrice + '-' + exitPrice + '-' + qty),
+      code: code,
+      name: String(t.name == null ? '' : t.name).trim().slice(0, 40) || code || '종목',
+      type: type,
+      qty: qty,
+      entryPrice: entryPrice,
+      entryFee: entryFee,
+      exitPrice: exitPrice,
+      sellFee: sellFee,
+      sellTax: sellTax,
+      openedDate: validDateStr(t.openedDate) ? t.openedDate : '',
+      closedDate: validDateStr(t.closedDate) ? t.closedDate : '',
+      reason: (t.reason === 'auto_stop' || t.reason === 'auto_take' || t.reason === 'manual' || t.reason === 'rebalance') ? t.reason : 'manual',
+      memo: String(t.memo == null ? '' : t.memo).slice(0, 300),
+      netPnl: netPnl,
+      returnPct: costBasis > 0 ? netPnl / costBasis * 100 : 0
+    };
+  }
+
+  function normalizeLeague(raw) {
+    try {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      if (!Array.isArray(raw.accounts)) return null;
+      var feePct = num(raw.feePct, RULES.feePresets.basic);
+      if (!(feePct >= 0 && feePct <= 5)) feePct = RULES.feePresets.basic;
+      var initialCash = Math.round(num(raw.initialCash, LEAGUE_INITIAL_CASH));
+      if (!(initialCash > 0)) initialCash = LEAGUE_INITIAL_CASH;
+      var updatedAt = (typeof raw.updatedAt === 'string' && raw.updatedAt) ? raw.updatedAt : new Date().toISOString();
+      var byId = {};
+      LEAGUE_DEFAULT_ACCOUNTS.forEach(function (a) { byId[a.id] = a; });
+      var parsed = [];
+      var seen = {};
+      raw.accounts.forEach(function (a) {
+        if (!a || typeof a !== 'object') return;
+        var id = String(a.id || '').trim().slice(0, 30);
+        if (!id || seen[id]) return;
+        seen[id] = 1;
+        var base = byId[id] || { id: id, name: id, shortName: id, badgeColor: '#475569', strategy: '전략 설정 대기' };
+        var cash = Math.max(0, Math.round(num(a.cash, initialCash)));
+        var positions = [];
+        if (Array.isArray(a.positions)) a.positions.forEach(function (p) { var np = normLeaguePosition(p); if (np) positions.push(np); });
+        var trades = [];
+        if (Array.isArray(a.trades)) a.trades.forEach(function (t) { var nt = normLeagueTrade(t, feePct); if (nt) trades.push(nt); });
+        var calcRealized = 0, calcWins = 0, calcLosses = 0;
+        trades.forEach(function (t) {
+          calcRealized += t.netPnl;
+          if (t.netPnl > 0) calcWins++;
+          else if (t.netPnl < 0) calcLosses++;
+        });
+        var rReal = finiteNum(a.realizedPnl);
+        var rWins = finiteNum(a.wins);
+        var rLoss = finiteNum(a.losses);
+        parsed.push({
+          id: id,
+          name: String(a.name == null ? '' : a.name).trim().slice(0, 30) || base.name,
+          shortName: String(a.shortName == null ? '' : a.shortName).trim().slice(0, 12) || base.shortName,
+          badgeColor: /^#[0-9A-Fa-f]{3,8}$/.test(String(a.badgeColor || '')) ? String(a.badgeColor) : base.badgeColor,
+          strategy: String(a.strategy == null ? '' : a.strategy).trim().slice(0, 200) || base.strategy,
+          cash: cash,
+          positions: positions,
+          trades: trades,
+          realizedPnl: rReal !== null ? Math.round(rReal) : calcRealized,
+          wins: rWins !== null ? Math.max(0, Math.round(rWins)) : calcWins,
+          losses: rLoss !== null ? Math.max(0, Math.round(rLoss)) : calcLosses,
+          peakEquity: Math.max(initialCash, Math.round(num(a.peakEquity, initialCash))),
+          maxDrawdownPct: Math.max(0, Math.round(num(a.maxDrawdownPct, 0) * 100) / 100),
+          note: String(a.note == null ? '' : a.note).slice(0, 300)
+        });
+      });
+      /* 기본 5인 계정은 항상 고정 순서(메인 → 1~4번)로 — 빠진 계정은 빈 계정으로 채운다 */
+      var outAccounts = [];
+      var used = {};
+      LEAGUE_DEFAULT_ACCOUNTS.forEach(function (base) {
+        var hit = null;
+        for (var i = 0; i < parsed.length; i++) if (parsed[i].id === base.id) { hit = parsed[i]; break; }
+        if (hit) { outAccounts.push(hit); used[hit.id] = 1; }
+        else {
+          outAccounts.push({
+            id: base.id, name: base.name, shortName: base.shortName, badgeColor: base.badgeColor,
+            strategy: base.strategy, cash: initialCash, positions: [], trades: [],
+            realizedPnl: 0, wins: 0, losses: 0, peakEquity: initialCash, maxDrawdownPct: 0, note: ''
+          });
+        }
+      });
+      parsed.forEach(function (a) { if (!used[a.id]) outAccounts.push(a); });
+      return {
+        app: 'swing-paper',
+        kind: 'pickle-league',
+        version: 1,
+        season: String(raw.season == null ? '' : raw.season).trim().slice(0, 30) || LEAGUE_SEASON,
+        startDate: validDateStr(raw.startDate) ? raw.startDate : LEAGUE_START_DATE,
+        initialCash: initialCash,
+        feePct: feePct,
+        resetNote: String(raw.resetNote == null ? '' : raw.resetNote).slice(0, 200) || LEAGUE_DEFAULT_RESET_NOTE,
+        updatedAt: updatedAt,
+        accounts: outAccounts
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function leagueWinRate(wins, losses) {
+    var w = Math.max(0, Math.round(num(wins, 0)));
+    var l = Math.max(0, Math.round(num(losses, 0)));
+    return (w + l) > 0 ? w / (w + l) * 100 : null;
+  }
+
+  /* 최대낙폭(MDD) — 자산 곡선의 고점 대비 최대 하락률(양수 %) */
+  function leagueMaxDrawdown(series) {
+    if (!Array.isArray(series) || !series.length) return 0;
+    var peak = num(series[0], 0);
+    var maxDd = 0;
+    for (var i = 0; i < series.length; i++) {
+      var v = num(series[i], 0);
+      if (v > peak) peak = v;
+      if (peak > 0) {
+        var dd = (peak - v) / peak * 100;
+        if (dd > maxDd) maxDd = dd;
+      }
+    }
+    return maxDd;
+  }
+
+  /* 계정 한 명의 평가 — 총자산(현금+보유 평가금액) · 수익률 · 현금 비중 · 실현/평가 손익 · 승률 · MDD */
+  function leagueAccountValuation(account, league, prices) {
+    var acc = account || {};
+    var lg = league || {};
+    var initialCash = Math.round(num(lg.initialCash, LEAGUE_INITIAL_CASH));
+    var feePct = num(lg.feePct, RULES.feePresets.basic);
+    var cash = Math.max(0, Math.round(num(acc.cash, 0)));
+    var positions = Array.isArray(acc.positions) ? acc.positions : [];
+    var trades = Array.isArray(acc.trades) ? acc.trades : [];
+    var positionsValue = 0, costBasis = 0, unrealizedPnl = 0, netUnrealizedPnl = 0, sellCost = 0, quoted = 0;
+    var holdings = [];
+    for (var i = 0; i < positions.length; i++) {
+      var p = positions[i] || {};
+      var type = p.type === 'ETF' ? 'ETF' : 'STOCK';
+      var qty = Math.round(num(p.qty, 0));
+      var entry = Math.round(num(p.entryPrice, 0));
+      var entryFee = Math.max(0, Math.round(num(p.entryFee, 0)));
+      var it = (prices && prices.items && p.code) ? prices.items[p.code] : null;
+      var hasQuote = !!(it && it.close > 0);
+      var cur = hasQuote ? it.close : entry;
+      if (hasQuote) quoted++;
+      var mv = cur * qty;
+      var sc = sellCalc(cur, qty, type, feePct);
+      var liq = netTradeCalc(entry, cur, qty, type, feePct, entryFee);
+      positionsValue += mv;
+      costBasis += entry * qty + entryFee;
+      unrealizedPnl += mv - entry * qty;
+      netUnrealizedPnl += liq.netPnl;
+      sellCost += sc.fee + sc.tax;
+      holdings.push({
+        code: p.code || '', name: p.name || p.code || '종목', type: type, qty: qty,
+        entryPrice: entry, entryFee: entryFee, currentPrice: cur, hasQuote: hasQuote,
+        marketValue: mv, grossPnl: mv - entry * qty,
+        grossPct: entry * qty > 0 ? (cur - entry) / entry * 100 : 0,
+        netPnl: liq.netPnl, netReturnPct: liq.returnPct,
+        openedDate: p.openedDate || '', memo: p.memo || ''
+      });
+    }
+    var calcRealized = 0, calcWins = 0, calcLosses = 0;
+    for (var j = 0; j < trades.length; j++) {
+      var t = trades[j] || {};
+      calcRealized += num(t.netPnl, 0);
+      if (num(t.netPnl, 0) > 0) calcWins++;
+      else if (num(t.netPnl, 0) < 0) calcLosses++;
+    }
+    var rReal = finiteNum(acc.realizedPnl);
+    var rWins = finiteNum(acc.wins);
+    var rLoss = finiteNum(acc.losses);
+    var realizedPnl = rReal !== null ? Math.round(rReal) : calcRealized;
+    var wins = rWins !== null ? Math.max(0, Math.round(rWins)) : calcWins;
+    var losses = rLoss !== null ? Math.max(0, Math.round(rLoss)) : calcLosses;
+    var equity = cash + positionsValue;
+    var liquidationValue = equity - sellCost;
+    var totalPnl = equity - initialCash;
+    var peakEquity = Math.max(num(acc.peakEquity, initialCash), equity);
+    var drawdownPct = peakEquity > 0 ? Math.max(0, (peakEquity - equity) / peakEquity * 100) : 0;
+    var maxDrawdownPct = Math.max(num(acc.maxDrawdownPct, 0), drawdownPct);
+    return {
+      id: acc.id || '',
+      name: acc.name || acc.id || '피클',
+      shortName: acc.shortName || acc.name || '',
+      badgeColor: acc.badgeColor || '#475569',
+      strategy: acc.strategy || '',
+      note: acc.note || '',
+      initialCash: initialCash,
+      cash: cash,
+      positionsValue: positionsValue,
+      costBasis: costBasis,
+      equity: equity,
+      liquidationValue: liquidationValue,
+      unrealizedPnl: unrealizedPnl,
+      netUnrealizedPnl: netUnrealizedPnl,
+      estimatedSellCost: sellCost,
+      realizedPnl: realizedPnl,
+      wins: wins,
+      losses: losses,
+      winRate: leagueWinRate(wins, losses),
+      totalPnl: totalPnl,
+      returnPct: initialCash > 0 ? totalPnl / initialCash * 100 : 0,
+      netReturnPct: initialCash > 0 ? (liquidationValue - initialCash) / initialCash * 100 : 0,
+      cashPct: equity > 0 ? cash / equity * 100 : 0,
+      positionCount: positions.length,
+      tradeCount: trades.length,
+      quotedCount: quoted,
+      peakEquity: peakEquity,
+      drawdownPct: drawdownPct,
+      maxDrawdownPct: maxDrawdownPct,
+      positions: holdings,
+      trades: trades
+    };
+  }
+
+  /* 리더보드 — 수익률(%) 내림차순, 동률이면 계정 순서(메인 → 1~4번). 순위는 공동 순위(경쟁 등위) */
+  function leagueLeaderboard(league, prices) {
+    var lg = league || createDefaultLeague();
+    var rows = [];
+    (lg.accounts || []).forEach(function (acc, idx) {
+      var v = leagueAccountValuation(acc, lg, prices);
+      v.order = idx;
+      rows.push(v);
+    });
+    rows.sort(function (a, b) {
+      if (Math.abs(b.returnPct - a.returnPct) > 1e-9) return b.returnPct - a.returnPct;
+      return a.order - b.order;
+    });
+    rows.forEach(function (r) {
+      var ahead = 0;
+      for (var i = 0; i < rows.length; i++) if (rows[i].returnPct > r.returnPct + 1e-9) ahead++;
+      r.rank = ahead + 1;
+    });
+    return rows;
+  }
+
+  /* v2.2.0: 기존 개인 모의투자 기록 1회성 리셋 — 매매·보유·예약·알림만 비우고 테마 등 UI 설정과 관심종목은 유지.
+     리셋 전 원본은 LEAGUE_BACKUP_KEY에 한 번만 백업한다. */
+  function applyLeagueReset(storage, nowIso, todayDateStr) {
+    var st = storage;
+    if (!st || typeof st.getItem !== 'function' || typeof st.setItem !== 'function') {
+      return { reset: false, reason: 'no-storage' };
+    }
+    var now = typeof nowIso === 'string' && nowIso ? nowIso : new Date().toISOString();
+    var today = validDateStr(todayDateStr) ? todayDateStr : localDateStr(now);
+    try {
+      if (st.getItem(LEAGUE_RESET_FLAG) === '1') {
+        return { reset: false, reason: 'already-done' };
+      }
+      var raw = st.getItem(STORAGE_KEY);
+      var prev = null;
+      try { prev = raw ? JSON.parse(raw) : null; } catch (e) { prev = null; }
+      var removedPositions = 0, removedTrades = 0, backupSaved = false;
+      if (raw) {
+        try {
+          if (st.getItem(LEAGUE_BACKUP_KEY) === null) st.setItem(LEAGUE_BACKUP_KEY, raw);
+          backupSaved = true;
+        } catch (e) {}
+        if (prev && typeof prev === 'object') {
+          if (Array.isArray(prev.positions)) removedPositions = prev.positions.length;
+          if (Array.isArray(prev.trades)) removedTrades = prev.trades.length;
+        }
+      }
+      var fresh = createDefaultState(now, today);
+      var normPrev = prev ? normalizeState(prev, { now: now, today: today }) : null;
+      if (normPrev) {
+        /* UI 설정(테마·수수료율·손실 한도·연습 모드)과 관심종목·숨긴 후보만 유지 */
+        fresh.settings.theme = normPrev.settings.theme;
+        fresh.settings.feePct = normPrev.settings.feePct;
+        fresh.settings.feeMode = normPrev.settings.feeMode;
+        fresh.settings.circuitLimit = normPrev.settings.circuitLimit;
+        fresh.settings.ignoreMarketHours = normPrev.settings.ignoreMarketHours;
+        if (normPrev.watchlist.length) fresh.watchlist = normPrev.watchlist;
+        fresh.hiddenCandidates = normPrev.hiddenCandidates;
+      }
+      fresh.settings.capital = RULES.defaultCapital; /* 리그와 같은 100만 원에서 다시 출발 */
+      fresh.createdAt = now;
+      fresh.createdDate = today;
+      fresh.updatedAt = now;
+      fresh.leagueResetAt = now;
+      st.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      st.setItem(LEAGUE_RESET_FLAG, '1');
+      return {
+        reset: true,
+        removedPositions: removedPositions,
+        removedTrades: removedTrades,
+        backupSaved: backupSaved,
+        theme: fresh.settings.theme
+      };
+    } catch (e) {
+      return { reset: false, reason: 'error' };
+    }
+  }
+
   var API = {
     APP_VERSION: APP_VERSION,
     STORAGE_KEY: STORAGE_KEY,
+    LEAGUE_RESET_FLAG: LEAGUE_RESET_FLAG,
+    LEAGUE_STORAGE_KEY: LEAGUE_STORAGE_KEY,
+    LEAGUE_BACKUP_KEY: LEAGUE_BACKUP_KEY,
+    LEAGUE_INITIAL_CASH: LEAGUE_INITIAL_CASH,
+    LEAGUE_SEASON: LEAGUE_SEASON,
+    LEAGUE_START_DATE: LEAGUE_START_DATE,
+    LEAGUE_RESET_NOTE: LEAGUE_RESET_NOTE,
+    LEAGUE_DEFAULT_ACCOUNTS: LEAGUE_DEFAULT_ACCOUNTS,
+    createDefaultLeague: createDefaultLeague,
+    normalizeLeague: normalizeLeague,
+    leagueWinRate: leagueWinRate,
+    leagueMaxDrawdown: leagueMaxDrawdown,
+    leagueAccountValuation: leagueAccountValuation,
+    leagueLeaderboard: leagueLeaderboard,
+    applyLeagueReset: applyLeagueReset,
+    krxOpenRule: krxOpenRule,
     RULES: RULES,
     DEFAULT_WATCHLIST: DEFAULT_WATCHLIST,
     CAND_FILTERS: CAND_FILTERS,
@@ -2720,11 +3184,13 @@
     /* v2.0.0: KRX 장 시간 게이트 · 호가단위 · 일봉 차트 */
     MARKET_RULES: MARKET_RULES,
     KRX_HOLIDAYS: KRX_HOLIDAYS,
+    KRX_LATE_OPEN: KRX_LATE_OPEN,
     kstInfo: kstInfo,
     addDaysStr: addDaysStr,
     weekdayKor: weekdayKor,
     krxHolidayName: krxHolidayName,
     isTradingDay: isTradingDay,
+    nextTradingDateFrom: nextTradingDateFrom,
     nextSessionDate: nextSessionDate,
     sessionDateLabel: sessionDateLabel,
     marketSession: marketSession,
@@ -2751,9 +3217,14 @@
   'use strict';
   var C = window.SwingCalc;
   var KEY = C.STORAGE_KEY;
-  var ui = { tab: 'summary', calc: null, importMsg: null, candFilter: 'all', candSeg: 'mine', buyMemo: '', restorePending: false, orderMode: 'market', limitPrice: '', busy: false };
+  var ui = { tab: 'summary', calc: null, importMsg: null, candFilter: 'all', candSeg: 'mine', buyMemo: '', restorePending: false, orderMode: 'market', limitPrice: '', busy: false, leagueTab: 'all' };
+  /* v2.2.0: 피클 5인 리그 전환 1회성 리셋 — 기존 개인 모의매매 기록만 비우고 테마 등 UI 설정은 유지 */
+  var leagueResetResult = null;
+  try { leagueResetResult = C.applyLeagueReset(window.localStorage, null, null); } catch (e) {}
   var state = loadState();
   var market = loadMarketCache();
+  var league = loadLeagueCache();
+  var leagueFetching = false;
   var priceLoaded = false;
   var toastTimer = null;
   var toastUndo = null;
@@ -2796,7 +3267,7 @@
     var badgeCls = g.practice ? 'practice' : (g.open ? 'market-open' : 'market-closed');
     var badgeTxt = g.practice ? '연습 모드' : (g.open ? '● 장중' : '장 마감');
     var label = g.practice ? '연습 테스트 모드 · 장 시간 무시' : (g.open ? '정규장 운영 중' : '장 마감');
-    var sub = g.open ? '09:00~15:30 KST' : (g.practice ? ('실제로는 ' + g.realLabel + (g.nextSessionLabel ? ' · 다음 정규장 ' + g.nextSessionLabel : '')) : (g.nextSessionLabel ? '다음 정규장 ' + g.nextSessionLabel : ''));
+    var sub = g.open ? (g.openLabel + '~' + g.closeLabel + ' KST') : (g.practice ? ('실제로는 ' + g.realLabel + (g.nextSessionLabel ? ' · 다음 정규장 ' + g.nextSessionLabel : '')) : (g.nextSessionLabel ? '다음 정규장 ' + g.nextSessionLabel : ''));
     var isSum = where === 'summary';
     return '<div class="gate-strip mt-8" id="' + (isSum ? 'summaryGateStrip' : 'buyGateStrip') + '" data-gate="' + esc(where || '') + '">' +
       '<span class="badge ' + badgeCls + '" id="' + (isSum ? 'marketSessionBadge' : 'buyMarketBadge') + '">' + esc(badgeTxt) + '</span>' +
@@ -2852,6 +3323,47 @@
       if (raw) return C.normalizePrices(JSON.parse(raw));
     } catch (e) {}
     return null;
+  }
+  /* v2.2.0: 피클 리그 — 저장소 캐시 → 없으면 기본 빈 리그(5인 각 100만 원) */
+  function loadLeagueCache() {
+    try {
+      var raw = localStorage.getItem(C.LEAGUE_STORAGE_KEY);
+      if (raw) {
+        var n = C.normalizeLeague(JSON.parse(raw));
+        if (n) return n;
+      }
+    } catch (e) {}
+    return C.createDefaultLeague();
+  }
+  function fetchLeague() {
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    leagueFetching = true;
+    return fetch('./pickle-league.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        var n = C.normalizeLeague(json);
+        if (!n) throw new Error('bad pickle-league.json');
+        league = n;
+        try { localStorage.setItem(C.LEAGUE_STORAGE_KEY, JSON.stringify(n)); } catch (e) {}
+        leagueFetching = false;
+        if (!isSheetOpen()) renderIfIdle();
+        return true;
+      })
+      .catch(function () {
+        leagueFetching = false;
+        return false;
+      });
+  }
+  function refreshLeague() {
+    if (leagueFetching) { toast('리그를 불러오는 중이에요'); return; }
+    toast('피클 리그를 새로 불러오는 중…');
+    fetchLeague().then(function (ok) {
+      toast(ok ? '피클 리그를 새로 불러왔어요' : '피클 리그를 새로 불러오지 못했어요');
+      if (!isSheetOpen()) renderIfIdle();
+    });
   }
   function priceItem(code) {
     return (market && market.items && code && market.items[code]) ? market.items[code] : null;
@@ -2936,6 +3448,7 @@
       var evs = [];
       if (ok) {
         evs = runAutoOrders({ silent: false });
+        fetchLeague();
         if (ui.restorePending && uiPrefs.lastStock) {
           ui.restorePending = false;
           restoreCalcCode(uiPrefs.lastStock);
@@ -3244,6 +3757,132 @@
       '<p class="hint">지정가는 장중 시세가 갱신될 때 현재가가 지정가 이하이면 현재가로 체결되고, 익일 시초가는 다음 정규장 시초가로 체결돼요. 체결 전까지 예약 금액은 주문가능 예수금에서 빠져요.</p>' +
     '</section>';
   }
+  /* ── v2.2.0 피클 리그 (전체 비교 + 피클 5인 상세) ── */
+  var LEAGUE_TABS = [
+    { id: 'all', label: '전체 비교' },
+    { id: 'main_pickle', label: '메인' },
+    { id: 'pickle_1', label: '1번' },
+    { id: 'pickle_2', label: '2번' },
+    { id: 'pickle_3', label: '3번' },
+    { id: 'pickle_4', label: '4번' }
+  ];
+  function leagueHasAccount(id) {
+    for (var i = 0; i < league.accounts.length; i++) if (league.accounts[i].id === id) return true;
+    return false;
+  }
+  function leagueStrategyHeadline(s) {
+    var t = String(s == null ? '' : s).trim();
+    var i = t.indexOf(' (');
+    return i > 0 ? t.slice(0, i) : t;
+  }
+  function leagueColorDot(color) {
+    var c = /^#[0-9A-Fa-f]{3,8}$/.test(String(color || '')) ? color : '#475569';
+    return '<span class="league-dot" style="background:' + esc(c) + '" aria-hidden="true"></span>';
+  }
+  function leagueTabsHtml() {
+    return '<div class="league-tabs" role="tablist" aria-label="피클 리그">' + LEAGUE_TABS.map(function (t) {
+      var on = ui.leagueTab === t.id;
+      return '<button type="button" role="tab" id="league-tab-' + t.id + '" data-act="league-tab" data-league="' + t.id + '" aria-selected="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
+    }).join('') + '</div>';
+  }
+  function leagueRowHtml(r) {
+    var cls = signCls(r.returnPct);
+    var winTxt = r.winRate == null ? '–' : r.winRate.toFixed(0) + '%';
+    return '<article class="league-row" data-league-row="' + esc(r.id) + '">' +
+      '<div class="league-row-top">' +
+        '<span class="league-rank">' + r.rank + '위</span>' +
+        leagueColorDot(r.badgeColor) +
+        '<b class="league-name">' + esc(r.name) + '</b>' +
+        '<span class="league-return num ' + cls + '">' + esc(C.pnlPctLabel(r.totalPnl, r.returnPct, 2)) + '</span>' +
+      '</div>' +
+      '<div class="league-metrics">' +
+        '<span>총자산 <b class="num">' + C.fmtWon(r.equity) + '원</b></span>' +
+        '<span>현금 비중 <b class="num">' + r.cashPct.toFixed(0) + '%</b></span>' +
+        '<span>보유 <b class="num">' + r.positionCount + '종목</b></span>' +
+        '<span>승/패 <b class="num">' + r.wins + '/' + r.losses + '</b> (' + winTxt + ')</span>' +
+      '</div>' +
+      '<p class="league-strategy" title="' + esc(r.strategy) + '">전략 · ' + esc(leagueStrategyHeadline(r.strategy)) + '</p>' +
+    '</article>';
+  }
+  function leagueLeaderboardHtml() {
+    var rows = C.leagueLeaderboard(league, market);
+    return '<div class="league-list" id="leagueLeaderboard">' + rows.map(leagueRowHtml).join('') + '</div>' +
+      '<p class="hint mt-0">총자산 = 현금 + 보유 평가금액(prices.json 현재가) · 수익률 = (총자산 − 시작 100만 원) ÷ 100만 원. 동률이면 메인 → 1~4번 순.</p>';
+  }
+  function leagueDetailHtml(accId) {
+    var acc = null;
+    for (var i = 0; i < league.accounts.length; i++) if (league.accounts[i].id === accId) acc = league.accounts[i];
+    if (!acc) acc = league.accounts[0];
+    var v = C.leagueAccountValuation(acc, league, market);
+    var cls = signCls(v.returnPct);
+    var winTxt = v.winRate == null ? '–' : v.winRate.toFixed(0) + '%';
+    var posHtml = v.positions.length ? v.positions.map(function (p) {
+      var pCls = signCls(p.grossPnl);
+      return '<div class="league-item" data-league-pos="' + esc(p.code) + '">' +
+        '<div class="league-item-top"><b>' + esc(p.name) + '</b><span class="badge ' + (p.type === 'ETF' ? 'etf' : 'stock') + '">' + (p.type === 'ETF' ? 'ETF' : '개별주') + '</span>' +
+          '<span class="league-item-pnl num ' + pCls + '">' + C.fmtSigned(p.grossPnl) + '원 (' + C.fmtPct(p.grossPct, 2) + ')</span></div>' +
+        '<p class="league-item-meta">' + p.qty + '주 · 매수 ' + C.fmtWon(p.entryPrice) + '원 → 현재 ' + C.fmtWon(p.currentPrice) + '원' + (p.hasQuote ? '' : ' (시세 없음 · 매수가 기준)') + ' · 평가액 ' + C.fmtWon(p.marketValue) + '원</p>' +
+      '</div>';
+    }).join('') : '<p class="league-empty">아직 보유 중인 종목이 없어요 · 현금 100%</p>';
+    var tradeHtml = v.trades.length ? v.trades.map(function (t) {
+      var tCls = signCls(t.netPnl);
+      var reason = t.reason ? C.tradeReasonLabel(t.reason) : '매매';
+      return '<div class="league-item" data-league-trade="' + esc(t.id) + '">' +
+        '<div class="league-item-top"><b>' + esc(t.name) + '</b><span class="badge ' + (t.type === 'ETF' ? 'etf' : 'stock') + '">' + (t.type === 'ETF' ? 'ETF' : '개별주') + '</span>' +
+          '<span class="league-item-pnl num ' + tCls + '">' + C.fmtSigned(t.netPnl) + '원 (' + C.fmtPct(t.returnPct, 2) + ')</span></div>' +
+        '<p class="league-item-meta">' + C.fmtWon(t.entryPrice) + '원 → ' + C.fmtWon(t.exitPrice) + '원 · ' + t.qty + '주 · ' + esc(reason) + (t.closedDate ? ' · ' + esc(t.closedDate) : '') + '</p>' +
+      '</div>';
+    }).join('') : '<p class="league-empty">아직 매매 기록이 없어요</p>';
+    return '<div class="league-detail" id="leagueDetail" data-league-detail="' + esc(v.id) + '">' +
+      '<div class="league-row-top">' +
+        leagueColorDot(v.badgeColor) +
+        '<b class="league-name">' + esc(v.name) + '</b>' +
+        '<span class="badge etf">' + esc(league.season || C.LEAGUE_SEASON) + '</span>' +
+        '<span class="league-return num ' + cls + '">' + esc(C.pnlPctLabel(v.totalPnl, v.returnPct, 2)) + '</span>' +
+      '</div>' +
+      '<p class="league-strat-full"><b>전략</b> · ' + esc(v.strategy) + '</p>' +
+      '<div class="stat-grid">' +
+        '<div><span class="stat-k">총자산</span><b class="stat-v num">' + C.fmtWon(v.equity) + '원</b></div>' +
+        '<div><span class="stat-k">수익률</span><b class="stat-v num ' + cls + '">' + esc(C.pnlPctLabel(v.totalPnl, v.returnPct, 2)) + '</b></div>' +
+        '<div><span class="stat-k">현금</span><b class="stat-v num">' + C.fmtWon(v.cash) + '원 (' + v.cashPct.toFixed(0) + '%)</b></div>' +
+        '<div><span class="stat-k">투자 평가금액</span><b class="stat-v num">' + C.fmtWon(v.positionsValue) + '원</b></div>' +
+        '<div><span class="stat-k">실현 손익</span><b class="stat-v num ' + signCls(v.realizedPnl) + '">' + C.fmtSigned(v.realizedPnl) + '원</b></div>' +
+        '<div><span class="stat-k">평가손익</span><b class="stat-v num ' + signCls(v.unrealizedPnl) + '">' + C.fmtSigned(v.unrealizedPnl) + '원</b></div>' +
+        '<div><span class="stat-k">승/패 · 승률</span><b class="stat-v num">' + v.wins + '/' + v.losses + ' · ' + winTxt + '</b></div>' +
+        '<div><span class="stat-k">최대낙폭 (MDD)</span><b class="stat-v num">' + v.maxDrawdownPct.toFixed(2) + '%</b></div>' +
+      '</div>' +
+      '<h3 class="league-subhead">보유 종목 <span class="count">' + v.positionCount + '</span></h3>' +
+      posHtml +
+      '<h3 class="league-subhead">매매 기록 <span class="count">' + v.tradeCount + '</span></h3>' +
+      tradeHtml +
+      (v.note ? '<p class="league-note">' + esc(v.note) + '</p>' : '') +
+      '<p class="hint mt-0">시작 ' + C.fmtWon(v.initialCash) + '원 · ' + esc(league.startDate || C.LEAGUE_START_DATE) + ' 출발 · 세금·수수료 반영 청산 추정 ' + C.fmtWon(v.liquidationValue) + '원</p>' +
+    '</div>';
+  }
+  function leagueSectionHtml() {
+    var tab = ui.leagueTab || 'all';
+    if (tab !== 'all' && !leagueHasAccount(tab)) tab = 'all';
+    var body = tab === 'all' ? leagueLeaderboardHtml() : leagueDetailHtml(tab);
+    var upd = '';
+    if (league.updatedAt) {
+      var d = new Date(league.updatedAt);
+      if (!isNaN(d.getTime())) {
+        var k = new Date(d.getTime() + 9 * 3600000);
+        var hh = k.getUTCHours(), mm = k.getUTCMinutes();
+        upd = (k.getUTCMonth() + 1) + '/' + k.getUTCDate() + ' ' + (hh < 10 ? '0' + hh : hh) + ':' + (mm < 10 ? '0' + mm : mm);
+      }
+    }
+    return '<section class="card league-card" id="leagueCard" aria-labelledby="leagueTitle">' +
+      '<div class="card-head">' +
+        '<h2 class="card-title" id="leagueTitle">피클 리그 <span class="badge etf">' + esc(league.season || C.LEAGUE_SEASON) + '</span></h2>' +
+        '<button type="button" class="btn ghost sm" id="leagueRefreshBtn" data-act="league-refresh">새로고침</button>' +
+      '</div>' +
+      '<p class="league-reset-note" id="leagueResetNote">' + esc(C.LEAGUE_RESET_NOTE) + '</p>' +
+      leagueTabsHtml() +
+      '<div class="league-body" id="leagueBody" role="tabpanel">' + body + '</div>' +
+      '<p class="league-foot">각 100만 원 · ' + esc(league.startDate || C.LEAGUE_START_DATE) + ' KRX 첫 거래일 출발' + (upd ? ' · 리그 갱신 ' + esc(upd) + ' KST' : '') + '</p>' +
+    '</section>';
+  }
   function renderSummary() {
     var sum = C.computeSummary(state, todayStr(), market);
     renderBanner(sum);
@@ -3276,6 +3915,7 @@
     var payTxt = sum.payoffRatio == null ? '–' : sum.payoffRatio.toFixed(2);
     $('panel-summary').innerHTML =
       autoBannerHtml() +
+      leagueSectionHtml() +
       '<section class="card hero-card" id="heroCard">' +
         '<div class="hero-top">' +
           '<div class="hero-head"><span class="hero-k">총 평가자산</span></div>' +
@@ -4209,6 +4849,7 @@
         '<p class="hint">SK증권은 개인용 공개 주문 API가 없어요. 실제 매수는 주파수3에서 직접 하고, [2583] 주식자동주문으로 손절·익절을 예약하는 반자동 방식을 권장해요.</p>' +
         '<p class="hint">관심종목 시세는 평일 장중 15분(09:00~15:35 KST)과 마감 16:05(KST)에 GitHub Actions가 네이버 금융 시세로 자동 갱신해요(prices.json). MA·RSI·거래량 지표는 직전 완료 거래일 종가까지로 계산해요.</p>' +
         '<p class="hint">실전 규칙: 시장가 즉시 체결은 KRX 정규장(평일 09:00~15:30 KST · 주말·휴장일 제외)에만 가능하고, 장 마감에는 익일 시초가 예약·지정가 예약만 접수돼요. 익일 시초가 예약은 다음 정규장 시초가로, 지정가는 장중 현재가가 지정가 이하일 때 현재가로 체결돼요. 장중 시세가 20분 이상 오래되면 배지에 (N분 지연)으로 표시돼요.</p>' +
+        '<p class="hint">피클 리그(2027-S1): 메인·1~4번피클 5인이 각 100만 원으로 2027-01-04(월) KRX 첫 거래일에 출발해요. 2026-12-31은 연말 휴장, 2027-01-01은 신정 휴장이고, 개장식 때문에 2027-01-04는 정규장이 10:00~15:30으로 1시간 늦게 열려요(마감은 15:30 그대로). 거래 기록은 GitHub 저장소의 <b>swing-paper/pickle-league.json</b>에서 각 피클 계정만 수정해 커밋하면 모든 기기에 반영돼요.</p>' +
         '<p class="hint">매수·매도는 가격 직접 입력 없이 prices.json의 현재가(장중 또는 종가)로만 체결돼요. 시장가 매수·매도는 체결 버튼을 누를 때 최신 prices.json을 다시 확인한 뒤 그 현재가로 체결하고, 지정가 매수는 현재가가 지정가 이하가 되면 시세 갱신 때 현재가로 자동 체결돼요.</p>' +
         '<p class="hint">보유 종목은 prices.json이 새로 갱신되거나 앱을 열 때 현재가가 손절가(-3%) 이하이면 자동손절, 1차 목표(+5%) 이상이면 자동익절로 전량 시장가 청산되고 상단 알림과 일지에 기록돼요. 무료 시세는 장중 약 15분 주기(혼잡 시 지연 가능)라 실제 체결가와 차이가 날 수 있고, 급락·급등 때는 손절가·목표가와 다른 가격에 체결될 수 있어요.</p>' +
       '</section>';
@@ -4647,6 +5288,15 @@
       return;
     }
     if (act === 'tab') { switchTab(el.getAttribute('data-tab')); return; }
+    if (act === 'league-tab') {
+      var lt = el.getAttribute('data-league') || 'all';
+      if (lt !== 'all' && !leagueHasAccount(lt)) return;
+      if (ui.leagueTab === lt) return;
+      ui.leagueTab = lt;
+      renderSummary();
+      return;
+    }
+    if (act === 'league-refresh') { refreshLeague(); return; }
     if (act === 'sheet-close') { closeSheet(); return; }
     if (act === 'theme-toggle') {
       state.settings.theme = resolvedTheme() === 'dark' ? 'light' : 'dark';
@@ -5121,6 +5771,7 @@
   render();
   if (market) runAutoOrders({ silent: false });
   fetchMarketPrices();
+  fetchLeague();
   if (window.location.hash) {
     var h = window.location.hash.slice(1);
     if (TAB_IDS.indexOf(h) >= 0) {
