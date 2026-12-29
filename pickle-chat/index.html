@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.4.2 — 모바일 말풍선 전체 폭 확장(아바타 이름 줄 인라인 · 시각/답장/메뉴 메타 줄) · 데스크톱 v1.4.0(860px 가운데 카드) 원복
+/* v1.4.3 — 모바일 말풍선 좌우 비대칭 여백 복구(받은 왼쪽·보낸 오른쪽, 최대 86% · 반대쪽 44~54px 여백) · 꼬리 모서리 4px
+   v1.4.2 — 모바일 말풍선 전체 폭 확장(아바타 이름 줄 인라인 · 시각/답장/메뉴 메타 줄) · 데스크톱 v1.4.0(860px 가운데 카드) 원복
    v1.4.1 — 모바일 2줄 입력줄(전체 폭 입력칸) · 입력칸 자동 확장 220px · --composer-h 동기화
    v1.4.0 — 호출·역할 규칙 패널(📋) · 작업중 상태 표시(프레즌스) · 승인·결정 카드(승인/보류/반려) · 상단 고정 핀 + 업무현황판 카드 보내기
    v1.3.19 — 맨 아래로 이동(↓) 플로팅 버튼: 맨 아래에서 180px 이상 위로 스크롤하면 우하단에 표시 · 탭/End 키로 최하단 이동 · 안 읽은 건수 배지
@@ -139,8 +140,9 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.4.2
+   🥒 피클 단톡방 v1.4.3
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.4.3 — 모바일 말풍선 좌우 비대칭 여백 복구(최대 86% · 받은 왼쪽/보낸 오른쪽 · 꼬리 모서리 4px)
    v1.4.2 — 모바일 말풍선 전체 폭(아바타 이름 줄 인라인 · 메타/액션 줄 분리) · 데스크톱 v1.4.0 860px 카드 원복
    v1.4.1 — 모바일 2줄 입력줄(전체 폭 입력칸) · 입력칸 자동 확장 220px · --composer-h 동기화
    v1.4.0 — 호출·역할 규칙 패널 · 작업중 상태 표시 · 승인·결정 카드 · 상단 고정 핀 + 업무현황판 카드 보내기
@@ -1228,10 +1230,12 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   .status{padding:0 9px}
 }
 /* ==========================================================================
-   v1.4.2 — 모바일(≤560px) 말풍선 전체 폭 확장
-   · 아바타를 옆 고정 컬럼에서 빼고 이름 줄 왼쪽에 작게 인라인
-   · 시각 · ↩ · ⋯ 는 말풍선 아래 한 줄(메타/액션 바)
-   · 데스크톱(≥861px)·태블릿은 v1.4.0 그대로(860px 가운데 카드 · 한 줄 말풍선+메타)
+   v1.4.3 — 모바일(≤560px) 말풍선 좌우 비대칭 여백 복구 (v1.4.2 전체 폭 확장의 후속)
+   · 받은(왼쪽·흰/서피스) / 보낸(오른쪽·초록) 말풍선 최대 폭 86%
+     → 390px: 318px · 반대쪽 52px 여백 / 360px: 292px · 반대쪽 48px 여백
+   · 꼬리 모서리 border-radius 4px (받은 좌상단 / 보낸 우상단)로 방향성 강화
+   · 아바타 이름 줄 인라인 · 시각/답장/메뉴 메타 줄(받은 왼쪽 · 보낸 오른쪽) · 2줄 입력줄은 v1.4.2 그대로
+   · 데스크톱(≥861px)·태블릿(561~860px)은 v1.4.0(=`v1.4.2`) 그대로 무변경
    ========================================================================== */
 @media (max-width:560px){
   .feed-inner{padding:12px 10px 12px}
@@ -1240,13 +1244,17 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   .msg .av{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:8px;font-size:13px}
   .av-spacer{display:none}
   .who{padding-left:30px;min-height:24px}
-  .msg-b{max-width:100%}
-  .row2{flex-direction:column;align-items:flex-start;gap:3px;max-width:100%}
+  .msg-b{width:100%;max-width:100%}
+  .row2{flex-direction:column;align-items:flex-start;gap:3px;width:100%;max-width:100%}
   .msg.me .row2{flex-direction:column;align-items:flex-end}
   .row2.wide{align-items:stretch;row-gap:3px;width:100%}
   .msg.me .row2.wide{align-items:flex-end}
-  .row2.wide .bubble{flex:0 0 auto;width:100%;max-width:100%}
-  .bubble{max-width:100%}
+  /* v1.4.3 — 최대 86%(390→318px · 360→292px), 반대쪽에 44~54px 여백 */
+  .bubble{max-width:86%;border-top-left-radius:4px}
+  .row2.wide .bubble{flex:0 0 auto;width:100%;max-width:86%}
+  .msg.grouped .bubble{border-top-left-radius:4px}
+  .msg.me .bubble{border-top-left-radius:14px;border-top-right-radius:4px}
+  .msg.me.grouped .bubble{border-top-right-radius:4px}
   .bubble .bimg{max-width:100%}
   .msg-meta{display:flex;align-items:center;gap:4px;padding:0 2px}
   .msg.me .msg-meta{flex-direction:row-reverse}
@@ -1710,7 +1718,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.4.2';
+  var VERSION = '1.4.3';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
