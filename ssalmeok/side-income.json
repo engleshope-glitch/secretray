@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-29 16:16",
+  "updatedAt": "2026-12-29 17:05",
   "totalEarned": 4761,
   "channels": {
     "naverPay": {
@@ -35,7 +35,7 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 30,
+      "videos": 32,
       "estimated": 0,
       "actual": 0,
       "status": "로파이 EP.08 공개됨"
@@ -1619,6 +1619,22 @@
       "title": "힐링 클립 15호 게시 · 눈 덮인 숲속 아치형 나무 다리와 겨울 시냇물 (15초)",
       "amount": 0,
       "note": "https://naver.me/5MvRGgYB · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 15) · 본문 '눈 덮인 숲속 아치형 나무 다리 아래로 맑은 시냇물이 졸졸, 잔잔한 피아노 소리와 함께 잠깐 쉬어가세요 ☀️❄️ / 겨울 낮 햇살이 물결에 부서져 반짝이는 걸 보니, 눈 그친 오후 숲길에서 잠시 멈춰 서던 시간이 떠올라요.' · 해시태그 #꿀잠노트 #겨울시냇물 #나무다리 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep19.mp4 · 화요일 겨울 낮 테마 · 벤치마킹 15건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId C63BE20DF3E36D0D283AADB63450AB4269BA · 수익화 전"
+    },
+    {
+      "date": "2026-12-29",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "빗소리 수면 실험 ② 공개 (30분 수면 타이머 · 기상 벨 · 3분 후 검은화면)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=t5a5zvjy49s · 공개(Public) 확인(비로그인 oEmbed 200) · 30:00(Studio 표시 30:01) 1280×720 15fps HEVC QP36 + AAC 80.4k 스테레오 44.1kHz · 21,582,921B(21.58MB) · MD5 9c4acabc6666e5a6975ddf2e6ab039d6 · CC0 실제 빗소리 3레이어 −18.9 LUFS(LRA 1.2 LU·TP −0.9 dBFS) · 0:00–3:00 오두막 침실 밤 장면 → 3:00–29:00 완전 검은화면 → 29:00–30:00 새벽빛 + 기상 차임 5회(29:00·29:11·29:22·29:33·29:44) · 웹 YouTube Studio 업로드 · 썸네일·태그 20개(170/500)·AI 사용 고지 예·아동용 아님·카테고리 음악·언어 한국어·유료 프로모션 아니요 적용 · 검토 완료(알림 —) · 쿠팡 파트너스 LED 무드등 링크(https://link.coupang.com/a/jLaWBWBxW8)·대가성 문구 포함 · 수익화 전"
+    },
+    {
+      "date": "2026-12-29",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "빗소리 수면 실험 ① 공개 (3시간 검은화면 · No Ads)",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=0n5pkwffTcc · 공개(Public) · 비로그인 oEmbed 200 · 3:00:00(Studio 표시 3:00:01) 1280×720 15fps HEVC QP36 + AAC 129.4k 스테레오 44.1kHz · 194,078,203B(194.08MB) · MD5 b2d1d1b3bd0d647f891b6abd8c321337 · CC0 실제 빗소리 3레이어 −19.2 LUFS(LRA 1.1 LU·TP −2.1 dBFS) · 0:00–5:00 밤 침실 창가 → 5:00–3:00:00 완전 검은화면 · 경로: gofile(https://gofile.io/d/WIl0gufH)→S23 DroidPod v1.2.0 Samsung Internet 다운로드→YouTube 앱 빗소리 수면 Deep Rain Sleep 채널 업로드→웹 Studio에서 썸네일·태그 20개(162/500)·언어 한국어 보정 · AI 사용 고지 예·아동용 아님·카테고리 음악·유료 프로모션 아니요 · 썸네일 ytimg maxresdefault 일치 · 쿠팡 파트너스 LED 무드등 링크·대가성 문구 포함 · 수익화 전 · Studio 상태: SD 처리 중·공개 대기(17:04 기준)"
     }
   ]
 }
