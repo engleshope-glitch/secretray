@@ -124,7 +124,8 @@
 @font-face { font-family: 'Pretendard Variable'; font-style: normal; font-display: swap; font-weight: 45 920; src: url(./fonts/pretendard/PretendardVariable.subset.91.woff2) format('woff2'); unicode-range: U+20-22, U+27-2a, U+2c-39, U+3a-3b, U+3f, U+41-4e, U+4f-5d, U+61-7b, U+7d, U+a0-a1, U+ab, U+ad-ae, U+b7, U+bb, U+bf, U+2013-2014, U+201c-201d, U+2122, U+ac00, U+ace0, U+ae30, U+b2e4, U+b85c, U+b9ac, U+c0ac, U+c2a4, U+c2dc, U+c774, U+c778, U+c9c0, U+d558;}
 </style>
 <style>
-/* v1.4.5 — 모바일 말풍선 옆 메타 배치(↩·⋯·시각 세로 스택 · 말풍선 86% 유지 · 아래 메타 줄 제거)
+/* v1.4.6 — 새 글 자동 맨 아래 스크롤 수정(사진 재로드 높이 붕괴 방지 · pinnedBottom 추적 · 사진 로드 후 재고정 · 위쪽 읽는 중엔 앵커 유지)
+   v1.4.5 — 모바일 말풍선 옆 메타 배치(↩·⋯·시각 세로 스택 · 말풍선 86% 유지 · 아래 메타 줄 제거)
    v1.4.4 — 모바일 입력창 슬림화(composer 113→85px · 도구 32px · 입력칸 40px · 보내기 40px · 자동 확장 최대 200px)
    v1.4.3 — 모바일 말풍선 좌우 비대칭 여백 복구(받은 왼쪽·보낸 오른쪽, 최대 86% · 반대쪽 44~54px 여백) · 꼬리 모서리 4px
    v1.4.2 — 모바일 말풍선 전체 폭 확장(아바타 이름 줄 인라인 · 시각/답장/메뉴 메타 줄) · 데스크톱 v1.4.0(860px 가운데 카드) 원복
@@ -142,8 +143,9 @@
    v1.3.10 — 인라인 마크다운(**굵게** · `코드` · URL 자동링크) · 다크 모드(자동/라이트/다크 토글)
    · v1.3.9 1차 정렬 규칙(좌우 12px 기준선 · 터치 40px · 시간 11px) 유지 */
 /* ==========================================================================
-   🥒 피클 단톡방 v1.4.5
+   🥒 피클 단톡방 v1.4.6
    단일 index.html · Supabase Realtime + 3.5초 폴링 · PWA
+   v1.4.6 — 새 글 자동 맨 아래 스크롤 수정(사진 재로드 높이 붕괴 방지 · pinnedBottom 추적 · 사진 로드 후 재고정 · 위쪽 읽는 중엔 앵커 유지)
    v1.4.5 — 모바일 말풍선 옆 메타 배치(↩·⋯·시각 세로 스택 · 말풍선 86% 유지 · 아래 메타 줄 제거)
    v1.4.4 — 모바일 입력창 슬림화(composer 113→85px · 도구 32px · 입력칸 40px · 보내기 40px · 자동 확장 최대 200px)
    v1.4.3 — 모바일 말풍선 좌우 비대칭 여백 복구(최대 86% · 받은 왼쪽/보낸 오른쪽 · 꼬리 모서리 4px)
@@ -1747,7 +1749,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   /* =====================================================================
      0. 설정
      ===================================================================== */
-  var VERSION = '1.4.5';
+  var VERSION = '1.4.6';
   var BASE_TITLE = '🥒 피클 단톡방';
   var CFG = {
     URL: 'https://zzrgjdzybrjemkorrlmj.supabase.co',
@@ -1838,6 +1840,12 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     readSyncPendingId: 0,   /* 아직 서버에 알리지 않은 마지막 읽은 id */
     readSyncSentId: 0,      /* 서버에 마지막으로 알린 id(중복 호출 방지) */
     autoScrolling: false,   /* 코드로 스크롤 중일 때는 읽음 처리하지 않음 */
+    pinnedBottom: true,     /* v1.4.6 — 맨 아래(180px 이내)에 붙어 있는지. 스크롤 이벤트로 실시간 추적 */
+    pinTimer: null,         /* v1.4.6 — stickBottomNow() 의 autoScrolling 해제 타이머 */
+    scrollDoneTimer: null,  /* v1.4.6 — scrollToBottom() 의 완료 타이머 */
+    imgDims: {},            /* v1.4.6 — 한 번 로드된 사진의 원본 크기(재렌더 시 높이 붕괴 방지) */
+    renderAnchor: null,     /* v1.4.6 — 위쪽 대화를 읽는 중 재렌더 순간의 기준 메시지 { id, off } */
+    skipFeedAnchor: false,  /* v1.4.6 — loadOlder() 처럼 자체 기준점을 쓰는 호출에서는 범용 앵커 생략 */
     hasMore: false,         /* 불러오지 않은 더 오래된 메시지가 있는지 */
     loadingOlder: false,
     search: '',             /* 진행 중인 검색어 */
@@ -2294,9 +2302,12 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   }
 
   function afterIncoming(n, fresh) {
-    var near = isNearBottom();
+    /* v1.4.6 — DOM 을 갈아 끼우기 전에 저장해 둔 "맨 아래에 붙어 있었는지"로 판단한다.
+       (사진이 재로드되며 높이가 무너진 뒤에는 isNearBottom() 을 다시 믿을 수 없다)
+       바닥에서 180px 이내에서 보고 있었으면 새 글(실시간·폴링·사진 글)이든 바로 따라 내려간다. */
+    var wasPinned = st.pinnedBottom;
     renderAll();
-    if (!st.search && near && !document.hidden) {
+    if (!st.search && wasPinned && !document.hidden) {
       /* 보고 있는 화면(바닥)에 바로 들어온 메시지는 읽음 */
       scrollToBottom(false);
       markRead();
@@ -2818,8 +2829,10 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
         esc(srcMem.name || '') + '</span> ' + esc(q) + '</div>';
     }
     var dev = m.local ? '<span class="dev"> · 이 기기</span>' : '';
+    var imgDim = m.image_url ? imgDimsOf(m) : null;
     var img = m.image_url
-      ? '<img class="bimg" src="' + esc(m.image_url) + '" alt="사진" data-zoom="' + esc(m.image_url) + '" loading="lazy" decoding="async">'
+      ? '<img class="bimg" src="' + esc(m.image_url) + '" alt="사진" data-zoom="' + esc(m.image_url) + '" loading="lazy" decoding="async"' +
+        (imgDim ? ' style="aspect-ratio:' + imgDim.w + '/' + imgDim.h + '"' : '') + '>'
       : '';
     /* v1.4.0 — 승인 카드(meta.kind='approval' 또는 본문 <!-- approval:{...} --> 마커)는 전용 카드로 그린다 */
     var ap = approvalOf(m);
@@ -2872,6 +2885,13 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     box.classList.toggle('searching', !!st.search);
     var byId = {};
     st.msgs.forEach(function (m) { byId[m.id] = m; });
+    /* v1.4.6 — innerHTML 을 갈아 끼우기 전에 "맨 아래에 붙어 있었는지"를 저장해 둔다.
+       · 붙어 있었으면: 교체 직후(box.innerHTML 다음) 바닥을 바로 다시 잡는다.
+       · 위쪽 대화를 읽는 중이었으면: 보던 첫 메시지를 기준점(anchor)으로 잡아 재렌더·사진 로드 후에도
+         같은 자리를 유지한다(강제로 아래로 내리지 않는다). */
+    var wasPinned = st.pinnedBottom;
+    var anchor = (keepScroll && !wasPinned && !st.search && !st.skipFeedAnchor) ? captureFeedAnchor() : null;
+    st.renderAnchor = anchor;
 
     if (!list.length) {
       box.innerHTML = st.search ? searchEmptyHtml() : emptyHtml();
@@ -2908,12 +2928,98 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     box.innerHTML = html;
     renderHeader();
     updateOlderBar();
-    if (!keepScroll) scrollToBottom(false);
+    if (!keepScroll) { scrollToBottom(false); return; }
+    if (st.search || st.skipFeedAnchor) return;
+    var feedEl = $('feed');
+    if (!feedEl) return;
+    if (wasPinned) {
+      /* v1.4.6 — 보고 있던 맨 아래를 DOM 교체 직후 바로 다시 잡는다(사진 높이가 무너진 상태여도 이후
+         로드 이벤트에서 다시 보정된다) */
+      feedEl.style.scrollBehavior = 'auto';
+      feedEl.scrollTop = feedEl.scrollHeight;
+      st.pinnedBottom = true;
+      st.renderAnchor = null;
+    } else if (anchor) {
+      applyFeedAnchor(anchor);
+    }
   }
 
-  function isNearBottom() {
+  /* v1.4.6 — 맨 아래 근처 기준: 바닥에서 180px 이내(↓ 버튼이 뜨지 않는 범위)면 "보고 있다"로 본다.
+     180px 초과(위쪽 대화를 올려 읽는 중)면 새 글이 와도 강제로 내리지 않고 ↓ 버튼·안 읽은 배지로만 알린다. */
+  var NEAR_BOTTOM_GAP = 180;
+  function feedDist() {
     var f = $('feed');
-    return (f.scrollHeight - f.scrollTop - f.clientHeight) < 120;
+    return f ? (f.scrollHeight - f.scrollTop - f.clientHeight) : 0;
+  }
+  function isNearBottom() {
+    return feedDist() <= NEAR_BOTTOM_GAP;
+  }
+  /* v1.4.6 — 사진 원본 크기(meta.image 또는 이번 세션에서 한 번 로드된 naturalWidth/Height)를
+     aspect-ratio 로 미리 잡아 두어, renderFeed() 가 innerHTML 을 갈아 끼울 때 사진 높이가 0 으로
+     무너지지 않게 한다. (무너진 채 scrollTop=scrollHeight 를 하면 로드 후 바닥에서 밀려난다) */
+  function imgDimsOf(m) {
+    var im = m && m.meta && m.meta.image;
+    if (im && Number(im.w) > 0 && Number(im.h) > 0) return { w: Math.round(Number(im.w)), h: Math.round(Number(im.h)) };
+    var d = m && m.image_url ? st.imgDims[m.image_url] : null;
+    return (d && d.w > 0 && d.h > 0) ? d : null;
+  }
+  function rememberImgDims(im) {
+    if (!im) return;
+    var w = im.naturalWidth || 0, h = im.naturalHeight || 0;
+    if (w > 0 && h > 0) {
+      var key = im.getAttribute('data-zoom') || im.src;
+      if (key) st.imgDims[key] = { w: w, h: h };
+    }
+  }
+  /* v1.4.6 — 맨 아래에 붙어 있을 때 즉시 바닥으로. 읽음 처리(markRead)는 하지 않는다(호출자가 판단). */
+  function stickBottomNow() {
+    var f = $('feed');
+    if (!f) return;
+    st.pinnedBottom = true;
+    st.autoScrolling = true;
+    f.style.scrollBehavior = 'auto';
+    f.scrollTop = f.scrollHeight;
+    if (st.pinTimer) clearTimeout(st.pinTimer);
+    st.pinTimer = setTimeout(function () {
+      st.pinTimer = null;
+      st.autoScrolling = false;
+      st.pinnedBottom = isNearBottom();
+      updateScrollBtn();
+    }, 90);
+  }
+  function captureFeedAnchor() {
+    var f = $('feed'), box = $('feed-inner');
+    if (!f || !box) return null;
+    var fr = f.getBoundingClientRect();
+    var els = box.querySelectorAll('[data-id]');
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (r.bottom > fr.top + 1) return { id: els[i].getAttribute('data-id'), off: r.top - fr.top };
+    }
+    return null;
+  }
+  function applyFeedAnchor(anchor) {
+    if (!anchor) return;
+    var f = $('feed'), box = $('feed-inner');
+    var el = box.querySelector('[data-id="' + anchor.id + '"]');
+    if (!el) return;
+    var diff = (el.getBoundingClientRect().top - f.getBoundingClientRect().top) - anchor.off;
+    if (Math.abs(diff) > 0.5) {
+      f.style.scrollBehavior = 'auto';
+      f.scrollTop = f.scrollTop + diff;
+    }
+  }
+  /* v1.4.6 — 사진이 늦게 로드돼 높이가 생기면: 붙어 있던 사용자는 바닥을 다시 잡고,
+     위쪽을 읽는 중이면 보던 메시지가 같은 자리에 있게 스크롤을 보정한다. */
+  function onFeedImageSettled(im) {
+    rememberImgDims(im);
+    if (st.search) { updateScrollBtn(); return; }
+    if (st.pinnedBottom) {
+      if (feedDist() > 0.5) stickBottomNow();
+    } else if (st.renderAnchor) {
+      applyFeedAnchor(st.renderAnchor);
+    }
+    updateScrollBtn();
   }
   function isLatestVisible() {
     if (isNearBottom()) return true;
@@ -2927,14 +3033,38 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
   }
   function scrollToBottom(smooth, keepUnread) {
     var f = $('feed');
+    st.pinnedBottom = true;
+    st.renderAnchor = null;
     st.autoScrolling = true;
-    f.style.scrollBehavior = smooth ? 'smooth' : 'auto';
-    if (smooth) f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' });
-    else f.scrollTop = f.scrollHeight;
-    setTimeout(function () {
+    if (smooth) {
+      f.style.scrollBehavior = 'smooth';
+      f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' });
+    } else {
+      f.style.scrollBehavior = 'auto';
+      f.scrollTop = f.scrollHeight;
+    }
+    /* v1.4.6 — 렌더 직후 사진·글꼴 높이가 늦게 확정되며 바닥이 밀려도, 붙어 있는 사용자는 놓치지 않게 보정 */
+    var settle = function () {
+      if (!st.pinnedBottom || st.search) return;
+      if (feedDist() > 0.5) { f.style.scrollBehavior = 'auto'; f.scrollTop = f.scrollHeight; }
+    };
+    if (smooth) {
+      /* 부드러운 이동이 끝난 뒤 한 번 더 확인 */
+      setTimeout(settle, 620);
+    } else if (window.requestAnimationFrame) {
+      requestAnimationFrame(settle);
+    }
+    var done = function () {
+      st.scrollDoneTimer = null;
+      if (st.pinTimer) { clearTimeout(st.pinTimer); st.pinTimer = null; }
+      if (smooth && st.pinnedBottom && !st.search) settle();
       st.autoScrolling = false;
+      st.pinnedBottom = isNearBottom();
       if (!keepUnread && !document.hidden && !st.search && isLatestVisible()) markRead();
-    }, smooth ? 550 : 80);
+      updateScrollBtn();
+    };
+    if (st.scrollDoneTimer) clearTimeout(st.scrollDoneTimer);
+    st.scrollDoneTimer = setTimeout(done, smooth ? 660 : 100);
     if (!keepUnread) markRead();
     else updateJump();
   }
@@ -2966,6 +3096,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
     }
     setTimeout(function () {
       st.autoScrolling = false;
+      st.pinnedBottom = isNearBottom();
       /* 이동 후에도 맨 아래 최신 메시지가 화면에 다 보이면 새 메시지 배너를 자동 해제 */
       if (!document.hidden && !st.search && isLatestVisible() && st.unread > 0) markRead();
     }, 620);
@@ -3048,7 +3179,11 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       if (rows.length < CFG.PAGE) st.hasMore = false;
       if (!added && !rows.length) st.hasMore = false;
       if (st.msgs.length && st.msgs[0].id <= 1) st.hasMore = false;
+      /* v1.4.6 — loadOlder 는 아래 자체 기준점(keepAnchor)을 쓰므로 범용 앵커·재고정은 건너뛴다 */
+      st.skipFeedAnchor = true;
+      st.renderAnchor = null;
       renderAll();
+      st.skipFeedAnchor = false;
       /* 앞쪽에 이어 붙인 높이만큼 스크롤을 내려 보던 위치를 유지한다 */
       st.autoScrolling = true;
       feed.style.scrollBehavior = 'auto';
@@ -3063,6 +3198,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       var stopAnchor = function () { alive = false; };
       if (typeof onDone === 'function') {
         st.autoScrolling = false;
+        st.pinnedBottom = isNearBottom();
         onDone();
         return;
       }
@@ -3088,7 +3224,7 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       } else {
         feed.scrollTop = prevTop + Math.max(0, feed.scrollHeight - prevH);
       }
-      setTimeout(function () { st.autoScrolling = false; }, 480);
+      setTimeout(function () { st.autoScrolling = false; st.pinnedBottom = isNearBottom(); }, 480);
       if (added) toast(added + '개 이전 대화를 불러왔어요');
       else toast('더 오래된 대화가 없어요');
     });
@@ -5293,6 +5429,9 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 
     var feed = $('feed');
     feed.addEventListener('scroll', function () {
+      /* v1.4.6 — 사용자가 스크롤한 결과(바닥에서 180px 이내인지)를 실시간으로 기억한다.
+         코드로 내리는 중에는 scrollToBottom·stickBottomNow 가 따로 관리한다. */
+      if (!st.autoScrolling) st.pinnedBottom = isNearBottom();
       /* 코드로 맨 아래에 내려 놓는 중(첫 화면·전송 후)이 아니라 사용자가 직접 바닥/최신 메시지를 봤을 때만 읽음 처리 */
       if (!st.autoScrolling && !document.hidden && !st.search && isLatestVisible()) markRead();
       updateJump();
@@ -5301,14 +5440,43 @@ mark.hl{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
       if (!st.autoScrolling && !st.search && !st.filter && st.ready && !st.local && st.hasMore && !st.loadingOlder && feed.scrollTop <= 48) loadOlder();
     });
     feed.addEventListener('scrollend', function () {
+      if (!st.autoScrolling) st.pinnedBottom = isNearBottom();
       if (!document.hidden && !st.search && isLatestVisible() && st.unread > 0) markRead();
     });
+    /* v1.4.6 — 사용자가 직접 손으로 스크롤하면 재렌더 기준점 보정은 멈추고,
+       부드러운 자동 이동 도중 끼어들면 추적을 사용자 쪽으로 넘긴다 */
+    var onUserFeedScroll = function () {
+      st.renderAnchor = null;
+      if (st.autoScrolling && st.scrollDoneTimer) {
+        clearTimeout(st.scrollDoneTimer); st.scrollDoneTimer = null;
+        if (st.pinTimer) { clearTimeout(st.pinTimer); st.pinTimer = null; }
+        st.autoScrolling = false;
+        st.pinnedBottom = isNearBottom();
+      }
+    };
+    feed.addEventListener('wheel', onUserFeedScroll, { passive: true });
+    feed.addEventListener('touchstart', onUserFeedScroll, { passive: true });
+    feed.addEventListener('pointerdown', onUserFeedScroll, { passive: true });
+    /* v1.4.6 — 사진 로드/실패(캡처 단계: load 는 버블하지 않음) 시 높이가 확정된 뒤 바닥 또는 기준점을 다시 맞춘다 */
+    var feedInner = $('feed-inner');
+    if (feedInner) {
+      var onFeedImg = function (e) {
+        var t = e.target;
+        if (t && t.tagName === 'IMG' && t.classList && t.classList.contains('bimg')) onFeedImageSettled(t);
+      };
+      feedInner.addEventListener('load', onFeedImg, true);
+      feedInner.addEventListener('error', onFeedImg, true);
+    }
 
     $('jump').addEventListener('click', function () { jumpToUnread(0); });
     $('to-bottom').addEventListener('click', function () { scrollToBottom(true); });
     if (typeof ResizeObserver === 'function') {
       try {
-        var ro = new ResizeObserver(function () { updateScrollBtn(); });
+        var ro = new ResizeObserver(function () {
+          updateScrollBtn();
+          /* v1.4.6 — 키보드·입력창 높이 변화로 대화창 높이가 달라져도, 맨 아래에 붙어 있던 사용자는 바닥 유지 */
+          if (st.pinnedBottom && !st.search && !st.autoScrolling && feedDist() > 0.5) stickBottomNow();
+        });
         ro.observe($('feed'));
         var comp = document.querySelector('.composer');
         if (comp) ro.observe(comp);
