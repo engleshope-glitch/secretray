@@ -987,7 +987,7 @@ class MonthWidgetProvider : AppWidgetProvider() {
             val today = Dates.todayKey()
             val month = prefs.widgetMonth(appWidgetId) ?: Dates.monthKey(today)
             val doc = prefs.loadDoc()
-            val events = Events.fromDocument(doc)
+            val events = Events.display(Events.fromDocument(doc))
             val categories = Categories.ensureKnown(Categories.fromDocument(doc), events)
             val filter = prefs.widgetTabs.filterFor(appWidgetId, categories)
             // 분류 탭이 몇 줄로 접히는지(v1.2.6) — 한 줄을 넘으면 아래로 접고, 그만큼 칸 높이가 줄어든다.

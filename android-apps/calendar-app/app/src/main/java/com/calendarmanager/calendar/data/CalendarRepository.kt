@@ -138,7 +138,7 @@ class CalendarRepository(
             prefs.saveDoc(docState)
             dirty = true
         }
-        _events = MutableStateFlow(Events.sort(Events.fromDocument(docState)))
+        _events = MutableStateFlow(displayEvents(docState))
         events = _events.asStateFlow()
         _categories = MutableStateFlow(Categories.forDocument(docState))
         categories = _categories.asStateFlow()
@@ -186,6 +186,13 @@ class CalendarRepository(
 
     private fun readOnlyCount(list: List<Event>): Int =
         list.count { it.googleEventId.isNotEmpty() && it.gcalEventType.isNotEmpty() }
+
+    /**
+     * 화면·위젯·알람에 보여 줄 일정 목록 — 머리가 자기 날짜를 제외한 경우(`exdates`) 그 머리는 뺀다.
+     * 문서(`docState`)에는 그대로 남아 있으므로 저장에는 [Events.fromDocument] 원본을 쓴다.
+     */
+    private fun displayEvents(doc: JsonValue.Obj): List<Event> =
+        Events.sort(Events.display(Events.fromDocument(doc)))
 
     // ------------------------------ 일정 고치기 ------------------------------
 
@@ -250,11 +257,13 @@ class CalendarRepository(
                 important = fields.important,
                 reminder = fields.reminder,
             )
-            // 반복 설정은 '우리가 만든 시리즈'에서만 바꾼다(구글 시리즈는 잠금).
-            if (repeat != null && event.recurring.isEmpty()) {
+            // 반복 설정은 '우리가 만든 시리즈'에서만 바꾼다(구글 시리즈·특수 RRULE 은 원문 보존).
+            if (repeat != null && event.recurring.isEmpty() && !Rrule.isSpecial(event.rrule)) {
                 val newRrule = if (repeat.isRepeat) Rrule.build(repeat, date, time) else ""
                 if (newRrule != event.rrule) event = event.copy(googleRruleSig = "", rrule = newRrule)
             }
+            // 반복 규칙·시작 날짜가 바뀌었으면 새 반복에 실제로 있는 제외 날짜만 남긴다(웹 v1.48 과 같다).
+            event = Series.pruneExdates(event)
             current[index] = event
             var list = current.toList()
             if (event.rrule.isNotEmpty()) {
@@ -332,15 +341,100 @@ class CalendarRepository(
 
     fun restoreEvents(deleted: DeletedEvents, now: String = Events.nowIso()) {
         synchronized(lock) {
-            val current = Events.fromDocument(docState).toMutableList()
-            for ((index, event) in deleted.items.sortedBy { it.first }) {
-                if (current.any { it.id == event.id }) continue
-                current.add(index.coerceIn(0, current.size), event)
+            val snapshot = deleted.eventsSnapshot
+            if (snapshot != null) {
+                // `이 회차만 삭제` 로 머리가 옮겨졌거나 exdates 가 바뀐 경우 — 통째로 되돌린다.
+                commitLocked(snapshot, now)
+            } else {
+                val current = Events.fromDocument(docState).toMutableList()
+                for ((index, event) in deleted.items.sortedBy { it.first }) {
+                    if (current.any { it.id == event.id }) continue
+                    current.add(index.coerceIn(0, current.size), event)
+                }
+                commitLocked(current, now)
             }
-            commitLocked(current, now)
         }
         afterLocalChange()
+        if (deleted.gcalMasterId.isNotEmpty()) markGcalDirty(deleted.gcalMasterId)
         deleted.items.forEach { markGcalDirty(it.second.id) }
+    }
+
+    /**
+     * `이 회차만 삭제` — 웹 일정수첩 v1.48 과 같은 규칙.
+     *
+     * - 회차(`localSeries`) 날짜: 머리 `exdates` 에 그 날짜를 적고 그 회차만 뺀다.
+     * - 머리(`rrule`) 날짜: 머리를 다음 회차로 옮긴다(COUNT 면 남은 횟수로 줄이고, 남는 회차가 하나면 단일 일정).
+     *   남는 회차가 없으면 시리즈 전체 삭제와 같다.
+     * 로컬 머리가 없는 구글 시리즈 회차는 null(시트는 이 회차만 삭제를 보여 주지 않는다).
+     */
+    fun deleteOccurrence(id: String, now: String = Events.nowIso()): DeletedEvents? {
+        var snapshot: List<Event>? = null
+        var removedItems: List<Pair<Int, Event>> = emptyList()
+        var masterId = ""
+        var wholeSeries = false
+        synchronized(lock) {
+            val current = Events.fromDocument(docState)
+            val target = current.firstOrNull { it.id == id } ?: return null
+            val master = Series.localMasterOf(current, id) ?: return null
+            masterId = master.id
+            val outcome = Series.excludeDate(current, master.id, target.date, now) ?: return null
+            if (outcome is Series.Exclusion.HeadEmpty) {
+                wholeSeries = true
+            } else {
+                snapshot = current
+                if (outcome is Series.Exclusion.Occurrence) removedItems = listOf(outcome.removedIndex to outcome.removed)
+                commitLocked(outcome.list, now)
+            }
+        }
+        if (wholeSeries) return deleteEvent(masterId, now)
+        val deleted = DeletedEvents(
+            items = removedItems,
+            occurrenceOnly = true,
+            eventsSnapshot = snapshot,
+            gcalMasterId = masterId,
+        )
+        removedItems.forEach { prefs.removeAlarms(listOf(it.second.id)) }
+        if (masterId.isNotEmpty()) markGcalDirty(masterId)
+        afterLocalChange()
+        return deleted
+    }
+
+    /**
+     * `이 회차만 수정` — 웹 일정수첩 v1.48 과 같은 규칙.
+     * 원래 회차 날짜를 시리즈에서 빼고(회차면 `exdates`, 머리 날짜면 머리를 다음 회차로 이동),
+     * 고친 내용을 **단일 일정**(새 id, `localSeries:false`, `recurring:""`, `rrule:""`)으로 분리해 저장한다.
+     * 반환값은 새로 만든(또는 단일이 된 머리) 일정.
+     */
+    fun updateOccurrence(id: String, fields: EventFields, now: String = Events.nowIso()): Event? {
+        val title = Events.clean(fields.title, Events.MAX_TITLE)
+        if (title.isEmpty()) return null
+        val date = fields.date.takeIf { com.calendarmanager.calendar.core.Dates.parseDateKey(it) != null } ?: return null
+        val time = if (com.calendarmanager.calendar.core.Dates.isTime(fields.time)) fields.time else ""
+        val endDate = normalizeEnd(date, fields.endDate, time)
+        var created: Event? = null
+        var masterId = ""
+        synchronized(lock) {
+            val current = Events.fromDocument(docState)
+            val outcome = Series.editSingle(current, id, now) { src ->
+                src.edited(
+                    title = title,
+                    date = date,
+                    time = time,
+                    endDate = endDate,
+                    kind = fields.kind,
+                    memo = Events.clean(fields.memo, Events.MAX_MEMO),
+                    important = fields.important,
+                    reminder = fields.reminder,
+                )
+            } ?: return null
+            commitLocked(outcome.list, now)
+            created = outcome.created
+            masterId = outcome.masterId
+        }
+        afterLocalChange()
+        created?.let { markGcalDirty(it.id) }
+        if (masterId.isNotEmpty()) markGcalDirty(masterId)
+        return created
     }
 
     /** 일괄 분류 변경 — 고른 일정이 속한 시리즈의 모든 회차를 함께 바꾼다. */
@@ -388,7 +482,7 @@ class CalendarRepository(
             doc = Categories.withCategories(doc, merged.categories, now)
             docState = doc
             prefs.saveDoc(docState)
-            _events.value = Events.sort(Events.fromDocument(docState))
+            _events.value = displayEvents(docState)
             _categories.value = Categories.forDocument(docState)
             dirty = true
             changeCount++
@@ -475,7 +569,7 @@ class CalendarRepository(
     private fun applyCategoryEditLocked(outcome: CategoryEdits.Outcome) {
         docState = outcome.doc
         prefs.saveDoc(docState)
-        _events.value = Events.sort(Events.fromDocument(docState))
+        _events.value = displayEvents(docState)
         _categories.value = Categories.forDocument(docState)
         dirty = true
         changeCount++
@@ -487,15 +581,26 @@ class CalendarRepository(
         scheduleSync()
     }
 
-    /** 회차를 눌러도 시리즈 머리를 연다(웹 v1.12). */
-    fun editTarget(id: String): Event? = synchronized(lock) {
+    /** 회차를 눌러도 시리즈 머리를 연다(웹 v1.12). [single] 이면 그 회차 자신을 연다. */
+    fun editTarget(id: String, single: Boolean = false): Event? = synchronized(lock) {
         val list = Events.fromDocument(docState)
         val clicked = list.firstOrNull { it.id == id } ?: return null
+        if (single) return clicked
         val key = clicked.seriesKey
         if (key.isEmpty()) return clicked
         Series.masterOf(list, key)
             ?: if (clicked.recurring.isNotEmpty()) clicked else null
             ?: clicked
+    }
+
+    /** 이 일정이 속한 로컬 반복 시리즈의 머리(없으면 null). */
+    fun seriesMasterOf(id: String): Event? = synchronized(lock) {
+        Series.localMasterOf(Events.fromDocument(docState), id)
+    }
+
+    /** `이 회차만` 삭제·수정을 할 수 있는 일정인가(머리 또는 로컬 회차). */
+    fun canSingleScope(id: String): Boolean = synchronized(lock) {
+        Series.canSingle(Events.fromDocument(docState), id)
     }
 
     private fun normalizeEnd(date: String, endDate: String, time: String): String {
@@ -508,7 +613,7 @@ class CalendarRepository(
     private fun commitLocked(list: List<Event>, stamp: String) {
         docState = EventDocument.withEvents(docState, list, stamp)
         prefs.saveDoc(docState)
-        _events.value = Events.sort(list)
+        _events.value = Events.sort(Events.display(list))
         _categories.value = Categories.forDocument(docState)
         dirty = true
         changeCount++
@@ -890,7 +995,7 @@ class CalendarRepository(
             // 지운 분류의 id 를 든 일정이 실려 왔으면 `개인` 으로 옮겨 화면에서 사라지지 않게 한다.
             docState = Categories.healTombstoned(EventSync.adoptRemote(newDoc, docState))
             prefs.saveDoc(docState)
-            _events.value = Events.sort(Events.fromDocument(docState))
+            _events.value = displayEvents(docState)
             _categories.value = Categories.forDocument(docState)
             if (resetDirty) dirty = false
         }
@@ -1008,7 +1113,7 @@ class CalendarRepository(
         docState = prefs.loadDocFor(null) ?: EventDocument.empty(Events.nowIso())
         seedFromDevice = false
         synchronized(lock) {
-            _events.value = Events.sort(Events.fromDocument(docState))
+            _events.value = displayEvents(docState)
             _categories.value = Categories.forDocument(docState)
             dirty = false
         }
@@ -1035,7 +1140,7 @@ class CalendarRepository(
         seedFromDevice = seed.mergeDevice
         prefs.saveDocFor(session.userId, docState)
         synchronized(lock) {
-            _events.value = Events.sort(Events.fromDocument(docState))
+            _events.value = displayEvents(docState)
             _categories.value = Categories.forDocument(docState)
             dirty = false
             changeCount++
@@ -1788,7 +1893,7 @@ class CalendarRepository(
         synchronized(lock) {
             docState = EventDocument.withEvents(docState, list, now)
             prefs.saveDoc(docState)
-            _events.value = Events.sort(list)
+            _events.value = Events.sort(Events.display(list))
             dirty = true
             changeCount++
         }

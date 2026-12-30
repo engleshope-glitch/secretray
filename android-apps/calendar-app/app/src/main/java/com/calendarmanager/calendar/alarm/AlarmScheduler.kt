@@ -42,7 +42,7 @@ object AlarmScheduler {
         val prefs = CalendarPrefs(appContext)
         val now = System.currentTimeMillis()
         val planned = Alarms.plan(
-            events = Events.fromDocument(prefs.loadDoc()),
+            events = Events.display(Events.fromDocument(prefs.loadDoc())),
             settings = prefs.loadAlarms(),
             nowMillis = now,
         )
@@ -98,7 +98,7 @@ object AlarmScheduler {
      */
     fun stillValid(context: Context, eventId: String, triggerAt: Long): PlannedAlarm? {
         val prefs = CalendarPrefs(context.applicationContext)
-        val events = Events.fromDocument(prefs.loadDoc())
+        val events = Events.display(Events.fromDocument(prefs.loadDoc()))
         val event = events.firstOrNull { it.id == eventId } ?: return null
         if (event.done) return null
         val alarms = prefs.loadAlarms()
@@ -170,7 +170,7 @@ object AlarmScheduler {
     /** 알람 설정이 하나도 없는가(위젯·설정 화면 안내용). */
     fun hasAlarms(context: Context): Boolean {
         val prefs = CalendarPrefs(context)
-        val events = Events.fromDocument(prefs.loadDoc())
+        val events = Events.display(Events.fromDocument(prefs.loadDoc()))
         if (events.any { it.reminder >= 0 && !it.done }) return true
         return prefs.loadAlarms().values.any { it.enabled && it.mode != AlarmMode.NONE }
     }
@@ -179,7 +179,7 @@ object AlarmScheduler {
     fun planNow(context: Context, nowMillis: Long = System.currentTimeMillis()): List<PlannedAlarm> {
         val prefs = CalendarPrefs(context)
         return Alarms.plan(
-            events = Events.fromDocument(prefs.loadDoc()),
+            events = Events.display(Events.fromDocument(prefs.loadDoc())),
             settings = prefs.loadAlarms(),
             nowMillis = nowMillis,
         )
