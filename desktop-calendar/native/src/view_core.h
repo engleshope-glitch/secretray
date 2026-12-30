@@ -1640,6 +1640,44 @@ inline int MonthShiftFor(const dc::Date& today, const dc::Date& target) {
     return (target.y - today.y) * 12 + (target.m - today.m);
 }
 
+// v1.0.44 — 달력 칸(이전달·다음달 칸 포함)을 눌렀을 때의 결과.
+//   김진현 님 피클 요청(단톡방 #3447 · #3448)
+//     "하나 더 12월에서 1월쪽 날짜를 클릭하면 클릭이 안되는데 클릭 되면서 넘어가게 해줄 수 있어?"
+//     "당연히 그 반대도 되어야하고"
+//   지금 보고 있는 달(오늘 + curShift) 밖의 칸을 누르면 그 달로 넘어가고(연도 올림·내림 포함),
+//   누른 그 날짜를 고른다. 같은 달 칸이면 달 이동 없이 그 날만 고른다(기존 동작 그대로).
+struct DayClickResult {
+    bool valid = false;
+    dc::Date date;
+    int monthShift = 0;
+    bool switchedMonth = false;
+};
+
+inline DayClickResult DayCellClick(const dc::Date& today, int curShift, const dc::Date& clicked) {
+    DayClickResult r;
+    if (!today.valid() || !clicked.valid()) return r;
+    r.valid = true;
+    r.date = clicked;
+    r.monthShift = MonthShiftFor(today, clicked);
+    r.switchedMonth = (r.monthShift != curShift);
+    return r;
+}
+
+// v1.0.44 — 칸 하나의 param(날짜 숫자 y*10000 + m*100 + d)과 날짜 사이의 변환.
+inline int DayCellParam(const dc::Date& d) { return d.y * 10000 + d.m * 100 + d.d; }
+inline dc::Date DayCellParamToDate(int param) {
+    return dc::Date{param / 10000, (param / 100) % 100, param % 100};
+}
+
+// v1.0.44 — 더블클릭으로 일정 추가 창을 열 날짜.
+//   이전달/다음달 칸을 눌러 달이 막 넘어간 자리에서 더블클릭이 오면(같은 자리 · 더블클릭 시간 안),
+//   새 달에서 그 자리에 새로 놓인 엉뚱한 칸이 아니라 **처음 누른 날**로 일정 추가 창을 연다.
+inline dc::Date DblClickDayTarget(bool justSwitchedMonth, bool sameSpot, const dc::Date& switchedDay,
+                                  const dc::Date& hitNow) {
+    if (justSwitchedMonth && sameSpot && switchedDay.valid()) return switchedDay;
+    return hitNow;
+}
+
 inline const wchar_t* WeekdayKoShort(int wd) {
     static const wchar_t* kNames[7] = {L"일", L"월", L"화", L"수", L"목", L"금", L"토"};
     if (wd < 0 || wd > 6) return L"";

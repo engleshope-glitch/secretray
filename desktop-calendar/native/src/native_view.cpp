@@ -270,9 +270,10 @@ void EnsureLayout(int w, int h) {
                                           g_frame.catManage.r, g_frame.catManage.b},
                                      NA_CAT_MANAGE, "", 0});
     }
+    // v1.0.44 — 이전달/다음달 칸(흐리게 보이는 칸)까지 모두 누를 수 있다.
+    //   누르면 그 달로 넘어가 그 날을 고른다(NA_DAY 에서 판단 — view_core.h DayCellClick).
     for (const auto& c : g_frame.cells) {
-        if (!c.inMonth) continue;
-        int param = c.date.y * 10000 + c.date.m * 100 + c.date.d;
+        const int param = vc::DayCellParam(c.date);
         g_app.hots.push_back(HotRect{RECT{c.rc.l, c.rc.t, c.rc.r, c.rc.b}, NA_DAY, "", param});
     }
     for (const auto& c : g_frame.cells) {
@@ -1792,8 +1793,27 @@ void NativeActivate(int action, const std::string& id, int param) {
             break;
         }
         case NA_DAY: {
-            g_app.selected = dc::Date{param / 10000, (param / 100) % 100, param % 100};
-            g_app.listScroll = 0;
+            // v1.0.44 — 이전달/다음달 칸을 누르면 그 달로 넘어가 그 날을 고른다(연도 올림·내림 포함).
+            const vc::DayClickResult r =
+                vc::DayCellClick(Today(), g_app.monthShift, vc::DayCellParamToDate(param));
+            if (r.valid) {
+                g_app.monthShift = r.monthShift;
+                g_app.selected = r.date;
+                g_app.listScroll = 0;
+                // 달이 넘어간 클릭이면 그 칸 자리를 기억한다 — 더블클릭 두 번째 누름을 그 날짜로 처리
+                g_app.lastMonthSwitchClick = r.switchedMonth;
+                if (r.switchedMonth) {
+                    g_app.lastMonthSwitchDay = r.date;
+                    g_app.lastMonthSwitchTick = GetTickCount();
+                    g_app.lastMonthSwitchRc = RECT{0, 0, 0, 0};
+                    for (const auto& c : g_frame.cells) {
+                        if (c.date == r.date) {
+                            g_app.lastMonthSwitchRc = RECT{c.rc.l, c.rc.t, c.rc.r, c.rc.b};
+                            break;
+                        }
+                    }
+                }
+            }
             break;
         }
         case NA_FILTER: {

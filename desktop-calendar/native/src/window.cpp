@@ -1408,8 +1408,19 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             int action = NA_NONE, param = 0;
             std::string id;
             NativeHitTest(x, y, &action, &id, &param);
-            if (action == NA_DAY) {
-                dc::Date day{param / 10000, (param / 100) % 100, param % 100};
+            // v1.0.44 — 이전달/다음달 칸을 눌러 달이 막 넘어간 자리에서의 더블클릭은
+            //   새 달에서 같은 자리에 놓인 다른 날이 아니라 처음 누른 날로 일정 추가 창을 연다.
+            const bool sameSpot = app.lastMonthSwitchRc.right > app.lastMonthSwitchRc.left &&
+                                  x >= app.lastMonthSwitchRc.left && x < app.lastMonthSwitchRc.right &&
+                                  y >= app.lastMonthSwitchRc.top && y < app.lastMonthSwitchRc.bottom;
+            const bool justSwitched =
+                app.lastMonthSwitchClick &&
+                GetTickCount() - app.lastMonthSwitchTick <= static_cast<DWORD>(GetDoubleClickTime());
+            const dc::Date hitNow = (action == NA_DAY) ? vc::DayCellParamToDate(param) : dc::Date{};
+            const dc::Date day =
+                vc::DblClickDayTarget(justSwitched, sameSpot, app.lastMonthSwitchDay, hitNow);
+            app.lastMonthSwitchClick = false;
+            if (day.valid()) {
                 app.selected = day;
                 if (DialogAddEvent(hwnd, day)) {
                     NativeRefreshEvents();
