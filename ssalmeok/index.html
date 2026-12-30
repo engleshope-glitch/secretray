@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쌀먹 대시보드 v1.4.0</title>
+<title>쌀먹 대시보드 v1.4.1</title>
 <meta name="description" content="조회수·수익·부수입 파이프라인·승인 대기를 한눈에 보는 쌀먹 대시보드. 핵심 지표 히어로, 월간 목표 달성률, 일별 수익 차트, 경품 발표 D-day, 부수입 채널 추이, 루틴 체크리스트.">
 <meta name="theme-color" content="#16a34a" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
@@ -44,7 +44,8 @@ try{
 }catch(e){}
 </script>
 <style>
-/* v1.4.0 — UI/UX 전면 개편: 핵심 지표 히어로 · 정리된 타이포/여백 · 절제된 토큰 색 · 플랫 카드 · 라이트/다크 균형
+/* v1.4.1 — 경품 응모 상태 필터 칩(전체/응모예정/응모완료/당첨) · 미당첨·탈락 확정 응모 자동 정리
+   v1.4.0 — UI/UX 전면 개편: 핵심 지표 히어로 · 정리된 타이포/여백 · 절제된 토큰 색 · 플랫 카드 · 라이트/다크 균형
    · 데이터·기능(JSON 로딩, 차트, 승인 알림, 계정 동기화, 타일 배치, 뒤로가기 2번 종료, PWA 캐시)은 그대로
    · 좌우 기준선 16px(모바일)·20px(데스크톱), 간격 4·8·12·16·20·24·32, 카드 반경 16px, 터치 타깃 44px
    · 숫자는 font-variant-numeric: tabular-nums */
@@ -438,6 +439,33 @@ select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-vis
 .gw-link{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:3px;min-height:44px;word-break:break-all}
 .gw-memo{font-size:11.5px;color:var(--muted);line-height:1.5;word-break:break-word;white-space:pre-wrap}
 .gw-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid var(--border)}
+/* v1.4.1 · 경품 상태 필터 칩 + 미당첨 자동 정리 안내 */
+.gw-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.gw-chip{
+  appearance:none;display:inline-flex;align-items:center;gap:5px;
+  min-height:44px;padding:0 10px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text-2);
+  font:inherit;font-size:12px;font-weight:700;letter-spacing:-.01em;
+  cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.gw-chip:hover:not([aria-pressed="true"]){background:var(--surface-2)}
+.gw-chip[aria-pressed="true"]{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 42%, var(--border));color:var(--accent-text)}
+.gw-chip-count{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:19px;height:18px;padding:0 5px;border-radius:999px;
+  background:var(--surface-2);color:var(--muted);border:1px solid transparent;
+  font-size:10.5px;font-weight:800;line-height:1;
+}
+.gw-chip[aria-pressed="true"] .gw-chip-count{background:var(--surface);color:var(--accent-text);border-color:color-mix(in srgb,var(--accent) 28%, var(--border))}
+.gw-prune-note{
+  margin:-2px 0 10px;font-size:11.5px;line-height:1.45;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+}
+@media (max-width:380px){
+  .gw-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gw-chip{justify-content:space-between;padding:0 12px}
+}
 
 /* ---------- (레거시) 설문 패널 클래스는 호환용으로만 유지 ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
@@ -901,7 +929,7 @@ a.yt-ch.is-muted .nm{color:var(--text-2)}
     </span>
     <div class="brand-text">
       <strong>쌀먹 대시보드</strong>
-      <span class="ver">v1.4.0</span>
+      <span class="ver">v1.4.1</span>
     </div>
   </div>
   <div class="topbar-actions">
@@ -1192,14 +1220,9 @@ a.yt-ch.is-muted .nm{color:var(--text-2)}
       <button class="btn primary" id="btn-add-giveaway" type="button">＋ 응모 추가</button>
     </div>
     <div class="stats" id="gw-stats"></div>
+    <div class="gw-chips" id="gw-chips" role="group" aria-label="경품 상태 필터"></div>
+    <p class="gw-prune-note" id="gw-prune-note" hidden></p>
     <div class="filters">
-      <select id="f-gw-status" aria-label="상태 필터">
-        <option value="all">전체 상태</option>
-        <option value="응모예정">응모예정</option>
-        <option value="응모완료">응모완료</option>
-        <option value="당첨">당첨</option>
-        <option value="미당첨">미당첨</option>
-      </select>
       <select id="f-gw-sort" aria-label="정렬">
         <option value="announce">발표 임박순</option>
         <option value="deadline">마감 임박순</option>
@@ -1515,12 +1538,27 @@ var SsalmeokSyncPure = (function(){
      0. 상수
      ============================================================ */
   const APP = 'ssalmeok-dashboard';
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.4.1';
   const STORAGE_KEY = 'ssalmeok-dashboard';
   const CATEGORIES = ['설문','경품·퀴즈','리뷰·포인트','추천인','기타'];
   const METHODS = ['현금','포인트','기프티콘','상품권','기타'];
   const STATUSES = ['응모예정','응모완료','당첨','미당첨'];
   const STATUS_CLASS = {'응모예정':'gray','응모완료':'info','당첨':'ok','미당첨':'gray'};
+  /* v1.4.1 · 확정 실패 상태(미당첨·탈락·낙첨·안됨)는 목록·저장 데이터에서 자동 삭제한다.
+     발표일이 지났어도 결과가 확정되지 않은 '응모완료'(발표 대기)는 그대로 남긴다. */
+  const FAIL_STATUSES = ['미당첨','탈락','낙첨','안됨'];
+  /* v1.4.1 · 경품 응모 상태 필터 칩 — 실제 status 값과 1:1 (미당첨은 자동 삭제되므로 칩을 두지 않는다) */
+  const GW_FILTERS = [
+    {key:'all', label:'전체'},
+    {key:'응모예정', label:'응모예정'},
+    {key:'응모완료', label:'응모완료'},
+    {key:'당첨', label:'당첨'}
+  ];
+  const GW_FILTER_EMPTY = {
+    '응모예정':'응모 예정인 이벤트가 없어요',
+    '응모완료':'응모 완료한 이벤트가 없어요',
+    '당첨':'당첨된 응모가 없어요'
+  };
   const CYCLES = {daily:'매일',weekly:'매주',monthly:'매월'};
   const WEEKDAYS = ['일','월','화','수','목','금','토'];
   const CHART_RANGES = [7,14,30];
@@ -1876,6 +1914,37 @@ var SsalmeokSyncPure = (function(){
   let state = baseState();
   let appReady = false;
 
+  /* v1.4.1 · 미당첨·탈락·낙첨·안됨 = 확정 실패 상태 → 자동 삭제 대상.
+     발표일이 지났어도 결과 미확정(응모예정·응모완료·당첨)은 건드리지 않는다. */
+  function isFailedStatus(s){
+    return FAIL_STATUSES.includes(String(s == null ? '' : s).trim());
+  }
+  function failedGiveawaysOf(list){
+    return Array.isArray(list) ? list.filter(x => x && typeof x === 'object' && isFailedStatus(x.status)) : [];
+  }
+  /* v1.4.1 · 이번 세션에서 자동 정리된 응모 — 같은 항목이 로컬·data.json 양쪽에서 와도 한 번만 세도록 id로 중복 제거 */
+  let pruneNotice = { seen: {}, count: 0, names: [] };
+  function notePrunedGiveaways(items){
+    if(!Array.isArray(items)) return;
+    for(const it of items){
+      if(!it || typeof it !== 'object') continue;
+      const key = String(it.id || (it.event || '') + '|' + (it.status || ''));
+      if(!key || pruneNotice.seen[key]) continue;
+      pruneNotice.seen[key] = true;
+      pruneNotice.count += 1;
+      const nm = String(it.event || '').trim();
+      if(nm && pruneNotice.names.length < 3 && !pruneNotice.names.includes(nm)) pruneNotice.names.push(nm);
+    }
+  }
+  /* 라이브 상태에 확정 실패 응모가 남아 있으면 즉시 제거(로드·렌더·상태 변경 시 호출) */
+  function pruneFailedGiveaways(){
+    const failed = state.giveaways.filter(g => isFailedStatus(g.status));
+    if(!failed.length) return 0;
+    state.giveaways = state.giveaways.filter(g => !isFailedStatus(g.status));
+    notePrunedGiveaways(failed);
+    return failed.length;
+  }
+
   function numOr(v, d){ const n = Number(v); return Number.isFinite(n) ? n : d; }
 
   function normIncome(x){
@@ -1895,6 +1964,8 @@ var SsalmeokSyncPure = (function(){
   }
   function normGiveaway(x){
     if(!x || typeof x !== 'object') return null;
+    /* v1.4.1 · 미당첨·탈락 등 확정 실패 상태는 정규화 단계에서 탈락시킨다(저장·병합·복원 모두 공통) */
+    if(isFailedStatus(x.status)) return null;
     return {
       id: String(x.id || uid()),
       event: String(x.event || '이벤트').slice(0, 120),
@@ -1989,10 +2060,12 @@ var SsalmeokSyncPure = (function(){
     let raw = null;
     try{ raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); }catch(e){ raw = null; }
     const fresh = !raw;
+    const failed = failedGiveawaysOf(raw && raw.giveaways);
     state = normalize(raw);
     if(fresh) state.panels = defaultPanels();
     if(!state.panels.length && fresh) state.panels = defaultPanels();
-    if(!fresh && ensurePresetPanels() > 0) save(true);
+    if(failed.length) notePrunedGiveaways(failed);
+    if(!fresh && (ensurePresetPanels() > 0 || failed.length)) save(true);
   }
 
   let saveTimer = null;
@@ -2017,6 +2090,7 @@ var SsalmeokSyncPure = (function(){
     return true;
   }
   function commit(opts){
+    pruneFailedGiveaways();
     save(opts && opts.silent);
     renderAll();
   }
@@ -2620,9 +2694,11 @@ var SsalmeokSyncPure = (function(){
   }
 
   function renderGiveaways(){
+    if(pruneFailedGiveaways() > 0) save(true);   /* 로드·렌더 시점 방어 — 확정 실패 응모는 저장에서도 제거 */
     const all = state.giveaways;
     const t = todayKey();
     const cnt = s => all.filter(g => g.status === s).length;
+    if(!GW_FILTERS.some(f => f.key === ui.giveaway.status)) ui.giveaway.status = 'all';
     const soon = all.filter(g => {
       if(!g.announceDate) return false;
       const d = diffDays(g.announceDate, t);
@@ -2634,11 +2710,37 @@ var SsalmeokSyncPure = (function(){
       <span class="stat"><b>${cnt('당첨')}</b> 당첨</span>
       <span class="stat"><b>${soon}</b> 발표 임박</span>`;
 
+    const chips = $('#gw-chips');
+    if(chips){
+      chips.innerHTML = GW_FILTERS.map(f => {
+        const n = f.key === 'all' ? all.length : cnt(f.key);
+        const on = ui.giveaway.status === f.key;
+        return `<button type="button" class="gw-chip" data-gwstatus="${esc(f.key)}" aria-pressed="${on ? 'true' : 'false'}">${esc(f.label)}<span class="gw-chip-count">${n}</span></button>`;
+      }).join('');
+    }
+    const note = $('#gw-prune-note');
+    if(note){
+      if(pruneNotice.count > 0){
+        const shown = pruneNotice.names.slice(0, 2).join(', ') + (pruneNotice.names.length > 2 ? ' 외' : '');
+        note.textContent = `미당첨·탈락 응모 ${pruneNotice.count}건 자동 정리${shown ? ' · ' + shown : ''}`;
+        note.title = pruneNotice.names.join(', ');
+        note.hidden = false;
+      }else{
+        note.textContent = '';
+        note.hidden = true;
+      }
+    }
+
     const list = giveawayFiltered();
     const wrap = $('#gw-list');
     if(!list.length){
-      wrap.innerHTML = emptyState('🎁', all.length ? '조건에 맞는 응모가 없어요' : '아직 응모 내역이 없어요',
-        all.length ? '상태 필터를 바꿔 보세요.' : '＋ 응모 추가로 이벤트와 발표일을 기록해 두면 D-day를 알려 드려요.');
+      const f = ui.giveaway.status;
+      const filtered = f !== 'all';
+      const title = !all.length ? '아직 응모 내역이 없어요'
+        : (filtered ? (GW_FILTER_EMPTY[f] || '조건에 맞는 응모가 없어요') : '조건에 맞는 응모가 없어요');
+      const sub = !all.length ? '＋ 응모 추가로 이벤트와 발표일을 기록해 두면 D-day를 알려 드려요.'
+        : (filtered ? '다른 상태 필터나 정렬을 바꿔 보세요.' : '정렬을 바꿔 보세요.');
+      wrap.innerHTML = emptyState('🎁', title, sub);
       return;
     }
     wrap.innerHTML = list.map(giveawayCardHTML).join('');
@@ -3019,7 +3121,7 @@ var SsalmeokSyncPure = (function(){
           <div class="field"><label for="gw-announce">당첨 발표일</label><input id="gw-announce" name="announceDate" type="date" value="${esc(d.announceDate || '')}"></div>
         </div>
         <div class="field"><label for="gw-link">응모 링크</label><input id="gw-link" name="link" type="text" inputmode="url" maxlength="500" placeholder="https://..." value="${esc(d.link || '')}"></div>
-        <div class="field"><label for="gw-state">상태</label><select id="gw-state" name="status">${options(STATUSES, d.status || '응모완료')}</select></div>
+        <div class="field"><label for="gw-state">상태</label><select id="gw-state" name="status">${options(STATUSES, d.status || '응모완료')}</select><p class="hint">미당첨을 고르면 목록에서 자동으로 정리돼요.</p></div>
         <div class="field"><label for="gw-memo">메모</label><textarea id="gw-memo" name="memo" maxlength="400" placeholder="참여 조건, 추첨 방식 등">${esc(d.memo || '')}</textarea></div>`,
       submitLabel: editing ? '저장' : '추가',
       onDelete: editing ? () => {
@@ -3043,13 +3145,17 @@ var SsalmeokSyncPure = (function(){
         };
         if(editing){
           Object.assign(editing, payload, { updatedAt: nowISO() });
+          const failed = isFailedStatus(editing.status);
           commit();
-          toast('응모를 수정했어요', 'ok');
+          if(failed) toast('미당첨 응모는 자동으로 정리했어요');
+          else toast('응모를 수정했어요', 'ok');
         }else{
           const now = nowISO();
           state.giveaways.push(Object.assign({ id:uid(), incomeId:'', createdAt:now, updatedAt:now }, payload));
+          const failed = isFailedStatus(payload.status);
           commit();
-          toast('응모를 추가했어요', 'ok');
+          if(failed) toast('미당첨 응모는 자동으로 정리했어요');
+          else toast('응모를 추가했어요', 'ok');
         }
         return true;
       }
@@ -3532,20 +3638,21 @@ var SsalmeokSyncPure = (function(){
       return n;
     };
     const incIncomes = (incoming.incomes || []).filter(x => !tombs[x.id] || tombs[x.id] < (x.updatedAt || ''));
-    const incGw = (incoming.giveaways || []).filter(x => !tombs[x.id] || tombs[x.id] < (x.updatedAt || ''));
+    /* v1.4.1 · 확정 실패 상태 응모는 병합에서도 제외(옛 로컬·원격·파일에서 되살아나지 않게) */
+    const incGw = (incoming.giveaways || []).filter(x => !isFailedStatus(x.status) && (!tombs[x.id] || tombs[x.id] < (x.updatedAt || '')));
     const incPanels = (incoming.panels || []).filter(x => !tombs[x.id] || tombs[x.id] < (x.updatedAt || ''));
     const incRoutines = (incoming.routines || []).filter(x => !tombs[x.id] || tombs[x.id] < (x.updatedAt || ''));
 
     let changed = 0;
-    changed += count(cur.incomes, incIncomes);
-    changed += count(cur.giveaways, incGw);
-    changed += count(cur.panels, incPanels);
-    changed += count(cur.routines, incRoutines);
+    changed += count(out.incomes, incIncomes);
+    changed += count(out.giveaways, incGw);
+    changed += count(out.panels, incPanels);
+    changed += count(out.routines, incRoutines);
 
-    out.incomes = mergeById(cur.incomes, incIncomes, tombs);
-    out.giveaways = mergeById(cur.giveaways, incGw, tombs);
-    out.panels = mergeById(cur.panels, incPanels, tombs);
-    out.routines = mergeById(cur.routines, incRoutines, tombs);
+    out.incomes = mergeById(out.incomes, incIncomes, tombs);
+    out.giveaways = mergeById(out.giveaways, incGw, tombs);
+    out.panels = mergeById(out.panels, incPanels, tombs);
+    out.routines = mergeById(out.routines, incRoutines, tombs);
 
     const logs = Object.assign({}, cur.routineLogs);
     for(const [k, ids] of Object.entries(incoming.routineLogs || {})){
@@ -3574,8 +3681,11 @@ var SsalmeokSyncPure = (function(){
       const text = await res.text();
       if(!text.trim()) throw new Error('empty');
       const json = JSON.parse(text);
-      const incoming = normalize(json && json.state ? json.state : json);
+      const rawState = json && json.state ? json.state : json;
+      const incomingFailed = failedGiveawaysOf(rawState && rawState.giveaways);
+      const incoming = normalize(rawState);
       const merged = mergeStates(state, incoming);
+      if(incomingFailed.length) notePrunedGiveaways(incomingFailed);
       const d = new Date();
       dataSync = { at:`${pad(d.getHours())}:${pad(d.getMinutes())}`, status:'ok', changed: merged.changed };
       state = merged.state;
@@ -4827,7 +4937,10 @@ var SsalmeokSyncPure = (function(){
         toast('JSON 파일을 읽을 수 없어요', 'error');
         return;
       }
-      const incoming = normalize(raw && raw.state ? raw.state : raw);
+      const rawState = raw && raw.state ? raw.state : raw;
+      const incomingFailed = failedGiveawaysOf(rawState && rawState.giveaways);
+      const incoming = normalize(rawState);
+      if(incomingFailed.length) notePrunedGiveaways(incomingFailed);
       openImportModal(incoming);
     };
     reader.onerror = () => toast('파일을 읽지 못했어요', 'error');
@@ -5105,7 +5218,18 @@ var SsalmeokSyncPure = (function(){
     $('#f-cat').addEventListener('change', e => { ui.income.cat = e.target.value; renderIncomes(); });
     $('#f-q').addEventListener('input', e => { ui.income.q = e.target.value; renderIncomes(); });
 
-    $('#f-gw-status').addEventListener('change', e => { ui.giveaway.status = e.target.value; renderGiveaways(); });
+    const gwChips = $('#gw-chips');
+    if(gwChips) gwChips.addEventListener('click', e => {
+      const b = e.target.closest('[data-gwstatus]');
+      if(!b) return;
+      const hadFocus = gwChips.contains(document.activeElement);
+      ui.giveaway.status = b.dataset.gwstatus;
+      renderGiveaways();
+      if(hadFocus){
+        const again = gwChips.querySelector(`[data-gwstatus="${ui.giveaway.status}"]`);
+        if(again) again.focus();
+      }
+    });
     $('#f-gw-sort').addEventListener('change', e => { ui.giveaway.sort = e.target.value; renderGiveaways(); });
 
     $('#chart-range').addEventListener('click', e => {
@@ -5675,6 +5799,8 @@ var SsalmeokSyncPure = (function(){
   window.__ssalmeok = {
     version: APP_VERSION,
     getState: () => clone(state),
+    isFailedStatus: s => isFailedStatus(s),
+    getPruneNotice: () => ({ count: pruneNotice.count, names: pruneNotice.names.slice() }),
     getSide: () => clone(side),
     getSideSync: () => Object.assign({}, sideSync),
     getSocial: () => clone(socialViews),
