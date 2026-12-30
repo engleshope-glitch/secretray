@@ -194,7 +194,7 @@ fun SettingsScreen(
 
             SectionCard(
                 title = "시작 화면",
-                subtitle = "앱을 일반 실행했을 때 처음 보이는 화면",
+                subtitle = "앱을 일반 실행했을 때 처음 보이는 화면 · 기본은 달력",
                 modifier = Modifier.padding(top = 8.dp),
             ) {
                 val screens = StartScreen.entries
@@ -210,8 +210,8 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "• 목록 — 아래 탭의 ‘일정’(오늘·다가오는·지난 일정)\n" +
-                        "• 달력 — 월간 달력(오늘 날짜부터)\n" +
+                    text = "• 달력(기본) — 월간 달력(오늘 날짜부터)\n" +
+                        "• 목록 — 아래 탭의 ‘일정’(오늘·다가오는·지난 일정)\n" +
                         "고른 값은 바로 저장되고, 다음에 앱을 닫았다 다시 열 때부터 적용됩니다. " +
                         "홈 화면 위젯이나 일정 알림을 눌러 들어올 때는 그 날짜의 달력이 열립니다.",
                     style = MaterialTheme.typography.labelSmall,

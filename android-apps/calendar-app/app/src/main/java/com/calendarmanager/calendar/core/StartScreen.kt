@@ -1,10 +1,14 @@
 package com.calendarmanager.calendar.core
 
 /**
- * 앱을 **일반 실행**(런처 아이콘)했을 때 처음 열릴 화면 — v1.1.5.
+ * 앱을 **일반 실행**(런처 아이콘)했을 때 처음 열릴 화면 — v1.1.5 · 기본값 달력(v1.2.19).
  *
  * - `목록` : 아래 탭의 `일정`(오늘·다가오는·지난 일정 목록). v1.1.4 까지의 첫 화면과 같다.
  * - `달력` : 월간 달력 탭(오늘 날짜 선택).
+ *
+ * **v1.2.19 — 항상 달력이 우선**: 김진현 님 요청(`#3490`) *"항상 달력이 우선이고"* 에 맞춰
+ * 기본값([DEFAULT])을 `달력`으로 바꿨다. 저장된 값이 없는 기기(첫 설치·업데이트 직후)는 달력으로 연다.
+ * 설정에서 `목록`을 **직접 골라 저장해 둔** 기기(저장소에 `"list"` 가 남은 경우)만 그 선택을 그대로 따른다.
  *
  * 위젯·알림처럼 인텐트에 목적지가 정해진 진입에서는 이 설정을 쓰지 않는다([StartRouting]).
  * 값은 기기 저장소(SharedPreferences `start_screen.v1`)에 [wire] 문자열로 남는다.
@@ -22,8 +26,8 @@ enum class StartScreen(val label: String, val wire: String) {
         get() = if (this == CALENDAR) StartRouting.TAB_CALENDAR else StartRouting.TAB_LIST
 
     companion object {
-        /** v1.1.4 의 첫 화면(일정 목록)과 같은 기본값. */
-        val DEFAULT: StartScreen = LIST
+        /** v1.2.19 부터 기본값은 **달력** — 저장된 값이 없거나 알 수 없으면 달력으로 연다. */
+        val DEFAULT: StartScreen = CALENDAR
 
         /** 저장된 문자열을 읽는다. 값이 없거나 알 수 없으면 기본값. */
         fun of(wire: String?): StartScreen =

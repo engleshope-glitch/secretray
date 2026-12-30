@@ -351,7 +351,9 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
         val seriesN = if (event.rrule.isNotEmpty()) Series.members(repo.events.value, event.id).size else 1
         val category = categoryName(event.kind)
         _notice.value = "$category 일정으로 추가했어요" + if (seriesN > 1) " · 🔁 반복 $seriesN 회" else ""
-        _tab.value = AppTab.EVENTS
+        // v1.2.19 — **등록한 탭 그대로**: 달력에서 등록하면 그 일정의 날짜가 고른 날로 보이는 달력 그대로,
+        // 목록에서 등록하면 목록 그대로 둔다. (예전에는 여기서 무조건 목록 탭으로 옮겨 갔다)
+        if (_tab.value == AppTab.CALENDAR) selectDay(event.date)
         return event
     }
 

@@ -17,11 +17,19 @@ class StartScreenTest {
     // ------------------------------ 1. 설정 저장 ------------------------------
 
     @Test
-    fun `기본 시작 화면은 v1_1_4 와 같은 목록`() {
-        assertEquals(StartScreen.LIST, StartScreen.DEFAULT)
-        // 저장된 값이 없을 때(첫 설치·업데이트 직후)도 목록으로 연다 — v1.1.4 첫 화면과 같다.
-        assertEquals(StartScreen.LIST, StartScreen.of(null))
-        assertEquals(StartScreen.LIST, StartScreen.of(""))
+    fun `기본 시작 화면은 v1_2_19 부터 달력이다`() {
+        // v1.2.19 — 김진현 님 요청("항상 달력이 우선이고"): 저장된 값이 없으면 달력으로 연다.
+        assertEquals(StartScreen.CALENDAR, StartScreen.DEFAULT)
+        // 저장된 값이 없을 때(첫 설치·업데이트 직후)도 달력으로 연다.
+        assertEquals(StartScreen.CALENDAR, StartScreen.of(null))
+        assertEquals(StartScreen.CALENDAR, StartScreen.of(""))
+    }
+
+    @Test
+    fun `설정에서 목록을 골라 저장한 기기는 목록을 따른다`() {
+        // 내려온 기기의 저장값(명시적 선택)은 바꾸지 않는다 — 기본값만 달력으로 바뀌었다.
+        assertEquals(StartScreen.LIST, StartScreen.of("list"))
+        assertEquals(StartScreen.LIST, StartRouting.screenFor(LaunchTarget.PLAIN, StartScreen.LIST))
     }
 
     @Test
@@ -38,10 +46,10 @@ class StartScreenTest {
     }
 
     @Test
-    fun `알 수 없는 값은 기본값으로 돌아간다`() {
-        assertEquals(StartScreen.LIST, StartScreen.of("week"))
-        assertEquals(StartScreen.LIST, StartScreen.of("CALENDAR"))
-        assertEquals(StartScreen.LIST, StartScreen.of("목록"))
+    fun `알 수 없는 값은 기본값(달력)으로 돌아간다`() {
+        assertEquals(StartScreen.CALENDAR, StartScreen.of("week"))
+        assertEquals(StartScreen.CALENDAR, StartScreen.of("CALENDAR"))
+        assertEquals(StartScreen.CALENDAR, StartScreen.of("목록"))
     }
 
     @Test
