@@ -127,8 +127,14 @@ inline Rrule ParseRrule(const std::string& raw) {
             }
         } else if (kv.first == "UNTIL") {
             const std::string& u = kv.second;
-            if (u.size() >= 8) {
-                r.until = u.substr(0, 4) + "-" + u.substr(4, 2) + "-" + u.substr(6, 2);
+            // v1.0.45 — 날짜(YYYYMMDD)와 일시(YYYYMMDDTHHMMSSZ) 둘 다 앞 8자리 날짜만 읽는다.
+            bool digits = u.size() >= 8;
+            for (size_t i = 0; i < 8 && digits; i++) {
+                if (u[i] < '0' || u[i] > '9') digits = false;
+            }
+            if (digits) {
+                const std::string iso = u.substr(0, 4) + "-" + u.substr(4, 2) + "-" + u.substr(6, 2);
+                if (IsIsoDate(iso)) r.until = iso;
             }
         } else if (kv.first == "COUNT") {
             int v = atoi(kv.second.c_str());
@@ -140,43 +146,120 @@ inline Rrule ParseRrule(const std::string& raw) {
     return r;
 }
 
+// ── v1.0.45: 반복 회차 계산 — 웹 일정수첩(sRruleDates)과 같은 규칙 ──────────
+//   · 주간/격주는 **월요일 시작 주**를 기준으로 센다(구글 기본 WKST=MO 와 같다).
+//     BYDAY 가 여러 요일이면 그 주의 그 요일들이 모두 회차다.
+//   · COUNT 는 첫 회차(시작 날)부터 센 실제 회차 수다(없는 날은 건너뛴다).
+inline Date WeekStartMonday(const Date& d) {
+    const int back = (WeekdayOf(d) + 6) % 7;   // 월=0 … 일=6
+    return AddDays(d, -back);
+}
+
+// COUNT 를 빼고 규칙(주기·요일·UNTIL)만 보고 day 가 회차인가.
+inline bool RrulePatternMatches(const Date& start, const Rrule& r, const Date& day) {
+    if (!r.active || day < start) return false;
+    if (!r.until.empty() && FormatIso(day) > r.until) return false;
+    const int iv = r.interval > 0 ? r.interval : 1;
+    if (r.freq == "DAILY") {
+        return DaysBetween(start, day) % iv == 0;
+    }
+    if (r.freq == "WEEKLY") {
+        const int weeks = DaysBetween(WeekStartMonday(start), WeekStartMonday(day)) / 7;
+        if (weeks < 0 || weeks % iv != 0) return false;
+        const int wd = WeekdayOf(day);
+        if (!r.byday.empty()) {
+            return std::find(r.byday.begin(), r.byday.end(), wd) != r.byday.end();
+        }
+        return wd == WeekdayOf(start);
+    }
+    if (r.freq == "MONTHLY") {
+        const int months = (day.y - start.y) * 12 + (day.m - start.m);
+        if (months < 0 || months % iv != 0) return false;
+        return day.d == start.d;
+    }
+    if (r.freq == "YEARLY") {
+        const int years = day.y - start.y;
+        if (years < 0 || years % iv != 0) return false;
+        return day.m == start.m && day.d == start.d;
+    }
+    return false;
+}
+
+// day 가 start 부터 세어 몇 번째 회차인가(1부터). day 가 회차가 아니면 0.
+inline int RruleOccurrenceIndex(const Date& start, const Rrule& r, const Date& day) {
+    if (!RrulePatternMatches(start, r, day)) return 0;
+    const int iv = r.interval > 0 ? r.interval : 1;
+    if (r.freq == "DAILY") return DaysBetween(start, day) / iv + 1;
+    if (r.freq == "WEEKLY") {
+        std::vector<int> days = r.byday;
+        if (days.empty()) days.push_back(WeekdayOf(start));
+        std::sort(days.begin(), days.end());
+        days.erase(std::unique(days.begin(), days.end()), days.end());
+        const int k = static_cast<int>(days.size());
+        const int w = DaysBetween(WeekStartMonday(start), WeekStartMonday(day)) / 7;
+        const int sw = WeekdayOf(start);
+        int firstWeek = 0;   // 시작 주에서 시작 날 이후(같은 요일 포함)의 고른 요일 수
+        for (int d : days) {
+            if (d >= sw) firstWeek++;
+        }
+        const int dw = WeekdayOf(day);
+        if (w == 0) {
+            int n = 0;
+            for (int d : days) {
+                if (d >= sw && d <= dw) n++;
+            }
+            return n;
+        }
+        const int alignedBefore = w / iv;   // 시작 주(0)부터 day 주 전까지의 맞은 주 수
+        int n = firstWeek + (alignedBefore - 1) * k;
+        for (int d : days) {
+            if (d <= dw) n++;
+        }
+        return n;
+    }
+    if (r.freq == "MONTHLY") {
+        const int months = (day.y - start.y) * 12 + (day.m - start.m);
+        int n = 0;
+        for (int m = 0; m <= months; m += iv) {
+            const int mm = start.m - 1 + m;
+            const int y = start.y + mm / 12;
+            const int mo = mm % 12 + 1;
+            if (start.d <= DaysInMonth(y, mo)) n++;   // 31일·윤년 2/29 처럼 없는 달은 건너뛴다
+        }
+        return n;
+    }
+    if (r.freq == "YEARLY") {
+        const int years = day.y - start.y;
+        int n = 0;
+        for (int k = 0; k <= years; k += iv) {
+            const int y = start.y + k;
+            if (start.m != 2 || start.d != 29 || IsLeapYear(y)) n++;
+        }
+        return n;
+    }
+    return 0;
+}
+
 // start(첫 날)부터 day 까지 회차를 세어 day 가 회차인지 판정한다.
 inline bool RruleOccursOn(const Date& start, const Rrule& r, const Date& day) {
-    if (!r.active) return false;
-    if (day < start) return false;
-    if (!r.until.empty() && FormatIso(day) > r.until) return false;
-    int diff = DaysBetween(start, day);
-    if (diff < 0) return false;
-    if (r.freq == "DAILY") {
-        if (diff % r.interval != 0) return false;
-    } else if (r.freq == "WEEKLY") {
-        int weeks = diff / 7;
-        if (weeks % r.interval != 0) return false;
-        if (!r.byday.empty()) {
-            int wd = WeekdayOf(day);
-            if (std::find(r.byday.begin(), r.byday.end(), wd) == r.byday.end()) return false;
-        } else if (WeekdayOf(day) != WeekdayOf(start)) {
-            return false;
-        }
-    } else if (r.freq == "MONTHLY") {
-        int months = (day.y - start.y) * 12 + (day.m - start.m);
-        if (months < 0 || months % r.interval != 0) return false;
-        if (day.d != start.d) return false;
-    } else if (r.freq == "YEARLY") {
-        int years = day.y - start.y;
-        if (years < 0 || years % r.interval != 0) return false;
-        if (day.m != start.m || day.d != start.d) return false;
-    }
-    if (r.count > 0) {
-        // 회차 번호 — 이 날이 몇 번째인지 세어 COUNT 를 넘으면 제외(가벼운 근사: 일수/간격).
-        int occurrence = 0;
-        if (r.freq == "DAILY") occurrence = diff / r.interval;
-        else if (r.freq == "WEEKLY") occurrence = (diff / 7) / r.interval;
-        else if (r.freq == "MONTHLY") occurrence = ((day.y - start.y) * 12 + (day.m - start.m)) / r.interval;
-        else if (r.freq == "YEARLY") occurrence = (day.y - start.y) / r.interval;
-        if (occurrence >= r.count) return false;
-    }
+    if (!RrulePatternMatches(start, r, day)) return false;
+    if (r.count > 0 && RruleOccurrenceIndex(start, r, day) > r.count) return false;
     return true;
+}
+
+// [start, to] 사이의 회차 날짜 목록(첫 회차=시작 날 포함). 최대 max 개. v1.0.45
+inline std::vector<Date> RruleOccurrenceDates(const Date& start, const Rrule& r, const Date& to,
+                                              int max = 180) {
+    std::vector<Date> out;
+    if (!r.active || !start.valid() || max <= 0) return out;
+    Date cursor = start;
+    int guard = 0;
+    while (!(to < cursor) && guard < 4000 && static_cast<int>(out.size()) < max) {
+        if (RruleOccursOn(start, r, cursor)) out.push_back(cursor);
+        cursor = AddDays(cursor, 1);
+        guard++;
+    }
+    return out;
 }
 
 // ── 화면에 그릴 일정 한 칸(회차 포함) ───────────────────
@@ -288,6 +371,8 @@ inline std::string RepeatTextToRrule(const std::string& raw) {
 }
 
 // 문서에서 [from, to] 사이에 보이는 일정(반복 회차 포함). 최대 max 개.
+inline std::vector<std::string> ReadExdates(const Json& e);   // v1.0.45 — 아래에 정의
+inline bool IsExdate(const Json& e, const std::string& isoDate);
 inline std::vector<EventView> BuildEventViews(const Json& doc, const Date& from, const Date& to,
                                               size_t max = 400) {
     std::vector<EventView> out;
@@ -315,6 +400,16 @@ inline std::vector<EventView> BuildEventViews(const Json& doc, const Date& from,
         if (!series.empty() && !d.empty()) childKeys.push_back(series + "|" + d);
     }
 
+    // v1.0.45 — 머리 일정의 exdates(이 회차만 빼기). 그 날짜의 회차는 그리지 않는다.
+    std::vector<std::pair<std::string, std::vector<std::string>>> seriesEx;
+    for (const auto& e : events.items()) {
+        if (!e.isObject()) continue;
+        const std::string eid = e["id"].asString();
+        if (eid.empty()) continue;
+        std::vector<std::string> ex = ReadExdates(e);
+        if (!ex.empty()) seriesEx.emplace_back(eid, ex);
+    }
+
     for (const auto& e : events.items()) {
         if (out.size() >= max) break;
         if (!EventIsValid(e)) continue;
@@ -324,6 +419,20 @@ inline std::vector<EventView> BuildEventViews(const Json& doc, const Date& from,
                 std::find(deadIds.begin(), deadIds.end(), eid) != deadIds.end()) {
                 continue;
             }
+        }
+        // exdates 에 들어 있는 날의 저장 회차(localSeries)는 그리지 않는다(머리의 빼기 규칙과 같다).
+        if (e["localSeries"].asBool()) {
+            const std::string series = e["recurring"].asString();
+            const std::string cd = e["date"].asString().substr(0, 10);
+            bool excluded = false;
+            for (const auto& sx : seriesEx) {
+                if (sx.first == series &&
+                    std::find(sx.second.begin(), sx.second.end(), cd) != sx.second.end()) {
+                    excluded = true;
+                    break;
+                }
+            }
+            if (excluded) continue;
         }
         std::string s = e["date"].asString().substr(0, 10);
         std::string en = e["endDate"].asString();
@@ -386,7 +495,10 @@ inline std::vector<EventView> BuildEventViews(const Json& doc, const Date& from,
         };
 
         bool overlaps = !(en < fromKey) && !(s > toKey);
-        if (overlaps) push(sd, ed);
+        // v1.0.45 — rrule 이 없는 머리(기념일 등)는 exdates 날을 그리지 않는다.
+        //   rrule 이 있는 머리는 웹 일정수첩 v1.48 과 같이 exdates 에 있어도 그 날 머리를 그대로 보인다
+        //   (머리 날짜만 빼기는 머리를 다음 회차로 옮기는 방식 — ExcludeHeadOccurrenceFromDoc).
+        if (overlaps && (!rruleText.empty() || !IsExdate(e, s))) push(sd, ed);
 
         if (!r.active) continue;
         int span = DaysBetween(sd, ed);
@@ -399,6 +511,7 @@ inline std::vector<EventView> BuildEventViews(const Json& doc, const Date& from,
         for (; !(to < cursor) && guard < 800; cursor = AddDays(cursor, 1), guard++) {
             if (cursor == sd) continue;   // 머리는 위에서 넣었다
             if (!RruleOccursOn(sd, r, cursor)) continue;
+            if (IsExdate(e, FormatIso(cursor))) continue;   // v1.0.45 — 뺀 회차
             if (!childKeys.empty()) {
                 std::string key = e["id"].asString() + "|" + FormatIso(cursor);
                 if (std::find(childKeys.begin(), childKeys.end(), key) != childKeys.end()) continue;
@@ -1227,6 +1340,370 @@ inline bool IsRepeatMode(const std::string& mode) {
     return false;
 }
 
+// ── v1.0.45: 반복 설정(화면 값) ↔ RRULE — 웹 일정수첩 sRruleBuild 와 같은 문자열 ──
+//   endMode: never(계속 반복) / until(종료 날짜) / count(횟수)
+inline const char* kRepeatEndModes[3] = {"never", "until", "count"};
+struct RepeatSettings {
+    std::string mode = "none";      // none/daily/weekly/biweekly/monthly/yearly
+    std::vector<int> byday;         // 0=일 … 6=토 (매주·격주)
+    std::string endMode = "never";  // never / until / count
+    std::string until;              // YYYY-MM-DD
+    int count = 0;                  // 2..100 (빌드는 2..200 까지 받는다)
+};
+
+// UNTIL 값 — 종일은 YYYYMMDD, 시간 일정은 그날 23:59:59(현지)를 UTC 일시로(웹 sRruleUntilUtc 와 같음).
+inline std::string RruleUntilValue(const std::string& isoDate, bool timed) {
+    if (!IsIsoDate(isoDate)) return std::string();
+    const std::string compact = isoDate.substr(0, 4) + isoDate.substr(5, 2) + isoDate.substr(8, 2);
+    if (!timed) return compact;
+    std::tm tmv{};
+    tmv.tm_year = atoi(isoDate.substr(0, 4).c_str()) - 1900;
+    tmv.tm_mon = atoi(isoDate.substr(5, 2).c_str()) - 1;
+    tmv.tm_mday = atoi(isoDate.substr(8, 2).c_str());
+    tmv.tm_hour = 23;
+    tmv.tm_min = 59;
+    tmv.tm_sec = 59;
+    tmv.tm_isdst = -1;
+    const std::time_t t = std::mktime(&tmv);
+    if (t == static_cast<std::time_t>(-1)) return compact;
+    std::tm g{};
+#if defined(_WIN32)
+    gmtime_s(&g, &t);
+#else
+    gmtime_r(&t, &g);
+#endif
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%04d%02d%02dT%02d%02d%02dZ", g.tm_year + 1900, g.tm_mon + 1, g.tm_mday,
+             g.tm_hour, g.tm_min, g.tm_sec);
+    return buf;
+}
+
+// 반복 설정 → RRULE. 웹 일정수첩 sRruleBuild 와 같은 차례( FREQ;INTERVAL;BYDAY;BYMONTHDAY;COUNT/UNTIL ).
+inline std::string BuildRruleFor(const RepeatSettings& s, const Date& start, bool timed = false) {
+    std::string out;
+    if (s.mode == "daily") {
+        out = "FREQ=DAILY";
+    } else if (s.mode == "weekly" || s.mode == "biweekly") {
+        static const char* kCodes[7] = {"SU", "MO", "TU", "WE", "TH", "FR", "SA"};
+        std::vector<int> days;
+        for (int d : s.byday) {
+            if (d >= 0 && d <= 6 && std::find(days.begin(), days.end(), d) == days.end()) days.push_back(d);
+        }
+        // 시작 날짜 요일은 첫 회차이므로 늘 포함한다
+        if (start.valid() && std::find(days.begin(), days.end(), WeekdayOf(start)) == days.end()) {
+            days.push_back(WeekdayOf(start));
+        }
+        if (days.empty()) return std::string();
+        std::sort(days.begin(), days.end());
+        out = "FREQ=WEEKLY";
+        if (s.mode == "biweekly") out += ";INTERVAL=2";
+        out += ";BYDAY=";
+        for (size_t i = 0; i < days.size(); i++) {
+            if (i) out += ",";
+            out += kCodes[days[i]];
+        }
+    } else if (s.mode == "monthly") {
+        out = "FREQ=MONTHLY;BYMONTHDAY=" + std::to_string(start.valid() ? start.d : 1);
+    } else if (s.mode == "yearly") {
+        out = "FREQ=YEARLY";
+    } else {
+        return std::string();   // none(또는 모르는 값)
+    }
+    if (s.endMode == "count") {
+        int n = s.count;
+        if (n < 2) n = 2;
+        if (n > 200) n = 200;
+        out += ";COUNT=" + std::to_string(n);
+    } else if (s.endMode == "until" && IsIsoDate(s.until)) {
+        const std::string v = RruleUntilValue(s.until, timed);
+        if (!v.empty()) out += ";UNTIL=" + v;
+    }
+    return out;
+}
+
+// 저장된 RRULE → 반복 설정(화면 값)
+inline RepeatSettings RepeatSettingsFromRrule(const std::string& raw, const Date& start = Date()) {
+    RepeatSettings s;
+    const Rrule r = ParseRrule(raw);
+    if (!r.active) return s;
+    if (r.freq == "DAILY") s.mode = "daily";
+    else if (r.freq == "WEEKLY") s.mode = (r.interval >= 2) ? "biweekly" : "weekly";
+    else if (r.freq == "MONTHLY") s.mode = "monthly";
+    else if (r.freq == "YEARLY") s.mode = "yearly";
+    s.byday = r.byday;
+    if ((s.mode == "weekly" || s.mode == "biweekly") && s.byday.empty() && start.valid()) {
+        s.byday.push_back(WeekdayOf(start));
+    }
+    if (r.count > 0) {
+        s.endMode = "count";
+        s.count = r.count;
+    } else if (!r.until.empty()) {
+        s.endMode = "until";
+        s.until = r.until;
+    }
+    return s;
+}
+
+// 우리 편집기(없음/매일/매주/격주/매월/매년 + 요일·UNTIL·COUNT)로 다 나타낼 수 있는 RRULE 인가.
+//   구글의 특수 규칙(BYSETPOS·BYMONTH·서수 BYDAY · WKST · INTERVAL=3 등)은 false —
+//   손대지 않았을 때 원문을 그대로 보존하는 데 쓴다.
+inline bool RruleIsSimpleEditable(const std::string& raw, const Date& start = Date()) {
+    std::string s = raw;
+    if (s.rfind("RRULE:", 0) == 0) s = s.substr(6);
+    std::string clean;
+    for (char c : s) {
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') continue;
+        clean.push_back(c);
+    }
+    if (clean.empty()) return true;
+    auto allDigits = [](const std::string& x) {
+        if (x.empty()) return false;
+        for (char c : x) {
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    };
+    bool ok = true;
+    bool seenFreq = false, seenInterval = false, seenByday = false, seenUntil = false, seenCount = false,
+         seenMonthday = false;
+    std::string freq;
+    int interval = 1;
+    size_t pos = 0;
+    while (pos <= clean.size() && ok) {
+        size_t end = clean.find(';', pos);
+        if (end == std::string::npos) end = clean.size();
+        const std::string part = clean.substr(pos, end - pos);
+        pos = end + 1;
+        const size_t eq = part.find('=');
+        if (part.empty() || eq == std::string::npos || eq == 0 || eq + 1 >= part.size()) {
+            ok = false;
+            break;
+        }
+        const std::string k = part.substr(0, eq);
+        const std::string v = part.substr(eq + 1);
+        if (k == "FREQ") {
+            if (seenFreq || !(v == "DAILY" || v == "WEEKLY" || v == "MONTHLY" || v == "YEARLY")) {
+                ok = false;
+                break;
+            }
+            seenFreq = true;
+            freq = v;
+        } else if (k == "INTERVAL") {
+            if (seenInterval || !allDigits(v)) {
+                ok = false;
+                break;
+            }
+            seenInterval = true;
+            interval = atoi(v.c_str());
+        } else if (k == "BYDAY") {
+            if (seenByday) {
+                ok = false;
+                break;
+            }
+            seenByday = true;
+            bool any = false;
+            bool bad = false;
+            size_t p = 0;
+            while (p <= v.size()) {
+                size_t e = v.find(',', p);
+                if (e == std::string::npos) e = v.size();
+                const std::string code = v.substr(p, e - p);
+                if (code.size() != 2 || DayCodeOf(code) < 0) {
+                    bad = true;
+                    break;
+                }
+                any = true;
+                p = e + 1;
+                if (e == v.size()) break;
+            }
+            if (bad || !any) {
+                ok = false;
+                break;
+            }
+        } else if (k == "UNTIL") {
+            if (seenUntil) {
+                ok = false;
+                break;
+            }
+            seenUntil = true;
+            bool good = (v.size() == 8) ||
+                        (v.size() == 16 && v[8] == 'T' && (v[15] == 'Z' || v[15] == 'z'));
+            if (good) {
+                for (size_t i = 0; i < 8; i++) {
+                    if (v[i] < '0' || v[i] > '9') good = false;
+                }
+                if (v.size() == 16) {
+                    for (size_t i = 9; i < 15; i++) {
+                        if (v[i] < '0' || v[i] > '9') good = false;
+                    }
+                }
+            }
+            if (good) {
+                const std::string iso = v.substr(0, 4) + "-" + v.substr(4, 2) + "-" + v.substr(6, 2);
+                if (!IsIsoDate(iso)) good = false;
+            }
+            if (!good) {
+                ok = false;
+                break;
+            }
+        } else if (k == "COUNT") {
+            if (seenCount || !allDigits(v)) {
+                ok = false;
+                break;
+            }
+            seenCount = true;
+            const int n = atoi(v.c_str());
+            if (n < 2 || n > 200) ok = false;
+        } else if (k == "BYMONTHDAY") {
+            if (seenMonthday || !allDigits(v)) {
+                ok = false;
+                break;
+            }
+            seenMonthday = true;
+            const int d = atoi(v.c_str());
+            if (d < 1 || d > 31) ok = false;
+            if (start.valid() && d != start.d) ok = false;
+        } else {
+            ok = false;   // WKST·BYSETPOS·BYMONTH 등 — 모르는 규칙은 손대지 않는다
+            break;
+        }
+        if (end == clean.size()) break;
+    }
+    if (!ok || !seenFreq) return false;
+    if (seenByday && freq != "WEEKLY") return false;
+    if (seenMonthday && freq != "MONTHLY") return false;
+    if (seenUntil && seenCount) return false;
+    if (seenInterval) {
+        if (freq == "WEEKLY") {
+            if (interval != 1 && interval != 2) return false;
+        } else if (interval != 1) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// 편집 창이 저장할 RRULE 을 정한다 — 원문 보존(특수 RRULE·손대지 않은 규칙) 규칙을 한 곳에 모은다.
+//   · editing 이고 원문이 있으며 손대지 않았을 때: 단순 규칙은 시작 날짜를 그대로 두었으면 원문 그대로,
+//     특수한 규칙(구글 등)은 날짜를 바꿔도 원문 그대로 보존한다.
+//   · 아니면 지금 설정으로 새로 만든다(mode 가 none 이면 빈 문자열).
+inline std::string ResolveEditedRrule(const std::string& original, bool editing, bool touched,
+                                      const Date& start, const std::string& originalDate,
+                                      const RepeatSettings& rs, bool timed = false) {
+    const bool simpleOriginal = original.empty() || RruleIsSimpleEditable(original, start);
+    const bool dateKept = FormatIso(start) == originalDate;
+    if (editing && !original.empty() && !touched && (!simpleOriginal || dateKept)) return original;
+    if (rs.mode == "none") return std::string();
+    return BuildRruleFor(rs, start, timed);
+}
+
+inline std::string RepeatWeekdayKo(int wd) {
+    static const char* k[7] = {"일", "월", "화", "수", "목", "금", "토"};
+    return (wd >= 0 && wd < 7) ? k[wd] : "";
+}
+
+// 반복 설정 한 줄 요약 — "매주 월·수 · 계속 반복"
+inline std::string RepeatSummaryKo(const RepeatSettings& s, const Date& start) {
+    if (s.mode == "none") return "반복 안 함";
+    std::string head;
+    if (s.mode == "daily") {
+        head = "매일";
+    } else if (s.mode == "weekly" || s.mode == "biweekly") {
+        std::vector<int> days;
+        for (int d : s.byday) {
+            if (d >= 0 && d <= 6 && std::find(days.begin(), days.end(), d) == days.end()) days.push_back(d);
+        }
+        if (start.valid() && std::find(days.begin(), days.end(), WeekdayOf(start)) == days.end()) {
+            days.push_back(WeekdayOf(start));
+        }
+        std::sort(days.begin(), days.end());
+        std::string names;
+        for (size_t i = 0; i < days.size(); i++) {
+            if (i) names += "·";
+            names += RepeatWeekdayKo(days[i]);
+        }
+        head = (s.mode == "biweekly" ? "격주" : "매주");
+        if (!names.empty()) head += " " + names;
+    } else if (s.mode == "monthly") {
+        head = "매월 " + std::to_string(start.valid() ? start.d : 1) + "일";
+    } else if (s.mode == "yearly") {
+        head = start.valid() ? ("매년 " + std::to_string(start.m) + "월 " + std::to_string(start.d) + "일")
+                             : "매년";
+    }
+    std::string tail;
+    if (s.endMode == "count" && s.count >= 2) tail = " · 총 " + std::to_string(s.count) + "회";
+    else if (s.endMode == "until" && IsIsoDate(s.until)) tail = " · " + s.until + "까지";
+    else tail = " · 계속 반복";
+    return head + tail;
+}
+
+// 현재 설정으로 만들어지는 일정의 미리보기 1줄 — 요약 + 다음 회차 3개
+inline std::string RepeatPreview(const RepeatSettings& s, const Date& start, bool timed = false) {
+    if (s.mode == "none") return "반복 안 함";
+    std::string line = RepeatSummaryKo(s, start);
+    if (!start.valid()) return line;
+    const Rrule r = ParseRrule(BuildRruleFor(s, start, timed));
+    const std::vector<Date> dates = RruleOccurrenceDates(start, r, AddDays(start, 800), 4);
+    if (dates.empty()) {
+        line += " — 회차 없음";
+        return line;
+    }
+    line += " — ";
+    const size_t show = dates.size() > 3 ? 3 : dates.size();
+    for (size_t i = 0; i < show; i++) {
+        if (i) line += ", ";
+        line += std::to_string(dates[i].m) + "/" + std::to_string(dates[i].d) + "(" +
+                RepeatWeekdayKo(WeekdayOf(dates[i])) + ")";
+    }
+    if (dates.size() > 3) line += " …";
+    return line;
+}
+
+// ── v1.0.45: 이 회차만 빼기(exdates) — 웹 일정수첩과 같은 규약 ──────────────
+//   머리 일정의 `exdates`: 빼는 회차의 날짜 배열 ["YYYY-MM-DD", …] (오름차순·중복 없음).
+inline std::vector<std::string> ReadExdates(const Json& e) {
+    std::vector<std::string> out;
+    const Json& arr = e["exdates"];
+    if (!arr.isArray()) return out;
+    for (const auto& v : arr.items()) {
+        if (!v.isString()) continue;
+        const std::string d = v.asString();
+        if (!IsIsoDate(d)) continue;
+        if (std::find(out.begin(), out.end(), d) == out.end()) out.push_back(d);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+inline bool IsExdate(const Json& e, const std::string& isoDate) {
+    if (isoDate.empty()) return false;
+    const Json& arr = e["exdates"];
+    if (!arr.isArray()) return false;
+    for (const auto& v : arr.items()) {
+        if (v.isString() && v.asString() == isoDate) return true;
+    }
+    return false;
+}
+
+inline Json ExdatesJson(const std::vector<std::string>& dates) {
+    std::vector<std::string> clean;
+    for (const auto& d : dates) {
+        if (!IsIsoDate(d)) continue;
+        if (std::find(clean.begin(), clean.end(), d) == clean.end()) clean.push_back(d);
+    }
+    std::sort(clean.begin(), clean.end());
+    Json arr = Json::Array();
+    for (const auto& d : clean) arr.push(Json(d));
+    return arr;
+}
+
+inline void SetExdatesOnEvent(Json* e, const std::vector<std::string>& dates) {
+    if (!e) return;
+    const Json arr = ExdatesJson(dates);
+    if (arr.size() == 0) e->remove("exdates");
+    else e->set("exdates", arr);
+}
+
 inline std::string CleanTitle(const std::string& in, size_t maxChars = 120) {
     std::string s;
     s.reserve(in.size());
@@ -1311,6 +1788,9 @@ inline bool AddEventToDoc(Json* doc, const EventInput& in, const std::string& no
 //     · 모르는 필드(googleEventId·googleUpdated·createdAt …)는 **그대로 둔다**.
 //     · 반복(rrule)을 지우면 이 기기가 만들어 둔 회차(localSeries)도 함께 지운다.
 //     · 완료 여부(done)는 목록 체크와 같은 값이다.
+inline int RegenerateLocalSeries(Json* doc, const std::string& masterId, const std::string& nowIso,
+                                 const Date* horizonOverride = nullptr, int maxOccurrences = 180);
+inline void PruneSeriesExdatesForMaster(Json* master);
 inline bool UpdateEventInDoc(Json* doc, const std::string& id, const EventInput& in,
                              const std::string& nowIso, bool done, std::string* error) {
     if (!doc || id.empty()) {
@@ -1382,15 +1862,39 @@ inline bool UpdateEventInDoc(Json* doc, const std::string& id, const EventInput&
         target->remove("reminder");
     }
 
-    // 반복을 끄면 이 기기가 펼쳐 둔 회차를 지운다(일정수첩 removeSeriesOccurrences 와 같다).
-    if (rrule.empty()) {
+    // v1.0.45 — 반복(rrule)이 있으면 localSeries 회차를 지금 설정에 맞춰 다시 만든다/정리한다.
+    //   exdates(이 회차만 빼기)는 머리에 그대로 두고, 그 날짜는 회차를 만들지 않는다.
+    if (!rrule.empty()) {
+        PruneSeriesExdatesForMaster(target);
+        RegenerateLocalSeries(doc, realId, nowIso);
+    } else {
+        // 반복을 끄면 이 기기가 펼쳐 둔 회차를 지운다(일정수첩 removeSeriesOccurrences 와 같다).
+        //   v1.0.45 — 지운 회차 id 에 tombstone 을 남겨 다른 기기가 다시 올려도 되살아나지 않게.
         Json kept = Json::Array();
+        std::vector<std::string> deadIds;
         for (const auto& e : events->items()) {
-            if (e.isObject() && e["localSeries"].asBool() && e["recurring"].asString() == realId)
+            if (e.isObject() && e["localSeries"].asBool() && e["recurring"].asString() == realId) {
+                const std::string eid = e["id"].asString();
+                if (!eid.empty()) deadIds.push_back(eid);
                 continue;
+            }
             kept.push(e);
         }
-        doc->set("events", kept);
+        if (!deadIds.empty()) {
+            doc->set("events", kept);
+            for (const auto& did : deadIds) AddTombstone(doc, did, nowIso);
+            PruneTombstones(doc);
+        }
+        // 반복이 아니게 되었으면 exdates 도 지운다(기념일은 해마다 펼쳐지므로 남긴다).
+        Json* evs = doc->find("events");
+        if (evs && evs->isArray()) {
+            for (auto& e : evs->itemsMutable()) {
+                if (e.isObject() && e["id"].asString() == realId) {
+                    if (e["kind"].asString() != "anniversary") e.remove("exdates");
+                    break;
+                }
+            }
+        }
     }
     TouchEvents(doc, nowIso);
     return true;
@@ -1452,12 +1956,584 @@ inline std::string EventSignatureOfJson(const Json& e) {
     return s;
 }
 
+// ── v1.0.45: 반복 시리즈 해석 · 회차 재생성 · 삭제 ───────────────────────
+struct EventSeriesInfo {
+    bool exists = false;
+    bool localSeries = false;    // 넘긴 id 가 펼쳐진 회차인가
+    bool recurring = false;      // 반복 일정(머리이거나 회차)인가
+    bool simple = false;         // 머리 RRULE 이 편집기로 고칠 수 있는 단순 규칙인가
+    std::string id;
+    std::string masterId;
+    std::string masterDate;
+    std::string occurrenceDate;  // 회차면 그 날짜, 머리면 머리 날짜
+    std::string title;
+};
+
+inline const Json* FindEventById(const Json& doc, const std::string& id) {
+    const Json& events = doc["events"];
+    if (!events.isArray() || id.empty()) return nullptr;
+    for (const auto& e : events.items()) {
+        if (e.isObject() && e["id"].asString() == id) return &e;
+    }
+    return nullptr;
+}
+
+inline bool EventHasRruleText(const Json& e) {
+    if (!e.isObject()) return false;
+    if (ParseRrule(e["rrule"].asString()).active) return true;
+    return ParseRrule(RepeatTextToRrule(e["repeat"].asString())).active;
+}
+
+// 이 일정이 반복(또는 회차)으로 보이는가 — rrule · repeat · localSeries · 기념일 · 펼쳐둔 회차 유무.
+inline bool EventIsRecurringInDoc(const Json& doc, const Json& e) {
+    if (!e.isObject()) return false;
+    if (e["localSeries"].asBool()) return true;
+    if (EventHasRruleText(e)) return true;
+    if (e["kind"].asString() == "anniversary") return true;   // rrule 이 없어도 해마다 펼쳐진다
+    const std::string id = e["id"].asString();
+    if (!id.empty()) {
+        const Json& events = doc["events"];
+        if (events.isArray()) {
+            for (const auto& c : events.items()) {
+                if (c.isObject() && c["localSeries"].asBool() && c["recurring"].asString() == id) return true;
+            }
+        }
+    }
+    return false;
+}
+
+inline EventSeriesInfo ResolveEventSeries(const Json& doc, const std::string& id) {
+    EventSeriesInfo info;
+    const Json* e = FindEventById(doc, id);
+    if (!e) return info;
+    info.exists = true;
+    info.id = id;
+    info.localSeries = (*e)["localSeries"].asBool();
+    std::string masterId = id;
+    if (info.localSeries) {
+        const std::string series = (*e)["recurring"].asString();
+        if (!series.empty()) masterId = series;
+    }
+    const Json* master = FindEventById(doc, masterId);
+    if (master) {
+        info.masterId = masterId;
+        info.masterDate = (*master)["date"].asString().substr(0, 10);
+        info.title = (*master)["title"].asString();
+        info.recurring = EventIsRecurringInDoc(doc, *master);
+        info.simple = info.recurring && RruleIsSimpleEditable((*master)["rrule"].asString(), ParseIso(info.masterDate));
+    } else {
+        info.masterId = id;
+        info.masterDate = (*e)["date"].asString().substr(0, 10);
+        info.title = (*e)["title"].asString();
+        info.recurring = EventIsRecurringInDoc(doc, *e);
+        info.simple = false;
+    }
+    info.occurrenceDate = info.localSeries ? (*e)["date"].asString().substr(0, 10) : info.masterDate;
+    return info;
+}
+
+inline Date LocalTodayDate() {
+    const std::time_t t = std::time(nullptr);
+    std::tm tmv{};
+#if defined(_WIN32)
+    localtime_s(&tmv, &t);
+#else
+    localtime_r(&t, &tmv);
+#endif
+    return Date{tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday};
+}
+
+// 머리 일정의 rrule·exdates 에 맞춰 localSeries 회차(2회차부터)를 맞춘다.
+//   · 웹 일정수첩 sGenerateSeries 와 같은 모양(최대 180회차, 시작일+730일 또는 오늘+365일 중 먼 날까지).
+//   · 날짜가 같은 기존 회차는 id 를 그대로 두고 내용만 머리에 맞춘다(동기화 때 중복이 생기지 않게).
+//   · 규칙에서 빠진 날짜의 회차는 지우고 tombstone 을 남긴다.
+//   · exdates 에 있는 날짜는 만들지 않는다.
+inline int RegenerateLocalSeries(Json* doc, const std::string& masterId, const std::string& nowIso,
+                                 const Date* horizonOverride, int maxOccurrences) {
+    if (!doc || masterId.empty()) return 0;
+    Json* events = doc->find("events");
+    if (!events || !events->isArray()) return 0;
+    auto findMaster = [&]() -> Json* {
+        if (!events || !events->isArray()) return nullptr;
+        for (auto& e : events->itemsMutable()) {
+            if (e.isObject() && e["id"].asString() == masterId) return &e;
+        }
+        return nullptr;
+    };
+    Json* master = findMaster();
+    if (!master) return 0;
+
+    const std::string rruleText = (*master)["rrule"].asString();
+    const Rrule r = ParseRrule(rruleText);
+    const std::string masterDate = (*master)["date"].asString().substr(0, 10);
+    bool startOk = false;
+    const Date start = ParseIso(masterDate, &startOk);
+    const std::vector<std::string> ex = ReadExdates(*master);
+
+    struct Child {
+        std::string id;
+        std::string date;
+    };
+    auto collectChildren = [&]() {
+        std::vector<Child> out;
+        for (const auto& e : events->items()) {
+            if (e.isObject() && e["localSeries"].asBool() && e["recurring"].asString() == masterId) {
+                out.push_back(Child{e["id"].asString(), e["date"].asString().substr(0, 10)});
+            }
+        }
+        return out;
+    };
+
+    // 만들 날짜 — 첫 회차(머리 날짜)는 머리가 그리므로 2회차부터.
+    std::vector<std::string> wanted;
+    if (r.active && startOk && start.valid() && maxOccurrences > 1) {
+        Date horizon = AddDays(start, 730);
+        if (horizonOverride) {
+            horizon = *horizonOverride;
+        } else {
+            const Date today = LocalTodayDate();
+            const Date farDate = AddDays(today, 365);
+            if (horizon < farDate) horizon = farDate;
+        }
+        const std::vector<Date> dates = RruleOccurrenceDates(start, r, horizon, maxOccurrences);
+        for (size_t i = 1; i < dates.size(); i++) {
+            const std::string iso = FormatIso(dates[i]);
+            if (std::find(ex.begin(), ex.end(), iso) != ex.end()) continue;
+            wanted.push_back(iso);
+        }
+    }
+
+    // 1) 규칙에서 빠진 날짜(또는 exdates)의 기존 회차는 지우고 tombstone 을 남긴다
+    std::vector<std::string> dropIds;
+    for (const auto& c : collectChildren()) {
+        if (std::find(wanted.begin(), wanted.end(), c.date) == wanted.end()) {
+            if (!c.id.empty()) dropIds.push_back(c.id);
+        }
+    }
+    if (!dropIds.empty()) {
+        Json kept = Json::Array();
+        for (const auto& e : events->items()) {
+            if (!e.isObject()) continue;
+            const std::string eid = e["id"].asString();
+            if (!eid.empty() && std::find(dropIds.begin(), dropIds.end(), eid) != dropIds.end()) continue;
+            kept.push(e);
+        }
+        doc->set("events", kept);
+        events = doc->find("events");
+        for (const auto& did : dropIds) AddTombstone(doc, did, nowIso);
+        PruneTombstones(doc);
+    }
+    master = findMaster();
+    if (!master) return 0;
+
+    const std::string title = (*master)["title"].asString();
+    std::string kind = (*master)["kind"].asString();
+    if (kind.empty()) kind = "work";
+    const std::string memo = (*master)["memo"].asString();
+    const std::string time = IsTimeText((*master)["time"].asString()) ? (*master)["time"].asString() : "";
+    const std::string mEndTime = (*master)["endTime"].asString();
+    const std::string endTime = (!time.empty() && IsTimeText(mEndTime) && mEndTime > time) ? mEndTime : "";
+    const bool important = (*master)["important"].asBool();
+    const std::string color = (*master)["color"].asString();
+    const int reminder = NormalizeReminderMinutes((*master)["reminder"]);
+    int span = 0;
+    const std::string mdEnd = (*master)["endDate"].asString();
+    if (IsIsoDate(mdEnd) && mdEnd > masterDate) {
+        bool okEnd = false;
+        const Date e2 = ParseIso(mdEnd, &okEnd);
+        if (okEnd) span = DaysBetween(start, e2);
+        if (span < 0) span = 0;
+    }
+
+    auto applyFields = [&](Json* child, const std::string& occIso) {
+        child->set("title", Json(title));
+        child->set("kind", Json(kind));
+        child->set("memo", Json(memo));
+        child->set("time", Json(time));
+        child->set("endTime", Json(endTime));
+        child->set("important", Json(important));
+        child->set("recurring", Json(masterId));
+        child->set("googleRecurringId", Json(masterId));
+        child->set("localSeries", Json(true));
+        if (!color.empty()) child->set("color", Json(color));
+        if (reminder >= 0) child->set("reminder", Json(reminder));
+        else child->remove("reminder");
+        std::string endIso;
+        if (span > 0) {
+            bool okDate = false;
+            const Date d0 = ParseIso(occIso, &okDate);
+            if (okDate) endIso = FormatIso(AddDays(d0, span));
+        }
+        child->set("endDate", Json(endIso));
+    };
+
+    // 2) 기존 회차 내용을 머리에 맞춘다
+    for (auto& e : events->itemsMutable()) {
+        if (!e.isObject() || !e["localSeries"].asBool() || e["recurring"].asString() != masterId) continue;
+        const std::string d = e["date"].asString().substr(0, 10);
+        if (std::find(wanted.begin(), wanted.end(), d) != wanted.end()) applyFields(&e, d);
+    }
+
+    // 3) 없는 날짜의 회차를 새로 만든다
+    for (const auto& iso : wanted) {
+        bool have = false;
+        for (const auto& e : events->items()) {
+            if (e.isObject() && e["localSeries"].asBool() && e["recurring"].asString() == masterId &&
+                e["date"].asString().substr(0, 10) == iso) {
+                have = true;
+                break;
+            }
+        }
+        if (have) continue;
+        Json child = Json::Object();
+        child.set("id", Json(NewEventId()));
+        child.set("date", Json(iso));
+        child.set("time", Json(time));
+        child.set("endTime", Json(endTime));
+        child.set("endDate", Json(""));
+        child.set("title", Json(title));
+        child.set("kind", Json(kind));
+        child.set("memo", Json(memo));
+        child.set("important", Json(important));
+        child.set("done", Json(false));
+        child.set("createdAt", Json(nowIso));
+        child.set("recurring", Json(masterId));
+        child.set("googleRecurringId", Json(masterId));
+        child.set("localSeries", Json(true));
+        child.set("googleEventId", Json(""));
+        child.set("googleUpdated", Json(""));
+        child.set("googleSig", Json(""));
+        child.set("rrule", Json(""));
+        child.set("googleRruleSig", Json(""));
+        child.set("gcalEventType", Json(""));
+        applyFields(&child, iso);
+        events->push(child);
+    }
+    int count = 0;
+    for (const auto& e : events->items()) {
+        if (e.isObject() && e["localSeries"].asBool() && e["recurring"].asString() == masterId) count++;
+    }
+    return count;
+}
+
+// exdates 설정(바뀐 목록) — 반복 일정이 아니면 false.
+//   exdates 에 있는 날의 회차는 지우고 tombstone 을 남긴 뒤, 규칙이 있으면 회차를 다시 맞춘다.
+inline bool SetEventExdatesInDoc(Json* doc, const std::string& id, const std::vector<std::string>& dates,
+                                 const std::string& nowIso) {
+    if (!doc || id.empty()) return false;
+    const EventSeriesInfo info = ResolveEventSeries(*doc, id);
+    if (!info.exists || !info.recurring) return false;
+    const std::string masterId = info.masterId;
+    Json* events = doc->find("events");
+    if (!events || !events->isArray()) return false;
+    Json* master = nullptr;
+    for (auto& e : events->itemsMutable()) {
+        if (e.isObject() && e["id"].asString() == masterId) {
+            master = &e;
+            break;
+        }
+    }
+    if (!master) return false;
+    SetExdatesOnEvent(master, dates);
+    const std::vector<std::string> ex = ReadExdates(*master);
+    Json kept = Json::Array();
+    std::vector<std::string> deadIds;
+    for (const auto& e : events->items()) {
+        if (!e.isObject()) continue;
+        const std::string eid = e["id"].asString();
+        const bool child = eid != masterId && e["recurring"].asString() == masterId &&
+                           IsIsoDate(e["date"].asString().substr(0, 10));
+        if (child && std::find(ex.begin(), ex.end(), e["date"].asString().substr(0, 10)) != ex.end()) {
+            if (!eid.empty()) deadIds.push_back(eid);
+            continue;
+        }
+        kept.push(e);
+    }
+    if (!deadIds.empty()) {
+        doc->set("events", kept);
+        for (const auto& did : deadIds) AddTombstone(doc, did, nowIso);
+        PruneTombstones(doc);
+    }
+    master = nullptr;
+    events = doc->find("events");
+    if (events && events->isArray()) {
+        for (auto& e : events->itemsMutable()) {
+            if (e.isObject() && e["id"].asString() == masterId) {
+                master = &e;
+                break;
+            }
+        }
+    }
+    if (master && ParseRrule((*master)["rrule"].asString()).active) {
+        RegenerateLocalSeries(doc, masterId, nowIso);
+    }
+    TouchEvents(doc, nowIso);
+    return true;
+}
+
+// RRULE 안의 COUNT=n 을 COUNT=newCount 로 바꿔 문자열을 돌려준다(없으면 그대로).
+inline std::string RruleWithCount(const std::string& rrule, int newCount) {
+    const size_t pos = rrule.find("COUNT=");
+    if (pos == std::string::npos) return rrule;
+    size_t end = pos + 6;
+    while (end < rrule.size() && rrule[end] >= '0' && rrule[end] <= '9') end++;
+    return rrule.substr(0, pos) + "COUNT=" + std::to_string(newCount) + rrule.substr(end);
+}
+
+// 반복 규칙·시작 날짜가 바뀐 뒤: exdates 中 새 반복에 실제로 있는 날짜(머리 날짜 제외)만 남깃다.
+//   웹 일정수첩 v1.48 sPruneSeriesExdates 와 같은 규칙.
+inline void PruneSeriesExdatesForMaster(Json* master) {
+    if (!master || !master->has("exdates")) return;
+    const Rrule r = ParseRrule((*master)["rrule"].asString());
+    if (!r.active) {
+        master->remove("exdates");
+        return;
+    }
+    const std::string masterDate = (*master)["date"].asString().substr(0, 10);
+    bool ok = false;
+    const Date start = ParseIso(masterDate, &ok);
+    if (!ok) {
+        master->remove("exdates");
+        return;
+    }
+    Date horizon = AddDays(start, 730);
+    {
+        const Date today = LocalTodayDate();
+        const Date farDate = AddDays(today, 365);
+        if (horizon < farDate) horizon = farDate;
+    }
+    const std::vector<Date> raw = RruleOccurrenceDates(start, r, horizon, 400);
+    std::vector<std::string> keep;
+    for (const auto& x : ReadExdates(*master)) {
+        if (x == masterDate) continue;
+        bool hit = false;
+        for (const auto& d : raw) {
+            if (FormatIso(d) == x) {
+                hit = true;
+                break;
+            }
+        }
+        if (hit) keep.push_back(x);
+    }
+    SetExdatesOnEvent(master, keep);
+}
+
+// 머리(첫 회차) 날짜만 빼기 — 웹 일정수첩 v1.48 sSeriesExcludeDate 와 같은 규칙:
+//   머리를 다음 남는 회차로 옮기고, COUNT 가 있으면 남은 횟수만큼 줄인다(newCount = count - idx).
+//   남는 회차가 하나면 반복을 끝내 단일 일정으로 바꾸고, 남는 회차가 없으면 머리를 두고 exdates 에 남깃다.
+inline bool ExcludeHeadOccurrenceFromDoc(Json* doc, const std::string& masterId, const std::string& nowIso) {
+    if (!doc || masterId.empty()) return false;
+    auto findMaster = [&]() -> Json* {
+        Json* events = doc->find("events");
+        if (!events || !events->isArray()) return nullptr;
+        for (auto& e : events->itemsMutable()) {
+            if (e.isObject() && e["id"].asString() == masterId) return &e;
+        }
+        return nullptr;
+    };
+    Json* master = findMaster();
+    if (!master) return false;
+    const std::string oldDate = (*master)["date"].asString().substr(0, 10);
+    bool startOk = false;
+    const Date start = ParseIso(oldDate, &startOk);
+    if (!startOk) return false;
+    const Rrule parsed = ParseRrule((*master)["rrule"].asString());
+    if (!parsed.active) {
+        // rrule 없는 기념일(해마다 펼침) — exdate 에만 적는다
+        std::vector<std::string> ex = ReadExdates(*master);
+        if (std::find(ex.begin(), ex.end(), oldDate) == ex.end()) ex.push_back(oldDate);
+        SetExdatesOnEvent(master, ex);
+        TouchEvents(doc, nowIso);
+        return true;
+    }
+
+    int span = 0;
+    const std::string oldEnd = (*master)["endDate"].asString();
+    if (IsIsoDate(oldEnd) && oldEnd > oldDate) {
+        bool okEnd = false;
+        const Date e2 = ParseIso(oldEnd, &okEnd);
+        if (okEnd) span = DaysBetween(start, e2);
+        if (span < 0) span = 0;
+    }
+
+    std::vector<std::string> ex = ReadExdates(*master);
+    if (std::find(ex.begin(), ex.end(), oldDate) == ex.end()) ex.push_back(oldDate);
+    std::sort(ex.begin(), ex.end());
+
+    Date horizon = AddDays(start, 730);
+    {
+        const Date today = LocalTodayDate();
+        const Date farDate = AddDays(today, 365);
+        if (horizon < farDate) horizon = farDate;
+    }
+    const std::vector<Date> raw = RruleOccurrenceDates(start, parsed, horizon, 400);
+    std::string nextKey;
+    int idx = -1;
+    for (size_t i = 1; i < raw.size(); i++) {
+        const std::string k = FormatIso(raw[i]);
+        if (std::find(ex.begin(), ex.end(), k) == ex.end()) {
+            nextKey = k;
+            idx = static_cast<int>(i);
+            break;
+        }
+    }
+    if (nextKey.empty()) {
+        // 남는 회차가 없다 — 머리를 두고 exdates 에 남긴다(웹 head-empty 와 같음)
+        SetExdatesOnEvent(master, ex);
+        TouchEvents(doc, nowIso);
+        return true;
+    }
+
+    // localSeries 회차를 모두 지우고 tombstone 을 남긴다(다른 기기가 다시 올려도 되살아나지 않게)
+    auto dropChildren = [&]() {
+        Json* events = doc->find("events");
+        if (!events || !events->isArray()) return;
+        Json kept = Json::Array();
+        std::vector<std::string> deadIds;
+        for (const auto& e : events->items()) {
+            if (e.isObject() && e["localSeries"].asBool() && e["recurring"].asString() == masterId) {
+                const std::string eid = e["id"].asString();
+                if (!eid.empty()) deadIds.push_back(eid);
+                continue;
+            }
+            kept.push(e);
+        }
+        if (!deadIds.empty()) {
+            doc->set("events", kept);
+            for (const auto& did : deadIds) AddTombstone(doc, did, nowIso);
+            PruneTombstones(doc);
+        }
+    };
+
+    const int newCount = parsed.count > 0 ? parsed.count - idx : 0;
+    if (parsed.count > 0 && newCount <= 1) {
+        // 남는 회차가 하나 — 머리를 그 날로 옮기고 반복을 끝내 단일 일정으로
+        master = findMaster();
+        if (!master) return false;
+        (*master).set("date", Json(nextKey));
+        if (span > 0) {
+            bool okDate = false;
+            const Date nd = ParseIso(nextKey, &okDate);
+            if (okDate) (*master).set("endDate", Json(FormatIso(AddDays(nd, span))));
+        }
+        (*master).set("rrule", Json(""));
+        (*master).remove("exdates");
+        if ((*master).has("googleRruleSig")) (*master).set("googleRruleSig", Json(""));
+        dropChildren();
+        TouchEvents(doc, nowIso);
+        return true;
+    }
+
+    master = findMaster();
+    if (!master) return false;
+    if (parsed.count > 0) {
+        (*master).set("rrule", Json(RruleWithCount((*master)["rrule"].asString(), newCount)));
+    }
+    (*master).set("date", Json(nextKey));
+    if (span > 0) {
+        bool okDate = false;
+        const Date nd = ParseIso(nextKey, &okDate);
+        if (okDate) (*master).set("endDate", Json(FormatIso(AddDays(nd, span))));
+    }
+    // 옮긴 날보다 앞선 exdates 는 지나간 자리라 지운다(웹 sSeriesExcludeDate 와 같음)
+    std::vector<std::string> keepEx;
+    for (const auto& x : ex) {
+        if (x > nextKey) keepEx.push_back(x);
+    }
+    SetExdatesOnEvent(master, keepEx);
+    RegenerateLocalSeries(doc, masterId, nowIso);
+    TouchEvents(doc, nowIso);
+    return true;
+}
+
+// 이 회차만 삭제 — 회차(localSeries) 날짜면 머리의 exdates 에 넣고 그 회차를 지우고 tombstone 을 남긴다.
+//   머리(첫 회차) 날짜면 웹 일정수첩 v1.48 과 같이 머리를 다음 회차로 옮기고 COUNT 를 줄인다.
+inline bool DeleteEventOccurrenceFromDoc(Json* doc, const std::string& id, const std::string& occurrenceDate,
+                                         const std::string& nowIso) {
+    if (!doc || id.empty()) return false;
+    const EventSeriesInfo info = ResolveEventSeries(*doc, id);
+    if (!info.exists || !info.recurring) return false;
+    std::string date = occurrenceDate;
+    if (info.localSeries && IsIsoDate(info.occurrenceDate)) date = info.occurrenceDate;
+    if (!IsIsoDate(date)) date = info.occurrenceDate;
+    if (!IsIsoDate(date)) return false;
+    const Json* master = FindEventById(*doc, info.masterId);
+    if (!master) return false;
+    if (date == info.masterDate && ParseRrule((*master)["rrule"].asString()).active) {
+        return ExcludeHeadOccurrenceFromDoc(doc, info.masterId, nowIso);
+    }
+    std::vector<std::string> ex = ReadExdates(*master);
+    if (std::find(ex.begin(), ex.end(), date) == ex.end()) ex.push_back(date);
+    return SetEventExdatesInDoc(doc, info.masterId, ex, nowIso);
+}
+
+// 시리즈 전체 삭제 — 머리 id 와 모든 localSeries 회차를 지우고 tombstone 을 남긴다.
+//   회차(localSeries) id 가 넘어와도 머리를 찾아 시리즈 전체를 지운다.
+inline bool DeleteEventSeriesFromDoc(Json* doc, const std::string& id, const std::string& nowIso) {
+    if (!doc || id.empty()) return false;
+    Json* events = doc->find("events");
+    if (!events || !events->isArray()) return false;
+    const EventSeriesInfo info = ResolveEventSeries(*doc, id);
+    if (!info.exists) return false;
+    const std::string masterId = info.masterId;
+    std::string masterSig;
+    for (const auto& e : events->items()) {
+        if (e.isObject() && e["id"].asString() == masterId) {
+            masterSig = EventSignatureOfJson(e);
+            break;
+        }
+    }
+    bool removed = false;
+    Json kept = Json::Array();
+    std::vector<std::string> deadIds;
+    for (const auto& e : events->items()) {
+        if (!e.isObject()) continue;
+        bool drop = false;
+        if (e["id"].asString() == masterId) drop = true;
+        if (!drop && e["localSeries"].asBool() && e["recurring"].asString() == masterId) drop = true;
+        if (!drop && !masterSig.empty() && EventSignatureOfJson(e) == masterSig) drop = true;
+        if (drop) {
+            removed = true;
+            const std::string eid = e["id"].asString();
+            if (!eid.empty()) deadIds.push_back(eid);
+            continue;
+        }
+        kept.push(e);
+    }
+    if (!removed) return false;
+    doc->set("events", kept);
+    if (deadIds.empty()) deadIds.push_back(masterId);
+    for (const auto& did : deadIds) AddTombstone(doc, did, nowIso);
+    PruneTombstones(doc);
+    TouchEvents(doc, nowIso);
+    return true;
+}
+
 // 일정 한 건 삭제 — 반복 회차(localSeries)와 화면에서 같은 줄로 보이던 중복 쌍도 함께 지우고
 //   지운 id 마다 tombstone 을 남긴다(보이는 것이 지워지고, 다른 기기가 되살리지 못하게).
+//   v1.0.45 — 회차(localSeries) id 가 넘어오면 머리를 찾아 **시리즈 전체**를 지운다.
+//   (예전에는 그 회차 한 건만 지워서 머리가 같은 날 회차를 다시 그려 '삭제해도 살아나는' 일이 있었다.)
 inline bool DeleteEventFromDoc(Json* doc, const std::string& id, const std::string& nowIso) {
     if (!doc || id.empty()) return false;
     Json* events = doc->find("events");
     if (!events || !events->isArray()) return false;
+
+    for (const auto& e : events->items()) {
+        if (e.isObject() && e["id"].asString() == id && e["localSeries"].asBool()) {
+            const std::string series = e["recurring"].asString();
+            bool masterFound = false;
+            if (!series.empty()) {
+                for (const auto& m : events->items()) {
+                    if (m.isObject() && m["id"].asString() == series) {
+                        masterFound = true;
+                        break;
+                    }
+                }
+            }
+            if (masterFound) return DeleteEventSeriesFromDoc(doc, series, nowIso);
+            break;
+        }
+    }
 
     std::string targetSig;
     for (const auto& e : events->items()) {
@@ -1615,6 +2691,15 @@ inline std::string EventsContentText(const Json& doc) {
             line += e["localSeries"].asBool() ? "1" : "0";
             line += '|';
             line += std::to_string(NormalizeReminderMinutes(e["reminder"]));
+            // v1.0.45 — 이 회차만 빼기(exdates)도 내용 비교에 넣는다(바뀌면 동기화가 알아챈다).
+            line += '|';
+            {
+                const std::vector<std::string> ex = ReadExdates(e);
+                for (size_t i = 0; i < ex.size(); i++) {
+                    if (i) line += ',';
+                    line += ex[i];
+                }
+            }
             lines.push_back(line);
         }
     }
