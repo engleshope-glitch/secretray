@@ -1396,6 +1396,44 @@ inline bool UpdateEventInDoc(Json* doc, const std::string& id, const EventInput&
     return true;
 }
 
+// ── v1.0.43: 일정 목록 체크 상자 — 완료(done)만 뒤집는다 ─────────────
+//   일정 수정 창의 `완료` 체크를 저장할 때(UpdateEventInDoc)와 **같은 규칙**:
+//     · 화면에 보이는 회차(localSeries)의 id 로 왔으면 머리 일정의 done 을 바꾼다.
+//     · 다른 필드(제목·날짜·반복·모르는 필드 등)는 한 글자도 건드리지 않는다.
+//     · meta.domains.events · meta.updatedAt 을 TouchEvents 로 올린다(팝업 저장과 같음).
+//   바뀐 완료 상태를 doneAfter 로 돌려준다. 찾지 못하면 false.
+inline bool ToggleEventDoneInDoc(Json* doc, const std::string& id, const std::string& nowIso,
+                                 bool* doneAfter = nullptr) {
+    if (!doc || id.empty()) return false;
+    Json* events = doc->find("events");
+    if (!events || !events->isArray()) return false;
+    Json* target = nullptr;
+    for (auto& e : events->itemsMutable()) {
+        if (e.isObject() && e["id"].asString() == id) {
+            target = &e;
+            break;
+        }
+    }
+    // 화면에 보이는 회차(localSeries)의 id 로 왔으면 머리 일정을 고친다(UpdateEventInDoc 과 같음).
+    if (target && target->has("localSeries") && (*target)["localSeries"].asBool()) {
+        const std::string series = (*target)["recurring"].asString();
+        if (!series.empty()) {
+            for (auto& e : events->itemsMutable()) {
+                if (e.isObject() && e["id"].asString() == series) {
+                    target = &e;
+                    break;
+                }
+            }
+        }
+    }
+    if (!target) return false;
+    const bool next = !(*target)["done"].asBool();
+    target->set("done", Json(next));
+    TouchEvents(doc, nowIso);
+    if (doneAfter) *doneAfter = next;
+    return true;
+}
+
 // 문서의 일정 한 건을 화면 서명으로 — 중복 쌍을 함께 지울 때 같은 서명인지 본다.
 inline std::string EventSignatureOfJson(const Json& e) {
     if (!e.isObject()) return std::string();

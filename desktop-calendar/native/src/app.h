@@ -65,7 +65,7 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.42"
+#define DC_APP_VERSION L"1.0.43"
 #define DC_APP_NAME L"바탕화면 달력"
 #define DC_CONFIG_VERSION 130
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준
@@ -185,6 +185,7 @@ enum NativeAction {
     NA_MEMO_EDIT,        // 메모 줄 클릭 → 보기·수정 (id)
     NA_MEMO_TRASH,       // 🗑 메모 보관함(memoTrash)
     NA_MEMO_SEARCH,      // 🔍 메모 검색 창
+    NA_EVENT_CHECK,      // v1.0.43 — 일정 목록 체크 상자: 완료↔미완료 (id)
 };
 
 struct AppState {

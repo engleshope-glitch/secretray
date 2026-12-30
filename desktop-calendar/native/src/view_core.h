@@ -1094,12 +1094,34 @@ struct Cell {
 
 struct Row {
     VRect rc, del, dot;
+    VRect check;          // v1.0.43 — 완료 체크 상자(누르면 완료↔미완료, 본문 클릭과 분리)
     std::wstring time, title, kind;
     std::string id;
     int colorIndex = 0;
     bool done = false, timed = false, important = false;
     bool highlight = false;   // v1.0.32 — 검색에서 찾은 일정(잠깐 강조)
 };
+
+// v1.0.43 — 일정 목록 한 줄에서 누른 자리 구분.
+//   체크 상자(완료 토글) · ×(삭제) · 본문(수정 창)을 같은 규칙으로 나눠
+//   앱(native_view.cpp 의 hots)과 테스트가 같은 판정을 쓴다.
+enum EventRowHit {
+    EventRowHitNone = 0,
+    EventRowHitCheck = 1,    // 완료 체크 상자 — 팝업을 열지 않고 완료↔미완료
+    EventRowHitBody = 2,     // 줄 본문 — 일정 수정 창
+    EventRowHitDelete = 3,   // × — 삭제 창
+};
+
+inline bool RectHasPoint(const VRect& r, int x, int y) {
+    return !r.empty() && x >= r.l && x < r.r && y >= r.t && y < r.b;
+}
+
+inline EventRowHit EventRowHitAt(const Row& row, int x, int y) {
+    if (RectHasPoint(row.check, x, y)) return EventRowHitCheck;
+    if (RectHasPoint(row.del, x, y)) return EventRowHitDelete;
+    if (RectHasPoint(row.rc, x, y)) return EventRowHitBody;
+    return EventRowHitNone;
+}
 
 // 상단 분류 칩 (v1.0.15) — 일정수첩 v1.28 의 `.cal-cat` 알약
 struct Chip {
@@ -1344,6 +1366,7 @@ struct Frame {
     int barH = 16, barGap = 3, barInset = 5, barsTop = 25;
     int rowHeight = 34, listVisible = 0, listTotal = 0, listScroll = 0;
     int timeW = 86, titleX = 92;   // 목록의 시간 열·제목 시작(글자 크기에 따라)
+    int listCheckW = 0;            // v1.0.43 — 목록 줄 맨 앞 완료 체크 상자 자리(px)
     int listKindW = 56;            // v1.0.20 — 분류 이름 자리(좁은 기둥에서는 0)
     int monthW = 60, yearW = 30;
     int chipH = 28;
@@ -2548,6 +2571,11 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
         f.titleX = Dp(50);
         f.listKindW = 0;
     }
+    // v1.0.43 — 줄 맨 앞에 완료 체크 상자 자리를 내주고 시간 열·제목을 그만큼 오른쪽으로 민다.
+    //   시간 열의 글자 폭은 예전 그대로(늘어난 자리는 체크 상자 자리만큼).
+    f.listCheckW = Dp(22);
+    f.timeW += f.listCheckW;
+    f.titleX += f.listCheckW;
     if (f.listShown) {
         f.listVisible = std::max(1, f.list.h() / f.rowHeight);
     } else {
@@ -2564,7 +2592,10 @@ inline void BuildFrame(Frame* out, const FrameInput& in) {
         r.rc = VRect{f.list.l, f.list.t + i * f.rowHeight, f.list.r,
                      f.list.t + (i + 1) * f.rowHeight};
         r.del = VRect{r.rc.r - Dp(26), r.rc.cy() - Dp(11), r.rc.r - Dp(2), r.rc.cy() + Dp(11)};
-        r.dot = VRect{r.rc.l + Dp(3), r.rc.t + Dp(8), r.rc.l + Dp(9), r.rc.b - Dp(8)};
+        // v1.0.43 — 완료 체크 상자: 줄 맨 앞 16×16. 누르면 팝업 없이 완료↔미완료.
+        r.check = VRect{r.rc.l + Dp(2), r.rc.cy() - Dp(8), r.rc.l + Dp(18), r.rc.cy() + Dp(8)};
+        r.dot = VRect{r.rc.l + f.listCheckW + Dp(3), r.rc.t + Dp(8),
+                      r.rc.l + f.listCheckW + Dp(9), r.rc.b - Dp(8)};
         if (f.anniversaryList) {
             // 다가오는 기념일 — 폰 기념일 탭처럼 `D-61 · 2.07` (시간이 적혀 있어도 D-day 를 먼저)
             const int days = dc::DaysBetween(in.today, ev.start);
