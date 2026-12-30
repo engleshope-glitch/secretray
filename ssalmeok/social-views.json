@@ -1,430 +1,453 @@
 {
- "app": "ssalmeok-social-views",
- "kind": "social-views",
- "schema": 1,
- "unit": "views",
- "updatedAt": "2026-12-30 07:30",
- "date": "2026-12-30",
- "platforms": [
-  {
-   "key": "naver_clip",
-   "name": "네이버 클립",
-   "handle": "@parwen11",
-   "url": "https://clip.naver.com/@parwen11",
-   "views": 66,
-   "posts": 15,
-   "delta_views": 5,
-   "first_record": false,
-   "prev_date": "2026-12-29",
-   "prev_views": 61
+  "app": "ssalmeok-social-views",
+  "kind": "social-views",
+  "schema": 1,
+  "unit": "views",
+  "updatedAt": "2026-12-31 07:30",
+  "date": "2026-12-31",
+  "platforms": [
+    {
+      "key": "naver_clip",
+      "name": "네이버 클립",
+      "handle": "@parwen11",
+      "url": "https://clip.naver.com/@parwen11",
+      "views": 74,
+      "posts": 16,
+      "delta_views": 8,
+      "first_record": false,
+      "prev_date": "2026-12-30",
+      "prev_views": 66
+    },
+    {
+      "key": "instagram",
+      "name": "인스타그램",
+      "handle": "@gguljam_note",
+      "url": "https://www.instagram.com/gguljam_note/",
+      "views": null,
+      "posts": null,
+      "delta_views": null,
+      "first_record": false,
+      "note": "공개 조회수 비공개 (로그인 필요 · 최근 S23 실측 2026-12-29: 300회/14편)"
+    },
+    {
+      "key": "tiktok",
+      "name": "틱톡",
+      "handle": "@danjam_lab",
+      "url": "https://www.tiktok.com/@danjam_lab",
+      "views": 884,
+      "posts": 15,
+      "delta_views": 52,
+      "first_record": false,
+      "prev_date": "2026-12-30",
+      "prev_views": 832
+    },
+    {
+      "key": "pinterest",
+      "name": "핀터레스트",
+      "handle": "misiclofi",
+      "url": "https://www.pinterest.com/misiclofi/",
+      "views": null,
+      "posts": null,
+      "delta_views": null,
+      "first_record": false,
+      "note": "공개 조회수 비공개 (소유자 분석 전용)"
+    }
+  ],
+  "totals": {
+    "views": 958,
+    "posts": 31,
+    "platforms_counted": 2,
+    "platforms_total": 4
   },
-  {
-   "key": "instagram",
-   "name": "인스타그램",
-   "handle": "@gguljam_note",
-   "url": "https://www.instagram.com/gguljam_note/",
-   "views": null,
-   "posts": null,
-   "delta_views": null,
-   "first_record": false,
-   "note": "공개 조회수 비공개 (로그인 필요 · 최근 S23 실측 2026-12-29: 300회/14편)"
+  "history": {
+    "2026-12-20": {
+      "updatedAt": "2026-12-20 09:10",
+      "platforms": {
+        "naver_clip": {
+          "views": 8,
+          "posts": 4
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 178,
+          "posts": 3
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 186
+    },
+    "2026-12-21": {
+      "updatedAt": "2026-12-21 07:32",
+      "platforms": {
+        "naver_clip": {
+          "views": 11,
+          "posts": 5
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 256,
+          "posts": 4
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 267
+    },
+    "2026-12-22": {
+      "updatedAt": "2026-12-22 07:31",
+      "platforms": {
+        "naver_clip": {
+          "views": 14,
+          "posts": 6
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 338,
+          "posts": 5
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 352
+    },
+    "2026-12-23": {
+      "updatedAt": "2026-12-23 07:35",
+      "platforms": {
+        "naver_clip": {
+          "views": 21,
+          "posts": 7
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 412,
+          "posts": 6
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 433
+    },
+    "2026-12-24": {
+      "updatedAt": "2026-12-24 07:34",
+      "platforms": {
+        "naver_clip": {
+          "views": 24,
+          "posts": 8
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 470,
+          "posts": 7
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 494
+    },
+    "2026-12-25": {
+      "updatedAt": "2026-12-25 07:31",
+      "platforms": {
+        "naver_clip": {
+          "views": 29,
+          "posts": 9
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 524,
+          "posts": 8
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 553
+    },
+    "2026-12-26": {
+      "updatedAt": "2026-12-26 07:39",
+      "platforms": {
+        "naver_clip": {
+          "views": 41,
+          "posts": 11
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 614,
+          "posts": 10
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 655
+    },
+    "2026-12-27": {
+      "updatedAt": "2026-12-27 09:03",
+      "platforms": {
+        "naver_clip": {
+          "views": 44,
+          "posts": 12
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 679,
+          "posts": 11
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 723
+    },
+    "2026-12-28": {
+      "updatedAt": "2026-12-28 07:31",
+      "platforms": {
+        "naver_clip": {
+          "views": 53,
+          "posts": 13
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 718,
+          "posts": 12
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 771
+    },
+    "2026-12-29": {
+      "updatedAt": "2026-12-29 16:03",
+      "platforms": {
+        "naver_clip": {
+          "views": 61,
+          "posts": 14
+        },
+        "instagram": {
+          "views": 300,
+          "posts": 14
+        },
+        "tiktok": {
+          "views": 783,
+          "posts": 14
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 1144
+    },
+    "2026-12-30": {
+      "updatedAt": "2026-12-30 07:30",
+      "platforms": {
+        "naver_clip": {
+          "views": 66,
+          "posts": 15
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 832,
+          "posts": 14
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 898
+    },
+    "2026-12-31": {
+      "updatedAt": "2026-12-31 07:30",
+      "platforms": {
+        "naver_clip": {
+          "views": 74,
+          "posts": 16
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 884,
+          "posts": 15
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 958
+    }
   },
-  {
-   "key": "tiktok",
-   "name": "틱톡",
-   "handle": "@danjam_lab",
-   "url": "https://www.tiktok.com/@danjam_lab",
-   "views": 832,
-   "posts": 14,
-   "delta_views": 49,
-   "first_record": false,
-   "prev_date": "2026-12-29",
-   "prev_views": 783
+  "tiktokVideos": {
+    "danjam_lab": {
+      "7724984193440173319": 40,
+      "7724612424355056902": 45,
+      "7724238464685722881": 40,
+      "7723867349929053446": 63,
+      "7723496385953156353": 56,
+      "7723127640705469697": 45,
+      "7723126187937058056": 50,
+      "7722752930666925313": 53,
+      "7722382457047092532": 60,
+      "7722010750511844660": 65,
+      "7721639677375155457": 69,
+      "7721268769934396724": 68,
+      "7720901754975456518": 105,
+      "7720531797943045382": 37,
+      "7720456428560960774": 88
+    }
   },
-  {
-   "key": "pinterest",
-   "name": "핀터레스트",
-   "handle": "misiclofi",
-   "url": "https://www.pinterest.com/misiclofi/",
-   "views": null,
-   "posts": null,
-   "delta_views": null,
-   "first_record": false,
-   "note": "공개 조회수 비공개 (소유자 분석 전용)"
+  "s23Measured": {
+    "measuredAt": "2026-12-29 15:55~15:59",
+    "sourceCommit": "7b0a0b4",
+    "instagram": {
+      "views": 300,
+      "posts": 14,
+      "followers": 0,
+      "dashboard30d": 297,
+      "avg": 21.4,
+      "median": 7
+    },
+    "tiktok": {
+      "views": 783,
+      "posts": 14,
+      "followers": 3,
+      "likes": 26,
+      "avg": 55.9,
+      "median": 55.5
+    },
+    "episodes": [
+      {
+        "ep": 14,
+        "theme": "숲속 나무 다리·겨울 시냇물",
+        "instagram": 0,
+        "tiktok": 0
+      },
+      {
+        "ep": 13,
+        "theme": "돌담 붉은 동백꽃",
+        "instagram": 9,
+        "tiktok": 39
+      },
+      {
+        "ep": 12,
+        "theme": "한옥 처마·고드름",
+        "instagram": 7,
+        "tiktok": 55
+      },
+      {
+        "ep": 11,
+        "theme": "겨울 유리 온실",
+        "instagram": 21,
+        "tiktok": 56
+      },
+      {
+        "ep": 10,
+        "theme": "크리스마스 가로등 골목",
+        "instagram": 5,
+        "tiktok": 45
+      },
+      {
+        "ep": 9,
+        "theme": "크리스마스 통창 거실·벽난로",
+        "instagram": 7,
+        "tiktok": 50
+      },
+      {
+        "ep": 8,
+        "theme": "크리스마스 이브 카페 창가",
+        "instagram": 15,
+        "tiktok": 53
+      },
+      {
+        "ep": 7,
+        "theme": "눈 내리는 크리스마스 트리",
+        "instagram": 4,
+        "tiktok": 60
+      },
+      {
+        "ep": 6,
+        "theme": "서리 낀 대나무 숲",
+        "instagram": 3,
+        "tiktok": 65
+      },
+      {
+        "ep": 5,
+        "theme": "눈 덮인 자작나무 숲",
+        "instagram": 7,
+        "tiktok": 69
+      },
+      {
+        "ep": 4,
+        "theme": "아침 햇살 숲속 폭포",
+        "instagram": 45,
+        "tiktok": 65
+      },
+      {
+        "ep": 3,
+        "theme": "눈 내리는 소나무 숲",
+        "instagram": 124,
+        "tiktok": 105
+      },
+      {
+        "ep": 2,
+        "theme": "노을 바다 파도소리",
+        "instagram": 1,
+        "tiktok": 37
+      },
+      {
+        "ep": 1,
+        "theme": "초록빛 숲·시냇물",
+        "instagram": 52,
+        "tiktok": 84
+      }
+    ]
   }
- ],
- "totals": {
-  "views": 898,
-  "posts": 29,
-  "platforms_counted": 2,
-  "platforms_total": 4
- },
- "history": {
-  "2026-12-20": {
-   "updatedAt": "2026-12-20 09:10",
-   "platforms": {
-    "naver_clip": {
-     "views": 8,
-     "posts": 4
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 178,
-     "posts": 3
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 186
-  },
-  "2026-12-21": {
-   "updatedAt": "2026-12-21 07:32",
-   "platforms": {
-    "naver_clip": {
-     "views": 11,
-     "posts": 5
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 256,
-     "posts": 4
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 267
-  },
-  "2026-12-22": {
-   "updatedAt": "2026-12-22 07:31",
-   "platforms": {
-    "naver_clip": {
-     "views": 14,
-     "posts": 6
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 338,
-     "posts": 5
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 352
-  },
-  "2026-12-23": {
-   "updatedAt": "2026-12-23 07:35",
-   "platforms": {
-    "naver_clip": {
-     "views": 21,
-     "posts": 7
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 412,
-     "posts": 6
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 433
-  },
-  "2026-12-24": {
-   "updatedAt": "2026-12-24 07:34",
-   "platforms": {
-    "naver_clip": {
-     "views": 24,
-     "posts": 8
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 470,
-     "posts": 7
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 494
-  },
-  "2026-12-25": {
-   "updatedAt": "2026-12-25 07:31",
-   "platforms": {
-    "naver_clip": {
-     "views": 29,
-     "posts": 9
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 524,
-     "posts": 8
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 553
-  },
-  "2026-12-26": {
-   "updatedAt": "2026-12-26 07:39",
-   "platforms": {
-    "naver_clip": {
-     "views": 41,
-     "posts": 11
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 614,
-     "posts": 10
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 655
-  },
-  "2026-12-27": {
-   "updatedAt": "2026-12-27 09:03",
-   "platforms": {
-    "naver_clip": {
-     "views": 44,
-     "posts": 12
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 679,
-     "posts": 11
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 723
-  },
-  "2026-12-28": {
-   "updatedAt": "2026-12-28 07:31",
-   "platforms": {
-    "naver_clip": {
-     "views": 53,
-     "posts": 13
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 718,
-     "posts": 12
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 771
-  },
-  "2026-12-29": {
-   "updatedAt": "2026-12-29 16:03",
-   "platforms": {
-    "naver_clip": {
-     "views": 61,
-     "posts": 14
-    },
-    "instagram": {
-     "views": 300,
-     "posts": 14
-    },
-    "tiktok": {
-     "views": 783,
-     "posts": 14
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 1144
-  },
-  "2026-12-30": {
-   "updatedAt": "2026-12-30 07:30",
-   "platforms": {
-    "naver_clip": {
-     "views": 66,
-     "posts": 15
-    },
-    "instagram": {
-     "views": null,
-     "posts": null
-    },
-    "tiktok": {
-     "views": 832,
-     "posts": 14
-    },
-    "pinterest": {
-     "views": null,
-     "posts": null
-    }
-   },
-   "totalViews": 898
-  }
- },
- "tiktokVideos": {
-  "danjam_lab": {
-   "7724612424355056902": 41,
-   "7724238464685722881": 40,
-   "7723867349929053446": 58,
-   "7723496385953156353": 56,
-   "7723127640705469697": 45,
-   "7723126187937058056": 50,
-   "7722752930666925313": 53,
-   "7722382457047092532": 60,
-   "7722010750511844660": 65,
-   "7721639677375155457": 69,
-   "7721268769934396724": 67,
-   "7720901754975456518": 105,
-   "7720531797943045382": 37,
-   "7720456428560960774": 86
-  }
- },
- "s23Measured": {
-  "measuredAt": "2026-12-29 15:55~15:59",
-  "sourceCommit": "7b0a0b4",
-  "instagram": {
-   "views": 300,
-   "posts": 14,
-   "followers": 0,
-   "dashboard30d": 297,
-   "avg": 21.4,
-   "median": 7
-  },
-  "tiktok": {
-   "views": 783,
-   "posts": 14,
-   "followers": 3,
-   "likes": 26,
-   "avg": 55.9,
-   "median": 55.5
-  },
-  "episodes": [
-   {
-    "ep": 14,
-    "theme": "숲속 나무 다리·겨울 시냇물",
-    "instagram": 0,
-    "tiktok": 0
-   },
-   {
-    "ep": 13,
-    "theme": "돌담 붉은 동백꽃",
-    "instagram": 9,
-    "tiktok": 39
-   },
-   {
-    "ep": 12,
-    "theme": "한옥 처마·고드름",
-    "instagram": 7,
-    "tiktok": 55
-   },
-   {
-    "ep": 11,
-    "theme": "겨울 유리 온실",
-    "instagram": 21,
-    "tiktok": 56
-   },
-   {
-    "ep": 10,
-    "theme": "크리스마스 가로등 골목",
-    "instagram": 5,
-    "tiktok": 45
-   },
-   {
-    "ep": 9,
-    "theme": "크리스마스 통창 거실·벽난로",
-    "instagram": 7,
-    "tiktok": 50
-   },
-   {
-    "ep": 8,
-    "theme": "크리스마스 이브 카페 창가",
-    "instagram": 15,
-    "tiktok": 53
-   },
-   {
-    "ep": 7,
-    "theme": "눈 내리는 크리스마스 트리",
-    "instagram": 4,
-    "tiktok": 60
-   },
-   {
-    "ep": 6,
-    "theme": "서리 낀 대나무 숲",
-    "instagram": 3,
-    "tiktok": 65
-   },
-   {
-    "ep": 5,
-    "theme": "눈 덮인 자작나무 숲",
-    "instagram": 7,
-    "tiktok": 69
-   },
-   {
-    "ep": 4,
-    "theme": "아침 햇살 숲속 폭포",
-    "instagram": 45,
-    "tiktok": 65
-   },
-   {
-    "ep": 3,
-    "theme": "눈 내리는 소나무 숲",
-    "instagram": 124,
-    "tiktok": 105
-   },
-   {
-    "ep": 2,
-    "theme": "노을 바다 파도소리",
-    "instagram": 1,
-    "tiktok": 37
-   },
-   {
-    "ep": 1,
-    "theme": "초록빛 숲·시냇물",
-    "instagram": 52,
-    "tiktok": 84
-   }
-  ]
- }
 }
