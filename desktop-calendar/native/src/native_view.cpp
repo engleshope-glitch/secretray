@@ -285,6 +285,11 @@ void EnsureLayout(int w, int h) {
         g_app.hots.push_back(HotRect{RECT{r.rc.l, r.rc.t, r.rc.r, r.rc.b}, NA_EVENT, r.id, 0});
         g_app.hots.push_back(HotRect{RECT{r.del.l, r.del.t, r.del.r, r.del.b}, NA_DELETE, r.id,
                                      0});
+        // v1.0.43 — 완료 체크 상자를 맨 뒤에 넣어 본문·× 보다 먼저 잡히게 한다(팝업을 열지 않는다).
+        if (!r.check.empty()) {
+            g_app.hots.push_back(HotRect{RECT{r.check.l, r.check.t, r.check.r, r.check.b},
+                                         NA_EVENT_CHECK, r.id, 0});
+        }
     }
     // v1.0.42 — 패널 머리 탭(`할 일 | 메모`)
     if (g_frame.sideTabs) {
@@ -954,6 +959,17 @@ void DrawFooter(dc::Canvas& cv, const vc::Frame& L) {
                               ToC(p.accent), 235);
         }
         VRect timeRc{r.dot.r + Dp(5), r.rc.t, r.rc.l + L.timeW, r.rc.b};
+        // v1.0.43 — 완료 체크 상자: 할 일 체크와 같은 모양(완료=채움+체크, 미완료=테두리).
+        if (!r.check.empty()) {
+            if (r.done) {
+                cv.FillRoundRectC(r.check.l, r.check.t, r.check.w(), r.check.h(), Dp(4),
+                                  ToC(p.accent), 235);
+                DrawTodoCheck(cv, r.check, ToC(p.onAddBtn), 255);
+            } else {
+                cv.StrokeRoundRectC(r.check.l, r.check.t, r.check.w(), r.check.h(), Dp(4),
+                                    ToC(p.line), 150, std::max(1, Dp(1)));
+            }
+        }
         DrawTxtTnum(cv, r.time, timeRc, ToC(p.muted), g_fonts.small,
                     DT_LEFT | DT_VCENTER | DT_SINGLELINE, r.done ? 130 : 220, true);
 
@@ -1891,6 +1907,25 @@ void NativeActivate(int action, const std::string& id, int param) {
                 SetStatus(L"일정을 삭제했습니다", 2600);
                 LogLine(L"일정 삭제: %s", Utf8ToWide(id).c_str());
                 NativeRefreshEvents();
+                SyncStart(false);
+            }
+            break;
+        }
+        case NA_EVENT_CHECK: {
+            // v1.0.43 — 목록 체크 상자: 팝업 없이 완료↔미완료.
+            //   일정 수정 창의 `완료` 체크와 같은 저장·동기화(로컬 저장 · docDirty · 스탬프 · 바로 올리기).
+            const std::string now = dc::NowIso();
+            bool done = false;
+            if (dc::ToggleEventDoneInDoc(&g_app.doc, id, now, &done)) {
+                EventChangeNote(id);   // 팝업 저장과 같이 이 PC 에서 고친 일정으로 남긴다
+                StoreSaveDoc();
+                g_app.docDirty = true;
+                g_app.docRevision += 1;
+                g_app.localStamp = dc::EventsStamp(g_app.doc);
+                NativeRefreshEvents();
+                SetStatus(done ? L"일정을 완료했습니다" : L"일정을 완료 취소했습니다", 2200);
+                LogLine(L"일정 완료 토글(목록): %s · %s", Utf8ToWide(id).c_str(),
+                        done ? L"완료" : L"미완료");
                 SyncStart(false);
             }
             break;
