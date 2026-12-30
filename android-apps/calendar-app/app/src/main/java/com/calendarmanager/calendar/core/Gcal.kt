@@ -89,7 +89,21 @@ object Gcal {
         }
         val rrule = if (e.localSeries) "" else Events.cleanRrule(e.rrule)
         if (rrule.isNotEmpty()) {
-            body.put("recurrence", JsonValue.Arr().add(JsonValue.Str("RRULE:$rrule")))
+            val rec = JsonValue.Arr().add(JsonValue.Str("RRULE:$rrule"))
+            // v1.18.1 — 회차 제외(exdates)는 구글에도 EXDATE 로 올린다(웹 v1.48 과 같은 모양).
+            val ex = Events.normalizeExdates(e.exdates)
+            if (ex.isNotEmpty()) {
+                val tz = ZoneId.systemDefault().id
+                for (key in ex) {
+                    if (key < e.date) continue
+                    if (e.isTimed) {
+                        rec.add(JsonValue.Str("EXDATE;TZID=$tz:" + key.replace("-", "") + "T" + e.time.replace(":", "") + "00"))
+                    } else {
+                        rec.add(JsonValue.Str("EXDATE;VALUE=DATE:" + key.replace("-", "")))
+                    }
+                }
+            }
+            body.put("recurrence", rec)
         }
         return body
     }
@@ -347,7 +361,7 @@ object Gcal {
                         ignored.add(TypeMark(ev.id, rType))
                         continue
                     }
-                    val localChanged = ev.signature != ev.googleSig || ev.rrule != ev.googleRruleSig
+                    val localChanged = ev.signature != ev.googleSig || Rrule.googleSig(ev) != ev.googleRruleSig
                     val remoteChanged = r.updated.isNotEmpty() && r.updated != ev.googleUpdated
                     val localEnd = if (ev.endDate.isNotEmpty() && ev.endDate > ev.date) ev.endDate else ""
                     val remoteEnd = r.endDate
@@ -731,7 +745,7 @@ object Gcal {
             recurring = recurring,
             googleRecurringId = googleRecurring,
         )
-        return next.copy(googleSig = next.signature, googleRruleSig = next.rrule)
+        return next.copy(googleSig = next.signature, googleRruleSig = Rrule.googleSig(next))
     }
 
     /** 구글이 준 오류 이유(rateLimitExceeded·quotaExceeded 등). */

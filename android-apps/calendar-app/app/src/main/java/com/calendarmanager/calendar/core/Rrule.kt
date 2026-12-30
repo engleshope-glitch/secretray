@@ -80,6 +80,73 @@ object Rrule {
     )
 
     /**
+     * 문서에 저장된 RRULE — 우리 앱이 만들 수 있는 모양이면 [Events.cleanRrule] 결과를 쓰고,
+     * Google 등이 준 **특수 RRULE**(예: `FREQ=WEEKLY;BYDAY=2SU`, `FREQ=HOURLY;COUNT=3`)은
+     * 원문을 보존한다. 편집기에서는 잠그고 안내 한 줄만 보여 준다([isSupported]).
+     */
+    fun storedRrule(raw: String?): String {
+        val strict = Events.cleanRrule(raw)
+        if (strict.isNotEmpty()) return strict
+        var s = Events.clean(raw, 300).replace(Regex("^RRULE:", RegexOption.IGNORE_CASE), "")
+        s = s.replace(Regex("\\s+"), "")
+        if (s.isEmpty()) return ""
+        if (!Regex("^FREQ=[A-Z]+(;[A-Z0-9]+=[^;]+)*$").matches(s)) return ""
+        return s
+    }
+
+    /**
+     * 이 RRULE 을 편집기(요일·끝 조건 UI)로 **그대로 다시 만들 수 있는가**.
+     *
+     * - 알 수 없는 키(`BYSETPOS`·`BYMONTH`·`WKST` …)나 요일 토큰(`2SU`·`-1FR`), 다른 FREQ(`HOURLY` 등),
+     *   격주가 아닌 INTERVAL 후보는 다시 만들면 규칙이 바뀌므로 `false` → 원문 보존 + 잠금.
+     */
+    fun isSupported(raw: String?): Boolean {
+        val strict = Events.cleanRrule(raw)
+        if (strict.isEmpty()) return false
+        val allowed = setOf("FREQ", "INTERVAL", "BYDAY", "BYMONTHDAY", "UNTIL", "COUNT")
+        val seen = HashSet<String>()
+        var freq = ""
+        for (part in strict.split(';')) {
+            val eq = part.indexOf('=')
+            if (eq <= 0) return false
+            val key = part.substring(0, eq)
+            val value = part.substring(eq + 1)
+            if (!allowed.contains(key) || !seen.add(key)) return false
+            when (key) {
+                "FREQ" -> freq = value
+                "INTERVAL" -> if (value != "2") return false
+                "BYDAY" -> {
+                    val codes = value.split(',')
+                    if (codes.isEmpty() || codes.any { DAY_CODES.indexOf(it.uppercase(Locale.US)) < 0 }) return false
+                }
+                "COUNT" -> if ((value.toIntOrNull() ?: 0) < 1) return false
+                "UNTIL" -> if (!Regex("^\\d{8}").containsMatchIn(value)) return false
+            }
+        }
+        // INTERVAL=2(격주)와 BYDAY 는 WEEKLY 일 때만 우리 편집기가 다시 만든다.
+        if ((seen.contains("INTERVAL") || seen.contains("BYDAY")) && freq != "WEEKLY") return false
+        return freq == "DAILY" || freq == "WEEKLY" || freq == "MONTHLY" || freq == "YEARLY"
+    }
+
+    /** 우리 편집기가 다시 만들 수 없는 특수 RRULE 인가(원문 보존·잠금 안내 대상). */
+    fun isSpecial(raw: String?): Boolean {
+        val stored = storedRrule(raw)
+        return stored.isNotEmpty() && !isSupported(stored)
+    }
+
+    /**
+     * 구글에 올린 반복 규칙의 서명 — `RRULE` + 제외 날짜가 있으면 `|EX:날짜,날짜`.
+     * 웹 일정수첩 v1.48 `sGcalRruleSig` 와 같은 모양(제외 날짜가 없으면 예전 서명 그대로).
+     */
+    fun googleSig(event: Event): String {
+        if (event.localSeries) return ""
+        val rr = Events.cleanRrule(event.rrule)
+        if (rr.isEmpty()) return ""
+        val ex = Events.normalizeExdates(event.exdates)
+        return if (ex.isEmpty()) rr else rr + "|EX:" + ex.joinToString(",")
+    }
+
+    /**
      * RRULE 문자열 → 화면 설정. 웹 `sRruleParse` 와 같다.
      * `FREQ` 가 없거나 형식이 틀리면 [RepeatMode.NONE].
      */

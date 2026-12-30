@@ -196,7 +196,7 @@ class CalendarWidgetProvider : AppWidgetProvider() {
             val fontScale = WidgetStyling.fontScale(context)
             // 글자 크기·위젯 높이에 맞춰 보여 줄 줄 수를 정한다(넘치는 일정은 `+N개 더 보기`).
             val doc = prefs.loadDoc()
-            val events = Events.fromDocument(doc)
+            val events = Events.display(Events.fromDocument(doc))
             val categories = Categories.ensureKnown(Categories.fromDocument(doc), events)
             // 분류가 4개를 넘으면 탭이 두 줄이 되므로 그만큼 줄 수를 덜 잡는다.
             val tabRowsDp = if (WidgetTabs.tabs(categories).size > TABS_PER_ROW) {

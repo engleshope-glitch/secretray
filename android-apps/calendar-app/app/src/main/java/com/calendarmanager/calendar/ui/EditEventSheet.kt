@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -83,12 +84,15 @@ import java.time.ZoneOffset
 /**
  * 일정 추가·수정 시트.
  *
- * - 제목·구분(업무/개인/기념일)·시작 날짜·시간·끝 날짜·메모·중요.
+ * - 제목·구분·시작 날짜·시간·끝 날짜·메모·중요.
  * - **알림**: 없음(기본값) / 정각 / 10분 전 / 30분 전 / 1시간 전 / 1일 전 + 직접 지정(`N일·N시간·N분 전`).
  *   고른 값은 일정 문서(`reminder`)에 남기고, 실제 알림은 이 앱의 로컬 알람이 울린다.
  *   구글 캘린더에는 알림을 올리지 않는다(기본 알림이 따로 불리지 않게).
  * - 반복: 반복 안 함 / 매일 / 매주 / 격주 / 매월 / 매년 + 요일 + 종료 조건(계속·횟수·날짜).
- * - 구글에서 반복 중인 일정(`recurring` 은 있는데 `rrule` 이 없음)은 주기를 바꿀 수 없다(웹과 같다).
+ * - 구글에서 반복 중인 일정(`recurring` 은 있는데 `rrule` 이 없음) 및 Google 의 특수 RRULE 은
+ *   원문을 보존하고 반복 주기를 바꿀 수 없다(안내 한 줄).
+ * - v1.18.1 — `이 회차만 수정`([singleOccurrence]) 이면 반복 설정을 잠그고, 삭제 단추는
+ *   `이 회차만 삭제 / 시리즈 전체 삭제 / 취소` 를 고르게 한다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,9 +104,13 @@ fun EditEventSheet(
     seriesCount: Int,
     onDismiss: () -> Unit,
     onSave: (EventFields, RepeatSpec) -> Unit,
-    onDelete: (() -> Unit)?,
+    onDelete: ((DeleteScope) -> Unit)?,
     /** 시트를 열 때 골라져 있는 알림(분). -1([Reminders.NONE]) 이면 없음. */
     initialReminder: Int = Reminders.NONE,
+    /** v1.18.1 — `이 회차만 수정` 모드(반복 설정 잠금). */
+    singleOccurrence: Boolean = false,
+    /** v1.18.1 — `이 회차만 삭제` 선택지가 있는 일정인가(머리 또는 로컬 회차). */
+    canSingleDelete: Boolean = false,
 ) {
     val key = event?.id ?: "new"
     var title by remember(key) { mutableStateOf(event?.title.orEmpty()) }
@@ -148,7 +156,9 @@ fun EditEventSheet(
         Alarms.triggerAt(Reminders.setting(reminder), date, time)
     } else null
 
-    val lockedRepeat = event != null && event.recurring.isNotEmpty() && event.rrule.isEmpty()
+    val googleSeries = event != null && event.recurring.isNotEmpty() && event.rrule.isEmpty()
+    val specialRrule = event != null && event.rrule.isNotEmpty() && Rrule.isSpecial(event.rrule)
+    val lockedRepeat = singleOccurrence || googleSeries || specialRrule
     val parsed = remember(key, event?.rrule) { Rrule.parse(event?.rrule) }
     var repeatMode by remember(key) { mutableStateOf(parsed.mode) }
     var weekdays by remember(key) { mutableStateOf(parsed.weekdays.toSet()) }
@@ -177,9 +187,9 @@ fun EditEventSheet(
                 val n = countText.toIntOrNull() ?: 0
                 if (n < 2) return "반복 횟수는 2회 이상으로 적어 주세요"
             }
+            val startWd = Dates.weekdayIndex(date)
             if (repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) {
                 if (weekdays.isEmpty()) return "반복할 요일을 하나 이상 골라 주세요"
-                val startWd = Dates.weekdayIndex(date)
                 if (!weekdays.contains(startWd)) {
                     return "반복 요일에는 시작 날짜의 요일(${Rrule.DAY_KO[startWd]})이 들어가야 해요"
                 }
@@ -194,8 +204,8 @@ fun EditEventSheet(
         if (p.hasDate) {
             date = p.date
             if (endDate.isNotEmpty() && endDate < date) endDate = ""
-            if ((repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) && weekdays.isEmpty()) {
-                weekdays = setOf(Dates.weekdayIndex(date))
+            if ((repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) && !weekdays.contains(Dates.weekdayIndex(date))) {
+                weekdays = weekdays + Dates.weekdayIndex(date)
             }
         }
         if (p.hasTime) time = p.time
@@ -231,6 +241,7 @@ fun EditEventSheet(
                 Text(
                     text = when {
                         event == null -> "일정 추가"
+                        singleOccurrence -> "이 회차만 수정"
                         isSeriesMaster -> "반복 일정 수정"
                         else -> "일정 수정"
                     },
@@ -243,7 +254,14 @@ fun EditEventSheet(
                     Icon(Icons.Default.Close, contentDescription = "닫기", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (event != null && event.localSeries) {
+            if (singleOccurrence) {
+                Text(
+                    text = "🔁 이 회차만 따로 수정해요. 다른 회차는 그대로이고, 반복 설정은 '시리즈 전체 수정'에서 바꿀 수 있어요.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+            } else if (event != null && event.localSeries) {
                 Text(
                     text = "🔁 반복 시리즈의 한 회차예요. 여기서 저장하면 시리즈 전체에 적용됩니다.",
                     style = MaterialTheme.typography.labelSmall,
@@ -473,9 +491,13 @@ fun EditEventSheet(
             Spacer(Modifier.height(6.dp))
             if (lockedRepeat) {
                 Text(
-                    text = "🔁 구글 캘린더에서 반복 중인 일정이에요" +
-                        (parsed.mode.takeIf { it != RepeatMode.NONE }?.let { " (${Rrule.periodLabel(parsed)})" } ?: "") +
-                        ". 반복 주기는 구글 캘린더에서 바꿔 주세요.",
+                    text = when {
+                        singleOccurrence -> "🔁 이 회차만 수정 중이라 반복 설정은 바꿀 수 없어요. 반복은 '시리즈 전체 수정'에서 바꿔 주세요."
+                        specialRrule -> "🔁 Google 캘린더 등에서 온 특수한 반복 규칙이에요. 원문은 그대로 둘게요.\n원문: ${event?.rrule.orEmpty()}"
+                        else -> "🔁 구글 캘린더에서 반복 중인 일정이에요" +
+                            (parsed.mode.takeIf { it != RepeatMode.NONE }?.let { " (${Rrule.periodLabel(parsed)})" } ?: "") +
+                            ". 반복 주기는 구글 캘린더에서 바꿔 주세요."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -507,6 +529,9 @@ fun EditEventSheet(
                 }
                 if (repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) {
                     Spacer(Modifier.height(8.dp))
+                    val startWeekday = Dates.weekdayIndex(date)
+                    // 웹과 같이 시작 날짜의 요일은 첫 회차라 반복 요일에서 뺰 수 없다.
+                    val shownDays = if (startWeekday >= 0) weekdays + startWeekday else weekdays
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -515,9 +540,11 @@ fun EditEventSheet(
                     ) {
                         Rrule.DAY_KO.forEachIndexed { index, label ->
                             FilterChip(
-                                selected = weekdays.contains(index),
+                                selected = shownDays.contains(index),
                                 onClick = {
-                                    weekdays = if (weekdays.contains(index)) weekdays - index else weekdays + index
+                                    if (index != startWeekday) {
+                                        weekdays = if (weekdays.contains(index)) weekdays - index else weekdays + index
+                                    }
                                     error = ""
                                 },
                                 label = { Text(label, style = MaterialTheme.typography.labelMedium) },
@@ -564,8 +591,14 @@ fun EditEventSheet(
                         ) { pickDateFor = "until" }
                     }
                     Spacer(Modifier.height(8.dp))
+                    val previewStartWd = Dates.weekdayIndex(date)
+                    val previewDays = if ((repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) && previewStartWd >= 0) {
+                        (weekdays + previewStartWd).sorted()
+                    } else {
+                        weekdays.sorted()
+                    }
                     Text(
-                        text = repeatSummary(date, time, repeatMode, weekdays.toList(), endMode, countText, until),
+                        text = repeatSummary(date, time, repeatMode, previewDays, endMode, countText, until, event?.exdates.orEmpty()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -611,12 +644,18 @@ fun EditEventSheet(
                             return@Button
                         }
                         val n = countText.toIntOrNull() ?: 0
+                        val startWd = Dates.weekdayIndex(date)
+                        val chosenDays = if ((repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) && startWd >= 0) {
+                            (weekdays + startWd).sorted()
+                        } else {
+                            weekdays.sorted()
+                        }
                         val spec = if (lockedRepeat) {
                             parsed
                         } else {
                             RepeatSpec(
                                 mode = repeatMode,
-                                weekdays = weekdays.sorted(),
+                                weekdays = chosenDays,
                                 end = if (repeatMode == RepeatMode.NONE) RepeatEnd.NONE else endMode,
                                 count = n.coerceAtMost(200),
                                 until = until,
@@ -703,9 +742,9 @@ fun EditEventSheet(
                         if (endDate.isNotEmpty() && endDate < picked) endDate = ""
                         date = picked
                         if ((repeatMode == RepeatMode.WEEKLY || repeatMode == RepeatMode.BIWEEKLY) &&
-                            weekdays.isEmpty()
+                            !weekdays.contains(Dates.weekdayIndex(picked))
                         ) {
-                            weekdays = setOf(Dates.weekdayIndex(picked))
+                            weekdays = weekdays + Dates.weekdayIndex(picked)
                         }
                     }
                 }
@@ -735,29 +774,83 @@ fun EditEventSheet(
     }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("일정 지우기") },
-            text = {
-                Text(
-                    if (seriesCount > 1) {
-                        "「${event?.title.orEmpty()}」 · ${seriesCount}회 반복되는 일정이에요. 이 시리즈 전체를 지울까요? 구글 캘린더에서도 함께 지워집니다."
-                    } else {
-                        "「${event?.title.orEmpty()}」 일정을 지울까요? 구글 캘린더에서도 함께 지워집니다."
-                    },
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    confirmDelete = false
-                    onDelete?.invoke()
-                }) {
-                    Text(if (seriesCount > 1) "전체 ${seriesCount}회 지우기" else "지우기")
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("취소") } },
-        )
+        val target = event
+        val isSeries = target != null &&
+            (target.rrule.isNotEmpty() || target.localSeries || target.recurring.isNotEmpty() || seriesCount > 1)
+        val dayLabel = target?.let { Dates.formatShortDay(it.date) }.orEmpty()
+        if (isSeries) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("반복 일정 지우기") },
+                text = {
+                    Column {
+                        Text(
+                            "「${target?.title.orEmpty()}」 · " +
+                                if (singleOccurrence) "$dayLabel 회차예요." else "${seriesCount.coerceAtLeast(1)}회 반복되는 일정이에요.",
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        if (canSingleDelete) {
+                            TextButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    confirmDelete = false
+                                    onDelete?.invoke(DeleteScope.OCCURRENCE)
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text("이 회차만 삭제", fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "$dayLabel 하루만 빼고 나머지 회차는 그대로 둬요",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        TextButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                confirmDelete = false
+                                onDelete?.invoke(DeleteScope.SERIES)
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        ) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text("시리즈 전체 삭제", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "반복 ${seriesCount.coerceAtLeast(1)}회를 모두 지워요 · 구글 캘린더에서도 함께 지워져요",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { confirmDelete = false }) { Text("취소") }
+                },
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("일정 지우기") },
+                text = {
+                    Text("「${target?.title.orEmpty()}」 일정을 지울까요? 구글 캘린더에서도 함께 지워집니다.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        confirmDelete = false
+                        onDelete?.invoke(DeleteScope.SERIES)
+                    }) {
+                        Text("지우기")
+                    }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("취소") } },
+            )
+        }
     }
 }
 
@@ -813,7 +906,11 @@ private fun DatePickDialog(
     }
 }
 
+/** 수정 시트의 삭제 단추가 고르는 범위. */
+enum class DeleteScope { OCCURRENCE, SERIES }
+
 /** 시트 아래에 보여 주는 반복 요약. */
+/** 시트 아래에 보여 주는 반복 요약 — 웹 일정수첩과 같은 문구 + 다음 회차 미리보기. */
 private fun repeatSummary(
     date: String,
     time: String,
@@ -822,21 +919,41 @@ private fun repeatSummary(
     end: RepeatEnd,
     countText: String,
     until: String,
+    exdates: List<String> = emptyList(),
 ): String {
     if (mode == RepeatMode.NONE) return ""
+    if (Dates.parseDateKey(date) == null) return "시작 날짜를 고르면 반복 회차를 미리 계산해 보여 드려요."
+    val wantN = countText.toIntOrNull() ?: 0
     val spec = RepeatSpec(
         mode = mode,
         weekdays = weekdays,
         end = end,
-        count = countText.toIntOrNull() ?: 0,
+        count = wantN,
         until = until,
     )
     val rrule = Rrule.build(spec, date, time)
-    val dates = if (rrule.isEmpty()) emptyList() else Rrule.dates(date, Rrule.parse(rrule), Dates.addDays(date, 366), 200)
-    val first = Dates.formatShortDay(date)
-    return when {
-        end == RepeatEnd.COUNT -> "첫 회차 $first · 모두 ${countText.toIntOrNull() ?: 0}회"
-        end == RepeatEnd.UNTIL -> "첫 회차 $first · ${Dates.formatShortDay(until)}까지 ${dates.size}회"
-        else -> "첫 회차 $first · 계속 반복 (1년 뒤까지 ${dates.size}회 이상 표시)"
+    if (rrule.isEmpty()) return "반복 설정을 확인해 주세요."
+    val excluded = Events.normalizeExdates(exdates).toHashSet()
+    val toKey = when (end) {
+        RepeatEnd.UNTIL -> if (until > date) until else Dates.addDays(date, 366)
+        else -> Dates.addDays(date, 365 * 3)
     }
+    val full = Rrule.dates(date, Rrule.parse(rrule), toKey, Rrule.COUNT_CAP + 1)
+    val dates = full.filterNot { excluded.contains(it) }
+    if (dates.isEmpty()) return "반복 회차가 없어요. 설정을 확인해 주세요."
+    val first = Dates.formatShortDay(dates[0])
+    val last = Dates.formatShortDay(dates.last()).substringBefore(" (")
+    val skipped = full.count { excluded.contains(it) }
+    val skipNote = if (skipped > 0) " · 제외한 ${skipped}일 빼고" else ""
+    val head = when {
+        end == RepeatEnd.COUNT -> {
+            if (dates.size > Rrule.COUNT_CAP) "첫 회차 $first · 모두 ${wantN}회"
+            else "첫 회차 $first · 모두 ${dates.size}회 (마지막 $last)$skipNote"
+        }
+        end == RepeatEnd.UNTIL -> "첫 회차 $first · 마지막 $last (종료 ${until.replace("-", ".")}까지)$skipNote"
+        dates.size > Rrule.COUNT_CAP -> "첫 회차 $first · 계속 반복 (${Rrule.COUNT_CAP}회+)$skipNote"
+        else -> "첫 회차 $first · ${dates.size}회 ($last 까지)$skipNote"
+    }
+    val next = dates.drop(1).take(3).joinToString(" · ") { Dates.formatShortDay(it) }
+    return if (next.isEmpty()) head else "$head\n다음 회차: $next"
 }

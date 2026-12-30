@@ -1,15 +1,29 @@
 # 일정관리 (Android)
 
-일정수첩(웹) v1.18 과 **같은 Supabase 문서·같은 일정 스키마**를 쓰는 안드로이드 일정 앱입니다.
+일정수첩(웹) v1.48 과 **같은 Supabase 문서·같은 일정 스키마**를 쓰는 안드로이드 일정 앱입니다.
 할일관리·메모관리와 함께 세 번째로 분리된 앱이며, 이 앱은 `events`(일정)와 `eventCategories`(분류) 영역만 책임집니다.
 
 - 패키지 `com.calendarmanager.calendar` · 라벨 `일정관리`
-- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.17 (versionCode 29)**
+- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.18 (versionCode 30)**
   - 이력용 사본: `app-release-v1.2.14.apk`(같은 파일) · 이전 버전 `app-release-v1.2.13.apk` · 이전 버전 `app-release-v1.2.12.apk` · `app-release-v1.2.10.apk` · `app-release-v1.2.9.apk` · `app-release-v1.2.8.apk` · `app-release-v1.2.7.apk` · `app-release-v1.2.6.apk` · `app-release-v1.2.5.apk` · `app-release-v1.2.4.apk` · `app-release-v1.2.3.apk` · `app-release-v1.2.2.apk` · `app-release-v1.2.1.apk` · `app-release-v1.2.0.apk` · `app-release-v1.1.9.apk` · `app-release-v1.1.8.apk` · `app-release-v1.1.7.apk` · `app-release-v1.1.6.apk` · `app-release-v1.1.5.apk`
 - Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35
 
 ## 기능
 
+- **반복 일정 회차별 수정·삭제 · 공용 `exdates` 규약**(v1.2.18): 김진현님 요청(`#3469`·`#3471`·`#3473` — *"반복일정 변경이 안되나? … 반복일정 삭제랑 등록이 쉽지 않네"*)에 맞춰
+  일정수첩 v1.48 · DesktopCalendar v1.0.45 와 **같은 `exdates` 규약**(머리 일정의 `YYYY-MM-DD` 문자열 배열, 정렬·중복 제거)을 쓴다
+  - **삭제**: 반복 일정(회차 또는 머리)을 지울 때 **이 회차만 삭제 / 시리즈 전체 삭제 / 취소**를 고른다
+    (`ui/EditEventSheet.kt` 의 `DeleteScope`, 되돌리기는 스낵바 **되돌리기**)
+    - `이 회차만 삭제`: 회차면 머리 `exdates` 에 그 날짜를 적고 그 회차만 뺀다. 머리(첫 회차) 날짜면 웹과 같이 **머리를 다음 회차로 옮기고** `COUNT` 를 남은 횟수로 줄인다(남는 회차가 하나면 반복을 끝내 단일 일정으로, 하나도 없으면 시리즈 전체 삭제와 같다)
+    - `시리즈 전체 삭제`: 머리 + 모든 `localSeries` 회차 제거(기존 삭제 규약·구글 삭제 대기열 그대로)
+  - **수정**: 목록·달력에서 **반복 회차(`localSeries`)를 누르면** `이 회차만 수정 / 시리즈 전체 수정 / 취소` 를 먼저 고른다
+    - `이 회차만 수정`: 원래 회차 날짜를 시리즈에서 빼고(회차면 `exdates`, 머리 날짜면 머리 이동) 고친 내용을 **단일 일정**(새 id, `localSeries:false`, `recurring:""`, `rrule:""`)으로 분리한다. 반복 설정은 잠긴다
+    - `시리즈 전체 수정`: 머리 일정을 고치고 회차를 중복 없이 다시 펼친다 — 규칙·시작 날짜가 바뀌면 새 반복에 실제로 있는 제외 날짜만 남긴다(`Series.pruneExdates`)
+  - **전개·미리보기**: `Series.generate`·`Series.topUp` 은 `exdates` 날짜를 건너뛰고, 저장본에 남은 제외 날짜 회차도 치운다(다시 살아나지 않는다). `COUNT` 는 제외 날짜도 한 자리로 센다(RFC 5545)
+  - **반복 편집 보완**: 시작 날짜의 요일은 반복 요일에서 뺄 수 없고(웹과 같다), 미리보기는 `첫 회차 · 모두 N회 (마지막 …)` + **다음 회차** 3개를 보여 준다. 제외 날짜는 미리보기에서도 뺀다
+  - **특수 RRULE**: Google 등에서 온 `FREQ=WEEKLY;BYDAY=2SU`·`WKST`·`BYSETPOS`·`FREQ=HOURLY` 처럼 편집기로 다시 만들 수 없는 규칙은 **원문을 보존**하고 반복 설정을 잠그며 안내 한 줄(원문 포함)을 보여 준다(`Rrule.isSupported`/`isSpecial`/`storedRrule`)
+  - **구글 캘린더**: 머리를 올릴 때 `recurrence` 에 `RRULE` + `EXDATE`(종일 `VALUE=DATE`, 시간 `TZID=기기 시간대`)를 함께 올리고, `googleRruleSig` 서명에 `exdates` 를 포함한다(웹 v1.48 `sGcalRruleSig` 와 같은 `RRULE|EX:날짜,날짜` 모양)
+  - 순수 Kotlin `core/Series.kt`(`excludeDate`·`editSingle`·`pruneExdates`) · `core/Rrule.kt` · `core/Event.kt`(`exdates`·`Events.display`) · `core/Gcal.kt` — 단위 테스트 23건(`RepeatScopeTest`) + 배선 테스트 5건(`RepeatScopeWiringTest`)
 - **실시간 동기화 (WebSocket)**(v1.2.14): 앱이 화면에 보이는 동안 Supabase Realtime(`postgres_changes`) 구독을 열어, 다른 기기(일정수첩 웹·두 번째 폰)가 일정을 고치면 **곧바로** 서버에서 당겨 화면·위젯을 다시 그린다
   - 주제 `realtime:public:secretary_state:user_id=eq.{내 id}` + 필터 `user_id=eq.{내 id}` · 25초 heartbeat · 끊기면 2.5→5→10→20→30초 지수 백오프로 재연결
   - 내가 올린 변경의 메아리(`updated_at` 동일)는 거르고, 몰려온 알림은 120ms 합쳐 한 번만 당긴다
@@ -197,7 +211,7 @@ app/src/main/java/com/calendarmanager/calendar/
   widget/          홈 화면 위젯 2종
   alarm/           일정 알람(AlarmManager·알림·재부팅 재등록)
   work/            WorkManager 주기 동기화
-app/src/test/      단위 테스트 389개(실제 소켓 HTTP 통합 포함)
+app/src/test/      단위 테스트 519개(실제 소켓 HTTP 통합 포함)
 docs/              사용안내 · 테스트 결과 · 빌드/설치 · 변경사항-v1.2.12.md
 ```
 

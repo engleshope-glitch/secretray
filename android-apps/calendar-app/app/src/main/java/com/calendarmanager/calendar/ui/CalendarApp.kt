@@ -4,15 +4,21 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +31,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -52,6 +60,8 @@ fun CalendarApp(viewModel: CalendarViewModel) {
     val tab by viewModel.tab.collectAsStateWithLifecycle()
     val adding by viewModel.adding.collectAsStateWithLifecycle()
     val editingId by viewModel.editingId.collectAsStateWithLifecycle()
+    val editingSingle by viewModel.editingSingle.collectAsStateWithLifecycle()
+    val editPrompt by viewModel.editPrompt.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val events by viewModel.events.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
@@ -214,9 +224,20 @@ fun CalendarApp(viewModel: CalendarViewModel) {
         )
     }
 
-    // 수정 시트(회차를 눌러도 시리즈 머리를 연다)
+    // 반복 회차 선택 창 (v1.18.1) — 회차를 누르면 `이 회차만 수정 / 시리즈 전체 수정` 을 먼저 고른다.
+    editPrompt?.let { clicked ->
+        RepeatScopeDialog(
+            title = clicked.title,
+            dateKey = clicked.date,
+            onDismiss = viewModel::cancelEditPrompt,
+            onSingle = viewModel::chooseEditSingle,
+            onSeries = viewModel::chooseEditSeries,
+        )
+    }
+
+    // 수정 시트 (시리즈 전체면 머리를, `이 회차만` 이면 그 회차를 연다)
     editingId?.let { id ->
-        val target = viewModel.editTarget(id) ?: viewModel.eventById(id)
+        val target = viewModel.editTarget(id, single = editingSingle) ?: viewModel.eventById(id)
         if (target == null) {
             LaunchedEffect(id) { viewModel.cancelEdit() }
         } else {
@@ -224,6 +245,8 @@ fun CalendarApp(viewModel: CalendarViewModel) {
                 val key = target.seriesKey
                 if (key.isEmpty()) 1 else Series.members(events, key).size.coerceAtLeast(1)
             }
+            val singleOccurrence = editingSingle && viewModel.canSingleScope(target.id) && target.id == id
+            val canSingleDelete = viewModel.canSingleScope(target.id)
             EditEventSheet(
                 event = target,
                 presetDate = target.date,
@@ -232,14 +255,21 @@ fun CalendarApp(viewModel: CalendarViewModel) {
                 seriesCount = seriesCount,
                 onDismiss = viewModel::cancelEdit,
                 onSave = { fields, repeat ->
-                    viewModel.update(target.id, fields, repeat)
+                    viewModel.saveEditing(fields, repeat)
                 },
-                onDelete = {
-                    val deleted = viewModel.delete(target.id)
+                onDelete = { deleteScope ->
+                    val deleted = when (deleteScope) {
+                        DeleteScope.OCCURRENCE -> viewModel.deleteOccurrence(target.id)
+                        DeleteScope.SERIES -> viewModel.delete(target.id)
+                    }
                     if (deleted != null) {
                         scope.launch {
                             val result = snackbarHostState.showSnackbar(
-                                message = if (deleted.count > 1) "반복 일정 ${deleted.count}회를 지웠어요" else "일정을 지웠어요",
+                                message = when {
+                                    deleted.occurrenceOnly -> "이 회차만 지웠어요"
+                                    deleted.count > 1 -> "반복 일정 ${deleted.count}회를 지웠어요"
+                                    else -> "일정을 지웠어요"
+                                },
                                 actionLabel = "되돌리기",
                                 duration = SnackbarDuration.Long,
                             )
@@ -248,7 +278,62 @@ fun CalendarApp(viewModel: CalendarViewModel) {
                     }
                 },
                 initialReminder = remember(target.id) { viewModel.reminderFor(target.id) },
+                singleOccurrence = singleOccurrence,
+                canSingleDelete = canSingleDelete,
             )
         }
     }
+}
+
+/**
+ * 반복 회차를 눌렀을 때 묻는 창 (v1.18.1).
+ * `이 회차만 수정` — 그 회차만 단일 일정으로 분리해 고친다. `시리즈 전체 수정` — 머리를 고친다.
+ */
+@Composable
+private fun RepeatScopeDialog(
+    title: String,
+    dateKey: String,
+    onDismiss: () -> Unit,
+    onSingle: () -> Unit,
+    onSeries: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("반복 일정 수정") },
+        text = {
+            Column {
+                Text("「$title」 · ${com.calendarmanager.calendar.core.Dates.formatShortDay(dateKey)} 회차예요. 어떻게 수정할까요?")
+                Spacer(Modifier.height(10.dp))
+                TextButton(
+                    onClick = onSingle,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text("이 회차만 수정", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "오늘 이 회차 하루만 바꿔요 · 나머지 회차는 그대로",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = onSeries,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text("시리즈 전체 수정", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "제목·시간·반복 설정을 모든 회차에 한 번에 적용해요",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("취소") }
+        },
+    )
 }

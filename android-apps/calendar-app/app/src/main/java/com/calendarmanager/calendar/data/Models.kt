@@ -121,9 +121,21 @@ data class GcalAuthStart(val url: String = "", val error: String = "")
  */
 data class DuplicateCleanup(val removed: Int = 0, val googleGids: Int = 0)
 
-/** 일정을 여러 건 지웠을 때 되돌리기 정보. */
-data class DeletedEvents(val items: List<Pair<Int, com.calendarmanager.calendar.core.Event>>) {
-    val count: Int get() = items.size
+/**
+ * 일정을 여러 건 지웠을 때 되돌리기 정보.
+ *
+ * `이 회차만 삭제` 는 [occurrenceOnly] 가 true 이고, 머리가 옮겨지거나 `exdates` 가 바뀌었으면
+ * [eventsSnapshot] (지우기 전 일정 목록) 으로 통째로 되돌린다.
+ */
+data class DeletedEvents(
+    val items: List<Pair<Int, com.calendarmanager.calendar.core.Event>>,
+    val occurrenceOnly: Boolean = false,
+    /** 지우기 전 일정 목록 — 머리·exdates 가 바뀐 삭제의 되돌리기용. */
+    val eventsSnapshot: List<com.calendarmanager.calendar.core.Event>? = null,
+    /** 되돌릴 때 구글에 다시 올릴 머리 id. */
+    val gcalMasterId: String = "",
+) {
+    val count: Int get() = if (occurrenceOnly) 1 else items.size
     val title: String get() = items.firstOrNull()?.second?.title.orEmpty()
 }
 

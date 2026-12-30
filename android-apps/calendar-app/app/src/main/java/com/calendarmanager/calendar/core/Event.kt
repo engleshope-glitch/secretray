@@ -8,6 +8,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.TreeSet
 import kotlin.random.Random
 
 /**
@@ -137,6 +138,14 @@ data class Event(
      * v1.2.1 부터 문서에 남겨 클라우드로 이어지고, 실제 알림은 이 앱의 로컬 알람이 울린다.
      */
     val reminder: Int = Reminders.NONE,
+    /**
+     * 반복 시리즈에서 **빼 둔 회차 날짜**(`YYYY-MM-DD`, 정렬·중복 제거).
+     *
+     * 머리(`rrule` 이 있는 일정)에만 쓰며, 웹 일정수첩 · DesktopCalendar v1.0.45 와 같은
+     * `exdates` 규약(문자열 배열)이다. 이 날짜에는 회차를 만들지 않고([Series.generate]·[Series.topUp]),
+     * 머리 자신의 날짜가 들어 있으면 그날 머리는 화면에 그리지 않는다([isExcludedInstance]).
+     */
+    val exdates: List<String> = emptyList(),
     /** 이 앱이 모르는 필드(있으면 값·순서 그대로 보존). */
     val extras: Map<String, JsonValue> = emptyMap(),
 ) {
@@ -170,6 +179,13 @@ data class Event(
                 JsonValue.Null
             },
         )
+        // v1.18.1(exdates) — 머리에 제외 날짜가 있을 때만 쓴다. 없으면 예전 모양 그대로(다른 앱과 호환).
+        val excluded = Events.normalizeExdates(exdates)
+        if (rrule.isNotEmpty() && excluded.isNotEmpty()) {
+            val arr = JsonValue.Arr()
+            for (d in excluded) arr.add(JsonValue.Str(d))
+            out.put("exdates", arr)
+        }
         for ((key, value) in extras) {
             if (!Events.CANONICAL_KEYS.contains(key)) out.put(key, value.deepCopy())
         }
@@ -193,6 +209,12 @@ data class Event(
 
     /** 반복 표시가 있는가(우리가 만든 시리즈·구글 시리즈 모두). */
     val isRecurring: Boolean get() = seriesKey.isNotEmpty()
+
+    /**
+     * 머리(`rrule` 보유)가 자기 날짜를 제외해 화면에 그리지 않는 상태인가.
+     * (`이 회차만 삭제`·`이 회차만 수정` 로 첫 회차를 뺀 경우 — 머리는 RRULE 보관자로만 남는다.)
+     */
+    val isExcludedInstance: Boolean get() = rrule.isNotEmpty() && exdates.contains(date)
 
     fun withDone(value: Boolean): Event = copy(done = value)
 
@@ -252,7 +274,38 @@ object Events {
         "id", "date", "time", "endDate", "title", "kind", "memo", "important", "done",
         "recurring", "googleRecurringId", "createdAt", "googleEventId", "googleUpdated",
         "googleSig", "rrule", "localSeries", "googleRruleSig", "gcalEventType", "reminder",
+        "exdates",
     )
+
+    /**
+     * `exdates` 정규화 — `YYYY-MM-DD` 로 쓸 수 있는 날짜만 남기고 정렬·중복 제거.
+     * 웹·DesktopCalendar 와 같은 규칙이다.
+     */
+    fun normalizeExdates(raw: Iterable<String>?): List<String> {
+        if (raw == null) return emptyList()
+        val out = TreeSet<String>()
+        for (item in raw) {
+            val s = item.trim()
+            if (s.isNotEmpty() && Dates.parseDateKey(s) != null) out.add(s)
+        }
+        return out.toList()
+    }
+
+    /** 문서에서 읽은 `exdates` — 문자열 배열(예전·다른 앱이 쉼표로 이은 문자열을 쓴 경우도 받아 준다). */
+    private fun exdatesOf(obj: JsonValue.Obj): List<String> {
+        val raw = obj["exdates"] ?: return emptyList()
+        return when (raw) {
+            is JsonValue.Arr -> normalizeExdates(raw.items.mapNotNull { (it as? JsonValue.Str)?.value })
+            is JsonValue.Str -> normalizeExdates(raw.value.split(','))
+            else -> emptyList()
+        }
+    }
+
+    /**
+     * 화면·위젯·알람에 그릴 일정 목록 — 머리가 자기 날짜를 제외한 경우 그 머리는 뺀다.
+     * 저장 문서는 그대로 두므로 [fromDocument] 결과를 저장에 쓰면 안 된다.
+     */
+    fun display(list: List<Event>): List<Event> = list.filterNot { it.isExcludedInstance }
 
     private val ISO_MILLIS: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).withZone(ZoneOffset.UTC)
@@ -334,6 +387,8 @@ object Events {
         for ((key, value) in obj.entries) {
             if (!CANONICAL_KEYS.contains(key)) extras[key] = value.deepCopy()
         }
+        // 특수 RRULE(Google 등)은 원문을 보존한다 — 편집기에서는 잠그고 안내만.
+        val rrule = Rrule.storedRrule(obj.string("rrule"))
         return Event(
             id = cleanId(obj.string("id")) ?: newId(),
             date = date,
@@ -350,11 +405,12 @@ object Events {
             googleEventId = clean(obj.string("googleEventId"), 200),
             googleUpdated = isoOr(obj.string("googleUpdated"), ""),
             googleSig = clean(obj.string("googleSig"), 600),
-            rrule = cleanRrule(obj.string("rrule")),
+            rrule = rrule,
             localSeries = (obj["localSeries"] as? JsonValue.Bool)?.value == true,
             googleRruleSig = clean(obj.string("googleRruleSig"), 300),
             gcalEventType = clean(obj.string("gcalEventType"), 30),
             reminder = Reminders.normalize(reminderOf(obj)),
+            exdates = if (rrule.isNotEmpty()) exdatesOf(obj) else emptyList(),
             extras = extras,
         )
     }

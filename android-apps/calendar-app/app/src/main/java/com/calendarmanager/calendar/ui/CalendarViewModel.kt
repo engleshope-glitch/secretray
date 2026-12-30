@@ -84,6 +84,17 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
     private val _editingId = MutableStateFlow<String?>(null)
     val editingId: StateFlow<String?> = _editingId.asStateFlow()
 
+    /**
+     * v1.18.1 — 수정 시트가 `이 회차만 수정` 모드인가(`_editingId` 는 그 회차 자신의 id).
+     * false 이면 시리즈 전체(머리) 수정 또는 일반 일정 수정.
+     */
+    private val _editingSingle = MutableStateFlow(false)
+    val editingSingle: StateFlow<Boolean> = _editingSingle.asStateFlow()
+
+    /** 반복 회차를 눌렀을 때 `이 회차만 / 시리즈 전체` 를 고르게 할 회차(없으면 null). */
+    private val _editPrompt = MutableStateFlow<Event?>(null)
+    val editPrompt: StateFlow<Event?> = _editPrompt.asStateFlow()
+
     private val _adding = MutableStateFlow<AddRequest?>(null)
     val adding: StateFlow<AddRequest?> = _adding.asStateFlow()
 
@@ -350,16 +361,76 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
     fun categoryOf(kind: EventKind): EventCategory = Categories.resolve(repo.categories.value, kind.wire)
 
     fun startEdit(id: String) {
-        val target = repo.editTarget(id)
-        if (target == null) {
+        val clicked = repo.eventById(id) ?: run {
             _notice.value = "일정을 찾지 못했어요."
             return
         }
-        _editingId.value = target.id
+        val master = repo.seriesMasterOf(id)
+        // 반복 회차(머리가 따로 있는 localSeries)를 누르면 `이 회차만 / 시리즈 전체` 부터 고른다.
+        if (clicked.localSeries && master != null && master.id != clicked.id) {
+            _editPrompt.value = clicked
+            return
+        }
+        _editingSingle.value = false
+        _editingId.value = master?.id ?: clicked.id
+    }
+
+    /** 회차 선택 창 — `이 회차만 수정`: 그 회차 하나만 단일 일정으로 분리해 고친다. */
+    fun chooseEditSingle() {
+        val clicked = _editPrompt.value ?: return
+        _editPrompt.value = null
+        _editingSingle.value = true
+        _editingId.value = clicked.id
+    }
+
+    /** 회차 선택 창 — `시리즈 전체 수정`: 머리 일정을 연다. */
+    fun chooseEditSeries() {
+        val clicked = _editPrompt.value ?: return
+        _editPrompt.value = null
+        _editingSingle.value = false
+        _editingId.value = repo.seriesMasterOf(clicked.id)?.id ?: clicked.id
+    }
+
+    /** 회차 선택 창에서 취소. */
+    fun cancelEditPrompt() {
+        _editPrompt.value = null
     }
 
     fun cancelEdit() {
         _editingId.value = null
+        _editingSingle.value = false
+        _editPrompt.value = null
+    }
+
+    /** 이 일정을 `이 회차만` 다룰 수 있는가(머리 또는 로컬 회차). */
+    fun canSingleScope(id: String): Boolean = repo.canSingleScope(id)
+
+    /**
+     * 수정 시트 저장 — 모드에 따라 갈라진다.
+     * - `이 회차만 수정`: 머리 `exdates` 에 원래 날짜를 넣고 새 단일 일정으로 분리([CalendarRepository.updateOccurrence]).
+     * - 그 밖: 기존대로 [CalendarRepository.update].
+     */
+    fun saveEditing(fields: EventFields, repeat: RepeatSpec?): Boolean {
+        val id = _editingId.value ?: return false
+        val single = _editingSingle.value && repo.canSingleScope(id)
+        val beforeKind = repo.eventById(id)?.kind
+        val updated = if (single) repo.updateOccurrence(id, fields) else repo.update(id, fields, repeat)
+        if (updated == null) {
+            _notice.value = "저장하지 못했어요. 내용을 확인해 주세요."
+            return false
+        }
+        repo.setAlarm(if (single) updated.id else id, Reminders.setting(updated.reminder))
+        _editingId.value = null
+        _editingSingle.value = false
+        _notice.value = if (single) "이 회차만 수정했어요" else "일정을 저장했어요"
+        if (beforeKind != null && beforeKind != updated.kind &&
+            _filter.value != com.calendarmanager.calendar.core.EventFilter.ALL &&
+            !DisplayRules.accepts(updated.kind, _filter.value, _displayOptions.value.anniversary)
+        ) {
+            // 필터 때문에 사라진 것처럼 보이지 않게 전체로 되돌린다
+            setFilter(com.calendarmanager.calendar.core.EventFilter.ALL)
+        }
+        return true
     }
 
     fun update(id: String, fields: EventFields, repeat: RepeatSpec?): Boolean {
@@ -388,8 +459,26 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
             return null
         }
         _editingId.value = null
+        _editingSingle.value = false
         _selection.value = emptySet()
         _notice.value = if (deleted.count > 1) "반복 일정 ${deleted.count}회를 지웠어요" else "일정을 지웠어요"
+        return deleted
+    }
+
+    /** `이 회차만 삭제` — 머리 `exdates` 에 그 날짜를 넣고 그 회차만 뺀다. */
+    fun deleteOccurrence(id: String): DeletedEvents? {
+        val deleted = repo.deleteOccurrence(id) ?: run {
+            _notice.value = "이 회차만 지울 수 없는 일정이에요."
+            return null
+        }
+        _editingId.value = null
+        _editingSingle.value = false
+        _selection.value = emptySet()
+        _notice.value = when {
+            deleted.occurrenceOnly -> "이 회차만 지웠어요"
+            deleted.count > 1 -> "반복 일정 ${deleted.count}회를 지웠어요"
+            else -> "일정을 지웠어요"
+        }
         return deleted
     }
 
@@ -404,7 +493,7 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
 
     fun eventById(id: String): Event? = repo.eventById(id)
 
-    fun editTarget(id: String): Event? = repo.editTarget(id)
+    fun editTarget(id: String, single: Boolean = false): Event? = repo.editTarget(id, single)
 
     // ------------------------------ JSON 백업 (v1.2.13) ------------------------------
 
