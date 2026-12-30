@@ -1,4 +1,5 @@
-/* 일정수첩 v1.47 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+/* 일정수첩 v1.48 — Network-first 서비스 워커 (GitHub Pages 하위 경로 대응 · 상대경로 ./)
+   · v1.48: 반복 일정 회차별 수정·삭제(exdates · 이 회차만/시리즈 전체 선택 · 구글 반복 잠금 안내)에 맞춰 캐시 이름을 올린다.
    · v1.47: 뒤로가기 2번 종료 가드(첫 사용자 터치 뒤 설치)에 맞춰 캐시 이름을 올린다.
    · v1.46: 메모 본문 2,000자 상향은 Android 동기화 전까지 보류(300자 유지) · 할 일 상세 메모 입력/미리보기 · 할 일 정렬(최근순 ↔ 마감순)에 맞춰 캐시 이름을 올린다.
    · v1.45: 모바일 키보드가 열릴 때 시트가 가리지 않게 visualViewport(--vvh/--vvt)에 맞춤에 맞춰 캐시 이름을 올린다.
@@ -10,7 +11,7 @@
    · install → 앱 껍데기를 미리 받아 두고 skipWaiting, activate → 옛 캐시 삭제 + clients.claim.
    · fetch 핸들러가 있어야 Chrome·삼성 인터넷의 '홈 화면에 추가'(PWA 설치) 요건을 통과한다.
    · 모든 GET: 네트워크 우선 → 성공하면 캐시 갱신, 실패(오프라인)하면 캐시로 대신 응답. */
-const CACHE = 'secretray-v1.47';
+const CACHE = 'secretray-v1.48';
 const ASSETS = [
   './',
   './index.html',
