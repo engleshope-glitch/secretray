@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-30 14:52",
+  "updatedAt": "2026-12-30 15:55",
   "totalEarned": 4779,
   "channels": {
     "naverPay": {
@@ -179,7 +179,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 · 릴스 14호 게시 (눈 덮인 숲속 아치형 나무 다리·겨울 시냇물)",
+      "status": "꿀잠노트 · 릴스 15호 게시 (눈 덮인 산골 물레방아 · 밝은 톤 12초 루프)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -193,15 +193,15 @@
         ],
         [
           "게시 릴스",
-          "14개"
+          "15개"
         ],
         [
           "조회수",
-          "14편 합 300회 · 평균 21.4회 · 팔로워 0 (12-29 15:59 전수)"
+          "15편 합 308회 · 평균 20.5회 · 팔로워 0 (12-30 15:50 전수)"
         ],
         [
           "최근 게시",
-          "2026-12-29 숲속 아치형 나무 다리·겨울 시냇물"
+          "2026-12-30 눈 덮인 산골 물레방아 (밝은 톤 12초 루프)"
         ],
         [
           "담당",
@@ -211,8 +211,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 14,
-      "lastPost": "https://www.instagram.com/reel/Dhhcmr1hq0N/"
+      "videos": 15,
+      "lastPost": "https://www.instagram.com/reel/DhkBT06zQyE/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -220,7 +220,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 표시 이름 변경 · 숏폼 14호 게시 (핸들 2027-01-16 후)",
+      "status": "꿀잠노트 표시 이름 변경 · 숏폼 15호 게시 (108% 크롭·훅 자막·핸들 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -238,15 +238,15 @@
         ],
         [
           "게시 영상",
-          "14개"
+          "15개"
         ],
         [
           "조회수",
-          "14편 합 783회 · 평균 55.9회 · 팔로워 3 · 좋아요 26 (12-29 15:59 전수)"
+          "15편 합 835회 · 평균 55.7회 · 팔로워 3 · 좋아요 28 (12-30 15:50 전수)"
         ],
         [
           "최근 게시",
-          "2026-12-29 숲속 아치형 나무 다리·겨울 시냇물"
+          "2026-12-30 눈 덮인 산골 물레방아 (108% 크롭·훅 자막)"
         ],
         [
           "담당",
@@ -256,8 +256,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 14,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7724612424355056902"
+      "videos": 15,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7724984193440173319"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -1665,6 +1665,22 @@
       "title": "유튜브 로파이 EP.09 공개 (눈 내리는 겨울밤 바닷가 작은 등대 작업실)",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=LuFnJwg5Jck · 공개(Public)·2026. 12. 30. 게시일·30:01·1920×1080 30fps H.264 + AAC 44.1kHz 스테레오 198.7kbps·477,791,283B(455.65MiB)·SHA-256 6dc5afda39e4dd6bc16b5b486969122d0fffe9ea03e2812e34335fbb1129ffc2 · 음악 5곡(어쿠스틱 기타 86 → 붐뱁·비브라폰 96 → 뮤직박스 앰비언트 62 → 로즈/신스 72 → 재즈 피아노 78 BPM, Keeper's Midnight Rhodes 앞 3.35초 무음 트림)·3초 크로스페이드·첫 2.5초 코사인 페이드인·끝 3초 랩 크로스페이드·ebur128 I −15.6 LUFS / LRA 7.5 LU / TP −3.0 dBFS · 200프레임(6.6667초) 무이음새 루프 270회(54,000프레임=1800.000초, 청크 4000f×13+2000f) · 썸네일 thumbnail-1280x720.png(maxresdefault RGB 2.49/1.94/2.90 일치)·태그 15개(197/500)·AI 사용 예·아동용 아님·유료 프로모션 아니요·카테고리 음악·동영상 언어 한국어·알림 —·oEmbed 200·watch 200(봇 확인 LOGIN_REQUIRED)·쿠팡 파트너스 무드등+가습기·경로: gofile(https://gofile.io/d/F11yc8ug)→S23 DroidPod v1.2.0 Chrome 다운로드→YouTube 앱 misic lofi 계정 전환 후 갤러리 업로드→Studio 보정·저장·gofile 삭제 API 200·S23 Downloads 휴지통 이동·배터리 83%·screen_on false"
+    },
+    {
+      "date": "2026-12-30",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 15호 게시 — 눈 덮인 산골 물레방아와 반짝이는 겨울 계곡물 (플랫폼 분리 첫 회차 · 밝은 톤 12초 루프)",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시(DroidPod v1.2.0 run 일괄 실행). 소재 deliverables/danjam_lab/ep15/ig-15-watermill-bright-12s.mp4(원본 calm-moment-ep20.mp4 2.8~14.8초 구간, 12.000초 1080×1920·24fps·288프레임·11,043,177B(11.04MB)·H.264 High@4.0 + AAC 160k 48kHz stereo, 밝기·채도·따뜻한 톤 업(평균 휘도 120.7→131.8 +9%·채도 35.6→39.2 +10%·255 클리핑 0.0%)·0.3초 디졸브 무끊김 루프(프레임 0 vs 287 평균 차이 2.086/255), −19.1 LUFS / LRA 2.5 LU, md5 7ead1588574c74d944a4ca47d647ece3, 배경음악·계곡물 소리 루프), AI 콘텐츠 라벨 ON(비로그인 웹 'AI 콘텐츠' 표시 확인), 공개 범위 전체, 캡션 '눈 덮인 산골 물레방아가 겨울 오후 햇살 속에서 천천히 돌아가요. 부서지는 물보라 소리에 귀 기울이며 잠깐 쉬어가세요 ❄️☀️ / 하얀 눈 사이로 흐르는 계곡물이 반짝일 때마다, 따뜻한 차 한 잔 들고 창밖을 멍하니 보던 오후가 떠올라요. / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #힐링 #물레방아 #겨울계곡 #asmr(5개). 게시 시각 2026-12-30 15:36:34 KST. 게시물: https://www.instagram.com/reel/DhkBT06zQyE/ (단축 https://www.instagram.com/share/DClDfvwhw)"
+    },
+    {
+      "date": "2026-12-30",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 15호 게시 — 눈 덮인 산골 물레방아와 반짝이는 겨울 계곡물 (플랫폼 분리 첫 회차 · 108% 크롭·훅 자막·BGM 템포 1.06x)",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회, DroidPod v1.2.0 run 일괄 실행). 소재 deliverables/danjam_lab/ep15/tt-15-watermill-var.mp4(15.000초 1080×1920·24fps·360프레임·14,762,444B(14.76MB)·−19.4 LUFS / LRA 3.4 LU / TP −3.4 dBFS·md5 30ee8580023d2a4bbd5de891f6f26788, 원본 108% 크롭 + 상단 한 줄 훅 자막 '15초만 물레방아 소리 듣고 가세요' + BGM atempo 1.06), AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #힐링 #물레방아 #겨울계곡 #asmr. 게시 시각 2026-12-30 15:44:22 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7724984193440173319"
     }
   ]
 }
