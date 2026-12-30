@@ -475,9 +475,22 @@ static void TestWiring() {
     const std::string rc = ReadSrc("native/app.rc");
 
     Check(apph.find("NA_EVENT_CHECK") != std::string::npos, "app.h 에 NA_EVENT_CHECK 동작");
-    Check(apph.find("L\"1.0.43\"") != std::string::npos, "app.h 버전 1.0.43");
-    Check(rc.find("1,0,43,0") != std::string::npos && rc.find("1.0.43.0") != std::string::npos,
-          "app.rc 버전 1.0.43.0");
+    // v1.0.44 — 버전은 다음 판에서 오른다. 여기서는 "1.0.43 이상"과 app.rc·app.h 가 같은지만 본다.
+    const size_t vpos = apph.find("#define DC_APP_VERSION L\"");
+    std::string ver;
+    if (vpos != std::string::npos) {
+        const size_t a = apph.find('"', vpos);
+        const size_t b = apph.find('"', a + 1);
+        if (a != std::string::npos && b != std::string::npos) ver = apph.substr(a + 1, b - a - 1);
+    }
+    Check(ver >= "1.0.43" && !ver.empty(), "app.h 버전 1.0.43 이상", ver);
+    std::string verComma;
+    if (ver.size() >= 6) {
+        verComma = ver.substr(0, 1) + "," + ver.substr(2, 1) + "," + ver.substr(4, 2) + ",0";
+    }
+    Check(!verComma.empty() && rc.find(verComma) != std::string::npos &&
+              rc.find(ver + ".0") != std::string::npos,
+          "app.rc 버전이 app.h 와 같다(" + verComma + " · " + ver + ".0)");
     Check(rc.find("1,0,42,0") == std::string::npos, "app.rc 에 예전 버전이 남지 않았다");
 
     Check(sync.find("ToggleEventDoneInDoc") != std::string::npos,

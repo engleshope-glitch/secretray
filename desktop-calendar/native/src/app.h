@@ -65,7 +65,7 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.43"
+#define DC_APP_VERSION L"1.0.44"
 #define DC_APP_NAME L"바탕화면 달력"
 #define DC_CONFIG_VERSION 130
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준
@@ -227,6 +227,11 @@ struct AppState {
     // 네이티브 화면
     int monthShift = 0;             // 0 = 이번 달
     dc::Date selected;
+    // v1.0.44 — 이전달/다음달 칸을 눌러 달이 넘어간 직후의 더블클릭을 그 날짜로 처리하기 위한 기록
+    bool lastMonthSwitchClick = false;
+    dc::Date lastMonthSwitchDay;
+    RECT lastMonthSwitchRc{0, 0, 0, 0};
+    DWORD lastMonthSwitchTick = 0;
     std::vector<HotRect> hots;
     RECT hoverRect{0, 0, 0, 0};
     RECT hoverRow{0, 0, 0, 0};
