@@ -3,6 +3,8 @@ package com.calendarmanager.calendar.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -45,10 +48,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -71,6 +78,7 @@ import com.calendarmanager.calendar.core.EventFilter
 import com.calendarmanager.calendar.core.Events
 import com.calendarmanager.calendar.core.KoreanHolidays
 import com.calendarmanager.calendar.core.MonthHeader
+import com.calendarmanager.calendar.core.MonthSwipe
 import com.calendarmanager.calendar.core.Series
 import com.calendarmanager.calendar.core.SolarTerms
 import com.calendarmanager.calendar.core.TodayStyle
@@ -159,9 +167,62 @@ fun MonthScreen(
         viewModel.clearSearchJump(jump.at)
     }
 
+    // 달력 좌우 스와이프로 달 넘기기(v1.2.19) — 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달.
+    // 판단은 순수 로직([MonthSwipe])이 하고, 여기서는 손가락 움직임만 모아 넘긴다.
+    // · Initial pass 로 먼저 보아 가로 끄기가 정해지면 그 움직임을 소비한다 — 날짜 칸 clickable 이
+    //   스와이프를 탭으로 읽지 않는다(끌다 만 날짜가 골라지지 않는다).
+    // · 세로 끄기는 소비하지 않고 그만둔다 — 화면의 verticalScroll 이 그대로 스크롤한다.
+    // · 화면 좌우 가장자리에서 시작한 터치와 손가락이 여럿인 조작은 무시한다.
+    val swipeDensity = LocalDensity.current.density
+    val currentMonth by rememberUpdatedState(month)
+    val swipeModifier = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (MonthSwipe.isEdgeStart(down.position.x / swipeDensity, size.width / swipeDensity)) {
+                return@awaitEachGesture
+            }
+            val pointerId = down.id
+            var dx = 0f
+            var dy = 0f
+            var axis: MonthSwipe.Axis? = null
+            var abandoned = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                // 손가락이 여럿이면 스와이프가 아니다(핀치·두 손 조작은 건드리지 않는다).
+                if (event.changes.count { it.pressed } > 1) {
+                    abandoned = true
+                    break
+                }
+                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                val move = change.positionChange()
+                dx += move.x / swipeDensity
+                dy += move.y / swipeDensity
+                if (axis == null) axis = MonthSwipe.axis(dx, dy)
+                if (axis == MonthSwipe.Axis.X) {
+                    // 가로 끄기 — 날짜 칸의 탭이 따라 붙지 않게 움직임을 소비한다.
+                    change.consume()
+                } else if (axis == MonthSwipe.Axis.Y) {
+                    // 세로 끄기 — 화면 스크롤에 맡긴다.
+                    abandoned = true
+                    break
+                }
+                if (!change.pressed) break
+            }
+            if (!abandoned && axis == MonthSwipe.Axis.X) {
+                val delta = MonthSwipe.monthDelta(dx, dy)
+                if (delta != 0) {
+                    // 스와이프로 달을 넘긴 뒤에는 앞 탭을 잊는다 — 다음 탭이 그 날짜 더블탭으로 이어지지 않게.
+                    dayTap.clear()
+                    viewModel.setMonth(Dates.shiftMonth(currentMonth, delta))
+                }
+            }
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
+            .then(swipeModifier)
             .verticalScroll(scroll),
     ) {
         // 상단 줄(v1.2.6 확정 시안) — 위젯과 같은 순서 `<   2026년 12월   >    오늘    ↻`.
