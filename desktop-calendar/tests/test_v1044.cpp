@@ -412,10 +412,22 @@ static void TestWiring() {
     }
     Check(apph.find("lastMonthSwitchClick") != std::string::npos, "app.h 에 더블클릭 기록 자리");
 
-    // 버전
-    Check(apph.find("L\"1.0.44\"") != std::string::npos, "app.h 버전 1.0.44");
-    Check(rc.find("1,0,44,0") != std::string::npos && rc.find("1.0.44.0") != std::string::npos,
-          "app.rc 버전 1.0.44.0");
+    // 버전 — v1.0.45 부터 다음 판에서도 돌 수 있게 "1.0.44 이상"과 app.rc·app.h 가 같은지만 본다.
+    const size_t vpos = apph.find("#define DC_APP_VERSION L\"");
+    std::string ver;
+    if (vpos != std::string::npos) {
+        const size_t a = apph.find('"', vpos);
+        const size_t b = apph.find('"', a + 1);
+        if (a != std::string::npos && b != std::string::npos) ver = apph.substr(a + 1, b - a - 1);
+    }
+    Check(ver >= "1.0.44" && !ver.empty(), "app.h 버전 1.0.44 이상", ver);
+    std::string verComma;
+    if (ver.size() >= 6) {
+        verComma = ver.substr(0, 1) + "," + ver.substr(2, 1) + "," + ver.substr(4, 2) + ",0";
+    }
+    Check(!verComma.empty() && rc.find(verComma) != std::string::npos &&
+              rc.find(ver + ".0") != std::string::npos,
+          "app.rc 버전이 app.h 와 같다(" + verComma + " · " + ver + ".0)");
     Check(rc.find("1,0,43,0") == std::string::npos && rc.find("1.0.43.0") == std::string::npos,
           "app.rc 에 예전 버전이 남지 않았다");
 }

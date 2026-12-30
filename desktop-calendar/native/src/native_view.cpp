@@ -1918,14 +1918,37 @@ void NativeActivate(int action, const std::string& id, int param) {
             break;
         }
         case NA_DELETE: {
+            // v1.0.45 — 반복 일정이면 이 회차만 / 전체 시리즈 / 취소 중 고른다. 단일 일정은 예전처럼 바로 삭제.
             std::string now = dc::NowIso();
-            if (dc::DeleteEventFromDoc(&g_app.doc, id, now)) {
+            const dc::EventSeriesInfo info = dc::ResolveEventSeries(g_app.doc, id);
+            std::string occDate = info.occurrenceDate;
+            bool ok = false;
+            bool occurrenceOnly = false;
+            if (info.recurring) {
+                for (const auto& ev : g_app.dayEvents) {
+                    if (ev.id == id) {
+                        occDate = ev.startKey;   // 지금 보고 있는 날의 그 회차 날짜
+                        break;
+                    }
+                }
+                const int scope = DialogDeleteRepeatChoice(g_app.hwnd, info.title, occDate);
+                if (scope == 1) {
+                    ok = dc::DeleteEventOccurrenceFromDoc(&g_app.doc, id, occDate, now);
+                    occurrenceOnly = ok;
+                } else if (scope == 2) {
+                    ok = dc::DeleteEventSeriesFromDoc(&g_app.doc, id, now);
+                }
+            } else {
+                ok = dc::DeleteEventFromDoc(&g_app.doc, id, now);
+            }
+            if (ok) {
                 StoreSaveDoc();
                 g_app.docDirty = true;
                 g_app.docRevision += 1;
                 g_app.localStamp = dc::EventsStamp(g_app.doc);
-                SetStatus(L"일정을 삭제했습니다", 2600);
-                LogLine(L"일정 삭제: %s", Utf8ToWide(id).c_str());
+                SetStatus(occurrenceOnly ? L"이 회차만 삭제했습니다" : L"일정을 삭제했습니다", 2600);
+                LogLine(occurrenceOnly ? L"일정 삭제(이 회차만): %s · %s" : L"일정 삭제: %s · %s",
+                        Utf8ToWide(id).c_str(), Utf8ToWide(occDate).c_str());
                 NativeRefreshEvents();
                 SyncStart(false);
             }

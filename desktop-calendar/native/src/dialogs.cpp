@@ -751,7 +751,13 @@ enum AddId {
     ID_ADD_OK,
     ID_ADD_CANCEL,
     ID_ADD_REMINDER,    // v1.0.38 — 일정 알림(시작 몇 분 전)
+    ID_ADD_REPEAT_END,        // v1.0.45 — 반복 끝(계속 반복/종료 날짜/횟수)
+    ID_ADD_REPEAT_UNTIL,      // v1.0.45 — 반복 종료 날짜(YYYY-MM-DD)
+    ID_ADD_REPEAT_UNTIL_CAL,  // v1.0.45 — 반복 종료 날짜 [달력]
+    ID_ADD_REPEAT_COUNT,      // v1.0.45 — 반복 횟수(2~100)
+    ID_ADD_PREVIEW,           // v1.0.45 — 반복 미리보기 1줄(static)
     ID_ADD_CHIP_BASE = 2200,   // 2200 + i — 분류 칩
+    ID_ADD_DAY_BASE = 2300,    // v1.0.45 — 2300 + i (0=일 … 6=토) 반복 요일
 };
 
 dc::Date TodayDate() {
@@ -1058,6 +1064,126 @@ bool DialogPickDate(HWND owner, dc::Date* io) {
     return ok;
 }
 
+// ══════════════════════════════════════════════════════════
+// v1.0.45 — 반복 일정 삭제 범위 고르기
+//   "이 회차만 삭제" / "전체 반복 삭제" / "취소" — 돌려주는 값: 0 취소 · 1 이 회차만 · 2 전체
+// ══════════════════════════════════════════════════════════
+const wchar_t* kUiClassDeleteScope = L"DesktopCalendarUiDelScopeW145";
+
+enum DelScopeId {
+    ID_DS_THIS = 7001,
+    ID_DS_ALL,
+    ID_DS_CANCEL,
+};
+
+int g_delScopeResult = 0;
+
+LRESULT CALLBACK DelScopeProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_COMMAND: {
+            const int id = LOWORD(wParam);
+            if (id == ID_DS_THIS) g_delScopeResult = 1;
+            else if (id == ID_DS_ALL) g_delScopeResult = 2;
+            else if (id == ID_DS_CANCEL || id == IDCANCEL) g_delScopeResult = 0;
+            else return 0;
+            DestroyWindow(hwnd);
+            return 0;
+        }
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE) {
+                g_delScopeResult = 0;
+                DestroyWindow(hwnd);
+                return 0;
+            }
+            break;
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX:
+            return HandleCtlColor(msg, wParam);
+        case WM_DRAWITEM:
+            DrawOwnButton(reinterpret_cast<const DRAWITEMSTRUCT*>(lParam));
+            return TRUE;
+        case WM_ERASEBKGND: {
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            FillRect(reinterpret_cast<HDC>(wParam), &rc, g_brushBg);
+            return 1;
+        }
+        case WM_PAINT:
+            PaintDialogBackground(hwnd);
+            return 0;
+        case WM_CLOSE:
+            g_delScopeResult = 0;
+            DestroyWindow(hwnd);
+            return 0;
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+int DeleteScopeDialogImpl(HWND owner, const std::string& titleUtf8, const std::string& dateIso) {
+    if (!RegisterDialogClass(kUiClassDeleteScope, DelScopeProc)) return 0;
+    UiState outer = TakeUi();
+    InitTheme();
+    MakeBrushes();
+
+    const int W = Dp(430);
+    const int pad = Dp(18);
+    const int btnH = Dp(36);
+    const int gap = Dp(8);
+    int y = pad;
+    const int yTitle = y;
+    y += Dp(26);
+    const int ySub = y;
+    y += Dp(46);
+    const int yThis = y;
+    y += btnH + gap;
+    const int yAll = y;
+    y += btnH + gap;
+    const int yCancel = y;
+    y += btnH + pad;
+    const int clientH = y;
+
+    int ow = W, oh = clientH;
+    ClientToOuterSize(&ow, &oh);
+    std::wstring caption = L"반복 일정 삭제";
+    if (!titleUtf8.empty()) caption += L" — " + Utf8ToWide(titleUtf8);
+    HWND hwnd = CreateWindowExW(WS_EX_DLGMODALFRAME, kUiClassDeleteScope, caption.c_str(),
+                                WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT,
+                                ow, oh, owner, nullptr, g_app.inst, nullptr);
+    if (!hwnd) {
+        PutUi(outer);
+        return 0;
+    }
+    StyleDialogChrome(hwnd);
+    g_delScopeResult = 0;
+
+    Label(hwnd, L"반복 일정을 삭제할까요?", pad, yTitle, W - pad * 2, Dp(22), true);
+    std::wstring line1 = L"이 회차만 지우면 그 날만 빠지고, 전체 반복 삭제는 이 시리즈를 모두 지워요.";
+    Label(hwnd, line1.c_str(), pad, ySub, W - pad * 2, Dp(20));
+    std::wstring line2;
+    if (dc::IsIsoDate(dateIso)) {
+        const dc::Date d = dc::ParseIso(dateIso);
+        line2 = L"고른 회차: " + std::to_wstring(d.y) + L"년 " + std::to_wstring(d.m) + L"월 " +
+                std::to_wstring(d.d) + L"일 (" + vc::WeekdayKoShort(dc::WeekdayOf(d)) + L")";
+    }
+    Label(hwnd, line2.c_str(), pad, ySub + Dp(22), W - pad * 2, Dp(20));
+
+    Button(hwnd, ID_DS_THIS, L"이 회차만 삭제", RECT{pad, yThis, W - pad, yThis + btnH}, BtnPrimary);
+    Button(hwnd, ID_DS_ALL, L"전체 반복 삭제", RECT{pad, yAll, W - pad, yAll + btnH}, BtnSecondary);
+    HWND cancelBtn = Button(hwnd, ID_DS_CANCEL, L"취소", RECT{pad, yCancel, W - pad, yCancel + btnH},
+                            BtnSecondary);
+    CenterOn(hwnd, owner, ow, oh);
+    SetFocus(cancelBtn);   // Enter 한 번에 지워지지 않게 취소에 둔다
+    RunModal(hwnd, owner);
+
+    const int result = g_delScopeResult;
+    PutUi(outer);
+    return result;
+}
+
 struct AddState {
     HWND hwnd = nullptr;
     HWND title = nullptr;
@@ -1068,6 +1194,14 @@ struct AddState {
     HWND endTimeOn = nullptr;
     HWND repeat = nullptr, memo = nullptr, important = nullptr, doneBox = nullptr;
     HWND reminder = nullptr;   // v1.0.38 — 일정 알림(시작 몇 분 전)
+    // v1.0.45 — 반복 확장: 요일 토글 · 반복 끝(계속/종료 날짜/횟수) · 미리보기
+    HWND repeatEnd = nullptr, repeatUntil = nullptr, repeatUntilCal = nullptr, repeatCount = nullptr;
+    HWND repeatDayHint = nullptr, preview = nullptr;
+    HWND days[7] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+    std::string initialOccurrenceDate;   // 클릭한 회차 날짜 — "이 회차만 삭제" 에 쓴다
+    bool repeatTouched = false;          // 반복 칸을 사용자가 손댔는가(특수 RRULE 보존 판단)
+    bool editing = false;
+    bool ready = false;                  // 창 초기화가 끝났는가(EN_CHANGE 무시)
     std::vector<HWND> chips;
     std::vector<std::string> chipIds;
     std::wstring chipKind;      // 지금 고른 분류 id
@@ -1122,6 +1256,87 @@ int RepeatModeIndexOf(const std::string& rrule) {
     if (r.freq == "MONTHLY") return 4;
     if (r.freq == "YEARLY") return 5;
     return 0;
+}
+
+// v1.0.45 — 반복 칸의 지금 값을 dc::RepeatSettings 로 읽는다.
+dc::RepeatSettings AddReadRepeat(const std::string* startIso, bool ensureStartDay) {
+    dc::RepeatSettings rs;
+    if (!g_add) return rs;
+    int modeIdx = g_add->repeat ? static_cast<int>(ComboData(g_add->repeat)) : 0;
+    if (modeIdx < 0 || modeIdx >= 6) modeIdx = 0;
+    rs.mode = dc::kRepeatModes[modeIdx];
+    for (int i = 0; i < 7; i++) {
+        if (g_add->days[i] && Checked(g_add->days[i])) rs.byday.push_back(i);
+    }
+    int endIdx = g_add->repeatEnd ? static_cast<int>(ComboData(g_add->repeatEnd)) : 0;
+    if (endIdx < 0 || endIdx > 2) endIdx = 0;
+    rs.endMode = dc::kRepeatEndModes[endIdx];
+    rs.until = WideToUtf8(TextOf(g_add->repeatUntil));
+    rs.count = atoi(WideToUtf8(TextOf(g_add->repeatCount)).c_str());
+    if (ensureStartDay && startIso && dc::IsIsoDate(*startIso)) {
+        bool ok = false;
+        const dc::Date d = dc::ParseIso(*startIso, &ok);
+        if (ok) {
+            const int wd = dc::WeekdayOf(d);
+            if (std::find(rs.byday.begin(), rs.byday.end(), wd) == rs.byday.end()) rs.byday.push_back(wd);
+        }
+    }
+    return rs;
+}
+
+// v1.0.45 — 반복 칸(요일 토글 · 반복 끝 · 미리보기)을 지금 값에 맞춰 고친다.
+void AddRefreshRepeat() {
+    if (!g_add) return;
+    dc::Date start;
+    const bool startOk = ParseDateText(TextOf(g_add->startDate), &start);
+    const std::string startIso = startOk ? dc::FormatIso(start) : std::string();
+    const int modeIdx = static_cast<int>(ComboData(g_add->repeat));
+    const std::string mode = (modeIdx >= 0 && modeIdx < 6) ? dc::kRepeatModes[modeIdx] : "none";
+    const bool weekly = (mode == "weekly" || mode == "biweekly");
+    const bool repeats = (mode != "none");
+
+    // 요일 단추 — 매주/격주일 때만 보이고, 시작 날짜 요일은 첫 회차라 늘 켜둔다.
+    const int startWd = startOk ? dc::WeekdayOf(start) : -1;
+    for (int i = 0; i < 7; i++) {
+        HWND b = g_add->days[i];
+        if (!b) continue;
+        ShowWindow(b, weekly ? SW_SHOW : SW_HIDE);
+        bool on = Checked(b);
+        if (i == startWd) on = true;
+        SendMessageW(b, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
+        InvalidateRect(b, nullptr, TRUE);
+    }
+    if (g_add->repeatDayHint) ShowWindow(g_add->repeatDayHint, weekly ? SW_SHOW : SW_HIDE);
+
+    // 반복 끝 — 반복이 있을 때만 쓴다.
+    EnableWindow(g_add->repeatEnd, repeats ? TRUE : FALSE);
+    int endIdx = g_add->repeatEnd ? static_cast<int>(ComboData(g_add->repeatEnd)) : 0;
+    if (endIdx < 0 || endIdx > 2) endIdx = 0;
+    const bool useUntil = repeats && endIdx == 1;
+    const bool useCount = repeats && endIdx == 2;
+    EnableWindow(g_add->repeatUntil, useUntil ? TRUE : FALSE);
+    EnableWindow(g_add->repeatUntilCal, useUntil ? TRUE : FALSE);
+    EnableWindow(g_add->repeatCount, useCount ? TRUE : FALSE);
+
+    // 미리보기 1줄
+    std::string line;
+    if (!repeats) {
+        line = "반복 안 함";
+    } else if (!startOk) {
+        line = "시작 날짜를 확인해 주세요";
+    } else if (g_add->editing && !g_add->repeatTouched && !g_add->originalRrule.empty() &&
+               !dc::RruleIsSimpleEditable(g_add->originalRrule, start)) {
+        line = "원래 반복 규칙(FREQ=…)을 그대로 둡니다 — 손대면 규칙을 새로 만들어요";
+    } else {
+        dc::RepeatSettings rs = AddReadRepeat(&startIso, true);
+        bool timed = false;
+        if (g_add->allday && !Checked(g_add->allday)) {
+            int hh = 0, mm = 0;
+            timed = ParseTimeText(TextOf(g_add->startTime), &hh, &mm);
+        }
+        line = dc::RepeatPreview(rs, start, timed);
+    }
+    if (g_add->preview) SetWindowTextW(g_add->preview, Utf8ToWide(line).c_str());
 }
 
 void AddBuildChips() {
@@ -1192,6 +1407,7 @@ void AddToggleAllday() {
     EnableWindow(g_add->endTime, (!allDay && Checked(g_add->endTimeOn)) ? TRUE : FALSE);
     InvalidateRect(g_add->startTime, nullptr, TRUE);
     InvalidateRect(g_add->endTime, nullptr, TRUE);
+    AddRefreshRepeat();
 }
 
 void AddCommit() {
@@ -1261,16 +1477,50 @@ void AddCommit() {
     if (repeatIndex < 0 || repeatIndex >= 6) repeatIndex = 0;
     const std::string repeatMode = dc::kRepeatModes[repeatIndex];
     std::string rrule;
-    // 반복을 손대지 않았으면 저장된 RRULE 을 그대로 둔다(구글 등 알아보지 못한 규칙 보존).
-    //   다만 알아본 반복(매주 등)에서 **시작 날짜를 바꿨으면** 요일이 어긋나므로 다시 만든다.
-    const bool repeatUntouched = editing && repeatMode == g_add->originalRepeatMode &&
-                                 !g_add->originalRrule.empty();
-    const bool dateKept = dc::FormatIso(start) == g_add->originalDate;
-    const bool knownRepeat = (repeatMode != "none");
-    if (repeatUntouched && (!knownRepeat || dateKept)) {
-        rrule = g_add->originalRrule;
-    } else {
-        rrule = dc::BuildRrule(repeatMode, start);
+    // v1.0.45 — 반복 설정(없음/매일/매주/격주/매월/매년 + 요일·반복 끝)으로 RRULE 을 만든다.
+    //   · 알아보지 못하는 특수 RRULE(구글 등)은 반복 칸을 손대지 않았으면 원문을 그대로 둔다.
+    //   · 알아본 규칙은 시작 날짜를 바꾸지 않았으면 저장된 원문을 그대로 둔다.
+    if (repeatMode == "none" && (editing && !g_add->originalRrule.empty() && !g_add->repeatTouched &&
+                                  dc::RruleIsSimpleEditable(g_add->originalRrule, start))) {
+        // 손대지 않은 단순 반복을 그대로 둔 경우(날짜 바뀜 포함)는 아래 ResolveEditedRrule 이 원문을 돌려준다.
+    }
+    {
+        dc::RepeatSettings rs = AddReadRepeat(nullptr, false);
+        const std::string startIso = dc::FormatIso(start);
+        if (repeatMode == "weekly" || repeatMode == "biweekly") {
+            // 시작 날짜 요일은 첫 회차 — 늘 포함한다
+            const int wd = dc::WeekdayOf(start);
+            if (std::find(rs.byday.begin(), rs.byday.end(), wd) == rs.byday.end()) rs.byday.push_back(wd);
+        }
+        const bool simpleOriginal = g_add->originalRrule.empty() ||
+                                    dc::RruleIsSimpleEditable(g_add->originalRrule, start);
+        const bool keepUntouched = editing && !g_add->originalRrule.empty() && !g_add->repeatTouched &&
+                                   (!simpleOriginal || startIso == g_add->originalDate);
+        if (!keepUntouched) {
+            if (rs.endMode == "until") {
+                if (!dc::IsIsoDate(rs.until)) {
+                    MessageBoxW(g_add->hwnd, L"반복 종료 날짜를 2027-03-31 처럼 적어 주세요.", L"일정",
+                                MB_OK | MB_ICONINFORMATION);
+                    SetFocus(g_add->repeatUntil);
+                    return;
+                }
+                if (rs.until < startIso) {
+                    MessageBoxW(g_add->hwnd, L"반복 종료 날짜는 시작 날짜와 같거나 뒤여야 해요.", L"일정",
+                                MB_OK | MB_ICONINFORMATION);
+                    SetFocus(g_add->repeatUntil);
+                    return;
+                }
+            } else if (rs.endMode == "count") {
+                if (rs.count < 2 || rs.count > 100) {
+                    MessageBoxW(g_add->hwnd, L"반복 횟수는 2~100 사이로 적어 주세요.", L"일정",
+                                MB_OK | MB_ICONINFORMATION);
+                    SetFocus(g_add->repeatCount);
+                    return;
+                }
+            }
+        }
+        rrule = dc::ResolveEditedRrule(g_add->originalRrule, editing, g_add->repeatTouched, start,
+                                       g_add->originalDate, rs, !allDay && !time.empty());
     }
 
     dc::EventInput in;
@@ -1340,23 +1590,89 @@ LRESULT CALLBACK AddProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     if (!ParseDateText(TextOf(target), &d)) d = TodayDate();
                     if (DialogPickDate(hwnd, &d)) {
                         SetWindowTextW(target, FormatDateText(d).c_str());
+                        if (id == ID_ADD_START_CAL) AddRefreshRepeat();
                     }
                 }
+            } else if (id == ID_ADD_REPEAT_UNTIL_CAL && g_add) {
+                // v1.0.45 — 반복 종료 날짜 [달력]
+                dc::Date d;
+                dc::Date s;
+                if (ParseDateText(TextOf(g_add->startDate), &s)) d = dc::AddDays(s, 30);
+                else d = TodayDate();
+                if (ParseDateText(TextOf(g_add->repeatUntil), &d)) {
+                    // 지금 적힌 날짜에서 시작
+                }
+                if (DialogPickDate(hwnd, &d)) {
+                    SetWindowTextW(g_add->repeatUntil, FormatDateText(d).c_str());
+                    g_add->repeatTouched = true;
+                    AddRefreshRepeat();
+                }
+            } else if ((id == ID_ADD_REPEAT || id == ID_ADD_REPEAT_END) && HIWORD(wParam) == CBN_SELCHANGE && g_add) {
+                g_add->repeatTouched = true;
+                AddRefreshRepeat();
+            } else if (id >= ID_ADD_DAY_BASE && id < ID_ADD_DAY_BASE + 7 && g_add) {
+                // v1.0.45 — 반복 요일 토글(일~토). 시작 날짜 요일은 첫 회차라 끌 수 없다.
+                const int idx = id - ID_ADD_DAY_BASE;
+                bool on = !Checked(g_add->days[idx]);
+                dc::Date d;
+                if (ParseDateText(TextOf(g_add->startDate), &d) && dc::WeekdayOf(d) == idx) on = true;
+                SendMessageW(g_add->days[idx], BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
+                InvalidateRect(g_add->days[idx], nullptr, TRUE);
+                g_add->repeatTouched = true;
+                AddRefreshRepeat();
+            } else if (HIWORD(wParam) == EN_CHANGE && g_add && g_add->ready &&
+                       (id == ID_ADD_START_DATE || id == ID_ADD_REPEAT_UNTIL || id == ID_ADD_REPEAT_COUNT)) {
+                if (id != ID_ADD_START_DATE) g_add->repeatTouched = true;
+                AddRefreshRepeat();
             } else if (id == ID_ADD_DELETE) {
                 // v1.0.17 — 수정 창에서 삭제(일정수첩·일정관리와 같은 흐름)
-                if (g_add && !g_add->editId.empty() &&
-                    MessageBoxW(hwnd, L"이 일정을 삭제할까요?", L"일정 삭제",
-                                MB_YESNO | MB_ICONQUESTION) == IDYES) {
-                    if (dc::DeleteEventFromDoc(&g_app.doc, g_add->editId, dc::NowIso())) {
-                        StoreSaveDoc();
-                        g_app.docDirty = true;
-                        g_app.docRevision += 1;
-                        g_app.localStamp = dc::EventsStamp(g_app.doc);
-                        LogLine(L"일정 삭제(수정 창): %s", Utf8ToWide(g_add->editId).c_str());
-                        g_add->deleted = true;
-                        g_add->saved = true;
-                        g_add->done = true;
-                        DestroyWindow(hwnd);
+                // v1.0.45 — 반복 일정이면 이 회차만 / 전체 시리즈 / 취소 중 고른다(단일 일정은 예/아니오 그대로).
+                if (g_add && !g_add->editId.empty()) {
+                    const dc::EventSeriesInfo info = dc::ResolveEventSeries(g_app.doc, g_add->editId);
+                    bool doDelete = false;
+                    bool occurrenceOnly = false;
+                    if (info.recurring) {
+                        const std::string occ = g_add->initialOccurrenceDate.empty()
+                                                    ? info.occurrenceDate
+                                                    : g_add->initialOccurrenceDate;
+                        const int scope = DeleteScopeDialogImpl(hwnd, info.title, occ);
+                        if (scope == 1) {
+                            doDelete = true;
+                            occurrenceOnly = true;
+                        } else if (scope == 2) {
+                            doDelete = true;
+                        }
+                    } else if (MessageBoxW(hwnd, L"이 일정을 삭제할까요?", L"일정 삭제",
+                                           MB_YESNO | MB_ICONQUESTION) == IDYES) {
+                        doDelete = true;
+                    }
+                    if (doDelete) {
+                        const std::string now = dc::NowIso();
+                        bool ok = false;
+                        if (occurrenceOnly) {
+                            ok = dc::DeleteEventOccurrenceFromDoc(&g_app.doc, g_add->editId,
+                                                                  g_add->initialOccurrenceDate, now);
+                        } else if (info.recurring) {
+                            ok = dc::DeleteEventSeriesFromDoc(&g_app.doc, g_add->editId, now);
+                        } else {
+                            ok = dc::DeleteEventFromDoc(&g_app.doc, g_add->editId, now);
+                        }
+                        if (ok) {
+                            StoreSaveDoc();
+                            g_app.docDirty = true;
+                            g_app.docRevision += 1;
+                            g_app.localStamp = dc::EventsStamp(g_app.doc);
+                            LogLine(occurrenceOnly ? L"일정 삭제(이 회차만): %s · %s" : L"일정 삭제(수정 창): %s · %s",
+                                    Utf8ToWide(g_add->editId).c_str(),
+                                    Utf8ToWide(g_add->initialOccurrenceDate).c_str());
+                            g_add->deleted = true;
+                            g_add->saved = true;
+                            g_add->done = true;
+                            DestroyWindow(hwnd);
+                        } else if (occurrenceOnly) {
+                            MessageBoxW(hwnd, L"이 회차를 삭제하지 못했습니다.", L"일정",
+                                        MB_OK | MB_ICONWARNING);
+                        }
                     }
                 }
             } else if (id == ID_ADD_MANAGE) {
@@ -1411,6 +1727,11 @@ LRESULT CALLBACK AddProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 }  // namespace
+
+// v1.0.45 — 반복 일정 삭제 범위 고르기(대화상자 밖에서도 부를 수 있는 이름)
+int DialogDeleteRepeatChoice(HWND owner, const std::string& titleUtf8, const std::string& dateIso) {
+    return DeleteScopeDialogImpl(owner, titleUtf8, dateIso);
+}
 
 // 일정 추가·수정 — 한 창에서 둘을 다룬다(v1.0.17).
 //   eventId 가 비었으면 추가, 있으면 **기존 일정을 채워서** 연다.
@@ -1499,6 +1820,14 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
     y += rowH;
     const int yRepeat = y;
     y += rowH;
+    // v1.0.45 — 매주/격주 요일 토글 줄 · 반복 끝 줄 · 미리보기 1줄
+    const int yRepeatDays = y;
+    const int dayBtnH = Dp(30);
+    y += dayBtnH + Dp(8);
+    const int yRepeatEnd = y;
+    y += rowH;
+    const int yPreview = y;
+    y += Dp(22) + Dp(2);
     const int yReminder = y;   // v1.0.38 — 일정 알림
     y += rowH;
     const int yMemo = y;
@@ -1548,6 +1877,9 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
     st.originalRrule = rruleText;
     st.originalRepeatMode = dc::kRepeatModes[RepeatModeIndexOf(rruleText)];
     st.originalDate = editing ? (*src)["date"].asString() : std::string();
+    st.editing = editing;
+    st.initialOccurrenceDate = date.valid() ? dc::FormatIso(date)
+                                            : (editing ? (*src)["date"].asString() : std::string());
 
     // ── 제목 ────────────────────────────────────────
     Label(hwnd, L"제목", pad, yTitle + Dp(8), labelW, Dp(20));
@@ -1647,6 +1979,57 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
         SendMessageW(st.repeat, CB_SETCURSEL,
                      static_cast<WPARAM>(RepeatModeIndexOf(rruleText)), 0);
         Label(hwnd, L"시작 날짜 기준", fieldX + Dp(160), yRepeat + Dp(8), Dp(140), Dp(20));
+
+        // v1.0.45 — 매주/격주 요일 토글(일~토). 시작 날짜 요일은 첫 회차라 늘 포함한다.
+        {
+            static const wchar_t* kDayText[7] = {L"일", L"월", L"화", L"수", L"목", L"금", L"토"};
+            const int dayGap = Dp(4);
+            const int dayW = Dp(38);
+            for (int i = 0; i < 7; i++) {
+                const int x = fieldX + i * (dayW + dayGap);
+                st.days[i] = ToggleChip(hwnd, ID_ADD_DAY_BASE + i, kDayText[i],
+                                        RECT{x, yRepeatDays, x + dayW, yRepeatDays + dayBtnH}, false);
+            }
+            const int hintX = fieldX + 7 * (dayW + dayGap) + Dp(6);
+            st.repeatDayHint = Label(hwnd, L"시작 요일은 자동 포함", hintX, yRepeatDays + Dp(6),
+                                     std::max(0, W - pad - hintX), Dp(20));
+        }
+
+        // v1.0.45 — 반복 끝: 계속 반복 / 종료 날짜(YYYY-MM-DD) / 횟수(2~100)
+        {
+            const dc::RepeatSettings parsed = dc::RepeatSettingsFromRrule(rruleText, start);
+            Label(hwnd, L"반복 끝", pad, yRepeatEnd + Dp(8), labelW, Dp(20));
+            st.repeatEnd = Combo(hwnd, ID_ADD_REPEAT_END, fieldX, yRepeatEnd + Dp(2), Dp(120), Dp(200));
+            ComboAdd(st.repeatEnd, L"계속 반복", 0);
+            ComboAdd(st.repeatEnd, L"종료 날짜", 1);
+            ComboAdd(st.repeatEnd, L"횟수", 2);
+            int endIdx = 0;
+            if (parsed.endMode == "until") endIdx = 1;
+            else if (parsed.endMode == "count") endIdx = 2;
+            SendMessageW(st.repeatEnd, CB_SETCURSEL, static_cast<WPARAM>(endIdx), 0);
+
+            const int untilX = fieldX + Dp(128);
+            const int untilW = Dp(120);
+            g_fields.push_back(FieldRect{RECT{untilX, yRepeatEnd, untilX + untilW, yRepeatEnd + fieldH}, true});
+            st.repeatUntil = Edit(hwnd, ID_ADD_REPEAT_UNTIL,
+                                  parsed.until.empty() ? L"" : Utf8ToWide(parsed.until).c_str(),
+                                  RECT{untilX, yRepeatEnd, untilX + untilW, yRepeatEnd + fieldH});
+            st.repeatUntilCal = Button(hwnd, ID_ADD_REPEAT_UNTIL_CAL, L"달력",
+                                       RECT{untilX + untilW + Dp(4), yRepeatEnd + Dp(2),
+                                            untilX + untilW + Dp(4) + Dp(44), yRepeatEnd + Dp(2) + Dp(30)},
+                                       BtnSecondary);
+            const int cntLabelX = untilX + untilW + Dp(4) + Dp(44) + Dp(16);
+            Label(hwnd, L"횟수", cntLabelX, yRepeatEnd + Dp(8), Dp(34), Dp(20));
+            const int cntX = cntLabelX + Dp(34);
+            g_fields.push_back(FieldRect{RECT{cntX, yRepeatEnd, cntX + Dp(54), yRepeatEnd + fieldH}, true});
+            const std::wstring countText = parsed.count > 0 ? std::to_wstring(parsed.count) : L"10";
+            st.repeatCount = Edit(hwnd, ID_ADD_REPEAT_COUNT, countText.c_str(),
+                                  RECT{cntX, yRepeatEnd, cntX + Dp(54), yRepeatEnd + fieldH});
+            Label(hwnd, L"회 (2~100)", cntX + Dp(58), yRepeatEnd + Dp(8), Dp(90), Dp(20));
+        }
+
+        // v1.0.45 — 현재 설정으로 만들어지는 일정 미리보기 1줄
+        st.preview = Label(hwnd, L"", fieldX, yPreview, W - pad - fieldX, Dp(22));
     }
 
     // ── 알림 (v1.0.38) — 일정수첩 웹 v1.18 · 일정관리 v1.2.1 과 같은 선택지 ──
@@ -1700,7 +2083,18 @@ bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventI
         }
     }
 
-    AddToggleAllday();
+    // v1.0.45 — 반복 요일 단추 초기 상태(저장된 BYDAY, 없으면 시작 요일) + 반복 칸 첫 그림
+    {
+        const dc::RepeatSettings rs = dc::RepeatSettingsFromRrule(rruleText, start);
+        for (int i = 0; i < 7; i++) {
+            bool on = std::find(rs.byday.begin(), rs.byday.end(), i) != rs.byday.end();
+            if (start.valid() && dc::WeekdayOf(start) == i) on = true;
+            SendMessageW(st.days[i], BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
+        }
+    }
+    AddToggleAllday();      // 안에서 AddRefreshRepeat() 도 부른다
+    st.repeatTouched = false;
+    st.ready = true;
     CenterOn(hwnd, owner, ow, oh);
     SetFocus(st.title);
     RunModal(hwnd, owner);

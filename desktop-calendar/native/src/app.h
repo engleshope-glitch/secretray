@@ -65,7 +65,7 @@
 #include "view_core.h"
 
 // ── 버전 ─────────────────────────────────────────────
-#define DC_APP_VERSION L"1.0.44"
+#define DC_APP_VERSION L"1.0.45"
 #define DC_APP_NAME L"바탕화면 달력"
 #define DC_CONFIG_VERSION 130
 #define DC_VISIBLE_RESET_VERSION 105   // v1.0.5 의 '보이는 창' 일회성 복구 기준
@@ -442,6 +442,8 @@ void UiFaceEnsureInk(int face);                  // 추가·설치 폰트의 막
 bool DialogAddEvent(HWND owner, const dc::Date& date);
 bool DialogEventEdit(HWND owner, const dc::Date& date, const std::string& eventId,
                      bool* deleted = nullptr);   // v1.0.17 — 기존 일정 수정
+// v1.0.45 — 반복 일정 삭제 범위 고르기: 0 취소 · 1 이 회차만 · 2 전체 반복
+int DialogDeleteRepeatChoice(HWND owner, const std::string& titleUtf8, const std::string& dateIso);
 bool DialogSettings(HWND owner);
 bool DialogLogin(HWND owner);
 bool DialogTodoEdit(HWND owner, const std::string& todoId);   // v1.0.16 — 빈 id 면 추가
