@@ -211,10 +211,13 @@ data class Event(
     val isRecurring: Boolean get() = seriesKey.isNotEmpty()
 
     /**
-     * 머리(`rrule` 보유)가 자기 날짜를 제외해 화면에 그리지 않는 상태인가.
-     * (`이 회차만 삭제`·`이 회차만 수정` 로 첫 회차를 뺀 경우 — 머리는 RRULE 보관자로만 남는다.)
+     * 머리(`rrule` 보유)가 자기 날짜를 제외해 화면에 그리지 않아야 하는가.
+     *
+     * 웹 일정수첩 v1.48 · DesktopCalendar v1.0.45 와 같이 **머리는 `exdates` 에 자기 날짜가 있어도 그대로 보인다**
+     * (`이 회차만 삭제·수정` 은 머리를 다음 회차로 옮기고 `exdates` 에 머리 날짜를 남기지 않는다).
+     * 그래서 이 값은 늘 false 이고, 머리 날짜를 `exdates` 에 적어 둔 다른 앱의 문서도 그대로 그린다.
      */
-    val isExcludedInstance: Boolean get() = rrule.isNotEmpty() && exdates.contains(date)
+    val isExcludedInstance: Boolean get() = false
 
     fun withDone(value: Boolean): Event = copy(done = value)
 
@@ -302,10 +305,11 @@ object Events {
     }
 
     /**
-     * 화면·위젯·알람에 그릴 일정 목록 — 머리가 자기 날짜를 제외한 경우 그 머리는 뺀다.
-     * 저장 문서는 그대로 두므로 [fromDocument] 결과를 저장에 쓰면 안 된다.
+     * 화면·위젯·알람에 그릴 일정 목록.
+     * 머리 일정은 `exdates` 에 자기 날짜가 있어도 그대로 보이므로(웹·DesktopCalendar 와 같다) 목록을 그대로 돌려준다.
+     * (저장 문서는 언제나 [fromDocument] 원본을 쓴다.)
      */
-    fun display(list: List<Event>): List<Event> = list.filterNot { it.isExcludedInstance }
+    fun display(list: List<Event>): List<Event> = list
 
     private val ISO_MILLIS: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).withZone(ZoneOffset.UTC)
