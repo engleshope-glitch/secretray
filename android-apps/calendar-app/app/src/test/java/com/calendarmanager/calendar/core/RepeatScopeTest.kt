@@ -85,16 +85,15 @@ class RepeatScopeTest {
     }
 
     @Test
-    fun `다른 앱이 머리 날짜를 exdates 에 적었으면 화면 목록에서만 뺀다`() {
+    fun `머리 날짜가 exdates 에 적혀 있어도 머리는 그대로 보인다`() {
+        // 웹 일정수첩 v1.48 · DesktopCalendar v1.0.45 와 같이 머리는 exdates 에 자기 날짜가 있어도 그대로 그린다
         val m = master().copy(exdates = listOf("2026-12-02"))
         val list = Series.generate(listOf(m), m, now)
-        assertTrue(m.isExcludedInstance)
-        val shown = Events.display(list)
-        assertFalse(shown.any { it.id == "ev_m" })
-        // 저장 원본은 그대로다(문서에는 머리가 남아 있다)
-        assertTrue(list.any { it.id == "ev_m" })
-        // 나머지 회차는 그대로 보인다
-        assertEquals(listOf("2026-12-09", "2026-12-16", "2026-12-23"), shown.map { it.date })
+        assertFalse(m.isExcludedInstance)
+        assertEquals(list.size, Events.display(list).size)
+        assertTrue(Events.display(list).any { it.id == "ev_m" })
+        // 엄청나게 회차를 만들 때도 머리 날짜는 한 자리로 세지 않는다(회차는 2회차부터)
+        assertEquals(listOf("2026-12-02", "2026-12-09", "2026-12-16", "2026-12-23"), Events.sort(list).map { it.date })
     }
 
     // ------------------------------ 회차 생성 · 채우기 ------------------------------
