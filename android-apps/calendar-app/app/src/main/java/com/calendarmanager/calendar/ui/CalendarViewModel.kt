@@ -21,6 +21,8 @@ import com.calendarmanager.calendar.core.Series
 import com.calendarmanager.calendar.core.StartScreen
 import com.calendarmanager.calendar.core.StartRouting
 import com.calendarmanager.calendar.core.LaunchTarget
+import com.calendarmanager.calendar.core.LockscreenSettings
+import com.calendarmanager.calendar.core.LockscreenTodo
 import com.calendarmanager.calendar.core.WidgetStyle
 import com.calendarmanager.calendar.data.CalendarRepository
 import com.calendarmanager.calendar.data.DeletedEvents
@@ -130,6 +132,13 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
     /** 달력 표시 설정(기념일 일정·공휴일·24절기·주차) — v1.1.7. */
     private val _displayOptions = MutableStateFlow(repo.displayOptions)
     val displayOptions: StateFlow<DisplayOptions> = _displayOptions.asStateFlow()
+
+    /** 잠금화면 배경 설정 — v1.2.20. */
+    private val _lockscreenSettings = MutableStateFlow(repo.lockscreenSettings)
+    val lockscreenSettings: StateFlow<LockscreenSettings> = _lockscreenSettings.asStateFlow()
+
+    /** 잠금화면 배경 카드 4가 읽는 할 일(같은 문서의 `todos` — 읽기 전용) — v1.2.20. */
+    val lockscreenTodos: StateFlow<List<LockscreenTodo>> = repo.todos
 
     init {
         // 첫 화면은 저장된 시작 화면을 따른다(목적지가 있는 인텐트는 [applyLaunchTarget] 이 덮어쓴다).
@@ -527,6 +536,17 @@ class CalendarViewModel(private val repo: CalendarRepository) : ViewModel() {
         repo.widgetStyle = style
         _widgetStyle.value = repo.widgetStyle
     }
+
+    // ------------------------------ 잠금화면 배경 (v1.2.20) ------------------------------
+
+    /** 설정을 바꿔 저장하고, 자동 업데이트가 켜져 있으면 잠금화면 배경을 다시 그린다(저장소가 처리). */
+    fun setLockscreenSettings(settings: LockscreenSettings) {
+        repo.lockscreenSettings = settings
+        _lockscreenSettings.value = repo.lockscreenSettings
+    }
+
+    /** `지금 적용하기` — 지금 문서·설정으로 잠금화면 배경을 바로 적용하고 결과 문구를 돌려준다. */
+    suspend fun applyLockscreenNow(): String = repo.applyLockscreenNow()
 
     // ------------------------------ 분류 관리 ------------------------------
 

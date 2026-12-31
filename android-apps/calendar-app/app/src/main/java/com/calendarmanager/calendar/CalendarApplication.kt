@@ -5,6 +5,7 @@ import com.calendarmanager.calendar.alarm.AlarmNotifier
 import com.calendarmanager.calendar.alarm.AlarmScheduler
 import com.calendarmanager.calendar.data.CalendarPrefs
 import com.calendarmanager.calendar.data.CalendarRepository
+import com.calendarmanager.calendar.work.LockscreenWorker
 import com.calendarmanager.calendar.work.WidgetSyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,10 @@ class CalendarApplication : Application() {
         // 저장소(문서 읽기·반복 회차 채우기)를 메인 스레드에서 만들지 않도록 저장된 세션만 본다.
         runCatching {
             if (CalendarPrefs(this).loadSession() != null) WidgetSyncWorker.schedule(this)
+        }
+        // 잠금화면 배경 자동 업데이트(v1.2.20) — 켜 둔 기기만 매일 0시 1분 다시 그리기 작업을 유지한다.
+        runCatching {
+            if (CalendarPrefs(this).lockscreenSettings.autoUpdate) LockscreenWorker.schedule(this)
         }
         // 예정된 일정 알람을 지금 문서 기준으로 다시 건다.
         // (앱 업데이트·재부팅 뒤 BootReceiver 가 못 돈 경우까지 여기서 맞춘다.)

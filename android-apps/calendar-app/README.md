@@ -4,12 +4,17 @@
 할일관리·메모관리와 함께 세 번째로 분리된 앱이며, 이 앱은 `events`(일정)와 `eventCategories`(분류) 영역만 책임집니다.
 
 - 패키지 `com.calendarmanager.calendar` · 라벨 `일정관리`
-- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.19 (versionCode 31)**
+- 서명된 릴리스: `app-release.apk` (범용 키스토어 `CN=Calendar Manager`) · **v1.2.20 (versionCode 32)**
   - 이력용 사본: `app-release-v1.2.14.apk`(같은 파일) · 이전 버전 `app-release-v1.2.13.apk` · 이전 버전 `app-release-v1.2.12.apk` · `app-release-v1.2.10.apk` · `app-release-v1.2.9.apk` · `app-release-v1.2.8.apk` · `app-release-v1.2.7.apk` · `app-release-v1.2.6.apk` · `app-release-v1.2.5.apk` · `app-release-v1.2.4.apk` · `app-release-v1.2.3.apk` · `app-release-v1.2.2.apk` · `app-release-v1.2.1.apk` · `app-release-v1.2.0.apk` · `app-release-v1.1.9.apk` · `app-release-v1.1.8.apk` · `app-release-v1.1.7.apk` · `app-release-v1.1.6.apk` · `app-release-v1.1.5.apk`
 - Kotlin + Jetpack Compose + Material 3 · minSdk 26 · targetSdk 35
 
 ## 기능
 
+- **잠금화면 배경 자동 생성**(v1.2.20): 김진현님 요청(`#3662` — *"한번 만들어봐"*) — 일정·분류·할 일 문서를 읽어 **잠금화면용 대시보드 배경** 한 장을 그려 `WallpaperManager.FLAG_LOCK`(잠금화면만)에 적용한다. `⚙ 설정 → 잠금화면 배경`
+  - **카드 4종**: ① **D-Day 배너**(가장 가까운 기념일·중요 일정, 오른쪽 굵은 `D-N`/`D-Day`/`D+N`) ② **두 번째 카드**(연도 진행률 바 `2026 | 99%` + 막대 + `오늘 12. 28. · 3일 남음` **또는** 전월·당월·익월 **3개월 점 달력** — 오늘은 흰 테두리 원) ③ **이번 주(일~토) 일정 그리드**(오늘 흰 원, 여러 날 막대·하루 알약·`+N`, 반복 일정 `exdates` 준수) ④ **할 일 2×2 아이젠하워**(중요 = 📌 상단 고정, 급함 = 마감 지남·모레까지; 문서 `todos` 는 읽기만 한다)
+  - **미리보기 · 지금 적용하기**: 설정 화면 안에서 실제 화면 비율 그대로 실시간 미리보기, `지금 잠금화면에 적용하기` 로 바로 적용(잠금화면 배경만 바뀜·홈 화면 배경은 그대로)
+  - **꾸미기**: 자동 업데이트 ON/OFF(일정·할 일 변경 시 디바운스 + 매일 0시 1분 WorkManager), 카드 2 모드, 카드 4종 켜기/끄기, 위쪽 시계 여백 슬라이더(기본 34% — 갤럭시 One UI 시계 자리), 카드 진하기(기본 82%), 배경(기본 다크 그라데이션 / 갤러리 사진 어둡게 덮기)
+  - 순수 Kotlin `core/LockscreenScene.kt`·`LockscreenData.kt`·`LockscreenWeek.kt`·`LockscreenSettings.kt` + `lockscreen/LockscreenManager.kt`·`LockscreenRenderer.kt` · `work/LockscreenWorker.kt` · `ui/LockscreenSettingsScreen.kt` — 단위 테스트 45건(`LockscreenTest`·`LockscreenWeekTest`·`LockscreenSceneTest`·`LockscreenWiringTest`)
 - **달력 좌우 스와이프 · 항상 달력 우선 · 등록한 화면 유지**(v1.2.19): 김진현님 요청(`#3490`·`#3491` — *"일정어플 옆으로 스와이프 하면 달력 넘기는 기능 넣어주고 항상 달력이 우선이고 일정 등록하면 목록으로 넘어가는데 그냥 달력으로 보이게 해줘"*, *"달력에서 일정 등록하면 달력으로 목록으로 등록하면 목록으로 나오게"*)
   - **좌우 스와이프로 달 넘기기**: 달력 화면을 왼쪽으로 밀면 다음 달, 오른쪽으로 밀면 이전 달. 세로 스크롤과 다투지 않게 가로 이동이 50dp 이상이고 `|dx| > |dy| * 1.4` 일 때만 넘기며, 화면 좌우 가장자리 20dp 안에서 시작한 터치(뒤로가기 제스처)와 두 손 조작은 무시한다. 가로 끄기가 정해지면 그 움직임을 소비해 날짜 칸이 탭으로 읽히지 않는다 — 순수 Kotlin `core/MonthSwipe.kt` (웹 일정수첩 v1.49 와 같은 기준값)
   - **항상 달력 우선**: 기본 시작 화면(`StartScreen.DEFAULT`)을 **달력**으로 변경 — 저장된 값이 없는 기기(첫 설치·업데이트 직후)는 달력으로 연다. 설정에서 `목록`을 직접 골라 저장해 둔 기기만 그 선택을 따른다
@@ -212,11 +217,13 @@
 app/src/main/java/com/calendarmanager/calendar/
   core/            스키마·날짜·RRULE·시리즈·달력 배치·위젯 데이터·구글 매핑 (순수 Kotlin)
   data/            Supabase·gcal-token·구글 캘린더 클라이언트, 저장소, 환경설정
-  ui/              Compose 화면(일정·달력·설정·수정 시트)
+  ui/              Compose 화면(일정·달력·설정·잠금화면 배경·수정 시트)
+  lockscreen/      잠금화면 배경 렌더러·적용기(WallpaperManager.FLAG_LOCK)
   widget/          홈 화면 위젯 2종
   alarm/           일정 알람(AlarmManager·알림·재부팅 재등록)
-  work/            WorkManager 주기 동기화
-app/src/test/      단위 테스트 530개(실제 소켓 HTTP 통합 포함)
+  work/            WorkManager 주기 동기화 · 잠금화면 배경 매일 다시 그리기
+app/src/test/      단위 테스트 575개(실제 소켓 HTTP 통합 포함)
+tools/             개발용 도구(위젯 월간 배경 생성기 · 잠금화면 미리보기 PNG 그리기)
 docs/              사용안내 · 테스트 결과 · 빌드/설치 · 변경사항-v1.2.12.md
 ```
 
