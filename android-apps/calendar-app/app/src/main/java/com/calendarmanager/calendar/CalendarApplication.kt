@@ -1,11 +1,11 @@
 package com.calendarmanager.calendar
 
 import android.app.Application
+import androidx.work.WorkManager
 import com.calendarmanager.calendar.alarm.AlarmNotifier
 import com.calendarmanager.calendar.alarm.AlarmScheduler
 import com.calendarmanager.calendar.data.CalendarPrefs
 import com.calendarmanager.calendar.data.CalendarRepository
-import com.calendarmanager.calendar.work.LockscreenWorker
 import com.calendarmanager.calendar.work.WidgetSyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,9 +28,10 @@ class CalendarApplication : Application() {
         runCatching {
             if (CalendarPrefs(this).loadSession() != null) WidgetSyncWorker.schedule(this)
         }
-        // 잠금화면 배경 자동 업데이트(v1.2.20) — 켜 둔 기기만 매일 0시 1분 다시 그리기 작업을 유지한다.
+        // v1.2.20(잠금화면 배경)이 예약해 둔 매일 그리기 작업 정리 — v1.2.21에서 기능과 작업 클래스를 걷어냈으므로
+        // v1.2.20에서 올라온 기기에 남은 예약을 앱이 열릴 때 한 번 취소한다(예약이 없으면 아무 일도 하지 않는다).
         runCatching {
-            if (CalendarPrefs(this).lockscreenSettings.autoUpdate) LockscreenWorker.schedule(this)
+            WorkManager.getInstance(this).cancelUniqueWork(LEGACY_LOCKSCREEN_WORK)
         }
         // 예정된 일정 알람을 지금 문서 기준으로 다시 건다.
         // (앱 업데이트·재부팅 뒤 BootReceiver 가 못 돈 경우까지 여기서 맞춘다.)
@@ -38,5 +39,10 @@ class CalendarApplication : Application() {
         CoroutineScope(Dispatchers.IO).launch {
             runCatching { AlarmScheduler.reschedule(this@CalendarApplication) }
         }
+    }
+
+    private companion object {
+        /** v1.2.20 `LockscreenWorker`의 고유 작업 이름 — 지금은 없는 작업이라 남은 예약만 취소한다. */
+        const val LEGACY_LOCKSCREEN_WORK = "calendar-lockscreen-daily"
     }
 }

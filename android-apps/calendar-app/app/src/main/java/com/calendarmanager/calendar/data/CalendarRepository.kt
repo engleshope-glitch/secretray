@@ -18,9 +18,6 @@ import com.calendarmanager.calendar.core.EventSync
 import com.calendarmanager.calendar.core.Events
 import com.calendarmanager.calendar.core.Gcal
 import com.calendarmanager.calendar.core.GcalClientId
-import com.calendarmanager.calendar.core.LockscreenSettings
-import com.calendarmanager.calendar.core.LockscreenTodo
-import com.calendarmanager.calendar.core.LockscreenTodos
 import com.calendarmanager.calendar.core.Reminders
 import com.calendarmanager.calendar.core.RepeatEnd
 import com.calendarmanager.calendar.core.SessionSeed
@@ -31,10 +28,8 @@ import com.calendarmanager.calendar.core.Rrule
 import com.calendarmanager.calendar.core.Series
 import com.calendarmanager.calendar.core.WidgetStyle
 import com.calendarmanager.calendar.core.json.JsonValue
-import com.calendarmanager.calendar.lockscreen.LockscreenManager
 import com.calendarmanager.calendar.widget.CalendarWidgetProvider
 import com.calendarmanager.calendar.widget.MonthWidgetProvider
-import com.calendarmanager.calendar.work.LockscreenWorker
 import com.calendarmanager.calendar.work.WidgetSyncWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -120,13 +115,6 @@ class CalendarRepository(
     private val _realtime: MutableStateFlow<RealtimeState>
     val realtime: StateFlow<RealtimeState>
 
-    /**
-     * 잠금화면 배경 카드 4가 읽는 할 일 — 같은 문서의 `todos[]` 를 읽기만 한다(v1.2.20).
-     * 이 앱은 `events`·`eventCategories` 만 저장하므로 할 일은 어떤 경로로도 고쳐 쓰지 않는다.
-     */
-    private val _todos: MutableStateFlow<List<LockscreenTodo>>
-    val todos: StateFlow<List<LockscreenTodo>>
-
     init {
         prefs.setActiveUserId(activeUserId)
         val now = Events.nowIso()
@@ -160,8 +148,6 @@ class CalendarRepository(
         gcal = _gcal.asStateFlow()
         _realtime = MutableStateFlow(RealtimeState())
         realtime = _realtime.asStateFlow()
-        _todos = MutableStateFlow(LockscreenTodos.fromDocument(docState))
-        todos = _todos.asStateFlow()
     }
 
     private fun initialSyncState(): SyncState {
@@ -629,7 +615,6 @@ class CalendarRepository(
         prefs.saveDoc(docState)
         _events.value = Events.sort(Events.display(list))
         _categories.value = Categories.forDocument(docState)
-        _todos.value = LockscreenTodos.fromDocument(docState)
         dirty = true
         changeCount++
     }
@@ -637,8 +622,6 @@ class CalendarRepository(
     private fun afterLocalChange() {
         refreshWidgets()
         refreshAlarms()
-        // v1.2.20 — 자동 업데이트가 켜져 있으면 잠금화면 배경도 다시 그린다(함수 안에서 설정을 확인).
-        LockscreenManager.refreshAsync(appContext)
         scheduleSync()
     }
 
@@ -690,33 +673,6 @@ class CalendarRepository(
             prefs.widgetStyle = value
             refreshWidgets()
         }
-
-    // ------------------------------ 잠금화면 배경 (v1.2.20) ------------------------------
-
-    /**
-     * 잠금화면 배경 설정 — 저장하고, 자동 업데이트를 켜면 매일 0시 1분 작업을 예약·해제하며,
-     * 켠 상태에서 설정을 바꾸면 잠금화면 배경을 한 번 다시 그린다(디바운스).
-     */
-    var lockscreenSettings: LockscreenSettings
-        get() = prefs.lockscreenSettings
-        set(value) {
-            val prev = prefs.lockscreenSettings
-            val next = value.normalized()
-            prefs.lockscreenSettings = next
-            if (next.autoUpdate) {
-                // 작업 예약은 처음 켜질 때 한 번만 — 슬라이더를 움직일 때마다 다시 걸지 않는다.
-                if (!prev.autoUpdate) runCatching { LockscreenWorker.schedule(appContext) }
-                if (prev != next) LockscreenManager.refreshAsync(appContext)
-            } else if (prev.autoUpdate) {
-                runCatching { LockscreenWorker.cancel(appContext) }
-            }
-        }
-
-    /** `지금 적용하기` — 지금 문서·설정으로 잠금화면 배경을 바로 그려 적용하고 결과 문구를 돌려준다. */
-    suspend fun applyLockscreenNow(): String = withContext(Dispatchers.IO) {
-        val input = LockscreenManager.snapshot(appContext)
-        LockscreenManager.message(LockscreenManager.applyNow(appContext, input))
-    }
 
     // ------------------------------ 동기화 ------------------------------
 
@@ -1041,14 +997,11 @@ class CalendarRepository(
             prefs.saveDoc(docState)
             _events.value = displayEvents(docState)
             _categories.value = Categories.forDocument(docState)
-            _todos.value = LockscreenTodos.fromDocument(docState)
             if (resetDirty) dirty = false
         }
         adoptSharedClientId(newDoc)
         refreshWidgets()
         refreshAlarms()
-        // 다른 기기·할일관리 앱이 바꾼 일정·할 일을 잠금화면 배경에도 잇는다(자동 업데이트가 켜져 있을 때만).
-        LockscreenManager.refreshAsync(appContext)
         _gcal.update { it.copy(readOnly = readOnlyCount(_events.value)) }
     }
 
