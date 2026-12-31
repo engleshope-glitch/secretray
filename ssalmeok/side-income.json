@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2026-12-31 15:53",
+  "updatedAt": "2026-12-31 16:28",
   "totalEarned": 4819,
   "channels": {
     "naverPay": {
@@ -106,7 +106,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 16편 게시 (16호 눈 덮인 산골 물레방아와 겨울 계곡물)",
+      "status": "꿀잠노트 리브랜딩 완료 · 17편 게시 (17호 눈 덮인 숲속 팔각 정자와 반짝이는 겨울 연못)",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -116,11 +116,11 @@
         ],
         [
           "게시 클립",
-          "16개"
+          "17개"
         ],
         [
           "최근 게시",
-          "2026-12-30 눈 덮인 산골 물레방아와 겨울 계곡물"
+          "2026-12-31 눈 덮인 숲속 팔각 정자와 반짝이는 겨울 연못"
         ],
         [
           "리브랜딩",
@@ -131,8 +131,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 16,
-      "lastPost": "https://naver.me/GYDIbFnB"
+      "videos": 17,
+      "lastPost": "https://naver.me/5MvRkTDT"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1767,6 +1767,14 @@
       "title": "숏폼 16호 게시 — 눈 덮인 소나무 숲속 팔각 정자와 겨울 오후 햇살이 반짝이는 연못 (플랫폼 분리 2회차 · 108% 크롭·훅 자막·BGM 템포 1.06x)",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회, DroidPod v1.2.0 run 일괄 실행). 소재 deliverables/danjam_lab/ep16/tt-16-pond-var.mp4(15.000초 1080×1920·24fps·360프레임·17,554,650B(17.55MB)·−19.0 LUFS / LRA 2.2 LU / TP −6.1 dBFS·md5 ab740326ba9f10e8854ebd6dbdd4fc08, 원본 108% 크롭 + 상단 한 줄 훅 자막 '15초만 겨울 연못 햇살 보고 가세요' + BGM atempo 1.06), AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 15 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #힐링 #겨울연못 #눈풍경 #asmr. 게시 시각 2026-12-31 15:42:52 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7725354781702622516"
+    },
+    {
+      "date": "2026-12-31",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 17호 게시 · 눈 덮인 숲속 팔각 정자와 반짝이는 겨울 연못 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/5MvRkTDT · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 17) · 본문 '눈 덮인 소나무 숲속 팔각 정자 앞 연못 위로 겨울 오후 햇살이 금빛으로 부서져요. 잔잔한 물결 소리와 피아노 선율에 귀 기울이며 잠깐 쉬어가세요 ❄️☀️ / 창가에 앉아 김이 오르는 차를 한 모금 마시는 것처럼, 마음이 스르르 가라앉는 오후예요.' · 해시태그 #꿀잠노트 #겨울연못 #숲속정자 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep22.mp4(원본) · 목요일 겨울 오후 테마 · 벤치마킹 24건+ 반영 · AI 티 빼는 글쓰기 v1 · 15초 VOD 공개 재생 확인 · seedMediaId 3EA18D58ECC3AD47305E3821233D9465F949 · 수익화 전"
     }
   ]
 }
