@@ -1,8 +1,26 @@
 {
   "app": "ssalmeok-dashboard",
   "version": "1.4.2",
-  "exportedAt": "2026-12-31T01:20:00.000Z",
+  "exportedAt": "2026-12-31T01:48:00.000Z",
   "state": {
-    "experiences": []
+    "experiences": [
+      {
+        "id": "xp_revu_1462300",
+        "platform": "레뷰",
+        "type": "배송형",
+        "region": "전국",
+        "title": "[클라르하임] 올구스 베개",
+        "url": "https://www.revu.net/campaign/1462300",
+        "benefit": "올구스 베개솜 1개",
+        "benefitValue": 0,
+        "status": "신청완료",
+        "applyDeadline": "2027-01-05",
+        "announceDate": "2027-01-07",
+        "reviewDeadline": "2027-01-14",
+        "memo": "블로그: 꿀잠노트(danjam_lab) · 미션: 사진 15장+, 복원력 비교 동영상, 1,000자+, 링크 삽입, 생성형 AI 작성 금지, 결과발표(01.18) 기준 6개월 유지",
+        "createdAt": "2026-12-31T01:48:00.000Z",
+        "updatedAt": "2026-12-31T01:48:00.000Z"
+      }
+    ]
   }
 }
