@@ -10,6 +10,7 @@ import com.calendarmanager.calendar.core.EventDocument
 import com.calendarmanager.calendar.core.EventFilter
 import com.calendarmanager.calendar.core.EventKind
 import com.calendarmanager.calendar.core.Events
+import com.calendarmanager.calendar.core.LockscreenSettings
 import com.calendarmanager.calendar.core.StartScreen
 import com.calendarmanager.calendar.core.WidgetStyle
 import com.calendarmanager.calendar.core.WidgetTabs
@@ -168,6 +169,16 @@ class CalendarPrefs(context: Context) {
                 .putBoolean(KEY_SHOW_WEEK_NUMBERS, value.showWeekNumbers)
                 .apply()
         }
+
+    // ------------------------------ 잠금화면 배경 (v1.2.20) ------------------------------
+
+    /**
+     * 잠금화면 배경 설정 — 자동 업데이트·카드 2 모드·위쪽 시계 여백·카드 진하기·배경·카드 4종 토글.
+     * 클라우드 문서가 아니라 이 기기의 앱 전용 저장소(`lockscreen.v1`)에만 둔다.
+     */
+    var lockscreenSettings: LockscreenSettings
+        get() = LockscreenSettings.decode(prefs.getString(KEY_LOCKSCREEN, null))
+        set(value) = prefs.edit().putString(KEY_LOCKSCREEN, value.normalized().encode()).apply()
 
     // ------------------------------ 위젯 스타일 ------------------------------
 
@@ -363,6 +374,7 @@ class CalendarPrefs(context: Context) {
         private const val KEY_WIDGET_MONTH = "widget_month.v1"
         private const val KEY_WIDGET_TABS = "widget_tabs.v1"
         private const val KEY_WIDGET_STYLE = "widget_style.v1"
+        private const val KEY_LOCKSCREEN = "lockscreen.v1"
         private const val KEY_START_SCREEN = "start_screen.v1"
         private const val KEY_ANNIVERSARY_DISPLAY = "anniversary_display.v1"
         private const val KEY_SHOW_HOLIDAYS = "show_holidays.v1"

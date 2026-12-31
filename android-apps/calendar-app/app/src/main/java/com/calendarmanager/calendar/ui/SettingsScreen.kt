@@ -1,6 +1,7 @@
 package com.calendarmanager.calendar.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,6 +110,13 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenBrowser: (String) -> Unit,
 ) {
+    // v1.2.20 — 설정 안의 잠금화면 배경 화면(미리보기·적용·카드 설정). 뒤로 가면 설정으로 돌아온다.
+    var showLockscreen by rememberSaveable { mutableStateOf(false) }
+    if (showLockscreen) {
+        BackHandler { showLockscreen = false }
+        LockscreenSettingsScreen(viewModel = viewModel, onBack = { showLockscreen = false })
+        return
+    }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
@@ -190,6 +198,27 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 StatusPill(sync)
+            }
+
+            SectionCard(
+                title = "잠금화면 배경",
+                subtitle = "일정·할 일·진행률을 카드로 띄우는 잠금화면 배경 만들기",
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { showLockscreen = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) { Text("🖼 잠금화면 배경 열기", fontWeight = FontWeight.SemiBold) }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "D-Day · 연도 진행률 바 또는 3개월 점 달력 · 이번 주 일정 · 할 일 2×2 카드를 잠금화면에 맞춰 그려요. " +
+                        "미리보기를 보며 고른 뒤 ‘지금 잠금화면에 적용하기’로 잠금화면 배경만 바꿉니다(홈 화면 배경은 그대로).",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             SectionCard(
