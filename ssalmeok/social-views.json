@@ -3,20 +3,20 @@
   "kind": "social-views",
   "schema": 1,
   "unit": "views",
-  "updatedAt": "2026-12-31 07:30",
-  "date": "2026-12-31",
+  "updatedAt": "2027-01-01 07:30",
+  "date": "2027-01-01",
   "platforms": [
     {
       "key": "naver_clip",
       "name": "네이버 클립",
       "handle": "@parwen11",
       "url": "https://clip.naver.com/@parwen11",
-      "views": 74,
-      "posts": 16,
-      "delta_views": 8,
+      "views": 91,
+      "posts": 17,
+      "delta_views": 17,
       "first_record": false,
-      "prev_date": "2026-12-30",
-      "prev_views": 66
+      "prev_date": "2026-12-31",
+      "prev_views": 74
     },
     {
       "key": "instagram",
@@ -27,19 +27,19 @@
       "posts": null,
       "delta_views": null,
       "first_record": false,
-      "note": "공개 조회수 비공개 (로그인 필요 · 최근 S23 실측 2026-12-29: 300회/14편)"
+      "note": "공개 조회수 비공개 (로그인 필요)"
     },
     {
       "key": "tiktok",
       "name": "틱톡",
       "handle": "@danjam_lab",
       "url": "https://www.tiktok.com/@danjam_lab",
-      "views": 884,
-      "posts": 15,
-      "delta_views": 52,
+      "views": 944,
+      "posts": 16,
+      "delta_views": 60,
       "first_record": false,
-      "prev_date": "2026-12-30",
-      "prev_views": 832
+      "prev_date": "2026-12-31",
+      "prev_views": 884
     },
     {
       "key": "pinterest",
@@ -54,8 +54,8 @@
     }
   ],
   "totals": {
-    "views": 958,
-    "posts": 31,
+    "views": 1035,
+    "posts": 33,
     "platforms_counted": 2,
     "platforms_total": 4
   },
@@ -323,14 +323,37 @@
         }
       },
       "totalViews": 958
+    },
+    "2027-01-01": {
+      "updatedAt": "2027-01-01 07:30",
+      "platforms": {
+        "naver_clip": {
+          "views": 91,
+          "posts": 17
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 944,
+          "posts": 16
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 1035
     }
   },
   "tiktokVideos": {
     "danjam_lab": {
-      "7724984193440173319": 40,
-      "7724612424355056902": 45,
-      "7724238464685722881": 40,
-      "7723867349929053446": 63,
+      "7725354781702622516": 46,
+      "7724984193440173319": 45,
+      "7724612424355056902": 48,
+      "7724238464685722881": 41,
+      "7723867349929053446": 66,
       "7723496385953156353": 56,
       "7723127640705469697": 45,
       "7723126187937058056": 50,
@@ -341,7 +364,7 @@
       "7721268769934396724": 68,
       "7720901754975456518": 105,
       "7720531797943045382": 37,
-      "7720456428560960774": 88
+      "7720456428560960774": 90
     }
   },
   "s23Measured": {
