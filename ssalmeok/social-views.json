@@ -3,20 +3,20 @@
   "kind": "social-views",
   "schema": 1,
   "unit": "views",
-  "updatedAt": "2027-01-01 07:30",
-  "date": "2027-01-01",
+  "updatedAt": "2027-01-02 07:30",
+  "date": "2027-01-02",
   "platforms": [
     {
       "key": "naver_clip",
       "name": "네이버 클립",
       "handle": "@parwen11",
       "url": "https://clip.naver.com/@parwen11",
-      "views": 91,
-      "posts": 17,
-      "delta_views": 17,
+      "views": 100,
+      "posts": 18,
+      "delta_views": 9,
       "first_record": false,
-      "prev_date": "2026-12-31",
-      "prev_views": 74
+      "prev_date": "2027-01-01",
+      "prev_views": 91
     },
     {
       "key": "instagram",
@@ -34,12 +34,12 @@
       "name": "틱톡",
       "handle": "@danjam_lab",
       "url": "https://www.tiktok.com/@danjam_lab",
-      "views": 944,
-      "posts": 16,
-      "delta_views": 60,
+      "views": 997,
+      "posts": 17,
+      "delta_views": 53,
       "first_record": false,
-      "prev_date": "2026-12-31",
-      "prev_views": 884
+      "prev_date": "2027-01-01",
+      "prev_views": 944
     },
     {
       "key": "pinterest",
@@ -54,8 +54,8 @@
     }
   ],
   "totals": {
-    "views": 1035,
-    "posts": 33,
+    "views": 1097,
+    "posts": 35,
     "platforms_counted": 2,
     "platforms_total": 4
   },
@@ -345,11 +345,34 @@
         }
       },
       "totalViews": 1035
+    },
+    "2027-01-02": {
+      "updatedAt": "2027-01-02 07:30",
+      "platforms": {
+        "naver_clip": {
+          "views": 100,
+          "posts": 18
+        },
+        "instagram": {
+          "views": null,
+          "posts": null
+        },
+        "tiktok": {
+          "views": 997,
+          "posts": 17
+        },
+        "pinterest": {
+          "views": null,
+          "posts": null
+        }
+      },
+      "totalViews": 1097
     }
   },
   "tiktokVideos": {
     "danjam_lab": {
-      "7725354781702622516": 46,
+      "7725722915483733254": 44,
+      "7725354781702622516": 52,
       "7724984193440173319": 45,
       "7724612424355056902": 48,
       "7724238464685722881": 41,
@@ -364,7 +387,7 @@
       "7721268769934396724": 68,
       "7720901754975456518": 105,
       "7720531797943045382": 37,
-      "7720456428560960774": 90
+      "7720456428560960774": 93
     }
   },
   "s23Measured": {

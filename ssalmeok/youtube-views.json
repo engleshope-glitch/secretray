@@ -3,8 +3,8 @@
  "kind": "youtube-views",
  "schema": 1,
  "unit": "views",
- "updatedAt": "2027-01-01 07:30",
- "date": "2027-01-01",
+ "updatedAt": "2027-01-02 07:30",
+ "date": "2027-01-02",
  "channels": [
   {
    "key": "misic_lofi",
@@ -12,15 +12,15 @@
    "handle": "@misiclofi-u8e",
    "channelId": "UCWruqrW_SV5v_0NdKufPHcA",
    "url": "https://www.youtube.com/channel/UCWruqrW_SV5v_0NdKufPHcA",
-   "views": 284,
-   "videos": 9,
+   "views": 297,
+   "videos": 10,
    "subscribers": null,
-   "counted": 9,
+   "counted": 10,
    "missing": [],
-   "delta_views": 12,
+   "delta_views": 13,
    "first_record": false,
-   "prev_date": "2026-12-31",
-   "prev_views": 272,
+   "prev_date": "2027-01-01",
+   "prev_views": 284,
    "delta_subscribers": null
   },
   {
@@ -36,7 +36,7 @@
    "missing": [],
    "delta_views": 0,
    "first_record": false,
-   "prev_date": "2026-12-31",
+   "prev_date": "2027-01-01",
    "prev_views": 13,
    "delta_subscribers": null
   },
@@ -46,21 +46,21 @@
    "handle": "@calmmoment-y4g",
    "channelId": "UCn4TmIuvgdy7iubRwVfo98Q",
    "url": "https://www.youtube.com/channel/UCn4TmIuvgdy7iubRwVfo98Q",
-   "views": 13039,
-   "videos": 23,
+   "views": 13311,
+   "videos": 25,
    "subscribers": 9,
-   "counted": 23,
+   "counted": 25,
    "missing": [],
-   "delta_views": 467,
+   "delta_views": 272,
    "first_record": false,
-   "prev_date": "2026-12-31",
-   "prev_views": 12572,
+   "prev_date": "2027-01-01",
+   "prev_views": 13039,
    "delta_subscribers": 0
   }
  ],
  "totals": {
-  "views": 13336,
-  "videos": 40,
+  "views": 13621,
+  "videos": 43,
   "subscribers": 9
  },
  "history": {
@@ -364,6 +364,28 @@
     }
    },
    "totalViews": 13336,
+   "totalSubscribers": 9
+  },
+  "2027-01-02": {
+   "updatedAt": "2027-01-02 07:30",
+   "channels": {
+    "misic_lofi": {
+     "views": 297,
+     "videos": 10,
+     "subscribers": null
+    },
+    "deep_rain_sleep": {
+     "views": 13,
+     "videos": 8,
+     "subscribers": null
+    },
+    "calm_moment": {
+     "views": 13311,
+     "videos": 25,
+     "subscribers": 9
+    }
+   },
+   "totalViews": 13621,
    "totalSubscribers": 9
   }
  }
