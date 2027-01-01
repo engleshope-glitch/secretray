@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2027-01-01 14:45",
+  "updatedAt": "2027-01-01 15:42",
   "totalEarned": 4857,
   "channels": {
     "naverPay": {
@@ -179,7 +179,7 @@
       "url": "https://www.instagram.com/gguljam_note/",
       "schedule": "월~금 15:15 릴스 업로드",
       "earned": 0,
-      "status": "꿀잠노트 · 릴스 16호 게시 (눈 덮인 숲속 팔각 정자·겨울 연못 · 밝은 톤 12초 루프)",
+      "status": "꿀잠노트 · 릴스 17호 게시 (새해 아침 대나무 물길·돌절구 · 밝은 톤 12초 루프)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -193,15 +193,15 @@
         ],
         [
           "게시 릴스",
-          "16개"
+          "17개"
         ],
         [
           "조회수",
-          "16편 합 317회 · 평균 19.8회 · 팔로워 0 (12-31 15:51 전수)"
+          "17편 합 325회 · 평균 19.1회 · 팔로워 0 (01-01 15:38 전수)"
         ],
         [
           "최근 게시",
-          "2026-12-31 눈 덮인 숲속 팔각 정자·겨울 연못 (밝은 톤 12초 루프)"
+          "2027-01-01 새해 아침 대나무 물길·돌절구 (밝은 톤 12초 루프)"
         ],
         [
           "담당",
@@ -211,8 +211,8 @@
       "tasks": [
         "월~금 15:15 릴스 정기 업로드"
       ],
-      "videos": 16,
-      "lastPost": "https://www.instagram.com/reel/Dhmmb7NzlWB/"
+      "videos": 17,
+      "lastPost": "https://www.instagram.com/reel/DhpJ8dfzdTa/"
     },
     "tiktok": {
       "label": "틱톡",
@@ -220,7 +220,7 @@
       "url": "https://www.tiktok.com/@danjam_lab",
       "schedule": "월~금 15:15 숏폼 업로드",
       "earned": 0,
-      "status": "꿀잠노트 표시 이름 변경 · 숏폼 16호 게시 (108% 크롭·훅 자막·핸들 2027-01-16 후)",
+      "status": "꿀잠노트 표시 이름 변경 · 숏폼 17호 게시 (10초 짧은 길이·108% 크롭·훅 자막·핸들 2027-01-16 후)",
       "healthCheck": "growth",
       "short": "월~금 15:15",
       "rows": [
@@ -238,15 +238,15 @@
         ],
         [
           "게시 영상",
-          "16개"
+          "17개"
         ],
         [
           "조회수",
-          "16편 합 894회 · 평균 55.9회 · 팔로워 3 · 좋아요 29 (12-31 15:51 전수)"
+          "17편 합 950회 · 평균 55.9회 · 팔로워 3 · 좋아요 30 (01-01 15:38 전수)"
         ],
         [
           "최근 게시",
-          "2026-12-31 눈 덮인 숲속 팔각 정자·겨울 연못 (108% 크롭·훅 자막)"
+          "2027-01-01 새해 아침 대나무 물길·돌절구 (10초·108% 크롭·훅 자막)"
         ],
         [
           "담당",
@@ -256,8 +256,8 @@
       "tasks": [
         "월~금 15:15 숏폼 정기 업로드"
       ],
-      "videos": 16,
-      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7725354781702622516"
+      "videos": 17,
+      "lastPost": "https://www.tiktok.com/@danjam_lab/video/7725722915483733254"
     },
     "naverblog": {
       "label": "네이버 블로그",
@@ -1837,6 +1837,22 @@
       "title": "로파이 EP.10 공개 — 2027 새해 첫날, 눈과 햇살 스미는 산속 찻집 30분 로파이",
       "amount": 0,
       "note": "https://www.youtube.com/watch?v=KaYXUGhe28U · 공개(Public)·2027. 1. 1. 게시일 확인(비로그인 oEmbed 200·watch 200) · 제목 '[Playlist] 2027 새해 첫날, 눈과 햇살 스미는 산속 찻집 30분 로파이 🌅🍵 | New Year Snowy Tea Room Lofi to Study & Sleep'(97자) · 30:01(1800.000s·54,000프레임) 1920×1080 30fps H.264+AAC 44.1kHz 스테레오 197kbps · 488,492,355B(465.86MiB) · SHA-256 69b34c62016a782fded443476a73df953656efbe7f9e41d1ead904f767d52e20 · 음악 5곡(재즈 피아노 78→가야금풍 어쿠스틱 기타 86→붐뱁·바이닐 96→뮤직박스 앰비언트 62→로즈/신스 72)·3초 크로스페이드·첫 2.5초 코사인 페이드인·끝 3초 랩 크로스페이드 · ebur128 −15.5 LUFS / LRA 7.9 LU / TP −3.2 dBFS · 200프레임(6.6667s) 무이음새 루프×270=54,000프레임 · 썸네일 thumbnail-1280x720.png(maxresdefault 1280×720 일치 RGB 2.54/1.83/3.15) · 태그 15개(195/500)·AI 사용 고지 예·아동용 아님·유료 프로모션 아니요·카테고리 음악·동영상 언어 한국어·제목 및 설명 언어 한국어 · 쿠팡 파트너스 무드등(jLaWBWBxW8)·저소음 가습기(jLaYTX3XqK)·대가성 문구 · S23 Chrome 다운로드(gofile ZKYvhfwq, 488MB×2 중복분 포함 휴지통 이동)→YouTube 앱 misic lofi(@misiclofi-u8e) 업로드→Studio 웹 설정 저장 · gofile 삭제 API 파일/폴더 200 ok · S23 배터리 85%·'화면 켠 채로 유지' OFF·screen_on false · 수익화 전"
+    },
+    {
+      "date": "2027-01-01",
+      "channel": "instagram",
+      "source": "인스타그램",
+      "title": "릴스 17호 게시 — 새해 첫날 아침, 눈 덮인 대나무 숲속 대나무 물길과 돌절구·겨울 계곡물 (플랫폼 분리 3회차 · 밝은 톤 12초 루프)",
+      "amount": 0,
+      "note": "S23 인스타그램 앱에서 게시(DroidPod v1.3.1 run 일괄 실행). 소재 deliverables/danjam_lab/ep17/ig-17-bamboo-bright-12s.mp4(원본 calm-moment-ep24.mp4 0.0~12.0초 구간, 12.000초 1080×1920·24fps·288프레임·11,478,013B(11.48MB)·H.264 High@4.0 + AAC 160k 48kHz stereo, 밝기·채도·따뜻한 톤 업(평균 휘도 95.5→107.1 +12.1%·채도(OpenCV HSV S) 82.3→104.2·255 클리핑 0.0%)·0.3초 디졸브 무끊김 루프(프레임 0 vs 287 평균 차이 2.269/255), −19.1 LUFS / LRA 1.6 LU / TP −6.1 dBFS, md5 73d210193c58077bc0ac53b3a3d33224, 첫 프레임 한국어 문구 '새해 아침 대나무 물길' 유지·물줄기·계곡물 소리 루프), AI 콘텐츠 라벨 ON(비로그인 웹 'AI 콘텐츠' 표시·앱 게시물 옵션 '이 릴스 정보 | AI 콘텐츠' 확인), 공개 범위 전체, 캡션 '눈 덮인 대나무 숲, 이끼 낀 돌절구로 맑은 물줄기가 쏟아집니다. 겨울 계곡 물소리와 잔잔한 피아노 선율을 들으며 잠깐 쉬어가세요 🎋💧 / 새해 첫 아침, 따뜻한 차 한 잔 들고 창밖을 멍하니 바라보던 그 고요함이 떠올라요. / 오늘도 고단한 하루 끝, 편안한 꿀잠을 기록합니다.' 해시태그 #꿀잠노트 #겨울계곡 #물소리 #힐링 #asmr(5개). 게시 시각 2027-01-01 15:27 KST. 게시물: https://www.instagram.com/reel/DhpJ8dfzdTa/ (단축 https://www.instagram.com/share/EJWvDKlPY)"
+    },
+    {
+      "date": "2027-01-01",
+      "channel": "tiktok",
+      "source": "틱톡",
+      "title": "숏폼 17호 게시 — 새해 첫날 아침, 눈 덮인 대나무 숲속 대나무 물길과 돌절구·겨울 계곡물 (플랫폼 분리 3회차 · 10초 짧은 길이·108% 크롭·훅 자막·물소리 상향)",
+      "amount": 0,
+      "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회, DroidPod v1.3.1 run 일괄 실행). 소재 deliverables/danjam_lab/ep17/tt-17-bamboo-var-10s.mp4(10.000초 1080×1920·24fps·240프레임·9,458,296B(9.46MB)·−19.1 LUFS / LRA 3.0 LU / TP −5.5 dBFS·md5 9acebaa4a4ca12bc474c91ba8cb4a1f8, 원본 108% 크롭 + 상단 한 줄 훅 자막 '10초만 대나무 물소리 듣고 가세요' + BGM atempo 1.06(volume 0.56)·물소리 앰비언스 volume 0.20→0.26(+2.3 dB)), AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 10 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #겨울계곡 #물소리 #힐링 #asmr. 게시 시각 2027-01-01 15:31:29 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7725722915483733254"
     }
   ]
 }
