@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T15:13:28Z",
+  "updatedAt": "2027-01-01T15:43:31Z",
   "source": "naver-finance-siseJson",
   "strategies": [
     {
@@ -251,8 +251,8 @@
         "ma20": 80352.0,
         "ma20Rising": true,
         "distMa20Pct": -0.79,
-        "rsi14": 48.52,
-        "rsi14Prev": 51.18,
+        "rsi14": 48.51,
+        "rsi14Prev": 51.17,
         "volRatio20": 0.78,
         "prevRange": 895,
         "prevRangePct": 1.12,
@@ -260,7 +260,7 @@
         "ddHigh20Pct": 10.32,
         "avgTurnover20": 1582330575826,
         "dayChangePct": -1.72,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -464,7 +464,7 @@
         "ddHigh20Pct": 0.0,
         "avgTurnover20": 483400657656,
         "dayChangePct": 2.65,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -664,8 +664,8 @@
         "ma20": 23921.75,
         "ma20Rising": true,
         "distMa20Pct": 2.46,
-        "rsi14": 57.0,
-        "rsi14Prev": 57.33,
+        "rsi14": 56.99,
+        "rsi14Prev": 57.32,
         "volRatio20": 0.65,
         "prevRange": 155,
         "prevRangePct": 0.63,
@@ -673,7 +673,7 @@
         "ddHigh20Pct": 0.49,
         "avgTurnover20": 581454387079,
         "dayChangePct": -0.06,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -869,7 +869,7 @@
         "ma20Rising": false,
         "distMa20Pct": -3.3,
         "rsi14": 43.46,
-        "rsi14Prev": 45.92,
+        "rsi14Prev": 45.91,
         "volRatio20": 0.64,
         "prevRange": 2500,
         "prevRangePct": 1.42,
@@ -877,7 +877,7 @@
         "ddHigh20Pct": 16.15,
         "avgTurnover20": 3135639072135,
         "dayChangePct": -2.16,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [],
       "stale": false
@@ -1066,8 +1066,8 @@
         "ma20": 1210000.0,
         "ma20Rising": true,
         "distMa20Pct": -6.69,
-        "rsi14": 43.27,
-        "rsi14Prev": 45.34,
+        "rsi14": 43.26,
+        "rsi14Prev": 45.33,
         "volRatio20": 0.5,
         "prevRange": 23000,
         "prevRangePct": 2.04,
@@ -1075,7 +1075,7 @@
         "ddHigh20Pct": 21.1,
         "avgTurnover20": 3779271341550,
         "dayChangePct": -2.34,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [],
       "stale": false
@@ -1264,8 +1264,8 @@
         "ma20": 89752.25,
         "ma20Rising": true,
         "distMa20Pct": -2.76,
-        "rsi14": 45.38,
-        "rsi14Prev": 46.19,
+        "rsi14": 45.37,
+        "rsi14Prev": 46.18,
         "volRatio20": 0.51,
         "prevRange": 1970,
         "prevRangePct": 2.26,
@@ -1273,7 +1273,7 @@
         "ddHigh20Pct": 14.98,
         "avgTurnover20": 164318239217,
         "dayChangePct": -0.77,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -1468,8 +1468,8 @@
         "ma20": 159193.75,
         "ma20Rising": true,
         "distMa20Pct": 3.37,
-        "rsi14": 57.39,
-        "rsi14Prev": 57.2,
+        "rsi14": 57.37,
+        "rsi14Prev": 57.18,
         "volRatio20": 0.59,
         "prevRange": 1350,
         "prevRangePct": 0.82,
@@ -1477,7 +1477,7 @@
         "ddHigh20Pct": 1.34,
         "avgTurnover20": 436492274940,
         "dayChangePct": 0.07,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -1686,7 +1686,7 @@
         "ddHigh20Pct": 0.46,
         "avgTurnover20": 44869871726,
         "dayChangePct": 4.08,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -1891,8 +1891,8 @@
         "ma20": 158435.0,
         "ma20Rising": false,
         "distMa20Pct": -1.98,
-        "rsi14": 43.97,
-        "rsi14Prev": 46.13,
+        "rsi14": 43.96,
+        "rsi14Prev": 46.12,
         "volRatio20": 1.15,
         "prevRange": 5900,
         "prevRangePct": 3.8,
@@ -1900,7 +1900,7 @@
         "ddHigh20Pct": 10.28,
         "avgTurnover20": 105180431790,
         "dayChangePct": -1.33,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [],
       "stale": false
@@ -2089,8 +2089,8 @@
         "ma20": 30850.0,
         "ma20Rising": true,
         "distMa20Pct": 2.59,
-        "rsi14": 55.32,
-        "rsi14Prev": 52.25,
+        "rsi14": 55.31,
+        "rsi14Prev": 52.24,
         "volRatio20": 1.08,
         "prevRange": 1150,
         "prevRangePct": 3.63,
@@ -2098,7 +2098,7 @@
         "ddHigh20Pct": 2.01,
         "avgTurnover20": 43103965222,
         "dayChangePct": 1.61,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -2298,8 +2298,8 @@
         "ma20": 287250.0,
         "ma20Rising": true,
         "distMa20Pct": 10.88,
-        "rsi14": 62.54,
-        "rsi14Prev": 61.55,
+        "rsi14": 62.53,
+        "rsi14Prev": 61.54,
         "volRatio20": 0.69,
         "prevRange": 9000,
         "prevRangePct": 2.83,
@@ -2307,7 +2307,7 @@
         "ddHigh20Pct": 5.77,
         "avgTurnover20": 215051662950,
         "dayChangePct": 0.95,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -2511,7 +2511,7 @@
         "ddHigh20Pct": 0.85,
         "avgTurnover20": 104746551600,
         "dayChangePct": 3.57,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -2711,8 +2711,8 @@
         "ma20": 144805.0,
         "ma20Rising": false,
         "distMa20Pct": -1.66,
-        "rsi14": 43.82,
-        "rsi14Prev": 47.59,
+        "rsi14": 43.81,
+        "rsi14Prev": 47.58,
         "volRatio20": 0.72,
         "prevRange": 3200,
         "prevRangePct": 2.25,
@@ -2720,7 +2720,7 @@
         "ddHigh20Pct": 9.59,
         "avgTurnover20": 117590059610,
         "dayChangePct": -1.59,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [],
       "stale": false
@@ -2909,7 +2909,7 @@
         "ma20": 86355.0,
         "ma20Rising": true,
         "distMa20Pct": -0.18,
-        "rsi14": 49.41,
+        "rsi14": 49.4,
         "rsi14Prev": 53.15,
         "volRatio20": 0.58,
         "prevRange": 2500,
@@ -2918,7 +2918,7 @@
         "ddHigh20Pct": 7.81,
         "avgTurnover20": 82790486805,
         "dayChangePct": -1.49,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -3113,8 +3113,8 @@
         "ma20": 51360.0,
         "ma20Rising": true,
         "distMa20Pct": 9.23,
-        "rsi14": 59.59,
-        "rsi14Prev": 59.27,
+        "rsi14": 59.58,
+        "rsi14Prev": 59.26,
         "volRatio20": 0.59,
         "prevRange": 1300,
         "prevRangePct": 2.32,
@@ -3122,7 +3122,7 @@
         "ddHigh20Pct": 2.77,
         "avgTurnover20": 130085122618,
         "dayChangePct": 0.36,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -3318,7 +3318,7 @@
         "ma20Rising": false,
         "distMa20Pct": 1.74,
         "rsi14": 58.74,
-        "rsi14Prev": 55.76,
+        "rsi14Prev": 55.75,
         "volRatio20": 1.01,
         "prevRange": 130,
         "prevRangePct": 0.88,
@@ -3326,7 +3326,7 @@
         "ddHigh20Pct": 0.4,
         "avgTurnover20": 20694156650,
         "dayChangePct": 0.58,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -3521,8 +3521,8 @@
         "ma20": 18814.0,
         "ma20Rising": true,
         "distMa20Pct": 3.83,
-        "rsi14": 57.48,
-        "rsi14Prev": 56.56,
+        "rsi14": 57.45,
+        "rsi14Prev": 56.53,
         "volRatio20": 1.23,
         "prevRange": 405,
         "prevRangePct": 2.07,
@@ -3530,7 +3530,7 @@
         "ddHigh20Pct": 1.83,
         "avgTurnover20": 19890785802,
         "dayChangePct": 0.54,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -3735,8 +3735,8 @@
         "ma20": 27457.85,
         "ma20Rising": true,
         "distMa20Pct": 3.25,
-        "rsi14": 57.7,
-        "rsi14Prev": 59.99,
+        "rsi14": 57.68,
+        "rsi14Prev": 59.96,
         "volRatio20": 0.4,
         "prevRange": 655,
         "prevRangePct": 2.31,
@@ -3744,7 +3744,7 @@
         "ddHigh20Pct": 8.01,
         "avgTurnover20": 93333581650,
         "dayChangePct": -1.55,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -3949,8 +3949,8 @@
         "ma20": 23004.7,
         "ma20Rising": true,
         "distMa20Pct": 11.37,
-        "rsi14": 75.11,
-        "rsi14Prev": 71.21,
+        "rsi14": 75.1,
+        "rsi14Prev": 71.2,
         "volRatio20": 2.57,
         "prevRange": 785,
         "prevRangePct": 3.06,
@@ -3958,7 +3958,7 @@
         "ddHigh20Pct": 1.21,
         "avgTurnover20": 17637705440,
         "dayChangePct": 3.64,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
@@ -4158,8 +4158,8 @@
         "ma20": 21932.5,
         "ma20Rising": true,
         "distMa20Pct": -2.66,
-        "rsi14": 38.05,
-        "rsi14Prev": 41.58,
+        "rsi14": 38.04,
+        "rsi14Prev": 41.57,
         "volRatio20": 1.2,
         "prevRange": 205,
         "prevRangePct": 0.96,
@@ -4167,7 +4167,7 @@
         "ddHigh20Pct": 5.95,
         "avgTurnover20": 17900625218,
         "dayChangePct": -1.36,
-        "historyDays": 101
+        "historyDays": 100
       },
       "signals": [
         {
