@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2027-01-01 15:42",
+  "updatedAt": "2027-01-01 16:12",
   "totalEarned": 4857,
   "channels": {
     "naverPay": {
@@ -106,7 +106,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 17편 게시 (17호 눈 덮인 숲속 팔각 정자와 반짝이는 겨울 연못)",
+      "status": "꿀잠노트 리브랜딩 완료 · 18편 게시 (18호 새해 아침 대나무 숲속 물길과 겨울 계곡 물소리)",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -116,11 +116,11 @@
         ],
         [
           "게시 클립",
-          "17개"
+          "18개"
         ],
         [
           "최근 게시",
-          "2026-12-31 눈 덮인 숲속 팔각 정자와 반짝이는 겨울 연못"
+          "2027-01-01 새해 아침 눈 덮인 대나무 숲속 대나무 물길"
         ],
         [
           "리브랜딩",
@@ -131,8 +131,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 17,
-      "lastPost": "https://naver.me/5MvRkTDT"
+      "videos": 18,
+      "lastPost": "https://naver.me/xoG6JAgX"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1853,6 +1853,14 @@
       "title": "숏폼 17호 게시 — 새해 첫날 아침, 눈 덮인 대나무 숲속 대나무 물길과 돌절구·겨울 계곡물 (플랫폼 분리 3회차 · 10초 짧은 길이·108% 크롭·훅 자막·물소리 상향)",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(트렌딩·광고성 수신 동의 모달 우회, DroidPod v1.3.1 run 일괄 실행). 소재 deliverables/danjam_lab/ep17/tt-17-bamboo-var-10s.mp4(10.000초 1080×1920·24fps·240프레임·9,458,296B(9.46MB)·−19.1 LUFS / LRA 3.0 LU / TP −5.5 dBFS·md5 9acebaa4a4ca12bc474c91ba8cb4a1f8, 원본 108% 크롭 + 상단 한 줄 훅 자막 '10초만 대나무 물소리 듣고 가세요' + BGM atempo 1.06(volume 0.56)·물소리 앰비언스 volume 0.20→0.26(+2.3 dB)), AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 10 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #겨울계곡 #물소리 #힐링 #asmr. 게시 시각 2027-01-01 15:31:29 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7725722915483733254"
+    },
+    {
+      "date": "2027-01-01",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 18호 게시 · 새해 아침 눈 덮인 대나무 숲속 대나무 물길과 겨울 계곡 물소리 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/xoG6JAgX · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 18) · 본문 '대나무 숲속, 이끼 낀 돌절구로 물줄기가 쏟아지고 겨울 계곡 물소리가 유난히 또렷해요. 잔잔한 피아노 선율과 함께 잠깐 쉬어가세요 🎋💧 / 새해 첫 아침, 따뜻한 차 한 잔 들고 창밖을 멍하니 바라보던 고요함이 떠올라요.' · 해시태그 #꿀잠노트 #겨울계곡 #물소리 #힐링 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep24.mp4(원본) · 금요일 새해 아침 테마 · 벤치마킹 20건+ 반영 · AI 티 빼는 글쓰기 v1 · 검색 유입 키워드 앞배치(대나무 숲·겨울 계곡 물소리) · 15초 VOD 공개 재생 확인 · seedMediaId F7BE1347EF80A133D0B4D9AA60BA8C2C75A5 · 수익화 전"
     }
   ]
 }
