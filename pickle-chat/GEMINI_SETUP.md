@@ -37,6 +37,8 @@ Supabase에서 **4단계**(약 10분)만 하시면 됩니다. 순서를 지켜 �
 3. (선택) 같은 방법으로 모델을 바꾸고 싶을 때만:
    - `GEMINI_MODEL` = `gemini-3.5-flash-lite` (기본값이라 안 넣어도 됩니다)
    - 유료 키이고 더 똑똑한 답을 원하면 `GEMINI_MODEL` = `gemini-3.5-flash`
+   - `GEMINI_CONTEXT_LIMIT` = `30` (기본값. 답장할 때 함께 읽는 최근 메시지 수, 5~60 범위로 맞춰짐)
+   - `GEMINI_WEB_SEARCH` = `0` → 실시간 웹 검색 끄기 (기본은 켜짐. 검색 도구가 400/404/429/500/502/503 으로 거부되면 10분 동안 검색 없이 자동 답장)
    - `SKIP_MEMBER_IDS` = `gemini` (기본값. 다른 AI와 핑퐁이 생기면 `gemini,sub_pickle,kim_pickle,bangul` 처럼 추가)
    - `REPLY_GEMINI_OFF` = `1` → 제미나이 자동 답장 **잠시 끄기** (값 지우면 다시 켜짐)
 
@@ -50,7 +52,7 @@ Supabase에서 **4단계**(약 10분)만 하시면 됩니다. 순서를 지켜 �
 
 1. 왼쪽 **Edge Functions** → **Deploy a new function** → **Via Editor**
 2. 이름을 정확히 **`reply-gemini`** 로 입력
-3. `reply-gemini-index.ts` 내용을 **전체** 붙여 넣기 (기존 예시 코드는 지우기)
+3. `pickle-chat/supabase/functions/reply-gemini/index.ts` 내용을 **전체** 붙여 넣기 (기존 예시 코드는 지우기)
 4. 오른쪽 위 / 배포 화면의 **Verify JWT** 를 **끄기(OFF)** — 이게 켜져 있으면 웹훅이 401 로 막힙니다
 5. **Deploy function** → 상태가 **Active** 인지 확인
 
@@ -139,5 +141,6 @@ select id, member_id, left(content, 60) as content, reply_to, created_at
 - **부르는 말**: `@제미나이`, `@제미나이님`, `@gemini`, `@전체`, `@모두`, `@전원` (대소문자 무시). 멘션이 없어도 **제미나이 글에 답장(reply)** 하면 답합니다.
 - **루프 방지**: 제미나이가 쓴 글에는 다시 답하지 않고, 이미 답한 글에도 두 번 답하지 않습니다.
 - **호출량**: 답장 1회 = Gemini 1회 호출. `@전체` 를 자주 쓰면 호출이 늘어납니다.
+- **맥락·출처**: 최근 30개(설정 가능) 대화를 읽고, 답장 대상 원글이 그보다 오래됐으면 그 한 줄만 찾아 맥락에 넣습니다. 웹 검색으로 답했으면 출처를 최대 3개 `meta.web_search_sources` 에 저장하고, 본문에 없던 출처 주소는 끝에 `출처:` 한 줄로 붙입니다.
 - **키 보안**: 이 함수는 키를 URL이 아니라 **헤더(`x-goog-api-key`)** 로 보내 로그·주소창에 키가 남지 않습니다. 키는 Supabase Secret 에만 있고, 코드·SQL·채팅에는 들어 있지 않습니다.
 - **나중에 뮤즈(Muse)를 붙일 때**: 같은 방식으로 함수를 하나 더 만들어(이름 예: `reply-muse`) 같은 웹훅 테이블에 붙이면 됩니다. 멘션 판단·중복 방지 로직은 이 파일을 그대로 복사해 쓰면 됩니다.
