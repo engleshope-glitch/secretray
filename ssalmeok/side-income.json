@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2027-01-01 14:48",
+  "updatedAt": "2027-01-01 14:45",
   "totalEarned": 4857,
   "channels": {
     "naverPay": {
@@ -35,10 +35,10 @@
       "label": "유튜브 misic lofi",
       "schedule": "월·수·금 14:00",
       "earned": 0,
-      "videos": 38,
+      "videos": 39,
       "estimated": 0,
       "actual": 0,
-      "status": "로파이 EP.09 공개됨"
+      "status": "로파이 EP.10 공개됨"
     },
     "threads": {
       "label": "스레드",
@@ -1829,6 +1829,14 @@
       "title": "잠깐 힐링 Calm Moment EP.24 쇼츠 공개 (새해 첫날 아침, 햇살 스미는 눈 덮인 대나무 숲속 대나무 물길과 졸졸 흐르는 계곡물)",
       "amount": 0,
       "note": "https://www.youtube.com/shorts/dA1o3cbB_8I · 공개(Public) 확인(비로그인 oEmbed 200) · 15.000초 1080×1920 24fps · 14.61MB(14,610,820B) · −19.4 LUFS / TP −6.0 dBFS / LRA 1.9 LU · 0.3초 디졸브 무끊김 루프(프레임 0 vs 359 평균 차이 1.249/255)·첫 프레임 문구 '새해 아침 대나무 물길' · AI 영상 10초 슬로우 + 펠트 피아노·어쿠스틱 기타·하프·스트링 패드·벨·첼레스타·첼로 인스트루멘탈 94.056초 중 32.0~47.0초 구간(volume 0.53) · 앰비언스(물소리·대나무 바람) highpass 150Hz·lowpass 4.5kHz·volume 0.20(컴프레서 없음) · 태그 22개(145/500)·AI 사용 고지 예·아동용 아님·유료 프로모션 아니요·카테고리 음악·언어 한국어 · 쿠팡 파트너스 암막 수면안대 링크(https://link.coupang.com/a/jLa66zsp3Y)·대가성 문구 포함 · 1/1 14:30 낮 슬롯 정규(14:42:05 게시) · 수익화 전"
+    },
+    {
+      "date": "2027-01-01",
+      "channel": "youtube",
+      "source": "유튜브",
+      "title": "로파이 EP.10 공개 — 2027 새해 첫날, 눈과 햇살 스미는 산속 찻집 30분 로파이",
+      "amount": 0,
+      "note": "https://www.youtube.com/watch?v=KaYXUGhe28U · 공개(Public)·2027. 1. 1. 게시일 확인(비로그인 oEmbed 200·watch 200) · 제목 '[Playlist] 2027 새해 첫날, 눈과 햇살 스미는 산속 찻집 30분 로파이 🌅🍵 | New Year Snowy Tea Room Lofi to Study & Sleep'(97자) · 30:01(1800.000s·54,000프레임) 1920×1080 30fps H.264+AAC 44.1kHz 스테레오 197kbps · 488,492,355B(465.86MiB) · SHA-256 69b34c62016a782fded443476a73df953656efbe7f9e41d1ead904f767d52e20 · 음악 5곡(재즈 피아노 78→가야금풍 어쿠스틱 기타 86→붐뱁·바이닐 96→뮤직박스 앰비언트 62→로즈/신스 72)·3초 크로스페이드·첫 2.5초 코사인 페이드인·끝 3초 랩 크로스페이드 · ebur128 −15.5 LUFS / LRA 7.9 LU / TP −3.2 dBFS · 200프레임(6.6667s) 무이음새 루프×270=54,000프레임 · 썸네일 thumbnail-1280x720.png(maxresdefault 1280×720 일치 RGB 2.54/1.83/3.15) · 태그 15개(195/500)·AI 사용 고지 예·아동용 아님·유료 프로모션 아니요·카테고리 음악·동영상 언어 한국어·제목 및 설명 언어 한국어 · 쿠팡 파트너스 무드등(jLaWBWBxW8)·저소음 가습기(jLaYTX3XqK)·대가성 문구 · S23 Chrome 다운로드(gofile ZKYvhfwq, 488MB×2 중복분 포함 휴지통 이동)→YouTube 앱 misic lofi(@misiclofi-u8e) 업로드→Studio 웹 설정 저장 · gofile 삭제 API 파일/폴더 200 ok · S23 배터리 85%·'화면 켠 채로 유지' OFF·screen_on false · 수익화 전"
     }
   ]
 }
