@@ -1,0 +1,2709 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="description" content="CAD 도면(DXF)에서 원하는 구역의 면적·선 길이·전개면적을 브라우저 안에서만 계산하는 외장재 견적 산출 도구. 도면 파일 외부 전송 없음." />
+  <title>CAD 도면 면적 산출기</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <script>
+    try {
+      var __t = localStorage.getItem('cad-area:theme');
+      if (!__t) __t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = __t;
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F3F5F8;
+      --surface: #FFFFFF;
+      --surface-2: #F7F8FA;
+      --surface-3: #EEF1F5;
+      --line: #D9DEE5;
+      --line-soft: #E8ECF1;
+      --text: #111827;
+      --muted: #545D6B;
+      --faint: #7C8593;
+      --accent: #2563EB;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #E6EEFE;
+      --accent-line: #B8CDFB;
+      --add: #0D8A80;
+      --add-soft: rgba(13, 138, 128, .12);
+      --add-line: rgba(13, 138, 128, .55);
+      --sub: #D2520A;
+      --sub-soft: rgba(210, 82, 10, .12);
+      --sub-line: rgba(210, 82, 10, .55);
+      --danger: #C81E1E;
+      --warn: #A15C07;
+      --warn-soft: #FDF3E1;
+      --canvas: #FAFBFD;
+      --canvas-line: #28323F;
+      --canvas-soft: #9AA3AF;
+      --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .08);
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, .08);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --topbar-h: 56px;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0D1015;
+      --surface: #151A21;
+      --surface-2: #1B212A;
+      --surface-3: #222A35;
+      --line: #2B3441;
+      --line-soft: #222A35;
+      --text: #E7ECF2;
+      --muted: #A6B0BD;
+      --faint: #77828F;
+      --accent: #6CA5FB;
+      --accent-ink: #0B1220;
+      --accent-soft: rgba(108, 165, 251, .15);
+      --accent-line: #3B5B8F;
+      --add: #2DD4BF;
+      --add-soft: rgba(45, 212, 191, .15);
+      --add-line: rgba(45, 212, 191, .6);
+      --sub: #FB923C;
+      --sub-soft: rgba(251, 146, 60, .15);
+      --sub-line: rgba(251, 146, 60, .6);
+      --danger: #F87171;
+      --warn: #FBBF24;
+      --warn-soft: rgba(251, 191, 36, .12);
+      --canvas: #0B0E13;
+      --canvas-line: #C3CCD8;
+      --canvas-soft: #5A6573;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 28px rgba(0, 0, 0, .4);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; -webkit-appearance: none; appearance: none; background: none; border: 0; padding: 0; }
+    input, select { min-width: 0; }
+    [hidden] { display: none !important; }
+    ::selection { background: var(--accent-soft); }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ───────── 앱 셸 ───────── */
+    #app { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
+    .topbar {
+      flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      min-height: var(--topbar-h);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo {
+      flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px;
+      background: var(--accent); color: var(--accent-ink);
+      display: grid; place-items: center;
+    }
+    .brand-txt { min-width: 0; }
+    .brand-txt h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-txt h1 .ver { font-size: 11px; font-weight: 700; color: var(--faint); margin-left: 4px; letter-spacing: 0; }
+    .privacy { display: flex; align-items: center; gap: 4px; margin: 2px 0 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .privacy svg { flex: 0 0 auto; color: var(--add); }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 38px; padding: 0 12px;
+      border-radius: 9px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--text);
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+      transition: background .12s, border-color .12s, transform .08s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:active { transform: scale(.98); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn.primary:hover { filter: brightness(1.05); }
+    .btn.ghost { border-color: transparent; background: transparent; }
+    .btn.ghost:hover { background: var(--surface-2); }
+    .btn.icon { width: 38px; padding: 0; }
+    .btn[disabled] { opacity: .45; cursor: default; }
+    .btn.sm { min-height: 30px; padding: 0 8px; font-size: 12px; border-radius: 7px; }
+    .btn:focus-visible, .seg button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .menu-wrap { position: relative; }
+    .menu {
+      position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+      min-width: 200px; padding: 6px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+    }
+    .menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 600; text-align: left; }
+    .menu button:hover { background: var(--surface-2); }
+    .menu button.danger { color: var(--danger); }
+    .menu hr { border: 0; border-top: 1px solid var(--line-soft); margin: 6px 4px; }
+
+    /* ───────── 요약 바 ───────── */
+    .summary {
+      flex: 0 0 auto;
+      display: flex; align-items: stretch; gap: 8px;
+      padding: 10px 20px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .summary::-webkit-scrollbar { display: none; }
+    .sum-card {
+      flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center;
+      min-width: 132px; padding: 6px 10px;
+      background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px;
+    }
+    .sum-card .sc-label { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .sum-card .sc-val { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+    .sum-card .sc-val b { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+    .sum-card .sc-val i { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .sum-card.add .sc-val b { color: var(--add); }
+    .sum-card.sub .sc-val b { color: var(--sub); }
+    .sum-card.net .sc-val b { color: var(--text); }
+    .sum-card.final { border-color: var(--accent-line); background: var(--accent-soft); }
+    .sum-card.final .sc-val b { color: var(--accent); }
+    .sum-card.len .sc-val b { color: var(--text); }
+    .sum-mats { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 180px; padding-left: 4px; }
+    .mat-chip {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-soft);
+      font-size: 11.5px; color: var(--muted); white-space: nowrap;
+    }
+    .mat-chip b { color: var(--text); font-weight: 700; }
+    .mat-chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+    .mat-empty { font-size: 12px; color: var(--faint); white-space: nowrap; }
+
+    /* ───────── 본문 ───────── */
+    .main { flex: 1 1 auto; display: flex; min-height: 0; }
+    .workspace { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+    .toolbar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .tb-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .tb-sep { width: 1px; align-self: stretch; background: var(--line-soft); margin: 2px 2px; }
+    .tb-label { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+
+    .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--surface-3); flex: 0 0 auto; }
+    .seg button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 32px; padding: 0 10px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap;
+      transition: background .12s, color .12s;
+    }
+    .seg button:hover { color: var(--text); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+    .seg.sign button[data-sign="1"][aria-pressed="true"] { background: var(--add); color: #fff; }
+    .seg.sign button[data-sign="-1"][aria-pressed="true"] { background: var(--sub); color: #fff; }
+    :root[data-theme="dark"] .seg.sign button[aria-pressed="true"] { color: #0B1220; }
+    .seg.small button { min-height: 28px; padding: 0 8px; font-size: 12px; }
+    .seg.mode button { padding: 0 10px; }
+    .seg.mode button .num { font-size: 11px; font-weight: 800; opacity: .7; }
+
+    .tb-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .tb-field input[type="number"], .tb-field select, .tb-input {
+      height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600;
+    }
+    .tb-field input[type="number"] { width: 64px; text-align: right; }
+    .tb-field input[type="range"] { width: 120px; accent-color: var(--accent); }
+    .tb-field output { min-width: 28px; text-align: right; color: var(--text); font-weight: 700; }
+    .tb-hint { flex: 1 1 220px; min-width: 0; font-size: 12px; color: var(--faint); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lin-fields { display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lin-fields.on { display: inline-flex; }
+
+    /* ───────── 분할 창 ───────── */
+    .panes { flex: 1 1 auto; display: grid; gap: 8px; padding: 8px; min-height: 0; background: var(--bg); }
+    .panes[data-split="1"] { grid-template-columns: 1fr; }
+    .panes[data-split="2"] { grid-template-columns: 1fr 1fr; }
+    .panes[data-split="3"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .panes[data-split="3"] .pane:nth-child(3) { grid-column: 1 / -1; }
+    .panes.has-max { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+    .panes.has-max .pane:not(.is-max) { display: none; }
+
+    .pane {
+      position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+    }
+    .pane.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .pane-head { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line-soft); background: var(--surface); min-width: 0; }
+    .pane-label {
+      flex: 1 1 auto; min-width: 60px; height: 30px; padding: 0 6px;
+      border: 1px solid transparent; border-radius: 7px; background: transparent;
+      font-size: 13px; font-weight: 800; color: var(--text); letter-spacing: -.01em;
+    }
+    .pane-label:hover, .pane-label:focus { border-color: var(--line); background: var(--surface-2); outline: none; }
+    .pane-file {
+      flex: 0 1 auto; max-width: 44%; display: inline-flex; align-items: center; gap: 4px;
+      height: 28px; padding: 0 8px; border-radius: 999px; background: var(--surface-3);
+      font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0;
+    }
+    .pane-file:hover { color: var(--text); }
+    .pane-file.empty { color: var(--faint); }
+    .pane-btn {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px;
+      border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap;
+    }
+    .pane-btn:hover { background: var(--surface-2); color: var(--text); }
+    .pane-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+    .pane-btn.icon { width: 30px; padding: 0; justify-content: center; }
+
+    .pane-body { position: relative; flex: 1 1 auto; min-height: 0; background: var(--canvas); overflow: hidden; }
+    .pane-body canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+    .pane-body canvas.mode-pan { cursor: grab; }
+    .pane-body.dragging canvas { cursor: grabbing; }
+    .pane-hud {
+      position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px;
+      padding: 3px 8px; border-radius: 7px; background: color-mix(in srgb, var(--surface) 86%, transparent);
+      border: 1px solid var(--line-soft); font-size: 11px; color: var(--muted); pointer-events: none; white-space: nowrap;
+    }
+    .pane-hud b { color: var(--text); font-weight: 700; }
+    .mode-tag {
+      position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
+      background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line-soft); color: var(--muted); pointer-events: none;
+    }
+    .mode-tag i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .mode-tag.add i { background: var(--add); }
+    .mode-tag.sub i { background: var(--sub); }
+
+    .pane-empty {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      padding: 16px; text-align: center; color: var(--muted); background: var(--canvas);
+    }
+    .pane-empty .drop-icon { width: 42px; height: 42px; border-radius: 12px; border: 1.5px dashed var(--line); display: grid; place-items: center; color: var(--faint); }
+    .pane-empty strong { font-size: 13px; color: var(--text); font-weight: 700; }
+    .pane-empty span { font-size: 12px; color: var(--faint); }
+    .pane-body.dropping { outline: 2px dashed var(--accent); outline-offset: -8px; border-radius: 8px; }
+
+    /* 레이어 팝오버 */
+    .layers-pop {
+      position: absolute; right: 8px; top: 8px; z-index: 20; width: min(250px, calc(100% - 16px));
+      max-height: calc(100% - 16px); display: flex; flex-direction: column;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .layers-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); }
+    .layers-head strong { font-size: 12px; font-weight: 800; }
+    .layers-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); }
+    .layers-list { overflow-y: auto; padding: 4px; }
+    .layer-row { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+    .layer-row:hover { background: var(--surface-2); }
+    .layer-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .layer-row .sw { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+    .layer-row .nm { flex: 1 1 auto; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .layer-row .ct { font-size: 11px; color: var(--faint); }
+    .layer-row.off .nm { color: var(--faint); text-decoration: line-through; }
+
+    /* ───────── 사이드바 ───────── */
+    .sidebar {
+      flex: 0 0 408px; width: 408px; display: flex; flex-direction: column; min-height: 0;
+      background: var(--surface); border-left: 1px solid var(--line);
+    }
+    .side-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 8px; }
+    .side-head h2 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 6px; }
+    .side-head .cnt { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--surface-3); font-size: 11px; font-weight: 800; color: var(--muted); }
+    .side-actions { display: flex; gap: 4px; }
+    .side-scroll { flex: 1 1 auto; overflow-y: auto; padding: 0 12px 24px; min-height: 0; }
+    .loc-block { margin: 0 4px 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-soft); }
+    .loc-block h3 { margin: 0 0 6px; font-size: 11px; font-weight: 800; color: var(--faint); letter-spacing: .02em; }
+    .loc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .loc-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-soft); font-size: 12px; color: var(--muted); }
+    .loc-chip b { color: var(--text); font-weight: 700; }
+
+    .empty-state { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; text-align: center; }
+    .empty-state .es-icon { width: 52px; height: 52px; border-radius: 14px; background: var(--surface-3); display: grid; place-items: center; color: var(--muted); }
+    .empty-state strong { font-size: 15px; font-weight: 800; }
+    .empty-state p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .empty-steps { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 4px; text-align: left; }
+    .empty-step { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-soft); font-size: 12.5px; color: var(--muted); }
+    .empty-step .n { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+    .empty-step b { color: var(--text); font-weight: 700; }
+
+    .item-list { display: flex; flex-direction: column; gap: 10px; }
+    .item-card {
+      position: relative; padding: 12px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--add);
+      transition: border-color .12s, box-shadow .12s;
+    }
+    .item-card.sign-sub { border-left-color: var(--sub); }
+    .item-card.is-selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .item-card.is-child { margin-left: 16px; }
+    .ic-top { display: flex; align-items: center; gap: 6px; }
+    .ic-idx { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--add-soft); color: var(--add); }
+    .item-card.sign-sub .ic-idx { background: var(--sub-soft); color: var(--sub); }
+    .ic-loc { flex: 1 1 auto; height: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: 7px; background: transparent; font-size: 14px; font-weight: 800; letter-spacing: -.01em; text-overflow: ellipsis; }
+    .ic-loc:hover, .ic-loc:focus { border-color: var(--line); background: var(--surface-2); outline: none; }
+    .ic-icon { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: var(--faint); }
+    .ic-icon:hover { background: var(--surface-2); color: var(--text); }
+    .ic-icon.danger:hover { color: var(--danger); background: var(--sub-soft); }
+    .ic-main { display: flex; gap: 10px; margin-top: 8px; }
+    .ic-thumb { flex: 0 0 auto; width: 84px; height: 64px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-soft); display: grid; place-items: center; overflow: hidden; color: var(--add); }
+    .item-card.sign-sub .ic-thumb { color: var(--sub); }
+    .ic-thumb svg { width: 78px; height: 58px; display: block; }
+    .ic-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .ic-primary { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+    .ic-num { font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--text); }
+    .ic-unit { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .ic-chip { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--surface-3); font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .ic-sub { font-size: 12px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+    .ic-sub b { color: var(--text); font-weight: 700; }
+    .ic-src { font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ic-parent { font-size: 11.5px; color: var(--accent); font-weight: 700; }
+
+    .ic-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+    .fld { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .fld > span { font-size: 11px; font-weight: 700; color: var(--faint); white-space: nowrap; }
+    .fld input, .fld select { height: 32px; padding: 0 7px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; font-weight: 600; width: 100%; }
+    .fld input[disabled] { opacity: .45; background: var(--surface-2); }
+    .fld.wide { grid-column: 1 / -1; }
+    .fld .pair { display: flex; align-items: center; gap: 4px; }
+    .fld .pair input { width: 100%; text-align: right; }
+    .fld .pair i { font-style: normal; font-size: 11px; color: var(--faint); flex: 0 0 auto; }
+    .fld .seg { width: 100%; }
+    .fld .seg button { flex: 1 1 0; min-height: 30px; padding: 0 4px; font-size: 12px; }
+    .fld .seg button[data-set-sign="1"][aria-pressed="true"] { background: var(--add); color: #fff; }
+    .fld .seg button[data-set-sign="-1"][aria-pressed="true"] { background: var(--sub); color: #fff; }
+
+    /* ───────── 토스트·모달 ───────── */
+    .toast-host { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: min(560px, calc(100vw - 32px)); }
+    .toast { max-width: 100%; padding: 10px 14px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; box-shadow: var(--shadow); text-align: center; line-height: 1.45; animation: toast-in .18s ease-out; }
+    .toast.warn { background: var(--warn); color: #fff; }
+    .toast.error { background: var(--danger); color: #fff; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .modal-back { position: fixed; inset: 0; z-index: 90; background: rgba(9, 12, 18, .52); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal { width: min(520px, 100%); max-height: min(84dvh, 720px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .modal-body h4 { margin: 14px 0 6px; font-size: 13px; color: var(--text); font-weight: 800; }
+    .modal-body h4:first-child { margin-top: 0; }
+    .modal-body p { margin: 0 0 8px; }
+    .modal-body ul { margin: 0 0 8px; padding-left: 18px; }
+    .modal-body li { margin: 2px 0; }
+    .modal-body kbd { display: inline-block; padding: 0 5px; min-width: 20px; text-align: center; border-radius: 5px; border: 1px solid var(--line); background: var(--surface-2); font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--text); }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line-soft); }
+    .modal-foot .btn { min-width: 84px; min-height: 40px; }
+    .modal-foot .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+    .busy {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 15;
+      padding: 8px 14px; border-radius: 999px; background: var(--text); color: var(--bg);
+      font-size: 12px; font-weight: 700; box-shadow: var(--shadow);
+    }
+
+    /* ───────── 좁은 화면 ───────── */
+    @media (max-width: 1080px) {
+      html, body { height: auto; }
+      #app { height: auto; min-height: 100dvh; }
+      .topbar { padding: 8px 16px; flex-wrap: wrap; }
+      .summary { padding: 8px 16px; }
+      .toolbar { padding: 8px 16px; }
+      .tb-hint { text-align: left; flex-basis: 100%; white-space: normal; }
+      .main { flex-direction: column; }
+      .panes { padding: 8px 16px; gap: 10px; }
+      .panes[data-split="2"], .panes[data-split="3"] { grid-template-columns: 1fr; }
+      .pane { min-height: 340px; height: 42dvh; max-height: 460px; }
+      .panes.has-max .pane.is-max { height: 64dvh; max-height: none; }
+      .sidebar { flex: 0 0 auto; width: auto; border-left: 0; border-top: 1px solid var(--line); }
+      .side-scroll { overflow: visible; padding-bottom: 32px; }
+      .btn, .seg button { min-height: 42px; }
+      .pane-btn { height: 38px; padding: 0 6px; }
+      .pane-btn.icon { width: 38px; }
+      .ic-icon { width: 40px; height: 40px; }
+      .fld input, .fld select { height: 40px; font-size: 14px; }
+    }
+    @media (max-width: 520px) {
+      #modeSeg { flex-wrap: wrap; width: 100%; }
+      #modeSeg button { flex: 1 1 calc(50% - 4px); justify-content: flex-start; }
+      .brand-txt h1 { font-size: 15px; }
+      .privacy { font-size: 11px; }
+      .top-actions { width: 100%; justify-content: flex-start; }
+      .top-actions .btn { flex: 1 1 auto; }
+      .top-actions .btn.icon, .top-actions .menu-wrap .btn { flex: 0 0 auto; }
+      .pane-head { flex-wrap: nowrap; overflow-x: auto; }
+      .pane-file { max-width: 120px; }
+      .ic-fields { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- 상단 바 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4h9l7 7v9z"/><path d="M13 4v7h7"/><path d="M8 16h8"/><path d="M8 12.5h3"/></svg>
+      </div>
+      <div class="brand-txt">
+        <h1>CAD 도면 면적 산출기 <span class="ver">v1.0.0</span></h1>
+        <p class="privacy">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          도면 파일은 브라우저 안에서만 처리 · 외부 전송 없음
+        </p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnSample" title="평면도·정면도·단면도가 든 샘플 DXF를 불러옵니다">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4h9l7 7v9z"/><path d="M13 4v7h7"/></svg>
+        샘플 도면
+      </button>
+      <button class="btn primary" id="btnOpen" title="DXF 파일 열기 (여러 파일 선택 가능)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        DXF 열기
+      </button>
+      <button class="btn" id="btnXlsx" title="엑셀 산출내역서(.xlsx) 내려받기">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        엑셀
+      </button>
+      <button class="btn" id="btnCsv" title="상세 내역 CSV 내려받기">CSV</button>
+      <div class="menu-wrap">
+        <button class="btn" id="btnProjMenu" aria-haspopup="menu" aria-expanded="false">
+          프로젝트
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="menu" id="projMenu" role="menu" hidden>
+          <button role="menuitem" data-act="save-json">프로젝트 JSON 저장</button>
+          <button role="menuitem" data-act="load-json">프로젝트 JSON 불러오기</button>
+          <hr />
+          <button role="menuitem" data-act="reset-pane">현재 창 도면 비우기</button>
+          <button role="menuitem" class="danger" data-act="reset-all">전체 초기화</button>
+        </div>
+      </div>
+      <button class="btn icon ghost" id="btnTheme" title="다크/라이트 테마 전환" aria-label="테마 전환">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="btn icon ghost" id="btnHelp" title="사용법 · 단축키" aria-label="도움말">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+      </button>
+      <input type="file" id="fileOpen" accept=".dxf,.DXF,.dwg,.DWG" multiple hidden />
+      <input type="file" id="fileJson" accept=".json,application/json" hidden />
+      <input type="file" id="filePane" accept=".dxf,.DXF,.dwg,.DWG" hidden />
+    </div>
+  </header>
+
+  <!-- 요약 바 -->
+  <section class="summary" id="summary" aria-label="면적·길이 합계">
+    <div class="sum-card add"><span class="sc-label">추가 합계</span><span class="sc-val"><b id="sumAdd">0.00</b><i>㎡</i></span></div>
+    <div class="sum-card sub"><span class="sc-label">공제 합계 (−)</span><span class="sc-val"><b id="sumDeduct">0.00</b><i>㎡</i></span></div>
+    <div class="sum-card net"><span class="sc-label">순면적</span><span class="sc-val"><b id="sumNet">0.00</b><i>㎡</i></span></div>
+    <div class="sum-card final"><span class="sc-label">할증 반영 최종 물량</span><span class="sc-val"><b id="sumFinal">0.00</b><i>㎡</i></span></div>
+    <div class="sum-card len"><span class="sc-label">길이 합계</span><span class="sc-val"><b id="sumLength">0.00</b><i>m</i></span></div>
+    <div class="sum-mats" id="sumMats"><span class="mat-empty">자재별 합계가 여기에 표시됩니다</span></div>
+  </section>
+
+  <div class="main">
+    <div class="workspace">
+      <!-- 도구 막대 -->
+      <div class="toolbar" id="toolbar">
+        <div class="tb-row">
+          <div class="seg small" id="splitSeg" role="group" aria-label="화면 분할">
+            <button type="button" data-split="1" aria-pressed="false">1분할</button>
+            <button type="button" data-split="2" aria-pressed="false">2분할</button>
+            <button type="button" data-split="3" aria-pressed="true">3분할</button>
+          </div>
+          <div class="tb-sep"></div>
+          <label class="tb-field">단위
+            <select id="unitSel" title="도면 좌표의 단위 (기본 mm)">
+              <option value="mm">mm</option>
+              <option value="cm">cm</option>
+              <option value="m">m</option>
+            </select>
+          </label>
+          <div class="tb-sep"></div>
+          <div class="seg mode" id="modeSeg" role="group" aria-label="면적 추출 모드">
+            <button type="button" data-mode="pick" aria-pressed="true" title="닫힌 폴리선·해치·원을 클릭해 면적 추출"><span class="num">①</span> 클릭 선택</button>
+            <button type="button" data-mode="trace" aria-pressed="false" title="LINE으로 둘러싸인 공간 안쪽을 클릭해 자동 추적"><span class="num">②</span> 내부 점 찍기</button>
+            <button type="button" data-mode="poly" aria-pressed="false" title="꼭짓점을 직접 찍거나 사각형을 그려 추출"><span class="num">③</span> 꼭짓점·사각형</button>
+            <button type="button" data-mode="linear" aria-pressed="false" title="선 길이(m)와 전개면적(길이×폭) — 캐노피·곡면·후레싱"><span class="num">④</span> 선 길이</button>
+          </div>
+          <div class="seg small" id="subPolySeg" role="group" aria-label="꼭짓점/사각형 선택" hidden>
+            <button type="button" data-polysub="vertex" aria-pressed="true">꼭짓점 찍기</button>
+            <button type="button" data-polysub="rect" aria-pressed="false">사각형 드래그</button>
+          </div>
+          <div class="seg small" id="subLinearSeg" role="group" aria-label="선 길이 방식" hidden>
+            <button type="button" data-linearpick="pick" aria-pressed="true">선 클릭</button>
+            <button type="button" data-linearpick="draw" aria-pressed="false">직접 찍기</button>
+          </div>
+        </div>
+        <div class="tb-row">
+          <div class="seg sign" id="signSeg" role="group" aria-label="부호">
+            <button type="button" data-sign="1" aria-pressed="true" title="선택 영역을 면적에 더합니다">+ 면적 추가</button>
+            <button type="button" data-sign="-1" aria-pressed="false" title="창호·개구부처럼 빼야 할 영역을 공제합니다">− 창호·개구부 공제</button>
+          </div>
+          <label class="tb-field">자재
+            <select id="matSel" title="추출할 자재 분류"></select>
+          </label>
+          <label class="tb-field" title="같은 모양이 여러 개면 개수를 곱합니다">×개수
+            <input type="number" id="multInput" min="1" max="999" step="1" value="1" inputmode="numeric" />
+          </label>
+          <label class="tb-field" id="tolField" title="② 내부 점 찍기에서 미세하게 열린 틈을 이은 뒤 닫아 줍니다">틈 허용 오차
+            <input type="range" id="tolRange" min="0" max="50" step="1" value="5" aria-label="틈 허용 오차(mm)" />
+            <output id="tolVal" for="tolRange">5</output> mm
+          </label>
+          <div class="lin-fields" id="linFields">
+            <div class="seg small" id="linResultSeg" role="group" aria-label="선 길이 결과 방식">
+              <button type="button" data-linuse="0" aria-pressed="true">길이 전용 (m)</button>
+              <button type="button" data-linuse="1" aria-pressed="false">전개면적 (㎡)</button>
+            </div>
+            <label class="tb-field" title="캐노피 폭·후레싱 전개폭처럼 선에 곱할 폭(mm)">폭/연장
+              <input type="number" id="linWidth" min="0" step="1" value="350" inputmode="numeric" /> mm
+            </label>
+          </div>
+          <div class="tb-hint" id="tbHint"></div>
+        </div>
+      </div>
+
+      <!-- 분할 창 -->
+      <div class="panes" id="panes" data-split="3"></div>
+    </div>
+
+    <!-- 사이드바 -->
+    <aside class="sidebar" aria-label="추출 구역 목록">
+      <div class="side-head">
+        <h2>추출 구역 <span class="cnt" id="itemCount">0</span></h2>
+        <div class="side-actions">
+          <button class="btn sm ghost" id="btnUndo" title="실행 취소 (Ctrl+Z)" disabled>↶ 취소</button>
+          <button class="btn sm ghost" id="btnRedo" title="다시 실행 (Ctrl+Y)" disabled>↷ 재실행</button>
+        </div>
+      </div>
+      <div class="side-scroll" id="sideScroll">
+        <div class="loc-block" id="locBlock" hidden>
+          <h3>위치별 순면적</h3>
+          <div class="loc-chips" id="locChips"></div>
+        </div>
+        <div class="item-list" id="itemList"></div>
+        <div class="empty-state" id="emptyState">
+          <div class="es-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4h9l7 7v9z"/><path d="M13 4v7h7"/><path d="M8 16h8M8 12.5h3"/></svg>
+          </div>
+          <strong>아직 추출한 구역이 없습니다</strong>
+          <p>도면을 열고 도면 위에서 원하는 면적을 클릭해 더하세요. 결과가 여기에 위치별 카드로 쌓입니다.</p>
+          <div class="empty-steps">
+            <div class="empty-step"><span class="n">1</span><div><b>도면 열기</b> — 상단 <b>[샘플 도면]</b> 또는 <b>[DXF 열기]</b>, 파일을 창에 끌어다 놓아도 됩니다.</div></div>
+            <div class="empty-step"><span class="n">2</span><div><b>모드 고르기</b> — ① 닫힌 도형 클릭 · ② 내부 점 찍기 · ③ 꼭짓점/사각형 · ④ 선 길이(캐노피·후레싱)</div></div>
+            <div class="empty-step"><span class="n">3</span><div><b>공제·경사·할증</b> — 창호는 <b>− 공제</b>로 빼고, 카드에서 경사각·기울기 비·할증을 넣으면 물량이 자동 합산됩니다.</div></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast-host" id="toastHost" aria-live="polite"></div>
+<div id="modalHost"></div>
+<datalist id="paneLabelOpts">
+  <option value="평면도"></option>
+  <option value="정면도"></option>
+  <option value="단면도"></option>
+  <option value="배면도"></option>
+  <option value="좌측면도"></option>
+  <option value="우측면도"></option>
+  <option value="지붕 평면도"></option>
+  <option value="상세도"></option>
+</datalist>
+
+<script src="./vendor/xlsx.full.min.js"></script>
+<script src="./cad-core.js"></script>
+<script src="./sample-dxf.js"></script>
+<script>
+/* CAD 도면 면적 산출기 v1.0.0 — UI (모든 계산은 cad-core.js, 파일은 외부로 보내지 않음) */
+(function () {
+  'use strict';
+  var C = window.CadCore, SAMPLE = window.CadSample;
+  if (!C || !SAMPLE) { document.body.innerHTML = '<p style="padding:24px">앱 스크립트(cad-core.js / sample-dxf.js)를 불러오지 못했습니다.</p>'; return; }
+
+  var STORAGE_KEY = 'cad-area:v1.0.0';
+  var THEME_KEY = 'cad-area:theme';
+  var LAYER_PALETTE_LIGHT = ['#2563EB', '#0D8A80', '#B45309', '#7C3AED', '#BE185D', '#15803D', '#64748B', '#A16207', '#0369A1', '#9333EA'];
+  var LAYER_PALETTE_DARK = ['#6CA5FB', '#2DD4BF', '#FBBF24', '#B197FC', '#F472B6', '#4ADE80', '#94A3B8', '#FCD34D', '#38BDF8', '#C084FC'];
+  var DIM_LAYER_RE = /(^|[^A-Z])(DIM|TEXT|ANNO|DEFPOINTS|GRID)([^A-Z]|$)|치수|문자|주기|해칭표시/i;
+
+  // ───────────── DOM 숏컷 ─────────────
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function uid(p) { uid._n = (uid._n || 0) + 1; return (p || 'id') + '_' + Date.now().toString(36) + '_' + uid._n; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function sum(arr, fn) { var s = 0; for (var i = 0; i < arr.length; i++) s += fn(arr[i]); return s; }
+
+  function fmtNum(n, d) {
+    if (!isFinite(n)) return '0';
+    d = d == null ? 2 : d;
+    return Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function fmtArea(n, d) { return fmtNum(n, d == null ? 2 : d); }
+  function fmtLen(n, d) { return fmtNum(n, d == null ? 2 : d); }
+
+  // ───────────── 상태 ─────────────
+  var state = {
+    unit: 'mm',
+    split: 3,
+    panes: makeInitialPanes(),
+    activePane: 'p1',
+    docs: {},
+    items: [],
+    selectedId: null,
+    mode: 'pick',
+    polySub: 'vertex',
+    linearPick: 'pick',
+    sign: 1,
+    material: '알루미늄복합판넬',
+    customMaterial: '',
+    multiplier: 1,
+    tolerance: 5,
+    linearUseArea: false,
+    linearWidth: 350,
+    undo: [],
+    redo: []
+  };
+  var ui = {
+    draft: null,        // { type:'poly'|'linear', paneId, pts:[{x,y}] }
+    rectDraft: null,    // { paneId, x0,y0,x1,y1 (world) , startSx, startSy, moved:false }
+    hover: { paneId: null, cand: null, lin: null },
+    snap: null,
+    pointers: new Map(), // per pane pointer tracking: key `${paneId}:${pointerId}`
+    spaceDown: false,
+    undoSession: null,
+    menuOpen: false,
+    palette: null
+  };
+
+  function makeInitialPanes() {
+    return [
+      { id: 'p1', label: '평면도', docId: null, view: null, hidden: [], maxed: false, layersOpen: false, el: null, canvas: null, ctx: null, w: 0, h: 0, cache: null },
+      { id: 'p2', label: '정면도', docId: null, view: null, hidden: [], maxed: false, layersOpen: false, el: null, canvas: null, ctx: null, w: 0, h: 0, cache: null },
+      { id: 'p3', label: '단면도', docId: null, view: null, hidden: [], maxed: false, layersOpen: false, el: null, canvas: null, ctx: null, w: 0, h: 0, cache: null }
+    ];
+  }
+  function getPane(id) { for (var i = 0; i < state.panes.length; i++) if (state.panes[i].id === id) return state.panes[i]; return null; }
+  function activePane() { return getPane(state.activePane) || state.panes[0]; }
+  function visiblePanes() { return state.panes.slice(0, state.split); }
+  function docOf(pane) { return pane.docId ? state.docs[pane.docId] : null; }
+  function paneDims(pane) { return 1; }
+
+  // ───────────── 테마·팔레트 ─────────────
+  function refreshPalette() {
+    var cs = getComputedStyle(document.documentElement);
+    function v(name) { return cs.getPropertyValue(name).trim(); }
+    ui.palette = {
+      canvas: v('--canvas'), line: v('--canvas-line'), soft: v('--canvas-soft'),
+      accent: v('--accent'), accentSoft: v('--accent-soft'), add: v('--add'), addSoft: v('--add-soft'), addLine: v('--add-line'),
+      sub: v('--sub'), subSoft: v('--sub-soft'), subLine: v('--sub-line'), muted: v('--muted'), faint: v('--faint'), text: v('--text'),
+      surface: v('--surface'), lineUi: v('--line'), warn: v('--warn'),
+      layer: document.documentElement.dataset.theme === 'dark' ? LAYER_PALETTE_DARK : LAYER_PALETTE_LIGHT
+    };
+  }
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#151A21' : '#FFFFFF');
+    refreshPalette(); scheduleDraw();
+  }
+  refreshPalette();
+
+  // ───────────── 토스트·모달 ─────────────
+  function toast(msg, kind, ms) {
+    var host = $('#toastHost');
+    var el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+    el.textContent = msg;
+    host.appendChild(el);
+    while (host.children.length > 3) host.removeChild(host.firstChild);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, ms || 3200);
+  }
+  function showModal(opts) {
+    return new Promise(function (resolve) {
+      var host = $('#modalHost');
+      var back = document.createElement('div'); back.className = 'modal-back';
+      var btns = opts.buttons && opts.buttons.length ? opts.buttons : [{ label: '확인', value: true, kind: 'primary' }];
+      back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || '') + '">' +
+        '<div class="modal-head"><h3>' + esc(opts.title || '') + '</h3><button class="ic-icon" data-close aria-label="닫기">✕</button></div>' +
+        '<div class="modal-body">' + (opts.bodyHtml || '') + '</div>' +
+        '<div class="modal-foot">' + btns.map(function (b, i) { return '<button class="btn ' + (b.kind || '') + '" data-i="' + i + '">' + esc(b.label) + '</button>'; }).join('') + '</div></div>';
+      function close(val) { if (back.parentNode) back.parentNode.removeChild(back); document.removeEventListener('keydown', onKey); resolve(val); }
+      function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(null); } }
+      back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('[data-close]')) close(null); var b = e.target.closest('[data-i]'); if (b) close(btns[Number(b.dataset.i)].value); });
+      document.addEventListener('keydown', onKey);
+      host.appendChild(back);
+      var f = back.querySelector('.modal-foot .btn'); if (f) f.focus();
+    });
+  }
+  function confirmDialog(title, bodyHtml, okLabel, danger) {
+    return showModal({ title: title, bodyHtml: bodyHtml, buttons: [{ label: '취소', value: false }, { label: okLabel || '계속', value: true, kind: danger ? 'danger' : 'primary' }] }).then(function (v) { return v === true; });
+  }
+
+  // ───────────── 문서 로딩 ─────────────
+  var docSeq = 0;
+  function createDoc(name, text) {
+    var doc = C.parseDxf(text, C.unitFactor(state.unit));
+    docSeq++;
+    var rec = { id: 'd' + Date.now().toString(36) + '_' + docSeq, name: name, text: text, doc: doc, loadedAt: Date.now() };
+    return rec;
+  }
+  function decodeBuffer(buf) { return C.decodeDxfBuffer(buf); }
+  function looksLikeDxfText(text) {
+    return /^\s*0\s*\r?\n\s*SECTION/m.test(text) && /ENTITIES/.test(text);
+  }
+
+  /** 파일 1개를 특정 창에 로드 (텍스트 디코딩·파싱 완료 후) */
+  function attachDocToPane(pane, rec, opts) {
+    opts = opts || {};
+    state.docs[rec.id] = rec;
+    pane.docId = rec.id;
+    pane.hidden = [];
+    invalidatePane(pane);
+    // 같은 도면명을 쓰던 다른 창도 이 도면으로 (옵션)
+    if (opts.shareOthers) {
+      state.panes.forEach(function (p) { if (p !== pane && !p.docId) { p.docId = rec.id; p.hidden = []; invalidatePane(p); } });
+    }
+    if (opts.autoLabel && opts.autoLabel[pane.id]) pane.label = opts.autoLabel[pane.id];
+    fitPane(pane, opts.fit || null);
+  }
+
+  function invalidatePane(pane) { pane.cache = null; }
+  function invalidateAll() { state.panes.forEach(invalidatePane); }
+
+  /** 탭/스모크 문서 제거: 더 이상 어느 창도 안 쓰는 도면 기록 삭제 */
+  function gcDocs() {
+    var used = {};
+    state.panes.forEach(function (p) { if (p.docId) used[p.docId] = true; });
+    Object.keys(state.docs).forEach(function (id) { if (!used[id]) delete state.docs[id]; });
+  }
+
+  async function readFileAsDxf(file) {
+    var name = file.name || '도면.dxf';
+    if (/\.dwg$/i.test(name)) return { error: 'dwg', name: name };
+    var buf = await file.arrayBuffer();
+    var text = decodeBuffer(buf);
+    if (!looksLikeDxfText(text)) {
+      // DXF 시그니처가 없으면 파싱해 보고 엔티티가 있으면 허용
+      var probe = C.parseDxf(text);
+      if (!probe.entities.length) return { error: 'notdxf', name: name };
+    }
+    var rec = createDoc(name, text);
+    if (!rec.doc.entities.length) return { error: 'empty', name: name, rec: rec };
+    return { rec: rec, name: name };
+  }
+
+  async function loadOneFile(file, target) {
+    var res;
+    try { res = await readFileAsDxf(file); } catch (err) { return { err: (file.name || '') + ': ' + (err && err.message ? err.message : '읽기 오류') }; }
+    if (res.error === 'dwg') return { ok: false };
+    if (res.error === 'notdxf') return { err: (file.name || '') + ': DXF 파일이 아닙니다' };
+    if (res.error === 'empty') return { err: (file.name || '') + ': 도면 엔티티가 없습니다' };
+    // 도면 $INSUNITS가 cm/m이고 아직 추출한 구역이 없으면 단위를 자동으로 맞춘다
+    if (res.rec.doc.unitDetected !== state.unit && state.items.length === 0) {
+      state.unit = res.rec.doc.unitDetected;
+      res.rec.doc = C.parseDxf(res.rec.text, C.unitFactor(state.unit));
+      syncToolbarToState();
+      toast('도면 단위가 ' + state.unit + '로 감지되어 단위를 맞췄습니다.', '', 3000);
+    }
+    attachDocToPane(target, res.rec);
+    if (res.rec.doc.unitDetected !== state.unit) {
+      toast('도면 단위가 ' + res.rec.doc.unitDetected + '로 감지되었습니다. 필요하면 상단 단위를 바꿔 주세요.', '', 4200);
+    }
+    return { ok: true, rec: res.rec };
+  }
+
+  async function openFiles(fileList, targetPaneId) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var dwg = files.filter(function (f) { return /\.dwg$/i.test(f.name || ''); });
+    var dxf = files.filter(function (f) { return !/\.dwg$/i.test(f.name || ''); });
+    if (dwg.length) {
+      await showModal({
+        title: 'DWG 파일은 CAD에서 DXF로 저장해 주세요',
+        bodyHtml: '<p><b>' + esc(dwg.map(function (f) { return f.name; }).join(', ')) + '</b></p>' +
+          '<p>DWG는 브라우저에서 직접 읽을 수 없는 전용 형식입니다. AutoCAD·ZWCAD·브릭스캐드 등에서 <b>다른 이름으로 저장 → AutoCAD DXF(*.dxf)</b>로 저장한 뒤 다시 열어 주세요.</p>' +
+          '<p>DXF로 저장하면 이 앱에서 도면은 외부로 전송되지 않고 브라우저 안에서만 처리됩니다.</p>'
+      });
+    }
+    if (!dxf.length) return;
+    var okCount = 0, errs = [];
+
+    if (dxf.length === 1 && !targetPaneId) {
+      // 한 파일 → 활성 창에 넣고, 비어 있는 다른 창에도 같은 도면을 함께 표시
+      var ap = activePane();
+      var r0 = await loadOneFile(dxf[0], ap);
+      if (r0.ok) {
+        okCount++;
+        state.panes.forEach(function (p) {
+          if (p !== ap && !p.docId) { p.docId = r0.rec.id; p.hidden = []; invalidatePane(p); fitPane(p, null); }
+        });
+      } else if (r0.err) errs.push(r0.err);
+    } else {
+      // 여러 파일: 창 순서대로 하나씩 / 특정 창 지정 시 첫 파일은 그 창, 나머지는 빈 창으로
+      for (var i = 0; i < dxf.length; i++) {
+        var f = dxf[i];
+        var target = null;
+        if (targetPaneId && i === 0) target = getPane(targetPaneId);
+        else if (targetPaneId) target = state.panes.filter(function (p) { return !p.docId && p.id !== targetPaneId; })[0] || null;
+        else target = state.panes[i] || null;
+        if (!target) { errs.push(f.name + ': 표시할 창이 없습니다 (최대 3개)'); continue; }
+        var r = await loadOneFile(f, target);
+        if (r.ok) okCount++;
+        else if (r.err) errs.push(r.err);
+      }
+    }
+    if (okCount) { renderAll(); saveLocal(); toast(okCount + '개 DXF를 불러왔습니다', '', 2200); }
+    if (errs.length) toast(errs.join(' · '), 'error', 5200);
+  }
+
+  async function loadSample() {
+    var hasWork = state.items.length > 0 || state.panes.some(function (p) { return !!p.docId; });
+    if (hasWork) {
+      var ok = await confirmDialog('샘플 도면 불러오기', '<p>지금 작업 중인 도면과 추출 구역 <b>' + state.items.length + '개</b>가 <b>초기화</b>되고 샘플 도면으로 바뀝니다. 계속할까요?</p><p>필요하면 먼저 [프로젝트 → 프로젝트 JSON 저장]으로 백업하세요.</p>', '샘플로 바꾸기', true);
+      if (!ok) return;
+    }
+    var rec = createDoc(SAMPLE.name, SAMPLE.dxf);
+    state.docs = {}; state.items = []; state.selectedId = null; state.undo = []; state.redo = [];
+    var labels = { p1: '평면도', p2: '정면도', p3: '단면도' };
+    state.panes.forEach(function (p, i) {
+      p.docId = rec.id; p.hidden = []; p.maxed = false; p.layersOpen = false; p.label = labels[p.id] || ('창 ' + (i + 1));
+      state.docs[rec.id] = rec;
+    });
+    state.split = 3; state.mode = 'pick'; state.sign = 1; state.material = '알루미늄복합판넬'; state.multiplier = 1;
+    renderAll();
+    // 레이아웃이 잡힌 뒤 각 창을 해당 도면 영역에 맞춤
+    requestAnimationFrame(function () {
+      state.panes.forEach(function (p, i) {
+        var reg = SAMPLE.regions[i] || null;
+        fitPane(p, reg);
+      });
+      scheduleDraw(); saveLocal();
+    });
+    toast('샘플 도면을 불러왔습니다 · 평면도·정면도·단면도(경사 20°, 곡면 캐노피, 후레싱)', '', 3600);
+  }
+
+  // ───────────── 뷰(줌·팬·적합) ─────────────
+  function worldBoundsOfPane(pane) {
+    var rec = docOf(pane);
+    if (rec && rec.doc.bounds && isFinite(rec.doc.bounds.minX)) {
+      var b = rec.doc.bounds, f = paneDims(pane);
+      return { minX: b.minX * f, minY: b.minY * f, maxX: b.maxX * f, maxY: b.maxY * f };
+    }
+    // 도면이 없으면 이 창에 속한 항목만
+    var its = state.items.filter(function (it) { return it.paneId === pane.id; });
+    if (!its.length) return null;
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    its.forEach(function (it) { (it.vertices || []).forEach(function (p) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }); });
+    return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+  }
+  function fitPane(pane, region) {
+    var w = pane.w || (pane.el && pane.el.querySelector('.pane-body').clientWidth) || 300;
+    var h = pane.h || (pane.el && pane.el.querySelector('.pane-body').clientHeight) || 200;
+    if (w < 10 || h < 10) { pane._pendingFit = region || true; return; }
+    var f = paneDims(pane);
+    var b = null;
+    if (region) b = { minX: region.minX * f, minY: region.minY * f, maxX: region.maxX * f, maxY: region.maxY * f };
+    else b = worldBoundsOfPane(pane);
+    if (!b) { pane.view = { scale: 0.01, tx: w / 2, ty: h / 2 }; return; }
+    var bw = Math.max(1, b.maxX - b.minX), bh = Math.max(1, b.maxY - b.minY);
+    var pad = 22;
+    var scale = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh);
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+    scale = clamp(scale, 1e-6, 20);
+    var cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+    pane.view = { scale: scale, tx: w / 2 - cx * scale, ty: h / 2 + cy * scale };
+    pane._pendingFit = null;
+    scheduleDraw();
+  }
+  function zoomAt(pane, sx, sy, factor) {
+    if (!pane.view) return;
+    var v = pane.view;
+    var ns = clamp(v.scale * factor, 1e-6, 40);
+    var wx = (sx - v.tx) / v.scale, wy = (v.ty - sy) / v.scale;
+    v.scale = ns; v.tx = sx - wx * ns; v.ty = sy + wy * ns;
+    scheduleDraw();
+  }
+  function screenToWorld(pane, sx, sy) {
+    var v = pane.view || { scale: 1, tx: 0, ty: 0 };
+    return { x: (sx - v.tx) / v.scale, y: (v.ty - sy) / v.scale };
+  }
+  function worldToScreen(pane, x, y) {
+    var v = pane.view || { scale: 1, tx: 0, ty: 0 };
+    return { x: x * v.scale + v.tx, y: v.ty - y * v.scale };
+  }
+
+  // ───────────── 팬 생성·레이아웃 ─────────────
+  function buildPanes() {
+    var host = $('#panes');
+    host.innerHTML = '';
+    state.panes.forEach(function (pane, idx) {
+      var el = document.createElement('section');
+      el.className = 'pane' + (pane.id === state.activePane ? ' is-active' : '');
+      el.dataset.pane = pane.id;
+      el.innerHTML =
+        '<header class="pane-head">' +
+          '<input class="pane-label" list="paneLabelOpts" value="' + esc(pane.label) + '" aria-label="도면 이름" spellcheck="false" />' +
+          '<button class="pane-file empty" data-act="file" title="이 창에 DXF 파일 바꿔 열기">도면 없음</button>' +
+          '<button class="pane-btn" data-act="layers" aria-pressed="false" title="레이어 켜기/끄기"></button>' +
+          '<button class="pane-btn icon" data-act="fit" title="전체 맞춤 (F)" aria-label="전체 맞춤">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>' +
+          '</button>' +
+          '<button class="pane-btn icon" data-act="max" title="이 창 최대화/복원" aria-label="최대화">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>' +
+          '</button>' +
+        '</header>' +
+        '<div class="pane-body">' +
+          '<canvas tabindex="0" aria-label="' + esc(pane.label) + ' 도면"></canvas>' +
+          '<div class="pane-empty" hidden>' +
+            '<div class="drop-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg></div>' +
+            '<strong>DXF 도면을 여기에 끌어다 놓으세요</strong>' +
+            '<span>또는 클릭해서 파일 선택 · DWG는 DXF로 저장 후 열기</span>' +
+          '</div>' +
+          '<div class="layers-pop" hidden></div>' +
+          '<div class="mode-tag" hidden></div>' +
+          '<div class="pane-hud"></div>' +
+        '</div>';
+      host.appendChild(el);
+      pane.el = el;
+      pane.canvas = el.querySelector('canvas');
+      pane.ctx = pane.canvas.getContext('2d');
+      bindCanvas(pane);
+      if (window.ResizeObserver) {
+        new ResizeObserver(function () { resizePaneCanvas(pane); }).observe(el.querySelector('.pane-body'));
+      }
+    });
+    applySplit();
+    updatePaneChrome();
+  }
+  function resizePaneCanvas(pane) {
+    var body = pane.el.querySelector('.pane-body');
+    if (pane.el.hidden || body.clientWidth < 2 || body.clientHeight < 2) return; // 숨김 창은 크기·뷰 유지
+    var w = Math.round(body.clientWidth), h = Math.round(body.clientHeight);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var prevW = pane.w, prevH = pane.h;
+    pane.w = w; pane.h = h;
+    var cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+    if (pane.canvas.width !== cw || pane.canvas.height !== ch) { pane.canvas.width = cw; pane.canvas.height = ch; }
+    if (pane.view && prevW > 10 && prevH > 10 && (prevW !== w || prevH !== h)) {
+      // 크기가 바뀌면 중심 유지
+      pane.view.tx += (w - prevW) / 2; pane.view.ty += (h - prevH) / 2;
+    }
+    if (pane._pendingFit) { var reg = pane._pendingFit === true ? null : pane._pendingFit; fitPane(pane, reg); }
+    scheduleDraw();
+  }
+  function applySplit() {
+    var host = $('#panes');
+    host.dataset.split = String(state.split);
+    $$('.pane', host).forEach(function (el, i) { el.hidden = i >= state.split; });
+    var anyMax = state.panes.some(function (p) { return p.maxed; });
+    host.classList.toggle('has-max', anyMax);
+    state.panes.forEach(function (pane) { if (pane.el) { pane.el.hidden = state.panes.indexOf(pane) >= state.split && !anyMax; pane.el.classList.toggle('is-max', !!pane.maxed); } });
+    $$('#splitSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.split) === state.split)); });
+    // 크기 재측정 (보이게 된 창)
+    state.panes.forEach(function (pane) { setTimeout(function () { resizePaneCanvas(pane); }, 0); });
+  }
+  function updatePaneChrome() {
+    state.panes.forEach(function (pane) {
+      if (!pane.el) return;
+      var el = pane.el;
+      el.classList.toggle('is-active', pane.id === state.activePane);
+      var rec = docOf(pane);
+      var fileBtn = el.querySelector('.pane-file');
+      var layerBtn = el.querySelector('[data-act="layers"]');
+      var empty = el.querySelector('.pane-empty');
+      var hasContent = !!rec || state.items.some(function (it) { return it.paneId === pane.id; });
+      empty.hidden = hasContent;
+      if (rec) {
+        fileBtn.classList.remove('empty');
+        fileBtn.textContent = rec.name;
+        fileBtn.title = rec.name + ' · 엔티티 ' + rec.doc.stats.total + '개 · 클릭해서 다른 파일 열기';
+        var total = rec.doc.layers.length;
+        var hidden = pane.hidden.length;
+        layerBtn.textContent = '레이어 ' + (total - hidden) + '/' + total;
+        layerBtn.hidden = false;
+        layerBtn.setAttribute('aria-pressed', String(!!pane.layersOpen));
+      } else {
+        fileBtn.classList.add('empty');
+        fileBtn.textContent = '도면 없음';
+        fileBtn.title = '클릭해서 DXF 파일 열기';
+        layerBtn.hidden = true;
+      }
+      var maxBtn = el.querySelector('[data-act="max"]');
+      maxBtn.setAttribute('aria-pressed', String(!!pane.maxed));
+      var labelInput = el.querySelector('.pane-label');
+      if (document.activeElement !== labelInput) labelInput.value = pane.label;
+      var layersPop = el.querySelector('.layers-pop');
+      layersPop.hidden = !(pane.layersOpen && rec);
+      if (pane.layersOpen && rec) renderLayersPop(pane);
+      var tag = el.querySelector('.mode-tag');
+      if (pane.id === state.activePane) {
+        tag.hidden = false;
+        tag.className = 'mode-tag ' + (state.sign > 0 ? 'add' : 'sub');
+        tag.innerHTML = '<i></i>' + esc(modeBadgeText());
+      } else tag.hidden = true;
+    });
+  }
+  function modeBadgeText() {
+    var m = state.mode === 'poly' ? (state.polySub === 'rect' ? '③ 사각형' : '③ 꼭짓점') : state.mode === 'linear' ? (state.linearPick === 'draw' ? '④ 선 직접 찍기' : '④ 선 클릭') : state.mode === 'trace' ? '② 내부 점' : '① 클릭 선택';
+    return m + (state.sign > 0 ? ' · 추가' : ' · 공제') + (state.multiplier > 1 ? ' ×' + state.multiplier : '');
+  }
+
+  function renderLayersPop(pane) {
+    var rec = docOf(pane); if (!rec) return;
+    var pop = pane.el.querySelector('.layers-pop');
+    var hiddenSet = {};
+    pane.hidden.forEach(function (n) { hiddenSet[n] = true; });
+    var counts = {};
+    rec.doc.entities.forEach(function (e) { counts[e.layer] = (counts[e.layer] || 0) + 1; });
+    var html = '<div class="layers-head"><strong>레이어 표시</strong><button class="ic-icon" data-layers-close aria-label="레이어 패널 닫기">✕</button></div>' +
+      '<div class="layers-tools">' +
+        '<button class="btn sm" data-layers-all="on">전체 켜기</button>' +
+        '<button class="btn sm" data-layers-all="off">전체 끄기</button>' +
+        '<button class="btn sm" data-layers-dim title="치수·문자·주기 레이어를 숨깁니다">치수·문자 숨기기</button>' +
+      '</div><div class="layers-list">';
+    rec.doc.layers.forEach(function (l, i) {
+      var off = !!hiddenSet[l.name];
+      var col = ui.palette.layer[i % ui.palette.layer.length];
+      html += '<label class="layer-row' + (off ? ' off' : '') + '"><input type="checkbox" data-layer="' + esc(l.name) + '"' + (off ? '' : ' checked') + ' />' +
+        '<span class="sw" style="background:' + col + '"></span><span class="nm">' + esc(l.name) + '</span><span class="ct">' + (counts[l.name] || 0) + '</span></label>';
+    });
+    html += '</div>';
+    pop.innerHTML = html;
+  }
+
+  // ───────────── 캐시(후보·스냅·그래프) ─────────────
+  function paneScaleUnit() { return 1; } // 도면은 로드 시 항상 mm로 정규화된다 (parseDxf 단위 계수)
+  function cacheKey(pane) { return (pane.docId || '') + '|' + pane.hidden.slice().sort().join(',') + '|' + state.tolerance + '|' + state.unit; }
+  function ensureCache(pane) {
+    var k = cacheKey(pane);
+    if (!pane.cache || pane.cache.key !== k) {
+      pane.cache = { key: k, pick: null, linear: null, snaps: null, segs: null, graph: null, hiddenMap: null };
+    }
+    if (!pane.cache.hiddenMap) { var hm = {}; pane.hidden.forEach(function (n) { hm[n] = true; }); pane.cache.hiddenMap = hm; }
+    return pane.cache;
+  }
+  function getPickCands(pane) {
+    var rec = docOf(pane); if (!rec) return [];
+    var c = ensureCache(pane); if (!c.pick) c.pick = C.getPickCandidates(rec.doc, c.hiddenMap);
+    return c.pick;
+  }
+  function getLinearCands(pane) {
+    var rec = docOf(pane); if (!rec) return [];
+    var c = ensureCache(pane); if (!c.linear) c.linear = C.getLinearCandidates(rec.doc, c.hiddenMap);
+    return c.linear;
+  }
+  function getSnaps(pane) {
+    var rec = docOf(pane); if (!rec) return [];
+    var c = ensureCache(pane); if (!c.snaps) c.snaps = C.getSnapPoints(rec.doc, c.hiddenMap);
+    return c.snaps;
+  }
+  function getSegs(pane) {
+    var rec = docOf(pane); if (!rec) return [];
+    var c = ensureCache(pane); if (!c.segs) c.segs = C.collectSegments(rec.doc, c.hiddenMap);
+    return c.segs;
+  }
+  function getGraph(pane) {
+    var rec = docOf(pane); if (!rec) return null;
+    var c = ensureCache(pane); if (!c.graph) c.graph = C.buildPlanarGraph(rec.doc, c.hiddenMap, state.tolerance);
+    return c.graph;
+  }
+
+  // ───────────── 그리기 ─────────────
+  var rafPending = false;
+  function scheduleDraw() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(function () { rafPending = false; drawAll(); });
+  }
+  function drawAll() { state.panes.forEach(drawPane); }
+
+  function isDimLayer(name) { return DIM_LAYER_RE.test(name); }
+
+  function drawPane(pane) {
+    var canvas = pane.canvas, ctx = pane.ctx;
+    if (!canvas || !ctx || pane.el.hidden) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var W = pane.w, H = pane.h;
+    if (W < 2 || H < 2) return;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    var pal = ui.palette;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = pal.canvas; ctx.fillRect(0, 0, W, H);
+    var v = pane.view || { scale: 0.01, tx: W / 2, ty: H / 2 };
+    var rec = docOf(pane);
+
+    // 월드 → 화면 좌표 변환 (단위 계수 적용)
+    var uf = paneScaleUnit();
+    var sx = function (x) { return x * uf * v.scale + v.tx; };
+    var sy = function (y) { return v.ty - y * uf * v.scale; };
+    var viewRect = { minX: (0 - v.tx) / (v.scale * uf), maxX: (W - v.tx) / (v.scale * uf), minY: (v.ty - H) / (v.scale * uf), maxY: v.ty / (v.scale * uf) };
+
+    if (rec) {
+      var doc = rec.doc;
+      var hiddenMap = {}; pane.hidden.forEach(function (n) { hiddenMap[n] = true; });
+      var layerIdx = {}; doc.layers.forEach(function (l, i) { layerIdx[l.name] = i; });
+      var ink = pal.line, soft = pal.soft;
+      var pxPerMm = v.scale * uf;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+      // 1) 해치(채움) 먼저
+      for (var i = 0; i < doc.entities.length; i++) {
+        var e = doc.entities[i];
+        if (e.type !== 'hatch' || hiddenMap[e.layer]) continue;
+        if (e.bbox && !bboxOverlap(e.bbox, viewRect)) continue;
+        var col = pal.layer[(layerIdx[e.layer] || 0) % pal.layer.length];
+        ctx.save();
+        ctx.beginPath();
+        (e.loops || []).forEach(function (lp) {
+          lp.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+          ctx.closePath();
+        });
+        ctx.fillStyle = hexA(col, 0.16);
+        ctx.fill('evenodd');
+        // 패턴 빗금 (SOLID가 아니거나 패턴명이 있으면)
+        if (!e.solid || /ANSI|NET|LINE|GRID|HONEY|BRICK|AR-|DASH/i.test((e.pattern || '').toUpperCase())) {
+          ctx.clip('evenodd');
+          ctx.strokeStyle = hexA(col, 0.42); ctx.lineWidth = 1;
+          var bb = e.bbox; var gap = 160; // mm
+          var gx = bb.minX - bb.maxY, step = gap, k2 = 0;
+          ctx.beginPath();
+          var x0s = sx(bb.minX), x1s = sx(bb.maxX);
+          // 대각선 y = -x + c (화면 기준 45°)
+          var span = (x1s - x0s) + (sy(bb.minY) - sy(bb.maxY));
+          for (var c0 = x0s - (sy(bb.minY) - sy(bb.maxY)); c0 < x1s + 10; c0 += gap * pxPerMm) {
+            ctx.moveTo(c0, sy(bb.minY)); ctx.lineTo(c0 + (sy(bb.minY) - sy(bb.maxY)), sy(bb.maxY));
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = hexA(col, 0.85); ctx.lineWidth = 1.2;
+        (e.loops || []).forEach(function (lp) {
+          ctx.beginPath();
+          lp.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+          ctx.closePath(); ctx.stroke();
+        });
+      }
+
+      // 2) 선 엔티티
+      ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 1.15;
+      var minTextPx = 4;
+      for (var j = 0; j < doc.entities.length; j++) {
+        var en = doc.entities[j];
+        if (en.type === 'hatch' || hiddenMap[en.layer]) continue;
+        if (en.bbox && !bboxOverlap(en.bbox, viewRect)) continue;
+        var dimmed = isDimLayer(en.layer);
+        ctx.strokeStyle = dimmed ? soft : ink;
+        ctx.fillStyle = dimmed ? soft : ink;
+        ctx.lineWidth = dimmed ? 1 : 1.15;
+        if (en.type === 'line') {
+          ctx.beginPath(); ctx.moveTo(sx(en.x1), sy(en.y1)); ctx.lineTo(sx(en.x2), sy(en.y2)); ctx.stroke();
+        } else if (en.type === 'polyline' || en.type === 'path') {
+          var flat = en.flat; if (!flat || flat.length < 2) continue;
+          ctx.beginPath();
+          for (var k = 0; k < flat.length; k++) { var px = sx(flat[k][0]), py = sy(flat[k][1]); if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+          if (en.closed) ctx.closePath();
+          if (en.fill) { ctx.fillStyle = dimmed ? hexA(soft, .2) : hexA(ink, .12); ctx.fill(); }
+          ctx.stroke();
+        } else if (en.type === 'circle') {
+          ctx.beginPath(); ctx.arc(sx(en.cx), sy(en.cy), Math.max(0.4, en.r * pxPerMm), 0, Math.PI * 2); ctx.stroke();
+        } else if (en.type === 'arc') {
+          if (!en.flat || en.flat.length < 2) continue;
+          ctx.beginPath();
+          for (var ka = 0; ka < en.flat.length; ka++) { var ax = sx(en.flat[ka][0]), ay = sy(en.flat[ka][1]); if (ka === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay); }
+          ctx.stroke();
+        } else if (en.type === 'text') {
+          var fpx = en.height * pxPerMm;
+          if (fpx < minTextPx || fpx > 300) continue;
+          ctx.save();
+          ctx.translate(sx(en.x), sy(en.y));
+          ctx.rotate(-(en.rot || 0) * Math.PI / 180);
+          ctx.font = '500 ' + fpx + 'px Pretendard, "Malgun Gothic", sans-serif';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = dimmed ? soft : hexA(pal.muted, .95);
+          var lines = String(en.text || '').split('\n');
+          for (var li = 0; li < lines.length; li++) ctx.fillText(lines[li], 0, -li * fpx * 1.25);
+          ctx.restore();
+        } else if (en.type === 'point') {
+          ctx.beginPath(); ctx.moveTo(sx(en.x) - 3, sy(en.y)); ctx.lineTo(sx(en.x) + 3, sy(en.y)); ctx.moveTo(sx(en.x), sy(en.y) - 3); ctx.lineTo(sx(en.x), sy(en.y) + 3); ctx.stroke();
+        }
+      }
+    }
+
+    // 3) 추출 항목 오버레이
+    var items = state.items;
+    for (var ii = 0; ii < items.length; ii++) {
+      var it = items[ii];
+      if (it.paneId !== pane.id) continue;
+      drawItemOverlay(ctx, pane, it, sx, sy, pal, it.id === state.selectedId, ii + 1);
+    }
+
+    if (!rec && !state.items.some(function (it) { return it.paneId === pane.id; })) return;
+
+    // 4) 호버 하이라이트
+    if (ui.hover.paneId === pane.id) {
+      if (ui.hover.cand) {
+        var c = ui.hover.cand;
+        ctx.save();
+        pathPoly(ctx, c.vertices, sx, sy, c.holes); ctx.closePath();
+        ctx.fillStyle = state.sign > 0 ? pal.addSoft : pal.subSoft; ctx.fill('evenodd');
+        ctx.strokeStyle = state.sign > 0 ? pal.add : pal.sub; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.stroke();
+        ctx.restore();
+      }
+      if (ui.hover.lin) {
+        var lc = ui.hover.lin;
+        ctx.save();
+        ctx.beginPath();
+        lc.flat.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+        if (lc.closed && lc.entityType === 'CIRCLE') ctx.closePath();
+        ctx.strokeStyle = pal.accent; ctx.lineWidth = 4; ctx.globalAlpha = .85; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.setLineDash([]);
+        // 길이 라벨
+        var mid = linMidPoint(lc.flat);
+        var mx = sx(mid[0]), my = sy(mid[1]) - 16;
+        var txt = '길이 ' + fmtLen(lc.lengthMm * uf / 1000, 2) + ' m';
+        if (state.linearUseArea && state.linearWidth > 0) txt += ' · 전개 ' + fmtArea(lc.lengthMm * uf / 1e6 * (state.linearWidth / 1000), 2) + '㎡';
+        drawPill(ctx, mx, my, txt, pal.accent, '#fff', pal);
+        ctx.restore();
+      }
+    }
+
+    // 5) 진행 중 도형 (꼭짓점·직접 찍기·사각형)
+    drawDrafts(ctx, pane, sx, sy, pal);
+    // 스냅 마커
+    if (ui.snap && ui.snap.paneId === pane.id) drawSnapMarker(ctx, sx(ui.snap.x), sy(ui.snap.y), ui.snap.kind, pal);
+
+    // 6) HUD
+    var hud = pane.el.querySelector('.pane-hud');
+    if (hud) {
+      var z = pane.view ? Math.round(pane.view.scale * paneScaleUnit() * 1000) / 1000 : 0;
+      hud.innerHTML = '확대 <b>' + (z >= 0.01 ? z.toFixed(3) : z.toExponential(1)) + '</b> px/mm' + (pane._cursor ? ' · <b>' + fmtNum(pane._cursor.x * uf, 0) + '</b>, <b>' + fmtNum(pane._cursor.y * uf, 0) + '</b> ' + state.unit : '');
+    }
+  }
+
+  function bboxOverlap(b, r) { return !(b.maxX < r.minX || b.minX > r.maxX || b.maxY < r.minY || b.minY > r.maxY); }
+  function hexA(hex, a) {
+    var h = String(hex || '').trim();
+    if (h.startsWith('#')) {
+      if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+      var n = parseInt(h.slice(1, 7), 16);
+      if (!isNaN(n)) return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+    }
+    if (/^rgba?\(/.test(h)) return h;
+    return 'rgba(100,110,120,' + a + ')';
+  }
+  function pathPoly(ctx, pts, sx, sy, holes) {
+    ctx.beginPath();
+    pts.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+    ctx.closePath();
+    (holes || []).forEach(function (h) {
+      h.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+      ctx.closePath();
+    });
+  }
+  function itemCentroid(it) {
+    if (it.kind === 'linear') return linMidPoint(it.vertices || []);
+    return C.polygonCentroid(it.vertices || [[0, 0], [1, 0], [1, 1]]);
+  }
+  function linMidPoint(flat) {
+    if (!flat || !flat.length) return [0, 0];
+    var total = 0, segs = [];
+    for (var i = 0; i < flat.length - 1; i++) { var d = Math.hypot(flat[i + 1][0] - flat[i][0], flat[i + 1][1] - flat[i][1]); segs.push(d); total += d; }
+    if (!total) return flat[0].slice();
+    var half = total / 2, acc = 0;
+    for (var j = 0; j < segs.length; j++) {
+      if (acc + segs[j] >= half) { var t = (half - acc) / (segs[j] || 1); return [flat[j][0] + (flat[j + 1][0] - flat[j][0]) * t, flat[j][1] + (flat[j + 1][1] - flat[j][1]) * t]; }
+      acc += segs[j];
+    }
+    return flat[Math.floor(flat.length / 2)].slice();
+  }
+
+  function drawItemOverlay(ctx, pane, it, sx, sy, pal, selected, index) {
+    var isSub = it.sign === -1;
+    var col = isSub ? pal.sub : pal.add, soft = isSub ? pal.subSoft : pal.addSoft, linec = isSub ? pal.subLine : pal.addLine;
+    ctx.save();
+    if (it.kind === 'linear') {
+      var flat = it.vertices || [];
+      ctx.beginPath();
+      flat.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+      if (it.closed && flat.length > 2) ctx.closePath();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = soft; ctx.lineWidth = selected ? 11 : 8; ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = selected ? 3 : 2.2; ctx.stroke();
+      // 끝점
+      [flat[0], flat[flat.length - 1]].forEach(function (p) { if (!p) return; ctx.beginPath(); ctx.arc(sx(p[0]), sy(p[1]), 3.2, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); });
+    } else {
+      var verts = it.vertices || [];
+      if (verts.length >= 3) {
+        pathPoly(ctx, verts, sx, sy, it.holes);
+        ctx.fillStyle = soft; ctx.fill('evenodd');
+        if (selected) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+        ctx.strokeStyle = col; ctx.lineWidth = selected ? 3 : 1.8; ctx.stroke();
+        ctx.shadowBlur = 0;
+        // 꼭짓점 (선택 시에만)
+        if (selected) {
+          verts.forEach(function (p) { ctx.beginPath(); ctx.arc(sx(p[0]), sy(p[1]), 2.8, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); });
+        }
+      }
+    }
+    // 번호 배지
+    var c = itemCentroid(it);
+    var bx = sx(c[0]), by = sy(c[1]);
+    ctx.beginPath(); ctx.arc(bx, by, selected ? 11 : 9.5, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    if (selected) { ctx.lineWidth = 2; ctx.strokeStyle = pal.surface; ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '800 ' + (selected ? 11 : 10) + 'px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(index), bx, by + 0.5);
+    ctx.restore();
+  }
+
+  function drawPill(ctx, x, y, text, bg, fg, pal) {
+    ctx.save();
+    ctx.font = '700 12px Pretendard, system-ui, sans-serif';
+    var w = ctx.measureText(text).width + 16, h = 24;
+    var rx = x - w / 2, ry = y - h / 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(rx, ry, w, h, 6); else ctx.rect(rx, ry, w, h);
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawDrafts(ctx, pane, sx, sy, pal) {
+    // 꼭짓점 / 선 직접 찍기 초안
+    if (ui.draft && ui.draft.paneId === pane.id) {
+      var d = ui.draft; var pts = d.pts;
+      var col = state.sign > 0 ? pal.add : pal.sub, soft = state.sign > 0 ? pal.addSoft : pal.subSoft;
+      ctx.save();
+      if (pts.length >= 2) {
+        if (d.type === 'poly') {
+          ctx.beginPath();
+          pts.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+          ctx.closePath();
+          ctx.fillStyle = soft; ctx.fill();
+        }
+      }
+      ctx.beginPath();
+      pts.forEach(function (p, k) { if (k === 0) ctx.moveTo(sx(p[0]), sy(p[1])); else ctx.lineTo(sx(p[0]), sy(p[1])); });
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      // 고무줄 선
+      if (pane._cursor && pts.length) {
+        var last = pts[pts.length - 1];
+        var cx = pane._cursor.x * paneScaleUnit(), cy = pane._cursor.y * paneScaleUnit();
+        ctx.beginPath(); ctx.moveTo(sx(last.x), sy(last.y)); ctx.lineTo(sx(cx), sy(cy));
+        ctx.setLineDash([5, 4]); ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
+        // 실시간 면적/길이 미리보기
+        var txt = '';
+        if (d.type === 'poly' && pts.length >= 2) {
+          var pa = C.polygonArea(pts) / 2; // 마지막 고무줄 점 포함
+          var tmp = pts.concat([{ x: cx, y: cy }]);
+          var area = Math.abs(C.polygonArea(tmp)) / 1e6 * paneScaleUnit() * paneScaleUnit();
+          var per = C.polygonPerimeter(tmp.map(function (p) { return [p.x, p.y]; }), true) / 1000 * paneScaleUnit();
+          txt = fmtArea(Math.abs(C.polygonArea(tmp)) / 1e6, 2) + '㎡ · 둘레 ' + fmtLen(per, 2) + 'm';
+          if (C.polygonArea(tmp) < 0) txt += ' (시계 방향)';
+        } else if (d.type === 'linear' && pts.length >= 1) {
+          var tmp2 = pts.concat([{ x: cx, y: cy }]);
+          var len = 0; for (var i = 0; i < tmp2.length - 1; i++) len += Math.hypot(tmp2[i + 1].x - tmp2[i].x, tmp2[i + 1].y - tmp2[i].y);
+          len = len / 1000 * paneScaleUnit();
+          txt = '길이 ' + fmtLen(len, 2) + 'm';
+          if (state.linearUseArea && state.linearWidth > 0) txt += ' · 전개 ' + fmtArea(len * state.linearWidth / 1000, 2) + '㎡';
+        }
+        if (txt) drawPill(ctx, sx(cx), sy(cy) - 18, txt, col, '#fff', pal);
+      }
+      pts.forEach(function (p, k) {
+        ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = (k === 0 && d.type === 'poly' && pts.length >= 3) ? pal.surface : col; ctx.fill();
+        ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke();
+      });
+      ctx.restore();
+    }
+    // 사각형 드래그 초안
+    if (ui.rectDraft && ui.rectDraft.paneId === pane.id) {
+      var r = ui.rectDraft;
+      var x0 = Math.min(r.x0, r.x1), x1 = Math.max(r.x0, r.x1), y0 = Math.min(r.y0, r.y1), y1 = Math.max(r.y0, r.y1);
+      var colr = state.sign > 0 ? pal.add : pal.sub, softr = state.sign > 0 ? pal.addSoft : pal.subSoft;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(sx(x0), sy(y1), sx(x1) - sx(x0), sy(y0) - sy(y1));
+      ctx.fillStyle = softr; ctx.fill(); ctx.strokeStyle = colr; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      var wmm = (x1 - x0) * paneScaleUnit(), hmm = (y1 - y0) * paneScaleUnit();
+      if (wmm > 1 && hmm > 1) drawPill(ctx, (sx(x0) + sx(x1)) / 2, sy(y1) - 16, fmtArea(wmm * hmm / 1e6, 2) + '㎡  ' + fmtNum(wmm, 0) + '×' + fmtNum(hmm, 0), colr, '#fff', pal);
+      ctx.restore();
+    }
+  }
+
+  function drawSnapMarker(ctx, x, y, kind, pal) {
+    ctx.save();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.8;
+    ctx.strokeRect(x - 6, y - 6, 12, 12);
+    ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke();
+    if (kind) {
+      ctx.font = '700 11px Pretendard, sans-serif';
+      var w = ctx.measureText(kind).width + 10;
+      ctx.fillStyle = pal.accent;
+      var bx = x + 12, by = y + 12;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by - 2, w, 18, 4); else ctx.rect(bx, by - 2, w, 18);
+      ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(kind, bx + 5, by + 7.5);
+    }
+    ctx.restore();
+  }
+
+  // ───────────── 캔버스 이벤트 ─────────────
+  function canvasLocal(pane, ev) {
+    var r = pane.canvas.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+  function bindCanvas(pane) {
+    var cv = pane.canvas;
+    cv.addEventListener('wheel', function (ev) {
+      if (!pane.view) return;
+      ev.preventDefault();
+      var p = canvasLocal(pane, ev);
+      var delta = ev.deltaMode === 1 ? ev.deltaY * 32 : ev.deltaY;
+      var factor = Math.exp(-delta * 0.0015);
+      zoomAt(pane, p.x, p.y, clamp(factor, 0.2, 5));
+    }, { passive: false });
+
+    cv.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+      if (ui.draft && ui.draft.paneId === pane.id) {
+        if (ui.draft.type === 'poly') finishDraftPoly();
+        else finishDraftLinear();
+      } else if (ui.rectDraft && ui.rectDraft.paneId === pane.id) {
+        ui.rectDraft = null; scheduleDraw();
+      }
+    });
+
+    cv.addEventListener('dblclick', function (ev) {
+      ev.preventDefault();
+      if (ui.draft && ui.draft.paneId === pane.id) {
+        if (ui.draft.type === 'poly') { // 더블클릭으로 생긴 중복 점 제거
+          var pts = ui.draft.pts;
+          if (pts.length >= 2) { var a = pts[pts.length - 1], b = pts[pts.length - 2]; if (Math.hypot(a.x - b.x, a.y - b.y) < 1e-3) pts.pop(); }
+          finishDraftPoly();
+        } else finishDraftLinear();
+      }
+    });
+
+    cv.addEventListener('pointerdown', function (ev) {
+      setActivePane(pane.id);
+      if (!pane.view) pane.view = { scale: 0.01, tx: pane.w / 2, ty: pane.h / 2 };
+      cv.setPointerCapture && cv.setPointerCapture(ev.pointerId);
+      var pt = canvasLocal(pane, ev);
+      // 멀티터치(핀치) 추적
+      ui.pointers.set(pane.id + ':' + ev.pointerId, { x: pt.x, y: pt.y, pane: pane.id });
+      var mine = pointerList(pane);
+      if (mine.length === 2) { startPinch(pane, mine); return; }
+
+      var panIntent = isPanIntent(ev);
+      if (ev.button === 2) return; // 우클릭은 contextmenu에서 처리
+      if (!panIntent && state.mode === 'poly' && state.polySub === 'rect') {
+        var w = screenToWorld(pane, pt.x, pt.y);
+        var sw = snapWorld(pane, w, pt, true);
+        ui.rectDraft = { paneId: pane.id, x0: sw.x, y0: sw.y, x1: sw.x, y1: sw.y, sx: pt.x, sy: pt.y, moved: false, panIntent: false };
+        ui.dragPan = null;
+        return;
+      }
+      ui.dragPan = { paneId: pane.id, pointerId: ev.pointerId, sx: pt.x, sy: pt.y, tx: pane.view.tx, ty: pane.view.ty, moved: false, t0: Date.now() };
+    });
+
+    cv.addEventListener('pointermove', function (ev) {
+      var pt = canvasLocal(pane, ev);
+      updatePointer(pane, ev, pt);
+      if (pane.id !== state.activePane) { scheduleDraw(); return; }
+      var w = screenToWorld(pane, pt.x, pt.y);
+      var uf = paneScaleUnit();
+      pane._cursor = { x: w.x / uf, y: w.y / uf }; // 문서 단위 좌표(단위 셀렉트 기준)
+
+      // 핀치
+      var mine = pointerList(pane);
+      if (mine.length >= 2) { updatePinch(pane, mine); scheduleDraw(); return; }
+
+      // 사각형 드래그
+      if (ui.rectDraft && ui.rectDraft.paneId === pane.id) {
+        var rw = screenToWorld(pane, pt.x, pt.y); var rs = snapWorld(pane, rw, pt, true);
+        ui.rectDraft.x1 = rs.x; ui.rectDraft.y1 = rs.y;
+        if (Math.hypot(pt.x - ui.rectDraft.sx, pt.y - ui.rectDraft.sy) > 5) ui.rectDraft.moved = true;
+        ui.snap = rs.snapped ? { paneId: pane.id, x: rs.x, y: rs.y, kind: rs.kind } : null;
+        scheduleDraw(); return;
+      }
+      // 팬
+      if (ui.dragPan && ui.dragPan.paneId === pane.id && ui.dragPan.pointerId === ev.pointerId) {
+        var d = ui.dragPan;
+        if (Math.hypot(pt.x - d.sx, pt.y - d.sy) > 5) d.moved = true;
+        if (d.moved) {
+          pane.view.tx = d.tx + (pt.x - d.sx); pane.view.ty = d.ty + (pt.y - d.sy);
+          pane.el.querySelector('.pane-body').classList.add('dragging');
+          scheduleDraw(); return;
+        }
+      }
+
+      // 호버·스냅 갱신
+      updateHover(pane, w, pt);
+      scheduleDraw();
+    });
+
+    function endPointer(ev) {
+      var pt = canvasLocal(pane, ev);
+      releasePointer(pane, ev.pointerId);
+      if (ui.pinch && ui.pinch.paneId === pane.id && pointerList(pane).length < 2) { ui.pinch = null; }
+      pane.el.querySelector('.pane-body').classList.remove('dragging');
+
+      // 사각형 완료
+      if (ui.rectDraft && ui.rectDraft.paneId === pane.id && ev.type === 'pointerup') {
+        var rd = ui.rectDraft; ui.rectDraft = null;
+        if (ev.pointerId !== undefined && rd.pointerId && ev.pointerId !== rd.pointerId && pointerList(pane).length) { /* 다른 손가락 */ }
+        if (rd.moved) { commitRect(pane, rd); scheduleDraw(); return; }
+        // 클릭만 한 경우: 시작점 고정 후 두 번째 클릭으로 완성하는 방식은 생략(드래그 안내)
+        toast('사각형은 대각선으로 드래그해서 그려 주세요', '', 1800);
+        scheduleDraw(); return;
+      }
+
+      var d = ui.dragPan;
+      if (d && d.paneId === pane.id && d.pointerId === ev.pointerId) {
+        ui.dragPan = null;
+        if (!d.moved && ev.type === 'pointerup') {
+          if (pane.id === state.activePane) handleClick(pane, pt.x, pt.y, ev);
+        }
+      }
+    }
+    cv.addEventListener('pointerup', endPointer);
+    cv.addEventListener('pointercancel', endPointer);
+    cv.addEventListener('pointerleave', function (ev) {
+      if (ui.dragPan && ui.dragPan.paneId === pane.id) return;
+      if (ui.hover.paneId === pane.id) { ui.hover = { paneId: null, cand: null, lin: null }; }
+      if (pane.id === state.activePane) { ui.snap = null; pane._cursor = null; scheduleDraw(); }
+    });
+  }
+
+  function pointerList(pane) {
+    var out = [];
+    ui.pointers.forEach(function (v, k) { if (v.pane === pane.id) out.push(Object.assign({ key: k }, v)); });
+    return out;
+  }
+  function releasePointer(pane, id) {
+    var k = pane.id + ':' + id; ui.pointers.delete(k);
+    // 남은 다른 포인터가 있으면 그 위치로 팬 기준 재설정 (핀치 종료 직후 점프 방지)
+    if (ui.dragPan && ui.dragPan.paneId === pane.id) {
+      var rest = pointerList(pane);
+      if (rest.length === 1) { ui.dragPan.sx = rest[0].x; ui.dragPan.sy = rest[0].y; ui.dragPan.tx = pane.view.tx; ui.dragPan.ty = pane.view.ty; ui.dragPan.moved = true; ui.dragPan.pointerId = Number(rest[0].key.split(':').pop()); }
+    }
+  }
+  function updatePointer(pane, ev, pt) {
+    var v = ui.pointers.get(pane.id + ':' + ev.pointerId); if (v) { v.x = pt.x; v.y = pt.y; }
+  }
+  function startPinch(pane, mine) {
+    var a = mine[0], b = mine[1];
+    ui.dragPan = null;
+    ui.pinch = { paneId: pane.id, dist: Math.hypot(b.x - a.x, b.y - a.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, scale: pane.view.scale, tx: pane.view.tx, ty: pane.view.ty };
+  }
+  function updatePinch(pane, mine) {
+    var p = ui.pinch; if (!p || p.paneId !== pane.id) { startPinch(pane, mine); return; }
+    var a = mine[0], b = mine[1];
+    var dist = Math.hypot(b.x - a.x, b.y - a.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (p.dist < 5) return;
+    var ns = clamp(p.scale * (dist / p.dist), 1e-6, 40);
+    var v = pane.view;
+    // 핀치 시작 시 중앙점의 월드 좌표 유지 + 중앙점 이동만큼 팬
+    var wx = (p.mx - p.tx) / p.scale, wy = (p.ty - p.my) / p.scale;
+    v.scale = ns; v.tx = mx - wx * ns; v.ty = my + wy * ns;
+  }
+  function isPanIntent(ev) {
+    if (ev.button === 1) return true;
+    if (ui.spaceDown) return true;
+    if (state.mode === 'poly' && state.polySub === 'rect') return false;
+    return false;
+  }
+  function setActivePane(id) {
+    if (state.activePane === id) return;
+    state.activePane = id;
+    ui.hover = { paneId: null, cand: null, lin: null };
+    ui.snap = null;
+    if (ui.draft && ui.draft.paneId !== id) { ui.draft = null; }
+    if (ui.rectDraft && ui.rectDraft.paneId !== id) ui.rectDraft = null;
+    updatePaneChrome();
+    scheduleDraw();
+  }
+
+  function updateHover(pane, w, pt) {
+    ui.hover = { paneId: null, cand: null, lin: null };
+    ui.snap = null;
+    if (!docOf(pane)) return;
+    var uf = paneScaleUnit();
+    var mw = { x: w.x, y: w.y };
+    if (state.mode === 'pick') {
+      var cands = getPickCands(pane);
+      var cand = C.findPickCandidate(cands, mw.x / uf, mw.y / uf);
+      ui.hover = { paneId: pane.id, cand: cand, lin: null };
+    } else if (state.mode === 'linear' && state.linearPick === 'pick') {
+      var lc = C.findLinearCandidate(getLinearCands(pane), mw.x / uf, mw.y / uf, 10, pane.view.scale * uf);
+      var flatHit = null;
+      if (lc) flatHit = Object.assign({}, lc, { flat: lc.flat.map(function (p) { return [p[0] * uf, p[1] * uf]; }) });
+      ui.hover = { paneId: pane.id, cand: null, lin: flatHit };
+      ui.snap = { paneId: pane.id, x: mw.x, y: mw.y, kind: '' };
+    } else if ((state.mode === 'poly') || (state.mode === 'linear' && state.linearPick === 'draw')) {
+      var sn = snapWorld(pane, w, pt, false);
+      if (sn.snapped) { ui.snap = { paneId: pane.id, x: sn.x, y: sn.y, kind: sn.kind }; pane._snapWorld = { x: sn.x, y: sn.y }; }
+      else { pane._snapWorld = { x: w.x, y: w.y }; }
+    } else {
+      ui.snap = { paneId: pane.id, x: w.x, y: w.y, kind: '' };
+    }
+    // 활성 창이 아니면 호버 표시 안 함
+    if (pane.id !== state.activePane) ui.hover = { paneId: null, cand: null, lin: null };
+  }
+
+  /** 스냅: 끝점 우선 → 교차점. 반환은 월드(단위 적용된 mm 좌표계 = 캔버스 월드) */
+  function snapWorld(pane, w, pt, includeIntersections) {
+    if (!docOf(pane)) return { x: w.x, y: w.y, snapped: false };
+    var uf = paneScaleUnit();
+    var scalePxPerUnit = pane.view.scale * uf; // px per mm... (unit coordinate → px)
+    var wmm = { x: w.x, y: w.y }; // world coords are in mm (after unit factor) — snap points are doc coords(mm canonical)
+    // 후보 점은 문서 단위 좌표(예: mm) 그대로이므로 world(mm)와 같은 스케일
+    var sp = C.snapToPoints(getSnaps(pane), w.x, w.y, 11, scalePxPerUnit);
+    if (sp.snapped) return sp;
+    if (includeIntersections || true) {
+      var ix = C.snapToIntersections(getSegs(pane), w.x, w.y, 8, scalePxPerUnit);
+      if (ix) return ix;
+    }
+    return { x: w.x, y: w.y, snapped: false };
+  }
+
+  // ───────────── 클릭 처리 ─────────────
+  function handleClick(pane, sx, sy, ev) {
+    var rec = docOf(pane);
+    var w = screenToWorld(pane, sx, sy);
+    var uf = paneScaleUnit();
+    if (state.mode === 'pick') {
+      if (!rec) return toast('먼저 DXF 도면을 불러와 주세요', 'warn');
+      var cand = C.findPickCandidate(getPickCands(pane), w.x / uf, w.y / uf);
+      if (!cand) return toast('닫힌 도형(폴리라인·해치·원) 위를 클릭해 주세요. 일반 LINE 구역은 ② 내부 점 찍기를 쓰세요.', '', 3200);
+      addAreaItem(pane, cand.vertices, cand.holes, { mode: 'pick', modeLabel: '클릭 선택', entityType: cand.entityType, layer: cand.layer });
+    } else if (state.mode === 'trace') {
+      if (!rec) return toast('먼저 DXF 도면을 불러와 주세요', 'warn');
+      traceAt(pane, w.x / uf, w.y / uf);
+    } else if (state.mode === 'poly') {
+      var sw = snapWorld(pane, w, { x: sx, y: sy });
+      addDraftPoint(pane, 'poly', sw);
+    } else if (state.mode === 'linear') {
+      if (state.linearPick === 'pick') {
+        if (!rec) return toast('먼저 DXF 도면을 불러와 주세요', 'warn');
+        var lc = C.findLinearCandidate(getLinearCands(pane), w.x / uf, w.y / uf, 11, pane.view.scale * uf);
+        if (!lc) return toast('길이를 잴 선(LINE·폴리라인·호·원) 근처를 클릭해 주세요', '', 2600);
+        addLinearItem(pane, { vertices: lc.flat.map(function (p) { return [p[0], p[1]]; }), lengthMm: lc.lengthMm, closed: lc.closed, entityType: lc.entityType, layer: lc.layer, exact: lc.exact }, { mode: 'linear', modeLabel: '선 길이', entityType: lc.entityType, layer: lc.layer });
+      } else {
+        var sw2 = snapWorld(pane, w, { x: sx, y: sy });
+        addDraftPoint(pane, 'linear', sw2);
+      }
+    }
+  }
+
+  async function traceAt(pane, xmm, ymm) {
+    if (pane._tracing) return;
+    pane._tracing = true;
+    showBusy(pane, '영역 추적 중…');
+    await new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 0); }); });
+    try {
+      var g = getGraph(pane);
+      if (!g || !g.faces.length) {
+        toast('둘러싸인 영역을 찾지 못했습니다. 선이 이어져 있는지 확인하고, 틈이 있으면 [틈 허용 오차]를 올려 보세요.', 'warn', 4200);
+        return;
+      }
+      var face = C.findFaceAt(g, xmm, ymm);
+      if (!face) { toast('이 지점을 둘러싼 닫힌 영역이 없습니다. 구역 안쪽을 클릭하거나 [틈 허용 오차]를 올려 보세요.', 'warn', 4200); return; }
+      // tol 때문에 생긴 아주 작은 얼굴 방지: 면적 1mm² 미만은 무시
+      if (face.area < 1) { toast('영역이 너무 작습니다. 다른 지점을 클릭해 주세요.', 'warn'); return; }
+      addAreaItem(pane, face.vertices, [], { mode: 'trace', modeLabel: '내부 점', entityType: 'FACE', layer: '' });
+    } finally {
+      pane._tracing = false;
+      hideBusy(pane);
+    }
+  }
+  function showBusy(pane, txt) {
+    var body = pane.el.querySelector('.pane-body');
+    var el = body.querySelector('.busy'); if (!el) { el = document.createElement('div'); el.className = 'busy'; body.appendChild(el); }
+    el.textContent = txt; el.hidden = false;
+  }
+  function hideBusy(pane) { var el = pane.el.querySelector('.busy'); if (el) el.hidden = true; }
+
+  function addDraftPoint(pane, type, sw) {
+    if (ui.draft && ui.draft.paneId !== pane.id) ui.draft = null;
+    if (!ui.draft) ui.draft = { type: type, paneId: pane.id, pts: [] };
+    if (ui.draft.type !== type) { ui.draft = { type: type, paneId: pane.id, pts: [] }; }
+    var pts = ui.draft.pts;
+    var pt = { x: sw.x, y: sw.y };
+    if (type === 'poly' && pts.length >= 3) {
+      // 시작점 근처 클릭 → 완성
+      var first = pts[0];
+      if (Math.hypot(first.x - pt.x, first.y - pt.y) <= 10 / (pane.view.scale * paneScaleUnit())) { finishDraftPoly(); return; }
+    }
+    if (pts.length) {
+      var last = pts[pts.length - 1];
+      if (Math.hypot(last.x - pt.x, last.y - pt.y) < 1e-6) return; // 같은 점 무시
+    }
+    pts.push(pt);
+    if (type === 'linear' && pts.length === 1) { /* 시작 */ }
+    scheduleDraw();
+  }
+
+  function finishDraftPoly() {
+    if (!ui.draft || ui.draft.type !== 'poly') return;
+    var d = ui.draft, pane = getPane(d.paneId);
+    var pts = d.pts.slice();
+    ui.draft = null;
+    if (!pane || pts.length < 3) { toast('꼭짓점을 3개 이상 찍어 주세요', 'warn', 2000); scheduleDraw(); return; }
+    var area = Math.abs(C.polygonArea(pts.map(function (p) { return [p.x, p.y]; })));
+    if (area < 1) { toast('영역이 너무 작습니다', 'warn'); scheduleDraw(); return; }
+    addAreaItem(pane, pts.map(function (p) { return [p.x, p.y]; }), [], { mode: 'poly', modeLabel: '꼭짓점', entityType: 'POLYGON', layer: '' });
+  }
+  function finishDraftLinear() {
+    if (!ui.draft || ui.draft.type !== 'linear') return;
+    var d = ui.draft, pane = getPane(d.paneId);
+    var pts = d.pts.slice();
+    ui.draft = null;
+    if (!pane || pts.length < 2) { toast('점을 2개 이상 찍어 주세요', 'warn', 2000); scheduleDraw(); return; }
+    var verts = pts.map(function (p) { return [p.x, p.y]; });
+    var lengthMm = 0;
+    for (var i = 0; i < verts.length - 1; i++) lengthMm += Math.hypot(verts[i + 1][0] - verts[i][0], verts[i + 1][1] - verts[i][1]);
+    addLinearItem(pane, { vertices: verts, lengthMm: lengthMm, closed: false, entityType: 'POLYLINE(직접)', layer: '', exact: true }, { mode: 'linear', modeLabel: '선 직접 찍기', entityType: 'POLYLINE(직접)', layer: '' });
+  }
+  function commitRect(pane, rd) {
+    var x0 = Math.min(rd.x0, rd.x1), x1 = Math.max(rd.x0, rd.x1), y0 = Math.min(rd.y0, rd.y1), y1 = Math.max(rd.y0, rd.y1);
+    if (x1 - x0 < 1e-6 || y1 - y0 < 1e-6) return;
+    var verts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    addAreaItem(pane, verts, [], { mode: 'rect', modeLabel: '사각형', entityType: 'RECT', layer: '' });
+  }
+
+  // ───────────── 항목 추가·수정·삭제 ─────────────
+  function nextLocation(pane) {
+    var base = (pane.label || '구역').trim() || '구역';
+    var n = state.items.filter(function (it) { return it.paneId === pane.id; }).length + 1;
+    var name = base + ' ' + n;
+    var exists = {};
+    state.items.forEach(function (it) { exists[it.location] = true; });
+    while (exists[name]) { n++; name = base + ' ' + n; }
+    return name;
+  }
+  function pushUndo() {
+    state.undo.push(JSON.stringify({ items: state.items, selectedId: state.selectedId }));
+    if (state.undo.length > 60) state.undo.shift();
+    state.redo = [];
+    updateUndoButtons();
+  }
+  function updateUndoButtons() {
+    var u = $('#btnUndo'), r = $('#btnRedo');
+    if (u) u.disabled = !state.undo.length;
+    if (r) r.disabled = !state.redo.length;
+  }
+  function undo() {
+    if (!state.undo.length) return;
+    state.redo.push(JSON.stringify({ items: state.items, selectedId: state.selectedId }));
+    var s = JSON.parse(state.undo.pop());
+    state.items = s.items; state.selectedId = s.selectedId;
+    ui.draft = null; ui.rectDraft = null;
+    afterItemsChanged();
+  }
+  function redo() {
+    if (!state.redo.length) return;
+    state.undo.push(JSON.stringify({ items: state.items, selectedId: state.selectedId }));
+    var s = JSON.parse(state.redo.pop());
+    state.items = s.items; state.selectedId = s.selectedId;
+    ui.draft = null; ui.rectDraft = null;
+    afterItemsChanged();
+  }
+  function afterItemsChanged(opts) {
+    opts = opts || {};
+    if (opts.selectId !== undefined) state.selectedId = opts.selectId;
+    updateUndoButtons();
+    renderList();
+    updateSummary();
+    updatePaneChrome();
+    scheduleDraw();
+    saveLocal();
+  }
+  function addAreaItem(pane, vertices, holes, source) {
+    pushUndo();
+    var it = {
+      id: uid('it'), kind: 'area', paneId: pane.id, paneLabel: pane.label,
+      location: nextLocation(pane), material: state.material, customMaterial: state.customMaterial,
+      sign: state.sign === -1 ? -1 : 1, count: Math.max(1, Math.round(state.multiplier) || 1),
+      vertices: C.ensureCCW(vertices), holes: (holes || []).map(C.ensureCCW),
+      slope: { mode: 'none', angle: 20, ratioRun: 10, ratioRise: 3 },
+      markup: 0, note: '', parentId: '', source: source || {}, createdAt: Date.now()
+    };
+    state.items.push(it);
+    state.multiplier = 1; syncToolbarToState();
+    afterItemsChanged({ selectId: it.id, scrollToId: it.id });
+    toast((it.sign > 0 ? '면적 추가' : '공제 추가') + ' · ' + it.location + ' ' + (C.computeItem(it).finalQty >= 0 ? '' : '−') + fmtArea(Math.abs(C.computeItem(it).finalQty)) + '㎡', '', 1900);
+  }
+  function addLinearItem(pane, path, source) {
+    pushUndo();
+    var it = {
+      id: uid('it'), kind: 'linear', paneId: pane.id, paneLabel: pane.label,
+      location: nextLocation(pane), material: state.material, customMaterial: state.customMaterial,
+      sign: state.sign === -1 ? -1 : 1, count: Math.max(1, Math.round(state.multiplier) || 1),
+      lengthMm: path.lengthMm, vertices: path.vertices, closed: !!path.closed,
+      useArea: !!state.linearUseArea, widthMm: Math.max(0, Number(state.linearWidth) || 0),
+      markup: 0, note: '', parentId: '',
+      source: Object.assign({ mode: 'linear' }, source || {}), createdAt: Date.now()
+    };
+    state.items.push(it);
+    state.multiplier = 1; syncToolbarToState();
+    afterItemsChanged({ selectId: it.id, scrollToId: it.id });
+    var c = C.computeItem(it);
+    toast((c.useArea ? '전개면적 ' + fmtArea(c.finalQty) + '㎡ (길이 ' + fmtLen(c.lengthFinal) + 'm)' : '길이 ' + fmtLen(c.lengthFinal) + 'm') + ' · ' + it.location, '', 2000);
+  }
+  function deleteItem(id) {
+    var idx = state.items.findIndex(function (it) { return it.id === id; });
+    if (idx < 0) return;
+    pushUndo();
+    state.items.splice(idx, 1);
+    // 자식의 부모 연결 해제
+    state.items.forEach(function (it) { if (it.parentId === id) it.parentId = ''; });
+    if (state.selectedId === id) state.selectedId = null;
+    afterItemsChanged();
+  }
+  function duplicateItem(id) {
+    var it = state.items.find(function (x) { return x.id === id; });
+    if (!it) return;
+    pushUndo();
+    var copy = JSON.parse(JSON.stringify(it));
+    copy.id = uid('it'); copy.location = (it.location || '구역') + ' 복사'; copy.createdAt = Date.now();
+    state.items.splice(state.items.indexOf(it) + 1, 0, copy);
+    afterItemsChanged({ selectId: copy.id, scrollToId: copy.id });
+    toast('복제했습니다', '', 1500);
+  }
+  function selectItem(id, opts) {
+    state.selectedId = id;
+    opts = opts || {};
+    $$('.item-card').forEach(function (c) { c.classList.toggle('is-selected', c.dataset.id === id); });
+    if (opts.focusPane !== false) {
+      var it = state.items.find(function (x) { return x.id === id; });
+      if (it) {
+        var pane = getPane(it.paneId);
+        if (pane && state.panes.indexOf(pane) < state.split) {
+          setActivePane(pane.id);
+          if (pane.maxed) { /* 유지 */ }
+        }
+      }
+    }
+    scheduleDraw();
+  }
+  function focusItem(id) {
+    var it = state.items.find(function (x) { return x.id === id; });
+    if (!it) return;
+    var pane = getPane(it.paneId); if (!pane) return;
+    if (state.panes.indexOf(pane) >= state.split) { state.split = Math.min(3, state.panes.indexOf(pane) + 1); renderSplit(); }
+    setActivePane(pane.id);
+    selectItem(id, { focusPane: false });
+    var pts = it.vertices || [];
+    if (!pts.length) return;
+    var bb = C.bboxOf(pts.map(function (p) { return [p[0] * paneScaleUnit(), p[1] * paneScaleUnit()]; }));
+    var w = pane.w, h = pane.h, pad = 60;
+    var bw = Math.max(1, bb.maxX - bb.minX), bh = Math.max(1, bb.maxY - bb.minY);
+    var scale = Math.min((w - pad * 2) / bw, (h - pad * 2) / bh);
+    scale = clamp(scale, 1e-6, 4);
+    var cx = (bb.minX + bb.maxX) / 2, cy = (bb.minY + bb.maxY) / 2;
+    pane.view = { scale: scale, tx: w / 2 - cx * scale, ty: h / 2 + cy * scale };
+    pane._cursor = null;
+    scheduleDraw();
+    toast('선택한 구역으로 화면을 맞췄습니다', '', 1400);
+  }
+  function renderSplit() { applySplit(); updatePaneChrome(); }
+
+  // ───────────── 사이드바 렌더 ─────────────
+  function orderedItems() {
+    var byId = {}, out = [], kids = {};
+    state.items.forEach(function (it) { byId[it.id] = it; });
+    state.items.forEach(function (it) {
+      if (it.parentId && byId[it.parentId] && it.parentId !== it.id) { (kids[it.parentId] = kids[it.parentId] || []).push(it); }
+      else out.push({ it: it, depth: 0 });
+    });
+    var res = [];
+    out.forEach(function (row) {
+      res.push(row);
+      (kids[row.it.id] || []).forEach(function (k) { res.push({ it: k, depth: 1 }); });
+    });
+    // 고아가 된 자식(부모가 필터링됨)은 이미 위에서 depth 0으로 들어감
+    return res;
+  }
+  function materialOptions(sel) {
+    return C.MATERIALS.map(function (m) { return '<option value="' + esc(m) + '"' + (m === sel ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('');
+  }
+  function thumbSvg(it, palette) {
+    var pts = it.vertices || [];
+    if (pts.length < 2) return '';
+    var bb = C.bboxOf(pts);
+    var W = 78, H = 58, pad = 6;
+    var bw = Math.max(1e-6, bb.maxX - bb.minX), bh = Math.max(1e-6, bb.maxY - bb.minY);
+    var s = Math.min((W - pad * 2) / bw, (H - pad * 2) / bh);
+    var ox = (W - bw * s) / 2, oy = (H - bh * s) / 2;
+    var X = function (x) { return (ox + (x - bb.minX) * s).toFixed(2); }, Y = function (y) { return (H - oy - (y - bb.minY) * s).toFixed(2); };
+    if (it.kind === 'linear') {
+      var d = pts.map(function (p, k) { return (k === 0 ? 'M' : 'L') + X(p[0]) + ' ' + Y(p[1]); }).join(' ');
+      var a = pts[0], b = pts[pts.length - 1];
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="' + X(a[0]) + '" cy="' + Y(a[1]) + '" r="2.6" fill="currentColor"/><circle cx="' + X(b[0]) + '" cy="' + Y(b[1]) + '" r="2.6" fill="currentColor"/></svg>';
+    }
+    var d2 = pts.map(function (p, k) { return (k === 0 ? 'M' : 'L') + X(p[0]) + ' ' + Y(p[1]); }).join(' ') + ' Z';
+    (it.holes || []).forEach(function (h) { d2 += ' ' + h.map(function (p, k) { return (k === 0 ? 'M' : 'L') + X(p[0]) + ' ' + Y(p[1]); }).join(' ') + ' Z'; });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + d2 + '" fill="currentColor" fill-opacity=".2" fill-rule="evenodd" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  }
+  function srcLabel(source) {
+    if (!source) return '';
+    var p = [];
+    if (source.modeLabel) p.push(source.modeLabel);
+    if (source.entityType) p.push(source.entityType);
+    if (source.layer) p.push('레이어 ' + source.layer);
+    return p.join(' · ');
+  }
+  function hexColorForMaterial(name) {
+    var order = ['알루미늄복합판넬', '징크', '세라믹 사이딩', '후레싱', '캐노피', '부자재/기타'];
+    var i = order.indexOf(name); if (i < 0) i = order.length;
+    return ui.palette.layer[i % ui.palette.layer.length];
+  }
+  function renderList() {
+    var list = $('#itemList');
+    var ordered = orderedItems();
+    $('#itemCount').textContent = String(state.items.length);
+    $('#emptyState').hidden = state.items.length > 0;
+    if (!state.items.length) { list.innerHTML = ''; return; }
+    var html = '';
+    ordered.forEach(function (row, i) {
+      var it = row.it, c = C.computeItem(it);
+      var isLin = it.kind === 'linear';
+      var idx = state.items.indexOf(it) + 1;
+      var signCls = c.sign > 0 ? 'sign-add' : 'sign-sub';
+      var sel = it.id === state.selectedId ? ' is-selected' : '';
+      var kids = state.items.filter(function (x) { return x.parentId === it.id; });
+      // 자재 select
+      var matSel = materialOptions(it.material);
+      // 경사
+      var slope = it.slope || { mode: 'none', angle: 20, ratioRun: 10, ratioRise: 3 };
+      var slopeInputs = '';
+      if (!isLin) {
+        if (slope.mode === 'angle') slopeInputs = '<label class="fld"><span>경사각(°)</span><input type="number" data-f="slopeAngle" value="' + esc(slope.angle) + '" min="0" max="84.9" step="0.5" inputmode="decimal" /></label>';
+        else if (slope.mode === 'ratio') slopeInputs = '<div class="fld"><span>기울기 비 (가로 : 높이)</span><div class="pair"><input type="number" data-f="ratioRun" value="' + esc(slope.ratioRun) + '" min="0.01" step="0.1" aria-label="가로" /><i>:</i><input type="number" data-f="ratioRise" value="' + esc(slope.ratioRise) + '" min="0" step="0.1" aria-label="높이" /></div></div>';
+      }
+      // 부모 선택
+      var parentSel = '';
+      if (!isLin) {
+        var opts = '<option value="">없음</option>';
+        state.items.forEach(function (o) {
+          if (o.id === it.id || o.kind === 'linear' || o.sign === -1) return;
+          opts += '<option value="' + o.id + '"' + (it.parentId === o.id ? ' selected' : '') + '>' + esc((o.location || '구역')) + '</option>';
+        });
+        parentSel = '<label class="fld"><span>부모 구역 (묶음)</span><select data-f="parentId">' + opts + '</select></label>';
+      }
+      var parentName = '';
+      if (it.parentId) { var pIt = state.items.find(function (x) { return x.id === it.parentId; }); if (pIt) parentName = pIt.location; }
+      html += '<article class="item-card ' + signCls + sel + (row.depth ? ' is-child' : '') + '" data-id="' + it.id + '">' +
+        '<div class="ic-top">' +
+          '<span class="ic-idx">' + idx + '</span>' +
+          '<input class="ic-loc" data-f="location" value="' + esc(it.location) + '" aria-label="위치명" spellcheck="false" />' +
+          '<button class="ic-icon" data-act="focus" title="도면에서 이 구역 보기" aria-label="도면에서 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/></svg></button>' +
+          '<button class="ic-icon" data-act="dup" title="복제 (Ctrl+D)" aria-label="복제"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>' +
+          '<button class="ic-icon danger" data-act="del" title="삭제 (Del)" aria-label="삭제"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3"/></svg></button>' +
+        '</div>' +
+        '<div class="ic-main">' +
+          '<div class="ic-thumb" title="추출 윤곽">' + thumbSvg(it) + '</div>' +
+          '<div class="ic-info">' +
+            '<div class="ic-primary">' +
+              (isLin
+                ? '<span class="ic-num" data-k="primary">' + fmtNum(Math.abs(c.useArea ? c.finalQty : c.lengthFinal), 2) + '</span><span class="ic-unit">' + (c.useArea ? '㎡' : 'm') + '</span>'
+                : '<span class="ic-num" data-k="primary">' + fmtNum(Math.abs(c.finalQty), 2) + '</span><span class="ic-unit">㎡</span>') +
+              '<span class="ic-chip" data-k="badge">' + (isLin ? (c.useArea ? '전개면적' : '길이') : (slope.mode === 'none' ? '면적' : '경사 보정')) + '</span>' +
+            '</div>' +
+            '<div class="ic-sub" data-k="sub"></div>' +
+            '<div class="ic-sub ic-parent" data-k="parentNet" hidden></div>' +
+            '<div class="ic-src">' + esc(srcLabel(it.source)) + (parentName ? ' · ↳ ' + esc(parentName) : '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ic-fields">' +
+          '<label class="fld"><span>자재</span><select data-f="material">' + matSel + '</select></label>' +
+          (it.material === '직접입력' ? '<label class="fld"><span>직접입력 자재명</span><input data-f="customMaterial" value="' + esc(it.customMaterial || '') + '" placeholder="예: 동판 후레싱" /></label>' : '') +
+          '<div class="fld"><span>부호</span><div class="seg small" role="group"><button type="button" data-set-sign="1" aria-pressed="' + (c.sign > 0) + '">+ 추가</button><button type="button" data-set-sign="-1" aria-pressed="' + (c.sign < 0) + '">− 공제</button></div></div>' +
+          (!isLin
+            ? '<label class="fld"><span>경사 보정</span><select data-f="slopeMode"><option value="none"' + (slope.mode === 'none' ? ' selected' : '') + '>수평 (0°)</option><option value="angle"' + (slope.mode === 'angle' ? ' selected' : '') + '>경사각 (°)</option><option value="ratio"' + (slope.mode === 'ratio' ? ' selected' : '') + '>기울기 비 (가로:높이)</option></select></label>' + slopeInputs
+            : '<label class="fld"><span>결과 방식</span><select data-f="useArea"><option value="0"' + (!it.useArea ? ' selected' : '') + '>길이 전용 (m)</option><option value="1"' + (it.useArea ? ' selected' : '') + '>전개면적 (㎡)</option></select></label>' +
+              '<label class="fld"><span>폭/연장 (mm)</span><input type="number" data-f="widthMm" value="' + esc(it.widthMm) + '" min="0" step="1" inputmode="numeric"' + (it.useArea ? '' : ' disabled') + ' /></label>') +
+          '<label class="fld"><span>할증 (%)</span><input type="number" data-f="markup" value="' + esc(it.markup) + '" step="0.5" min="-100" inputmode="decimal" /></label>' +
+          parentSel +
+          '<label class="fld' + (isLin ? '' : '') + '"><span>비고</span><input data-f="note" value="' + esc(it.note || '') + '" placeholder="예: 동측 창호 3개소" /></label>' +
+        '</div>' +
+      '</article>';
+    });
+    list.innerHTML = html;
+    // 계산 텍스트 채우기 + 부모 순면적 갱신
+    state.items.forEach(function (it) { updateCardMetrics(it.id); });
+    updateParentNetAll();
+    if (ui._scrollToId) {
+      var el = list.querySelector('[data-id="' + ui._scrollToId + '"]');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      ui._scrollToId = null;
+    }
+  }
+
+  function updateCardMetrics(id) {
+    var it = state.items.find(function (x) { return x.id === id; }); if (!it) return;
+    var card = $('#itemList [data-id="' + id + '"]'); if (!card) return;
+    var c = C.computeItem(it);
+    var isLin = it.kind === 'linear';
+    var prim = card.querySelector('[data-k="primary"]'); if (prim) prim.textContent = fmtNum(Math.abs(isLin ? (c.useArea ? c.finalQty : c.lengthFinal) : c.finalQty), 2);
+    var unit = card.querySelector('.ic-unit'); if (unit) unit.textContent = isLin ? (c.useArea ? '㎡' : 'm') : '㎡';
+    var badge = card.querySelector('[data-k="badge"]'); if (badge) badge.textContent = isLin ? (c.useArea ? '전개면적' : '길이') : ((it.slope && it.slope.mode !== 'none') ? '경사 보정' : '면적');
+    var sub = card.querySelector('[data-k="sub"]');
+    if (sub) {
+      if (isLin) {
+        sub.innerHTML = '길이 <b>' + fmtLen(c.lengthM, 3) + '</b> m · 수량 ×<b>' + c.count + '</b>' + (c.useArea ? ' · 폭 ' + fmtNum(c.widthMm, 0) + 'mm → 전개 <b>' + fmtNum(Math.abs(c.appliedArea), 2) + '</b> ㎡' : '') + (c.markup ? ' · 할증 ' + c.markup + '%' : '') + (c.sign < 0 ? ' · 공제' : '');
+      } else {
+        sub.innerHTML = '원 <b>' + fmtNum(c.baseArea, 2) + '</b> ㎡' + (c.slopeFactor !== 1 ? ' × ' + c.slopeFactor.toFixed(3) + ' (' + fmtNum(c.slopeDeg, 1) + '°) = <b>' + fmtNum(c.slopedArea, 2) + '</b> ㎡' : '') + ' · 수량 ×<b>' + c.count + '</b>' + (c.markup ? ' · 할증 ' + c.markup + '%' : '') + (c.sign < 0 ? ' · 공제' : '') + (c.slopeValid ? '' : ' · <span style="color:var(--danger)">' + esc(c.slopeError) + '</span>');
+      }
+    }
+    card.classList.toggle('sign-sub', c.sign < 0);
+    card.classList.toggle('sign-add', c.sign > 0);
+    card.classList.toggle('is-selected', it.id === state.selectedId);
+    card.classList.toggle('is-child', !!it.parentId);
+    card.querySelectorAll('[data-set-sign]').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.setSign) === c.sign)); });
+    var idxEl = card.querySelector('.ic-idx'); if (idxEl) idxEl.textContent = String(state.items.indexOf(it) + 1);
+  }
+  function updateParentNetAll() {
+    state.items.forEach(function (it) {
+      var card = $('#itemList [data-id="' + it.id + '"]'); if (!card) return;
+      var el = card.querySelector('[data-k="parentNet"]'); if (!el) return;
+      var kids = state.items.filter(function (x) { return x.parentId === it.id; });
+      if (!kids.length) { el.hidden = true; el.textContent = ''; return; }
+      var c = C.computeItem(it);
+      var childArea = sum(kids, function (k) { return C.computeItem(k).appliedArea; });
+      var childLen = sum(kids, function (k) { return C.computeItem(k).lengthApplied; });
+      var net = c.appliedArea + childArea;
+      el.hidden = false;
+      el.textContent = '↳ 하위 공제 ' + kids.length + '개 반영 순면적 ' + fmtArea(net) + '㎡' + (childLen ? ' · 순길이 ' + fmtLen(c.lengthApplied + childLen) + 'm' : '');
+    });
+  }
+
+  function updateSummary() {
+    var s = C.computeSummary(state.items);
+    $('#sumAdd').textContent = fmtArea(s.addTotal);
+    $('#sumDeduct').textContent = fmtArea(s.deductTotal);
+    $('#sumNet').textContent = fmtArea(s.netTotal);
+    $('#sumFinal').textContent = fmtArea(s.finalTotal);
+    $('#sumLength').textContent = fmtLen(s.lengthNet);
+    // 자재 칩
+    var host = $('#sumMats');
+    if (!s.materialRows.length) { host.innerHTML = '<span class="mat-empty">자재별 합계가 여기에 표시됩니다</span>'; }
+    else {
+      host.innerHTML = s.materialRows.map(function (r) {
+        var col = hexColorForMaterial(r.key);
+        var parts = [];
+        if (r.add || r.deduct) parts.push('<b>' + fmtNum(r.net, 2) + '</b>㎡');
+        if (r.lengthNet) parts.push('<b>' + fmtNum(r.lengthNet, 2) + '</b>m');
+        return '<span class="mat-chip"><i style="background:' + col + '"></i>' + esc(r.key) + ' ' + parts.join(' · ') + '</span>';
+      }).join('');
+    }
+    // 위치별
+    var block = $('#locBlock'), chips = $('#locChips');
+    if (s.locationRows.length) {
+      block.hidden = false;
+      chips.innerHTML = s.locationRows.map(function (r) {
+        var p = [];
+        if (r.add || r.deduct) p.push('<b>' + fmtNum(r.net, 2) + '</b>㎡');
+        if (r.lengthNet) p.push('<b>' + fmtNum(r.lengthNet, 2) + '</b>m');
+        return '<span class="loc-chip">' + esc(r.key) + ' ' + p.join(' · ') + '</span>';
+      }).join('');
+    } else { block.hidden = true; chips.innerHTML = ''; }
+    // 부모 순면적 갱신
+    updateParentNetAll();
+    // 개별 카드 지표 갱신은 호출 측에서 필요 시
+  }
+
+  // ───────────── 목록 이벤트(위임) ─────────────
+  function bindListEvents() {
+    var list = $('#itemList');
+    list.addEventListener('click', function (ev) {
+      var card = ev.target.closest('.item-card'); if (!card) return;
+      var id = card.dataset.id;
+      var actBtn = ev.target.closest('[data-act]');
+      if (actBtn) {
+        ev.stopPropagation();
+        var act = actBtn.dataset.act;
+        if (act === 'del') deleteItem(id);
+        else if (act === 'dup') duplicateItem(id);
+        else if (act === 'focus') focusItem(id);
+        return;
+      }
+      var sbtn = ev.target.closest('[data-set-sign]');
+      if (sbtn) {
+        ev.stopPropagation();
+        var it = state.items.find(function (x) { return x.id === id; }); if (!it) return;
+        var ns = Number(sbtn.dataset.setSign);
+        if (it.sign === ns) return;
+        pushUndo(); it.sign = ns;
+        updateCardMetrics(id); updateSummary(); scheduleDraw(); saveLocal();
+        return;
+      }
+      // 겹친 입력 요소가 아니면 카드 선택
+      if (!ev.target.closest('input, select, button, textarea')) selectItem(id);
+    });
+    // 편집 시작 시 1회만 실행 취소 스냅숏
+    list.addEventListener('focusin', function (ev) {
+      var card = ev.target.closest('.item-card'); if (!card) return;
+      ui.undoSession = { id: card.dataset.id, pushed: false };
+    });
+    function ensureUndo(card) {
+      if (!ui.undoSession || ui.undoSession.id !== card.dataset.id || !ui.undoSession.pushed) { pushUndo(); ui.undoSession = { id: card.dataset.id, pushed: true }; }
+    }
+    list.addEventListener('input', function (ev) {
+      var card = ev.target.closest('.item-card'); if (!card) return;
+      var it = state.items.find(function (x) { return x.id === card.dataset.id; }); if (!it) return;
+      var f = ev.target.dataset.f; if (!f) return;
+      ensureUndo(card);
+      applyFieldEdit(it, f, ev.target, true);
+      updateCardMetrics(it.id);
+      updateSummary();
+      scheduleDraw(); saveLocalDebounced();
+    });
+    list.addEventListener('change', function (ev) {
+      var card = ev.target.closest('.item-card'); if (!card) return;
+      var it = state.items.find(function (x) { return x.id === card.dataset.id; }); if (!it) return;
+      var f = ev.target.dataset.f; if (!f) return;
+      ensureUndo(card);
+      var rebuild = applyFieldEdit(it, f, ev.target, false);
+      if (rebuild) { ui.undoSession = null; afterItemsChanged(); return; }
+      updateCardMetrics(it.id); updateSummary(); updateParentNetAll(); scheduleDraw(); saveLocalDebounced();
+    });
+    list.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && ev.target.matches('input')) { ev.target.blur(); }
+    });
+  }
+
+  /** 카드 필드 편집 → 항목 반영. true 반환 시 목록 전체 재렌더 필요 */
+  function applyFieldEdit(it, f, el, isInput) {
+    var v = el.value;
+    if (f === 'location') { it.location = v; if (!isInput) { updateSummary(); } return false; }
+    if (f === 'note') { it.note = v; return false; }
+    if (f === 'customMaterial') { it.customMaterial = v; if (!isInput) updateSummary(); return false; }
+    if (f === 'material') { it.material = v; return true; }
+    if (f === 'slopeMode') { it.slope = it.slope || { angle: 20, ratioRun: 10, ratioRise: 3 }; it.slope.mode = v; return true; }
+    if (f === 'slopeAngle') { it.slope.mode = 'angle'; it.slope.angle = v === '' ? '' : Number(v); return false; }
+    if (f === 'ratioRun') { it.slope.mode = 'ratio'; it.slope.ratioRun = v === '' ? '' : Number(v); return false; }
+    if (f === 'ratioRise') { it.slope.mode = 'ratio'; it.slope.ratioRise = v === '' ? '' : Number(v); return false; }
+    if (f === 'markup') { it.markup = v === '' ? 0 : Number(v); return false; }
+    if (f === 'parentId') { it.parentId = v; return true; }
+    if (f === 'useArea') { it.useArea = v === '1'; return true; }
+    if (f === 'widthMm') { it.widthMm = v === '' ? 0 : Math.max(0, Number(v)); return false; }
+    if (f === 'count') { it.count = Math.max(1, Math.round(Number(v)) || 1); return false; }
+    return false;
+  }
+
+  // ───────────── 도구 막대 ─────────────
+  function modeHint() {
+    switch (state.mode) {
+      case 'pick': return '닫힌 폴리라인·해치·원 위에 마우스를 올리면 하이라이트됩니다. 클릭해 추가(+) 또는 공제(−).';
+      case 'trace': return 'LINE으로 둘러싸인 공간 안쪽을 클릭 → 닫힌 영역 자동 추적. 미세한 틈은 [틈 허용 오차]로 닫습니다.';
+      case 'poly': return state.polySub === 'rect' ? '공제할 사각형을 대각선으로 드래그하세요. (이동: 가운데 버튼 또는 Space+드래그)' : '꼭짓점을 차례로 클릭 → Enter·더블클릭·시작점 클릭으로 완료 · Backspace 직전 점 취소 · Esc 취소';
+      case 'linear': return state.linearPick === 'draw' ? '선을 따라 점을 찍고 Enter·더블클릭·우클릭으로 완료하세요. (호는 "선 클릭"으로 정확 측정)' : '길이를 잴 선(LINE·열린 폴리라인·원호·원)을 클릭하세요. bulge 호 길이는 정확 계산됩니다.';
+    }
+    return '';
+  }
+  function syncToolbarToState() {
+    $$('#splitSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.split) === state.split)); });
+    $('#unitSel').value = state.unit;
+    $$('#modeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)); });
+    $('#subPolySeg').hidden = state.mode !== 'poly';
+    $$('#subPolySeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.polysub === state.polySub)); });
+    $('#subLinearSeg').hidden = state.mode !== 'linear';
+    $$('#subLinearSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.linearpick === state.linearPick)); });
+    $$('#signSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.sign) === state.sign)); });
+    var ms = $('#matSel'); if (ms) ms.value = state.material;
+    $('#multInput').value = String(state.multiplier);
+    $('#tolField').style.display = state.mode === 'trace' ? 'inline-flex' : 'none';
+    $('#tolRange').value = String(state.tolerance); $('#tolVal').textContent = String(state.tolerance);
+    $('#linFields').classList.toggle('on', state.mode === 'linear');
+    $$('#linResultSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.linuse === '1') === !!state.linearUseArea)); });
+    $('#linWidth').value = String(state.linearWidth);
+    $('#tbHint').textContent = modeHint();
+    updatePaneChrome();
+  }
+  function bindToolbar() {
+    var matSel = $('#matSel');
+    matSel.innerHTML = C.MATERIALS.map(function (m) { return '<option value="' + esc(m) + '">' + esc(m) + '</option>'; }).join('');
+    matSel.value = state.material;
+    matSel.addEventListener('change', function () { state.material = matSel.value; saveLocalDebounced(); });
+    $('#splitSeg').addEventListener('click', function (ev) { var b = ev.target.closest('[data-split]'); if (!b) return; state.split = Number(b.dataset.split); applySplit(); syncToolbarToState(); saveLocalDebounced(); });
+    $('#unitSel').addEventListener('change', function () {
+      state.unit = $('#unitSel').value;
+      var factor = C.unitFactor(state.unit);
+      Object.keys(state.docs).forEach(function (id) {
+        var rec = state.docs[id];
+        try { rec.doc = C.parseDxf(rec.text, factor); } catch (e) {}
+      });
+      state.panes.forEach(function (p) { p.view = null; invalidatePane(p); });
+      syncToolbarToState();
+      requestAnimationFrame(function () { state.panes.forEach(function (p) { fitPane(p, null); }); scheduleDraw(); });
+      saveLocalDebounced();
+      toast('단위를 ' + state.unit + '로 바꿨습니다. 도면 좌표를 ' + state.unit + '로 다시 읽었습니다' + (state.items.length ? ' (기존 추출 구역은 그대로 유지)' : ''), '', 3000);
+    });
+    $('#modeSeg').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-mode]'); if (!b) return;
+      state.mode = b.dataset.mode;
+      ui.draft = null; ui.rectDraft = null; ui.hover = { paneId: null, cand: null, lin: null };
+      syncToolbarToState(); scheduleDraw(); saveLocalDebounced();
+    });
+    $('#subPolySeg').addEventListener('click', function (ev) { var b = ev.target.closest('[data-polysub]'); if (!b) return; state.polySub = b.dataset.polysub; ui.draft = null; syncToolbarToState(); saveLocalDebounced(); });
+    $('#subLinearSeg').addEventListener('click', function (ev) { var b = ev.target.closest('[data-linearpick]'); if (!b) return; state.linearPick = b.dataset.linearpick; ui.draft = null; syncToolbarToState(); saveLocalDebounced(); });
+    $('#signSeg').addEventListener('click', function (ev) { var b = ev.target.closest('[data-sign]'); if (!b) return; state.sign = Number(b.dataset.sign); syncToolbarToState(); scheduleDraw(); saveLocalDebounced(); });
+    $('#multInput').addEventListener('input', function () { var n = Math.round(Number($('#multInput').value)); state.multiplier = (!isFinite(n) || n < 1) ? 1 : Math.min(999, n); syncToolbarToState(); scheduleDraw(); });
+    $('#multInput').addEventListener('change', function () { $('#multInput').value = String(state.multiplier); saveLocalDebounced(); });
+    $('#tolRange').addEventListener('input', function () { state.tolerance = Number($('#tolRange').value); $('#tolVal').textContent = String(state.tolerance); invalidateAll(); scheduleDraw(); });
+    $('#tolRange').addEventListener('change', function () { saveLocalDebounced(); });
+    $('#linResultSeg').addEventListener('click', function (ev) { var b = ev.target.closest('[data-linuse]'); if (!b) return; state.linearUseArea = b.dataset.linuse === '1'; syncToolbarToState(); scheduleDraw(); saveLocalDebounced(); });
+    $('#linWidth').addEventListener('input', function () { var n = Number($('#linWidth').value); state.linearWidth = (!isFinite(n) || n < 0) ? 0 : n; scheduleDraw(); });
+    $('#linWidth').addEventListener('change', function () { saveLocalDebounced(); });
+    $('#btnUndo').addEventListener('click', undo);
+    $('#btnRedo').addEventListener('click', redo);
+  }
+
+  // ───────────── 창 머리 이벤트(위임) ─────────────
+  var paneFileTarget = null;
+  function bindPaneHost() {
+    var host = $('#panes');
+    host.addEventListener('click', function (ev) {
+      var paneEl = ev.target.closest('.pane'); if (!paneEl) return;
+      var pane = getPane(paneEl.dataset.pane);
+      // 레이어 팝오버 내부 클릭
+      var layerPop = ev.target.closest('.layers-pop');
+      if (layerPop) {
+        ev.stopPropagation();
+        if (ev.target.closest('[data-layers-close]')) { pane.layersOpen = false; invalidatePane(pane); updatePaneChrome(); return; }
+        var allBtn = ev.target.closest('[data-layers-all]');
+        if (allBtn) {
+          var rec = docOf(pane); if (!rec) return;
+          pane.hidden = allBtn.dataset.layersAll === 'off' ? rec.doc.layers.map(function (l) { return l.name; }) : [];
+          invalidatePane(pane); updatePaneChrome(); scheduleDraw(); saveLocalDebounced(); return;
+        }
+        var dimBtn = ev.target.closest('[data-layers-dim]');
+        if (dimBtn) {
+          var rec2 = docOf(pane); if (!rec2) return;
+          var dimNames = rec2.doc.layers.filter(function (l) { return DIM_LAYER_RE.test(l.name); }).map(function (l) { return l.name; });
+          if (!dimNames.length) { toast('치수·문자로 보이는 레이어가 없습니다', '', 2000); return; }
+          pane.hidden = dimNames; invalidatePane(pane); updatePaneChrome(); scheduleDraw(); saveLocalDebounced();
+          toast(dimNames.length + '개 레이어를 숨겼습니다: ' + dimNames.join(', '), '', 2400); return;
+        }
+        var cb = ev.target.closest('input[data-layer]');
+        if (cb) {
+          var name = cb.dataset.layer;
+          var set = pane.hidden.filter(function (n) { return n !== name; });
+          if (!cb.checked) set.push(name);
+          pane.hidden = set; invalidatePane(pane); updatePaneChrome(); scheduleDraw(); saveLocalDebounced();
+          return;
+        }
+        return;
+      }
+      var actBtn = ev.target.closest('[data-act]');
+      if (actBtn) {
+        var act = actBtn.dataset.act;
+        if (act === 'fit') { fitPane(pane, null); return; }
+        if (act === 'max') { pane.maxed = !pane.maxed; state.panes.forEach(function (p) { if (p !== pane) p.maxed = false; }); applySplit(); updatePaneChrome(); return; }
+        if (act === 'layers') { pane.layersOpen = !pane.layersOpen; updatePaneChrome(); return; }
+        if (act === 'file') { paneFileTarget = pane.id; $('#filePane').value = ''; $('#filePane').click(); return; }
+      }
+      if (ev.target.closest('.pane-empty')) { paneFileTarget = pane.id; $('#filePane').value = ''; $('#filePane').click(); return; }
+      setActivePane(pane.id);
+    });
+    host.addEventListener('input', function (ev) {
+      var inp = ev.target.closest('.pane-label'); if (!inp) return;
+      var pane = getPane(ev.target.closest('.pane').dataset.pane); if (!pane) return;
+      pane.label = inp.value || '도면';
+      // 라벨을 바꾸면 그 창에서 만든 항목 중 "이전 라벨 N" 이름도 함께? (단순: 유지)
+      updatePaneChrome(); saveLocalDebounced();
+    });
+    // 드래그앤드롭
+    host.addEventListener('dragover', function (ev) { ev.preventDefault(); var body = ev.target.closest('.pane-body'); $$('.pane-body').forEach(function (b) { b.classList.toggle('dropping', b === body); }); });
+    host.addEventListener('dragleave', function (ev) { if (!host.contains(ev.relatedTarget)) $$('.pane-body').forEach(function (b) { b.classList.remove('dropping'); }); });
+    host.addEventListener('drop', function (ev) {
+      ev.preventDefault();
+      $$('.pane-body').forEach(function (b) { b.classList.remove('dropping'); });
+      var paneEl = ev.target.closest('.pane');
+      var paneId = paneEl ? paneEl.dataset.pane : null;
+      var files = ev.dataTransfer && ev.dataTransfer.files;
+      if (paneId && files && files.length === 1) {
+        var pane = getPane(paneId);
+        if (pane && state.items.some(function (it) { return it.paneId === paneId; })) {
+          confirmDialog('도면 바꾸기', '<p>이 창에서 추출한 구역 <b>' + state.items.filter(function (it) { return it.paneId === paneId; }).length + '개</b>가 삭제되고 새 도면으로 바뀝니다. 계속할까요?</p>', '바꾸기', true).then(function (ok) {
+            if (!ok) return;
+            state.items = state.items.filter(function (it) { return it.paneId !== paneId; });
+            openFiles(files, paneId);
+          });
+          return;
+        }
+      }
+      openFiles(files, paneId);
+    });
+    document.addEventListener('dragover', function (ev) { if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') >= 0) ev.preventDefault(); });
+    document.addEventListener('drop', function (ev) { if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') >= 0) ev.preventDefault(); });
+  }
+
+  // ───────────── 파일·내보내기·저장 ─────────────
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 800);
+  }
+  function stamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+  function panesMeta() {
+    var byId = {}; var list = [];
+    state.panes.forEach(function (p, i) {
+      var rec = docOf(p);
+      byId[p.id] = { label: p.label };
+      list.push({ index: i + 1, id: p.id, label: p.label, fileName: rec ? rec.name : '', entityCount: rec ? rec.doc.stats.total : '' });
+    });
+    return { byId: byId, list: list };
+  }
+  function exportXlsx() {
+    if (!state.items.length) return toast('내보낼 항목이 없습니다. 먼저 면적을 추출해 주세요.', 'warn');
+    if (typeof XLSX === 'undefined') return toast('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결 후 새로고침해 주세요.', 'error');
+    try {
+      var meta = panesMeta();
+      var savedAt = new Date().toLocaleString('ko-KR', { hour12: false });
+      var summaryRows = C.buildSummaryRows(state.items, { savedAt: savedAt, unit: state.unit, panes: meta.list });
+      var detailRows = C.buildDetailRows(state.items, meta.byId);
+      var wb = XLSX.utils.book_new();
+      var ws1 = XLSX.utils.aoa_to_sheet(summaryRows);
+      ws1['!cols'] = [{ wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 16 }];
+      var ws2 = XLSX.utils.aoa_to_sheet(detailRows);
+      ws2['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 10 }, { wch: 16 }, { wch: 6 }, { wch: 10 }, { wch: 12 }, { wch: 20 }, { wch: 14 }, { wch: 6 }, { wch: 13 }, { wch: 10 }, { wch: 9 }, { wch: 8 }, { wch: 13 }, { wch: 13 }, { wch: 10 }, { wch: 20 }, { wch: 26 }];
+      XLSX.utils.book_append_sheet(wb, ws1, '요약');
+      XLSX.utils.book_append_sheet(wb, ws2, '상세');
+      var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      downloadBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'CAD_면적산출내역서_' + stamp() + '.xlsx');
+      toast('엑셀 산출내역서를 내려받았습니다 (요약·상세 시트)', '', 2600);
+    } catch (err) { toast('엑셀 생성 오류: ' + (err && err.message ? err.message : err), 'error', 4200); }
+  }
+  function exportCsv() {
+    if (!state.items.length) return toast('내보낼 항목이 없습니다. 먼저 면적을 추출해 주세요.', 'warn');
+    var meta = panesMeta();
+    var csv = C.buildCsv(state.items, meta.byId);
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'CAD_면적산출_상세_' + stamp() + '.csv');
+    toast('CSV를 내려받았습니다', '', 2000);
+  }
+  function exportJson() {
+    var proj = C.exportProject({ unit: state.unit, panes: state.panes.map(function (p) { return { id: p.id, label: p.label, docId: p.docId, hidden: p.hidden }; }), docs: state.docs, items: state.items });
+    downloadBlob(new Blob([JSON.stringify(proj, null, 1)], { type: 'application/json' }), 'CAD_프로젝트_' + stamp() + '.json');
+    toast('프로젝트 JSON을 저장했습니다', '', 2000);
+  }
+  async function importJsonFile(file) {
+    try {
+      var text = await file.text();
+      var obj = JSON.parse(text);
+      var v = C.validateProject(obj);
+      if (!v.ok) return showModal({ title: '불러올 수 없는 파일', bodyHtml: '<p>' + esc(v.error) + '</p>' });
+      if (state.items.length) {
+        var ok = await confirmDialog('프로젝트 불러오기', '<p>지금 화면의 도면과 추출 구역 <b>' + state.items.length + '개</b>가 이 프로젝트로 바뀝니다. 계속할까요?</p>', '불러오기', true);
+        if (!ok) return;
+      }
+      var newDocs = {}, missing = 0;
+      (obj.docs || []).forEach(function (d) {
+        if (!d || !d.text) { missing++; return; }
+        var rec = createDoc(d.name || '도면.dxf', d.text);
+        rec.id = d.id || rec.id;
+        newDocs[rec.id] = rec;
+      });
+      state.docs = newDocs;
+      state.unit = obj.unit === 'cm' || obj.unit === 'm' ? obj.unit : 'mm';
+      var panes = obj.panes || [];
+      state.panes.forEach(function (p, i) {
+        var src = panes[i] || {};
+        p.label = src.label || p.label;
+        p.docId = src.docId && state.docs[src.docId] ? src.docId : null;
+        p.hidden = Array.isArray(src.hidden) ? src.hidden.filter(function (n) { return p.docId && state.docs[p.docId].doc.layerMap[n]; }) : [];
+        p.view = null; p.maxed = false; p.layersOpen = false; invalidatePane(p);
+      });
+      state.items = (obj.items || []).filter(function (it) { return it && (it.vertices || it.kind === 'linear'); });
+      state.selectedId = null; state.undo = []; state.redo = [];
+      state.mode = 'pick'; state.sign = 1;
+      gcDocs();
+      renderAll();
+      requestAnimationFrame(function () { state.panes.forEach(function (p) { fitPane(p, null); }); scheduleDraw(); });
+      toast('프로젝트를 불러왔습니다 · 구역 ' + state.items.length + '개' + (missing ? ' · 도면 ' + missing + '개 누락' : ''), '', 3000);
+    } catch (err) { showModal({ title: 'JSON을 읽지 못했습니다', bodyHtml: '<p>' + esc(err && err.message ? err.message : String(err)) + '</p>' }); }
+  }
+
+  var saveTimer = null;
+  function saveLocalDebounced() { clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 450); }
+  function saveLocal() {
+    try {
+      var docsArr = [], totalLen = 0;
+      var docIds = {};
+      state.panes.forEach(function (p) { if (p.docId && state.docs[p.docId]) docIds[p.docId] = true; });
+      var skipText = false;
+      Object.keys(docIds).forEach(function (id) { totalLen += (state.docs[id].text || '').length; });
+      if (totalLen > 2500000) skipText = true;
+      Object.keys(docIds).forEach(function (id) {
+        var r = state.docs[id];
+        docsArr.push({ id: id, name: r.name, text: skipText ? '' : r.text });
+      });
+      var data = {
+        v: 1, savedAt: Date.now(), unit: state.unit, split: state.split,
+        panes: state.panes.map(function (p) { return { id: p.id, label: p.label, docId: p.docId, hidden: p.hidden, view: p.view, maxed: p.maxed }; }),
+        activePane: state.activePane, docs: docsArr, items: state.items,
+        ui: { mode: state.mode, polySub: state.polySub, linearPick: state.linearPick, sign: state.sign, material: state.material, customMaterial: state.customMaterial, multiplier: state.multiplier, tolerance: state.tolerance, linearUseArea: state.linearUseArea, linearWidth: state.linearWidth },
+        docsOmitted: skipText
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      // 용량 초과 시 도면 텍스트 없이 항목만 저장
+      try {
+        var slim = { v: 1, savedAt: Date.now(), unit: state.unit, split: state.split, panes: state.panes.map(function (p) { return { id: p.id, label: p.label, docId: null, hidden: [], view: p.view }; }), activePane: state.activePane, docs: [], items: state.items, ui: null, docsOmitted: true };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+      } catch (e2) { /* 저장 포기 */ }
+    }
+  }
+  function loadLocal() {
+    var raw;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return false; }
+    if (!data || data.v !== 1) return false;
+    var docsOmitted = false;
+    if (data.docs && data.docs.length) {
+      data.docs.forEach(function (d) {
+        if (!d.text) { docsOmitted = true; return; }
+        var rec = createDoc(d.name || '도면.dxf', d.text);
+        rec.id = d.id || rec.id;
+        state.docs[rec.id] = rec;
+      });
+    }
+    if (data.docsOmitted) docsOmitted = true;
+    state.unit = data.unit === 'cm' || data.unit === 'm' ? data.unit : 'mm';
+    state.split = clamp(Number(data.split) || 3, 1, 3);
+    state.activePane = data.activePane || 'p1';
+    var panes = data.panes || [];
+    state.panes.forEach(function (p, i) {
+      var src = panes[i]; if (!src) return;
+      p.label = src.label || p.label;
+      p.docId = src.docId && state.docs[src.docId] ? src.docId : null;
+      p.hidden = (Array.isArray(src.hidden) ? src.hidden : []).filter(function (n) { return p.docId && state.docs[p.docId].doc.layerMap[n]; });
+      p.view = src.view && isFinite(src.view.scale) ? src.view : null;
+      p.maxed = !!src.maxed;
+    });
+    state.items = Array.isArray(data.items) ? data.items.filter(function (it) { return it && (it.vertices || it.kind === 'linear'); }) : [];
+    if (data.ui) {
+      state.mode = data.ui.mode || 'pick'; state.polySub = data.ui.polySub || 'vertex'; state.linearPick = data.ui.linearPick || 'pick';
+      state.sign = data.ui.sign === -1 ? -1 : 1; state.material = C.MATERIALS.indexOf(data.ui.material) >= 0 ? data.ui.material : MATERIALS_FALLBACK(state.material);
+      state.customMaterial = data.ui.customMaterial || '';
+      state.multiplier = Math.max(1, Math.round(Number(data.ui.multiplier) || 1));
+      state.tolerance = clamp(Number(data.ui.tolerance) || 0, 0, 50);
+      state.linearUseArea = !!data.ui.linearUseArea; state.linearWidth = Math.max(0, Number(data.ui.linearWidth) || 0);
+    }
+    if (docsOmitted) setTimeout(function () { toast('이전에 열었던 도면 파일은 자동 저장에서 빠졌습니다. 같은 도면을 다시 열면 추출 구역이 그대로 맞춰집니다.', 'warn', 5200); }, 600);
+    return state.items.length > 0 || Object.keys(state.docs).length > 0;
+  }
+  function MATERIALS_FALLBACK(m) { return '알루미늄복합판넬'; }
+
+  async function resetAll() {
+    var ok = await confirmDialog('전체 초기화', '<p>모든 창의 도면과 추출 구역 <b>' + state.items.length + '개</b>, 자동 저장 내용이 삭제됩니다. 되돌릴 수 없습니다.</p><p>필요하면 먼저 프로젝트 JSON으로 저장해 두세요.</p>', '모두 지우기', true);
+    if (!ok) return;
+    state.docs = {}; state.items = []; state.selectedId = null; state.undo = []; state.redo = [];
+    state.panes = makeInitialPanes();
+    state.split = 3; state.mode = 'pick'; state.sign = 1; state.multiplier = 1; state.tolerance = 5;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    renderAll();
+    toast('전체 초기화했습니다', '', 1800);
+  }
+
+  // ───────────── 도움말 ─────────────
+  function openHelp() {
+    showModal({
+      title: 'CAD 도면 면적 산출기 — 사용법',
+      bodyHtml:
+        '<h4>기본 흐름</h4>' +
+        '<ul><li><b>DXF 열기</b>: 파일 1개를 고르면 열린 창에 들어가고, 여러 개를 고르면 창 순서대로 하나씩 배치됩니다. 창 머리의 파일명을 누르면 그 창만 다른 파일로 바꿀 수 있습니다.</li>' +
+        '<li><b>단위</b>: 도면 좌표를 mm로 보고 ㎡·m로 환산합니다. cm·m 도면이면 상단 [단위]를 바꾸세요.</li>' +
+        '<li><b>레이어</b>: 창 머리 [레이어]에서 치수·문자 레이어를 빠르게 끄고 켤 수 있습니다.</li></ul>' +
+        '<h4>면적 추출 3가지 모드</h4>' +
+        '<ul><li><b>① 클릭 선택</b> — 닫힌 폴리선(LWPOLYLINE)·해치(HATCH)·원(CIRCLE)을 클릭해 면적 추출. 위에 마우스를 올리면 하이라이트됩니다.</li>' +
+        '<li><b>② 내부 점 찍기</b> — 일반 LINE으로 둘러싸인 공간 안쪽을 클릭하면 닫힌 영역을 자동 추적합니다. 미세한 틈은 [틈 허용 오차 0~50mm]로 이어 줍니다. 내부에 떠 있는 창호는 ①·③으로 공제하세요.</li>' +
+        '<li><b>③ 꼭짓점·사각형</b> — 꼭짓점을 직접 찍거나(Enter·더블클릭·시작점 클릭 완료, Backspace 직전 점 취소, Esc 취소) 사각형을 드래그해 추출합니다. 끝점·교차점에 자동 스냅됩니다.</li></ul>' +
+        '<h4>④ 선 길이 · 전개면적 (캐노피·곡면·후레싱)</h4>' +
+        '<ul><li><b>선 클릭</b> — LINE·열린 LWPOLYLINE·ARC·CIRCLE·SPLINE을 클릭해 실제 길이(m)를 측정합니다. bulge(호) 길이는 정확히 r·θ로 계산합니다.</li>' +
+        '<li><b>직접 찍기</b> — 점을 찍어 선을 그어 길이를 잽니다.</li>' +
+        '<li>결과 방식을 <b>길이 전용(m)</b> 또는 <b>전개면적(㎡)</b>으로 고르고, 전개면적이면 <b>폭/연장(mm)</b>을 넣으세요. 전개면적 = 호·선 길이 × 폭 ÷ 1,000,000. 예: 캐노피 폭 4,500mm, 후레싱 전개폭 350mm.</li></ul>' +
+        '<h4>공제 · 경사 보정 · 할증</h4>' +
+        '<ul><li><b>− 창호·개구부 공제</b>를 켜고 찍으면 같은 자리를 빼는 항목이 됩니다. <b>×개수</b>에 6을 넣으면 같은 창 6개소가 한 번에 반영됩니다.</li>' +
+        '<li>카드의 <b>경사 보정</b>: 경사각(°) 또는 기울기 비(가로:높이, 예 10:3)를 넣으면 실면적 = 면적 ÷ cos θ로 보정합니다.</li>' +
+        '<li><b>할증(%)</b>은 행별로, <b>부모 구역</b>을 고르면 벽체 아래 창호 공제가 묶여 순면적이 표시됩니다.</li></ul>' +
+        '<h4>단축키</h4>' +
+        '<ul><li><kbd>Enter</kbd> 도형 완성 · <kbd>Esc</kbd> 취소 · <kbd>Backspace</kbd> 직전 점 취소 · 우클릭 완성/취소</li>' +
+        '<li><kbd>F</kbd> 활성 창 전체 맞춤 · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 분할 전환 · <kbd>Del</kbd> 선택 구역 삭제 · <kbd>Ctrl</kbd>+<kbd>D</kbd> 복제</li>' +
+        '<li><kbd>Ctrl</kbd>+<kbd>Z</kbd> 실행 취소 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 다시 실행 · <kbd>Space</kbd>+드래그(또는 가운데 버튼) 이동 · 휠 확대</li></ul>' +
+        '<h4>저장 · 내보내기</h4>' +
+        '<ul><li>작업 중 내용은 이 브라우저에 자동 저장됩니다. <b>프로젝트 JSON</b>으로 파일 백업·이동도 됩니다.</li>' +
+        '<li><b>엑셀(.xlsx)</b>: 요약 시트(자재별·위치별·길이 합계) + 상세 시트(위치·종류·자재·부호·원면적·경사 보정·길이·폭·할증·최종 물량).</li>' +
+        '<li>도면 파일과 계산 결과는 어디에도 전송되지 않습니다. 모든 처리는 이 브라우저 안에서만 이뤄집니다.</li></ul>'
+    });
+  }
+
+  // ───────────── 전역 이벤트 ─────────────
+  function bindGlobal() {
+    $('#btnSample').addEventListener('click', loadSample);
+    $('#btnOpen').addEventListener('click', function () { paneFileTarget = null; $('#fileOpen').value = ''; $('#fileOpen').click(); });
+    $('#fileOpen').addEventListener('change', function (ev) { if (ev.target.files && ev.target.files.length) openFiles(ev.target.files, null); });
+    $('#filePane').addEventListener('change', async function (ev) {
+      var files = ev.target.files; if (!files || !files.length) return;
+      var paneId = paneFileTarget;
+      if (!paneId) return openFiles(files, null);
+      var pane = getPane(paneId);
+      if (pane && state.items.some(function (it) { return it.paneId === paneId; })) {
+        var ok = await confirmDialog('도면 바꾸기', '<p>이 창에서 추출한 구역 <b>' + state.items.filter(function (it) { return it.paneId === paneId; }).length + '개</b>가 삭제되고 새 도면으로 바뀝니다. 계속할까요?</p>', '바꾸기', true);
+        if (!ok) return;
+        state.items = state.items.filter(function (it) { return it.paneId !== paneId; });
+        if (state.selectedId && !state.items.some(function (it) { return it.id === state.selectedId; })) state.selectedId = null;
+        updateSummary(); renderList();
+      }
+      // 기록 정리는 attachDocToPane 뒤 gcDocs에서
+      var oldDoc = pane.docId;
+      await openFiles(files, paneId);
+      if (oldDoc && pane.docId !== oldDoc) gcDocs();
+    });
+    $('#fileJson').addEventListener('change', function (ev) { if (ev.target.files && ev.target.files[0]) importJsonFile(ev.target.files[0]); ev.target.value = ''; });
+    $('#btnXlsx').addEventListener('click', exportXlsx);
+    $('#btnCsv').addEventListener('click', exportCsv);
+    $('#btnTheme').addEventListener('click', function () { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); });
+    $('#btnHelp').addEventListener('click', openHelp);
+
+    var projBtn = $('#btnProjMenu'), projMenu = $('#projMenu');
+    function closeMenu() { projMenu.hidden = true; projBtn.setAttribute('aria-expanded', 'false'); }
+    projBtn.addEventListener('click', function (ev) { ev.stopPropagation(); projMenu.hidden = !projMenu.hidden; projBtn.setAttribute('aria-expanded', String(!projMenu.hidden)); });
+    document.addEventListener('click', function (ev) { if (!ev.target.closest('.menu-wrap')) closeMenu(); });
+    projMenu.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-act]'); if (!b) return;
+      closeMenu();
+      var act = b.dataset.act;
+      if (act === 'save-json') exportJson();
+      else if (act === 'load-json') { $('#fileJson').value = ''; $('#fileJson').click(); }
+      else if (act === 'reset-pane') {
+        var pane = activePane();
+        if (!pane.docId && !state.items.some(function (it) { return it.paneId === pane.id; })) return toast('이 창은 이미 비어 있습니다', '', 1600);
+        confirmDialog('현재 창 비우기', '<p><b>' + esc(pane.label) + '</b> 창의 도면과 이 창에서 추출한 구역이 지워집니다.</p>', '비우기', true).then(function (ok) {
+          if (!ok) return;
+          pane.docId = null; pane.hidden = []; pane.view = null; pane.layersOpen = false;
+          state.items = state.items.filter(function (it) { return it.paneId !== pane.id; });
+          if (state.selectedId && !state.items.some(function (it) { return it.id === state.selectedId; })) state.selectedId = null;
+          gcDocs(); invalidatePane(pane); renderAll();
+        });
+      } else if (act === 'reset-all') resetAll();
+    });
+
+    // 키보드
+    document.addEventListener('keydown', function (ev) {
+      var t = ev.target;
+      var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      var modalOpen = !!document.querySelector('.modal-back');
+      if (ev.key === ' ' && !typing && !modalOpen) { ui.spaceDown = true; ev.preventDefault(); return; }
+      if (typing || modalOpen) { if (ev.key === 'Escape' && t && t.blur) t.blur(); return; }
+      var mod = ev.ctrlKey || ev.metaKey;
+      if (mod && ev.key.toLowerCase() === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return; }
+      if (mod && ev.key.toLowerCase() === 'y') { ev.preventDefault(); redo(); return; }
+      if (mod && ev.key.toLowerCase() === 'd') { ev.preventDefault(); if (state.selectedId) duplicateItem(state.selectedId); return; }
+      if (ev.key === 'Enter') {
+        if (ui.draft && ui.draft.type === 'poly') { ev.preventDefault(); finishDraftPoly(); }
+        else if (ui.draft && ui.draft.type === 'linear') { ev.preventDefault(); finishDraftLinear(); }
+        return;
+      }
+      if (ev.key === 'Escape') {
+        if (ui.draft) { ui.draft = null; scheduleDraw(); }
+        else if (ui.rectDraft) { ui.rectDraft = null; scheduleDraw(); }
+        else if (state.selectedId) { state.selectedId = null; $$('.item-card').forEach(function (c) { c.classList.remove('is-selected'); }); scheduleDraw(); }
+        return;
+      }
+      if (ev.key === 'Backspace') {
+        if (ui.draft && ui.draft.pts.length) { ev.preventDefault(); ui.draft.pts.pop(); if (!ui.draft.pts.length) ui.draft = null; scheduleDraw(); }
+        return;
+      }
+      if (ev.key === 'Delete' || ev.key === 'del') {
+        if (state.selectedId) { ev.preventDefault(); deleteItem(state.selectedId); }
+        return;
+      }
+      var k = ev.key.toLowerCase();
+      if (k === 'f') { fitPane(activePane(), null); return; }
+      if (k === '1' || k === '2' || k === '3') { state.split = Number(k); applySplit(); syncToolbarToState(); saveLocalDebounced(); return; }
+    });
+    document.addEventListener('keyup', function (ev) { if (ev.key === ' ') ui.spaceDown = false; });
+    window.addEventListener('blur', function () { ui.spaceDown = false; });
+    window.addEventListener('resize', function () { state.panes.forEach(resizePaneCanvas); });
+  }
+
+  // ───────────── 전체 렌더 ─────────────
+  function renderAll() {
+    syncToolbarToState();
+    if (!state.panes[0].el) buildPanes();
+    applySplit();
+    updatePaneChrome();
+    renderList();
+    updateSummary();
+    updateUndoButtons();
+    state.panes.forEach(function (p) { if (p.view && p.w) scheduleDraw(); });
+  }
+
+  function boot() {
+    var restored = loadLocal();
+    syncToolbarToStateVariables();
+    buildPanes();
+    bindToolbar();
+    bindListEvents();
+    bindPaneHost();
+    bindGlobal();
+    renderAll();
+    // 크기 측정 후, 뷰가 없는 창은 맞춤
+    requestAnimationFrame(function () {
+      state.panes.forEach(function (p) {
+        resizePaneCanvas(p);
+        if (p.docId && !p.view) fitPane(p, null);
+        if (p._pendingFit) fitPane(p, p._pendingFit === true ? null : p._pendingFit);
+      });
+      scheduleDraw();
+    });
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    }
+  }
+  function syncToolbarToStateVariables() {
+    state.unit = state.unit === 'cm' || state.unit === 'm' ? state.unit : 'mm';
+    state.split = clamp(Number(state.split) || 3, 1, 3);
+    if (C.MATERIALS.indexOf(state.material) < 0) state.material = '알루미늄복합판넬';
+    state.tolerance = clamp(Number(state.tolerance) || 0, 0, 50);
+    state.multiplier = clamp(Math.round(Number(state.multiplier) || 1), 1, 999);
+    state.linearWidth = Math.max(0, Number(state.linearWidth) || 0);
+  }
+
+  // 로컬 검증용 핸들 (외부 전송 없음 · 읽고 쓰는 건 이 브라우저 안에서만)
+  window.__cadArea = { state: state, ui: ui, getPane: getPane, fitPane: fitPane, screenToWorld: screenToWorld, worldToScreen: worldToScreen };
+
+  boot();
+})();
+</script>
+</body>
+</html>

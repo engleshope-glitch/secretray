@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "CAD 도면 면적 산출기",
+  "short_name": "CAD면적",
+  "description": "CAD 도면(DXF)에서 원하는 구역의 면적·선 길이·전개면적을 브라우저 안에서만 계산하는 외장재 견적 산출 도구",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#F3F5F8",
+  "theme_color": "#FFFFFF",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
