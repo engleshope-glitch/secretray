@@ -4,7 +4,7 @@
   "schema": 1,
   "currency": "KRW",
   "monthlyGoal": 50000,
-  "updatedAt": "2027-01-02 15:46",
+  "updatedAt": "2027-01-02 16:08",
   "totalEarned": 4885,
   "channels": {
     "naverPay": {
@@ -106,7 +106,7 @@
       "url": "https://clip.naver.com/@parwen11",
       "schedule": "월~금 16:00 정기 업로드",
       "earned": 0,
-      "status": "꿀잠노트 리브랜딩 완료 · 18편 게시 (18호 새해 아침 대나무 숲속 물길과 겨울 계곡 물소리)",
+      "status": "꿀잠노트 리브랜딩 완료 · 19편 게시 (19호 겨울밤 몽돌 해변 장작 모닥불과 별빛·밤파도)",
       "healthCheck": "growth",
       "short": "월~금 16:00",
       "rows": [
@@ -116,11 +116,11 @@
         ],
         [
           "게시 클립",
-          "18개"
+          "19개"
         ],
         [
           "최근 게시",
-          "2027-01-01 새해 아침 눈 덮인 대나무 숲속 대나무 물길"
+          "2027-01-02 겨울밤 몽돌 해변 장작 모닥불과 밤파도"
         ],
         [
           "리브랜딩",
@@ -131,8 +131,8 @@
         "월~금 16:00 힐링 클립 자동 업로드",
         "프로필 리브랜딩(꿀잠노트, 2026-12-23 완료)"
       ],
-      "videos": 18,
-      "lastPost": "https://naver.me/xoG6JAgX"
+      "videos": 19,
+      "lastPost": "https://naver.me/GLh42RWx"
     },
     "coupang": {
       "label": "쿠팡 파트너스",
@@ -1931,6 +1931,14 @@
       "title": "숏폼 18호 게시 — 눈 내리는 겨울밤 몽돌 해변의 장작 모닥불·불티·별빛·밤파도 (플랫폼 분리 4회차 · 10초 짧은 길이·108% 크롭·훅 자막·장작/파도 상향)",
       "amount": 0,
       "note": "S23 갤러리→공유→TikTok 경로로 게시(광고성 수신 동의 모달 우회, DroidPod v1.3.1 run 일괄 실행). 소재 deliverables/danjam_lab/ep18/tt-18-campfire-var-10s.mp4(10.000초 1080×1920·24fps·240프레임·4,493,191B(4.49MB)·−19.0 LUFS / LRA 1.5 LU / TP −5.9 dBFS·md5 78361f71d97be676b34595182726e71b, 원본 프레임 112~351(4.667~14.667초, 10초 창 최고 diff 5.25) 108% 크롭 + 상단 한 줄 훅 자막 '10초만 장작 불소리 듣고 가세요' + BGM atempo 1.06(healing-25.mp3 51.0~61.6초, volume 0.50)·장작/파도 앰비언스 volume 0.30→0.36(+1.6 dB)), AI 생성 콘텐츠 라벨 ON(웹 페이지 aigcLabelType=1·ShowAIGC=true·privateItem=false·duration 10 확인), 공개 범위 모든 사용자, 해시태그 #꿀잠노트 #불멍 #모닥불 #밤바다 #asmr. 게시 시각 2027-01-02 15:32:33 KST. 게시물: https://www.tiktok.com/@danjam_lab/video/7726094157596347649"
+    },
+    {
+      "date": "2027-01-02",
+      "channel": "naverclip",
+      "source": "네이버 클립",
+      "title": "힐링 클립 19호 게시 · 겨울밤 몽돌 해변의 장작 모닥불과 별빛·밤파도 (15초)",
+      "amount": 0,
+      "note": "https://naver.me/GLh42RWx · 프로필 https://clip.naver.com/@parwen11 (콘텐츠 19) · 본문 '겨울밤 몽돌 해변의 모닥불, 장작 타는 소리와 잔잔한 밤파도가 별빛 아래 흐르네요. 잠깐 쉬어가세요 🔥🌊 / 눈 얹은 몽돌이 불빛에 주황빛으로 번지는 걸 보면, 차가운 겨울밤 바다도 괜히 따뜻해 보여요.' · 해시태그 #꿀잠노트 #불멍 #모닥불 #밤바다 #asmr · 카테고리 일상기록 · AI 활용 ON · 음악 적용안함 · 소스 calm-moment-ep25.mp4(원본) · 토요일 겨울밤 테마 · 벤치마킹 20건+ 반영 · AI 티 빼는 글쓰기 v1 · 검색 유입 키워드 앞배치(겨울밤·모닥불·장작 타는 소리·밤파도) · 15초 VOD 공개 재생 확인 · seedMediaId 9EC606901E5F1C9278BA96EBDB4BA9C4D5A4 · 수익화 전"
     }
   ]
 }
